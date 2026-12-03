@@ -179,6 +179,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         progressHandler.removeCallbacks(progressUpdateRunnable)
     }
 
+    @OptIn(UnstableApi::class)
     override fun initView(savedInstanceState: Bundle?) {
     }
 
@@ -246,17 +247,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
         }
 
-        val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                20000,
-                120000,
-                1000,
-                2000
-            )
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
+        // Stream reels in chunks: keep only a few seconds buffered ahead instead of
+        // pulling up to 2 minutes (effectively the whole file) for every reel.
         exoPlayer = ExoPlayer.Builder(requireContext())
-            .setLoadControl(loadControl)
+            .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(requireContext()))
             .build()
         exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
         Log.i("TAG", "initView: " + currentReelsList)
@@ -1306,12 +1301,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             val cacheFactory = VideoCacheManager.buildCacheDataSource(requireContext())
             val mediaSource = if (validUrl.contains(".m3u8")) {
                 androidx.media3.exoplayer.hls.HlsMediaSource.Factory(cacheFactory)
+                    .setAllowChunklessPreparation(true)
                     .createMediaSource(mediaItem)
             } else {
                 ProgressiveMediaSource.Factory(cacheFactory).createMediaSource(mediaItem)
             }
             exoPlayer.setMediaSource(mediaSource)
             exoPlayer.prepare()
+            prefetchNeighbourReels(binding.viewPager.currentItem)
 
             if (RTVariable.REELS_PLAYING_POSITION == 0L) {
                 RTVariable.REELS_PLAYING_POSITION = 0L
@@ -1340,6 +1337,20 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         } catch (e: Exception) {
             Log.e("REELS_EXO", "Error in playVideo: ${e.message}", e)
         }
+    }
+
+    /**
+     * Fetch only the first chunk of the next two reels (and the previous one) so a swipe
+     * starts instantly, without downloading whole files the user may never watch.
+     */
+    private fun prefetchNeighbourReels(position: Int) {
+        val ctx = context ?: return
+        val urls = listOf(position + 1, position + 2, position - 1)
+            .mapNotNull { currentReelsList.getOrNull(it) }
+            .filter { it.assetType != "I" }
+            .map { it.mediaUrl() }
+        com.app.hihlo.utils.MediaStreaming.cancelPrefetchesExcept(urls)
+        urls.forEach { com.app.hihlo.utils.MediaStreaming.prefetch(ctx, it) }
     }
 
     private fun setObserver() {

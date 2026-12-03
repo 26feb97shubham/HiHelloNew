@@ -88,8 +88,8 @@ class AdapterUserPostList(
                         1 -> width
                         2 -> width * 5 / 4
                         3 -> width * 4 / 3
-                        4 -> width * 7 / 5
-                        else -> (550 * root.context.resources.displayMetrics.density).toInt()
+                        4 -> width * 3 / 4   // 4:3 landscape (was 7:5 tall, which made landscape posts portrait)
+                        else -> width
                     }
                     val mediaLp = postMediaContainer.layoutParams
                     mediaLp.height = calculatedHeight
@@ -275,8 +275,8 @@ class AdapterUserPostList(
                         1 -> width
                         2 -> width * 5 / 4
                         3 -> width * 4 / 3
-                        4 -> width * 7 / 5
-                        else -> (550 * root.context.resources.displayMetrics.density).toInt()
+                        4 -> width * 3 / 4   // 4:3 landscape (was 7:5 tall, which made landscape posts portrait)
+                        else -> width
                     }
                     val mediaLp = postMediaContainer.layoutParams
                     mediaLp.height = calculatedHeight

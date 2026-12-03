@@ -341,6 +341,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                 val totalItemCount = layoutManager.itemCount
                 val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
+                if (dy >= 0 && lastVisibleItem != RecyclerView.NO_POSITION && ::postAdapter.isInitialized) {
+                    val headerCount = if (::storiesHeaderAdapter.isInitialized) storiesHeaderAdapter.itemCount else 0
+                    postAdapter.preloadAhead(recyclerView.context, lastVisibleItem - headerCount)
+                }
                 if (!isLoadingMore && viewModel.hasNextPage && totalItemCount > 0 && lastVisibleItem >= totalItemCount - 2) {
                     isLoadingMore = true
                     viewModel.currentPage++
@@ -694,6 +698,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             itemAnimator = null
         }
         concatAdapter = ConcatAdapter(storiesHeaderAdapter, postAdapter)
+        // The feed list is always full-screen, so item changes never resize the list itself;
+        // this skips a full re-layout on every like/comment/follow update.
+        binding.rvPost.setHasFixedSize(true)
         binding.rvPost.adapter = concatAdapter
     }
 

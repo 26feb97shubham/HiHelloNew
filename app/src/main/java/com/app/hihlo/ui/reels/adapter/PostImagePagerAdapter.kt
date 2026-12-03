@@ -44,6 +44,9 @@ class PostImagePagerAdapter(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
+            // Was FIT_XY, which stretched landscape photos into the portrait/square frame.
+            // CENTER_CROP shows exactly what getCroppedFiles() will upload.
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         }
 
         container.addView(imageView)
@@ -109,6 +112,19 @@ class PostImagePagerAdapter(
 
     // ================= NEW MULTI-PHOTO CROP CODE =================
 
+    /**
+     * Instagram-style multi-photo export: every photo is cut to the SAME aspect ratio the
+     * user picked (1:1, 4:5, 3:4 or 4:3), so the carousel keeps one consistent shape.
+     *
+     * Fixes vs. the old version:
+     *  - Photos are decoded with their EXIF rotation applied (ImageDecoder). The old
+     *    BitmapFactory decode ignored EXIF, so camera photos came out sideways/portrait.
+     *  - The editor now shows photos CENTER_CROP (not stretched FIT_XY), and the crop box is
+     *    mapped back with the same CENTER_CROP maths, so the upload matches the preview.
+     *  - Photos the user never touched are centre-cropped to the chosen ratio instead of
+     *    being uploaded at whatever shape they happened to be.
+     *  - Output is capped at 1080 px wide (like Instagram) to keep uploads small.
+     */
     @SuppressLint("ThreadConstraint")
     fun getCroppedFiles(
         context: Context,
@@ -119,168 +135,49 @@ class PostImagePagerAdapter(
 
         val files = mutableListOf<File>()
         val baseTs = System.currentTimeMillis()
+        val targetRatio = if (overlayWidth > 0f && overlayHeight > 0f) overlayWidth / overlayHeight else 1f
 
         for (i in images.indices) {
-
             val file = File(context.cacheDir, "cropped_multi_${baseTs}_$i.jpg")
-
             try {
-
-                // ============================================================
-                // 1. Get ORIGINAL bitmap from URI
-                // Do NOT use ZoomableImageView.getCroppedBitmap()
-                // ============================================================
-
-                val bitmap = BitmapFactory.decodeStream(context.contentResolver.openInputStream(images[i]))
-
-                if (bitmap == null) {
-                    continue
-                }
-
-                // ============================================================
-                // 2. Get saved crop rectangle for this photo
-                // ============================================================
+                val bitmap = decodeUpright(context, images[i]) ?: continue
+                val imageW = bitmap.width.toFloat()
+                val imageH = bitmap.height.toFloat()
 
                 val cropRect = cropRects[i]
-
-                val finalBitmap = if (
-                    cropRect != null &&
-                    overlayWidth > 0f &&
-                    overlayHeight > 0f
-                ) {
-
-                    // ========================================================
-                    // SAME LOGIC AS SINGLE POST IMAGE CROPPER
-                    // ========================================================
-
-//                    val scaleX =
-//                        bitmap.width.toFloat() / overlayWidth
-//
-//                    val scaleY =
-//                        bitmap.height.toFloat() / overlayHeight
-//
-//                    val left = (cropRect.left * scaleX)
-//                        .toInt()
-//                        .coerceIn(0, bitmap.width - 1)
-//
-//                    val top = (cropRect.top * scaleY)
-//                        .toInt()
-//                        .coerceIn(0, bitmap.height - 1)
-//
-//                    val right = (cropRect.right * scaleX)
-//                        .toInt()
-//                        .coerceIn(left + 1, bitmap.width)
-//
-//                    val bottom = (cropRect.bottom * scaleY)
-//                        .toInt()
-//                        .coerceIn(top + 1, bitmap.height)
-
-                    // ========================================================
-// Convert CropOverlay coordinates to the ORIGINAL bitmap
-// using the same CENTER_CROP mapping used by the ImageView.
-// ========================================================
-
-//                    val imageWidth = bitmap.width.toFloat()
-//                    val imageHeight = bitmap.height.toFloat()
-//
-//                    val viewWidth = overlayWidth
-//                    val viewHeight = overlayHeight
-//
-//// CENTER_CROP scale
-//                    val scale = maxOf(
-//                        viewWidth / imageWidth,
-//                        viewHeight / imageHeight
-//                    )
-//
-//                    // Size of bitmap after CENTER_CROP scaling
-//                    val displayedWidth = imageWidth * scale
-//                    val displayedHeight = imageHeight * scale
-//
-//                    // CENTER_CROP offset inside the ImageView
-//                    val offsetX = (displayedWidth - viewWidth) / 2f
-//                    val offsetY = (displayedHeight - viewHeight) / 2f
-//
-//                    // Convert overlay coordinates -> original bitmap coordinates
-//                    val left = ((cropRect.left + offsetX) / scale)
-//                        .toInt()
-//                        .coerceIn(0, bitmap.width - 1)
-//
-//                    val top = ((cropRect.top + offsetY) / scale)
-//                        .toInt()
-//                        .coerceIn(0, bitmap.height - 1)
-//
-//                    val right = ((cropRect.right + offsetX) / scale)
-//                        .toInt()
-//                        .coerceIn(left + 1, bitmap.width)
-//
-//                    val bottom = ((cropRect.bottom + offsetY) / scale)
-//                        .toInt()
-//                        .coerceIn(top + 1, bitmap.height)
-
-                    // ========================================================
-// FIT_XY mapping
-// ZoomableImageView uses ScaleType.FIT_XY,
-// so the bitmap is stretched exactly to the ImageView size.
-// Therefore there is no CENTER_CROP offset.
-// ========================================================
-
-                    val scaleX = bitmap.width.toFloat() / overlayWidth
-                    val scaleY = bitmap.height.toFloat() / overlayHeight
-
-                    val left = (cropRect.left * scaleX)
-                        .toInt()
-                        .coerceIn(0, bitmap.width - 1)
-
-                    val top = (cropRect.top * scaleY)
-                        .toInt()
-                        .coerceIn(0, bitmap.height - 1)
-
-                    val right = (cropRect.right * scaleX)
-                        .toInt()
-                        .coerceIn(left + 1, bitmap.width)
-
-                    val bottom = (cropRect.bottom * scaleY)
-                        .toInt()
-                        .coerceIn(top + 1, bitmap.height)
-
-                    Log.d(
-                        "MULTI_CROP",
-                        "Photo $i -> cropRect=$cropRect, " +
-                                "bitmap=${bitmap.width}x${bitmap.height}, " +
-                                "overlay=${overlayWidth}x${overlayHeight}"
-                    )
-
-                    Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top)
-
+                val src: android.graphics.Rect = if (cropRect != null && overlayWidth > 0f && overlayHeight > 0f) {
+                    // CENTER_CROP mapping: overlay (view) coordinates -> bitmap coordinates.
+                    val scale = maxOf(overlayWidth / imageW, overlayHeight / imageH)
+                    val offsetX = (imageW * scale - overlayWidth) / 2f
+                    val offsetY = (imageH * scale - overlayHeight) / 2f
+                    val left = ((cropRect.left + offsetX) / scale).toInt().coerceIn(0, bitmap.width - 1)
+                    val top = ((cropRect.top + offsetY) / scale).toInt().coerceIn(0, bitmap.height - 1)
+                    val right = ((cropRect.right + offsetX) / scale).toInt().coerceIn(left + 1, bitmap.width)
+                    val bottom = ((cropRect.bottom + offsetY) / scale).toInt().coerceIn(top + 1, bitmap.height)
+                    android.graphics.Rect(left, top, right, bottom)
                 } else {
-                    // No saved crop → use original image
-                    bitmap
+                    centerCropRect(bitmap.width, bitmap.height, targetRatio)
                 }
 
-                // ============================================================
-                // 3. Save actual cropped bitmap
-                // ============================================================
+                val outW = minOf(MAX_OUTPUT_WIDTH, src.width())
+                val outH = (outW * src.height().toFloat() / src.width()).toInt().coerceAtLeast(1)
+                val finalBitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+                android.graphics.Canvas(finalBitmap).drawBitmap(
+                    bitmap, src, android.graphics.Rect(0, 0, outW, outH),
+                    android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                )
 
                 FileOutputStream(file).use { out ->
-
-                    finalBitmap.compress(
-                        Bitmap.CompressFormat.JPEG,
-                        90,
-                        out
-                    )
-
+                    finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
                     out.flush()
                 }
-
-                // Recycle only newly-created bitmap
-                if (finalBitmap !== bitmap) {
-                    finalBitmap.recycle()
-                }
-
+                Log.d(
+                    "MULTI_CROP",
+                    "Photo $i -> crop=$src of ${bitmap.width}x${bitmap.height}, out=${outW}x$outH"
+                )
+                finalBitmap.recycle()
                 bitmap.recycle()
-
                 files.add(file)
-
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -289,4 +186,71 @@ class PostImagePagerAdapter(
         return files
     }
 
+    companion object {
+        private const val MAX_OUTPUT_WIDTH = 1080
+        private const val MAX_DECODE_SIDE = 2160
+
+        /** Decode with EXIF orientation applied and downsampled so big camera photos don't OOM. */
+        fun decodeUpright(context: Context, uri: Uri): Bitmap? = try {
+            val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+            android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = false
+                val longest = maxOf(info.size.width, info.size.height)
+                if (longest > MAX_DECODE_SIDE) {
+                    val f = MAX_DECODE_SIDE.toFloat() / longest
+                    decoder.setTargetSize(
+                        (info.size.width * f).toInt().coerceAtLeast(1),
+                        (info.size.height * f).toInt().coerceAtLeast(1)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("MULTI_CROP", "ImageDecoder failed for $uri, falling back: ${e.message}")
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        }
+
+        /** Largest centred rect of [ratio] (w/h) inside a w x h image. */
+        fun centerCropRect(w: Int, h: Int, ratio: Float): android.graphics.Rect {
+            return if (w.toFloat() / h > ratio) {
+                val cw = (h * ratio).toInt().coerceIn(1, w)
+                val l = (w - cw) / 2
+                android.graphics.Rect(l, 0, l + cw, h)
+            } else {
+                val ch = (w / ratio).toInt().coerceIn(1, h)
+                val t = (h - ch) / 2
+                android.graphics.Rect(0, t, w, t + ch)
+            }
+        }
+
+        /** Instagram-like default ratio for a carousel, from the first photo's shape. */
+        fun defaultRatioIndexFor(context: Context, uri: Uri): Int {
+            return try {
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                var w = opts.outWidth
+                var h = opts.outHeight
+                val orientation = context.contentResolver.openInputStream(uri)?.use {
+                    android.media.ExifInterface(it).getAttributeInt(
+                        android.media.ExifInterface.TAG_ORIENTATION,
+                        android.media.ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: android.media.ExifInterface.ORIENTATION_NORMAL
+                val sideways = orientation == android.media.ExifInterface.ORIENTATION_ROTATE_90 ||
+                    orientation == android.media.ExifInterface.ORIENTATION_ROTATE_270 ||
+                    orientation == android.media.ExifInterface.ORIENTATION_TRANSPOSE ||
+                    orientation == android.media.ExifInterface.ORIENTATION_TRANSVERSE
+                if (sideways) { val t = w; w = h; h = t }
+                if (w <= 0 || h <= 0) return 1
+                val r = w.toFloat() / h
+                when {
+                    r > 1.1f -> 4   // landscape -> 4:3
+                    r < 0.9f -> 2   // portrait  -> 4:5 (Instagram's tallest feed ratio)
+                    else -> 1       // square
+                }
+            } catch (e: Exception) {
+                1
+            }
+        }
+    }
 }

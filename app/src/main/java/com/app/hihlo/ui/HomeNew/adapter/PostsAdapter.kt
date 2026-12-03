@@ -175,6 +175,54 @@ class PostsAdapter(
 
     fun clearList() { differ.submitList(emptyList()) }
 
+    private var lastPreloadedFrom = -1
+
+    /**
+     * Instagram-style lookahead: decode the photos of the next few posts at the exact size
+     * they will be shown, so they are already in memory when they scroll on screen.
+     * [lastVisible] is this adapter's own position (not the ConcatAdapter one).
+     */
+    fun preloadAhead(context: Context, lastVisible: Int, count: Int = 3) {
+        if (lastVisible < 0 || lastVisible == lastPreloadedFrom) return
+        lastPreloadedFrom = lastVisible
+        val width = context.resources.displayMetrics.widthPixels
+        for (i in lastVisible + 1..lastVisible + count) {
+            val post = postsList.getOrNull(i) ?: break
+            if (post.asset_type?.uppercase() == "V") continue
+            val height = mediaHeightFor(post, width)
+            val urls = getMediaUrls(post)
+            if (urls.size > 1) {
+                FeedCarouselAdapter.request(context, urls[0], width, height)
+                    .priority(Priority.LOW)
+                    .preload(width, height)
+            } else {
+                val raw = urls.firstOrNull() ?: post.thumbnail ?: post.asset_url ?: continue
+                singleImageRequest(context, raw, width, height)
+                    .priority(Priority.LOW)
+                    .preload(width, height)
+            }
+            post.creatorDetail?.profile_image?.let {
+                Glide.with(context).load(it).override(120, 120)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL).preload(120, 120)
+            }
+        }
+    }
+
+    private fun mediaHeightFor(post: Post, width: Int): Int = when (post.post_height_size) {
+        1 -> width
+        2 -> width * 5 / 4
+        3 -> width * 4 / 3
+        4 -> width * 3 / 4
+        else -> width
+    }
+
+    private fun singleImageRequest(context: Context, raw: String, width: Int, height: Int) =
+        Glide.with(context)
+            .load(if (!raw.startsWith("http://") && !raw.startsWith("https://")) "https://$raw" else raw)
+            .override(width, height)
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .fitCenter()
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return if (viewType == TYPE_LOADING) {
             val density = parent.context.resources.displayMetrics.density
@@ -295,7 +343,8 @@ class PostsAdapter(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         appContext = recyclerView.context.applicationContext
-        recyclerView.setItemViewCacheSize(4)
+        // Keep a few more bound posts around so scrolling back up doesn't rebind/reload.
+        recyclerView.setItemViewCacheSize(6)
         FeedPlayer.warmUp(recyclerView.context)
     }
 
@@ -718,13 +767,7 @@ class PostsAdapter(
                     .into(userImage)
 
                 val width = root.context.resources.displayMetrics.widthPixels
-                val calculatedHeight = when (post.post_height_size) {
-                    1 -> width
-                    2 -> width * 5 / 4
-                    3 -> width * 4 / 3
-                    4 -> width * 3 / 4
-                    else -> width
-                }
+                val calculatedHeight = mediaHeightFor(post, width)
                 val mediaLp = postMediaContainer.layoutParams
                 if (mediaLp.height != calculatedHeight) {
                     mediaLp.height = calculatedHeight
@@ -751,9 +794,7 @@ class PostsAdapter(
                         postImageCounter.visibility = View.VISIBLE
                         postDotIndicator.visibility = View.VISIBLE
 
-                        val carouselAdapter = FeedCarouselAdapter(mediaUrls) { tapX, tapY ->
-                            toggleDoubleTapLike(tapX, tapY)
-                        }
+                        CarouselTouchLock.attach(postViewPager)
 
                         val oldCallback = postViewPager.getTag(com.app.hihlo.R.id.postViewPager) as? androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
                         if (oldCallback != null) postViewPager.unregisterOnPageChangeCallback(oldCallback)
@@ -761,10 +802,23 @@ class PostsAdapter(
                         val postKey = post.id.toString()
                         val savedPage = (carouselPages[postKey] ?: 0).coerceIn(0, mediaUrls.size - 1)
 
-                        postViewPager.adapter = carouselAdapter
-                        postViewPager.setCurrentItem(savedPage, false)
+                        // Rebinding the same post (like/comment/follow update) used to build a
+                        // new adapter, which reloaded every photo and snapped the carousel back
+                        // mid-swipe. Keep the existing adapter when the photos are the same.
+                        val existing = postViewPager.adapter as? FeedCarouselAdapter
+                        if (existing == null || existing.urls != mediaUrls) {
+                            postViewPager.adapter = FeedCarouselAdapter(
+                                mediaUrls,
+                                { tapX, tapY -> toggleDoubleTapLike(tapX, tapY) },
+                                width,
+                                calculatedHeight
+                            )
+                            postViewPager.setCurrentItem(savedPage, false)
+                            postDotIndicator.attachToPager(postViewPager)
+                        } else if (postViewPager.currentItem != savedPage) {
+                            postViewPager.setCurrentItem(savedPage, false)
+                        }
                         postImageCounter.text = "${savedPage + 1}/${mediaUrls.size}"
-                        postDotIndicator.attachToPager(postViewPager)
 
                         val newCallback = object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
                             override fun onPageSelected(p: Int) {
@@ -785,14 +839,10 @@ class PostsAdapter(
                             "https://$rawImgUrl"
                         } else rawImgUrl
 
-                        Glide.with(root.context)
-                            .load(imgUrl)
-                            .override(width, calculatedHeight)
+                        singleImageRequest(root.context, imgUrl ?: "", width, calculatedHeight)
                             .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(150))
                             .error(R.drawable.app_logo)
                             .priority(Priority.HIGH)
-                            .diskCacheStrategy(DiskCacheStrategy.ALL)
-                            .fitCenter()
                             .into(postImage)
                     }
                 }

@@ -112,6 +112,7 @@ class AddReelFragment : Fragment() {
 
     // current selected ratio: 1=1:1, 2=4:5, 3=3:4, 4=4:3
     private var selectedRatioIndex = 1 // default 1:1
+    private var multiRatioInitialised = false
 
     // Video player state
     private var videoPlayer: ExoPlayer? = null
@@ -2220,21 +2221,25 @@ class AddReelFragment : Fragment() {
         }
     }
 
+    private fun ratioButtons() = listOf(
+        binding.btnRatio1x1 to 1,
+        binding.btnRatio4x5 to 2,
+        binding.btnRatio3x4 to 3,
+        binding.btnRatio4x3 to 4
+    )
+
+    private fun highlightRatioButton(index: Int) {
+        ratioButtons().forEach { (b, i) ->
+            b.setBackgroundResource(if (i == index) R.drawable.bg_ratio_selected else R.drawable.bg_ratio_unselected)
+        }
+    }
+
     private fun setupRatioButtons() {
-        val ratioButtons = listOf(
-            binding.btnRatio1x1 to 1,
-            binding.btnRatio4x5 to 2,
-            binding.btnRatio3x4 to 3,
-            binding.btnRatio4x3 to 4
-        )
-        ratioButtons.forEach { (btn, index) ->
+        ratioButtons().forEach { (btn, index) ->
             btn.setOnClickListener {
                 selectedRatioIndex = index
                 UserPreference.selectedCropRatio = index
-                ratioButtons.forEach { (b, _) ->
-                    b.setBackgroundResource(R.drawable.bg_ratio_unselected)
-                }
-                btn.setBackgroundResource(R.drawable.bg_ratio_selected)
+                highlightRatioButton(index)
                 applyRatioPagerHeight(index)
             }
         }
@@ -2471,7 +2476,18 @@ class AddReelFragment : Fragment() {
                 }
                 )
 
-                // apply default ratio (1:1)
+                // Instagram-style default: the carousel takes the first photo's shape
+                // (landscape -> 4:3, portrait -> 4:5, else 1:1) instead of always forcing
+                // one shape. The user can still change it; every photo is cut to that ratio
+                // and the feed shows the carousel at the same ratio (postHeightSize).
+                if (!multiRatioInitialised) {
+                    multiRatioInitialised = true
+                    selectedRatioIndex = PostImagePagerAdapter.defaultRatioIndexFor(
+                        requireContext(), mediaList.first()
+                    )
+                    UserPreference.selectedCropRatio = selectedRatioIndex
+                }
+                highlightRatioButton(selectedRatioIndex)
                 applyRatioPagerHeight(selectedRatioIndex)
 
                 // ─── Angle indicator wiring (pager — wired per page on scroll) ──

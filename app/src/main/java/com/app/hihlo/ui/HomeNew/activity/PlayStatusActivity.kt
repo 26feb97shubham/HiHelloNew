@@ -448,6 +448,7 @@ class PlayStatusActivity : AppCompatActivity() {
         return (dp * resources.displayMetrics.density).toInt()
     }
 
+    @OptIn(UnstableApi::class)
     private fun playCurrentStory() {
         if (currentUserIndex !in userStoryList.indices) {
             finish()
@@ -470,6 +471,7 @@ class PlayStatusActivity : AppCompatActivity() {
         )
 
         updateUIForStory(story)
+        prefetchUpcomingStories()
         releasePlayer()
         handler.removeCallbacks(imageRunnable)
         progressHandler.removeCallbacksAndMessages(null)
@@ -519,7 +521,12 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyBackground.visibility = View.VISIBLE
             binding.storyImage.visibility = View.GONE
             binding.playerView.visibility = View.VISIBLE
-            player = ExoPlayer.Builder(this).build()
+            // Stream the story in chunks through the shared disk cache instead of a plain
+            // full download; only a few seconds are buffered ahead of the playhead.
+            player = ExoPlayer.Builder(this)
+                .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+                .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(this))
+                .build()
             binding.playerView.player = player
             binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
             val rawUrl = story.asset_url ?: ""
@@ -550,6 +557,35 @@ class PlayStatusActivity : AppCompatActivity() {
                     if (state == Player.STATE_ENDED) playNext()
                 }
             })
+        }
+    }
+
+    /**
+     * Instagram-style: warm up only the next two stories. Videos get their first chunk
+     * cached, images are fetched into Glide's cache, so tapping forward is instant.
+     */
+    private fun prefetchUpcomingStories() {
+        val upcoming = ArrayList<Story>(2)
+        var u = currentUserIndex
+        var s = currentStoryIndex + 1
+        while (upcoming.size < 2 && u in userStoryList.indices) {
+            val stories = userStoryList[u].stories
+            if (s in stories.indices) {
+                upcoming.add(stories[s]); s++
+            } else {
+                u++; s = 0
+            }
+        }
+        val videoUrls = upcoming.filter { it.asset_type != "I" }
+            .map { com.app.hihlo.utils.MediaStreaming.normalize(it.asset_url) }
+        com.app.hihlo.utils.MediaStreaming.cancelPrefetchesExcept(videoUrls)
+        upcoming.forEach { st ->
+            val url = com.app.hihlo.utils.MediaStreaming.normalize(st.asset_url) ?: return@forEach
+            if (st.asset_type == "I") {
+                Glide.with(this).load(url).preload()
+            } else {
+                com.app.hihlo.utils.MediaStreaming.prefetch(this, url)
+            }
         }
     }
 

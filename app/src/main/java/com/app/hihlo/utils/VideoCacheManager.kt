@@ -18,15 +18,16 @@ import java.io.File
 @UnstableApi
 object VideoCacheManager {
 
-    private const val MAX_CACHE_SIZE = 100L * 1024 * 1024 // 100 MB
+    private const val MAX_CACHE_SIZE = 300L * 1024 * 1024 // 300 MB for stories + reels
 
-    private var simpleCache: SimpleCache? = null
+    @Volatile private var simpleCache: SimpleCache? = null
 
+    @Synchronized
     fun getCache(context: Context): SimpleCache {
         if (simpleCache == null) {
             val cacheDir = File(context.cacheDir, "video_cache")
             val evictor = LeastRecentlyUsedCacheEvictor(MAX_CACHE_SIZE)
-            val databaseProvider = StandaloneDatabaseProvider(context)
+            val databaseProvider = StandaloneDatabaseProvider(context.applicationContext)
             simpleCache = SimpleCache(
                 cacheDir,
                 evictor,
@@ -36,12 +37,7 @@ object VideoCacheManager {
         return simpleCache!!
     }
 
-    fun buildCacheDataSource(context: Context): DataSource.Factory {
-        val cache = getCache(context)
-        val upstreamFactory = DefaultDataSource.Factory(context)
-        return CacheDataSource.Factory()
-            .setCache(cache)
-            .setUpstreamDataSourceFactory(upstreamFactory)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-    }
+    /** Chunked, cache-backed source shared by stories and reels. See [MediaStreaming]. */
+    fun buildCacheDataSource(context: Context): DataSource.Factory =
+        MediaStreaming.dataSourceFactory(context)
 }

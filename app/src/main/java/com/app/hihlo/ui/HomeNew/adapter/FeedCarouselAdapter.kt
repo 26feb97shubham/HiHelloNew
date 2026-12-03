@@ -20,9 +20,42 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 
 class FeedCarouselAdapter(
-    private val urls: List<String>,
-    private val onDoubleTap: ((x: Float, y: Float) -> Unit)? = null
+    val urls: List<String>,
+    private val onDoubleTap: ((x: Float, y: Float) -> Unit)? = null,
+    /** Size the carousel is shown at. When set, images are decoded at exactly this size
+     *  (and preloaded at the same size), so swiping hits Glide's memory cache. */
+    private val targetWidth: Int = 0,
+    private val targetHeight: Int = 0
 ) : RecyclerView.Adapter<FeedCarouselAdapter.ImageViewHolder>() {
+
+    companion object {
+        fun format(raw: String): String =
+            if (!raw.startsWith("http://") && !raw.startsWith("https://")) "https://$raw" else raw
+
+        /** Same request as onBind, so a preloaded image is a memory-cache hit when shown. */
+        fun request(
+            context: android.content.Context,
+            url: String,
+            width: Int,
+            height: Int
+        ): com.bumptech.glide.RequestBuilder<Drawable> {
+            val req = Glide.with(context)
+                .load(format(url))
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .fitCenter()
+            return if (width > 0 && height > 0) req.override(width, height) else req
+        }
+    }
+
+    private fun preloadNeighbours(context: android.content.Context, position: Int) {
+        if (targetWidth <= 0 || targetHeight <= 0) return
+        for (p in intArrayOf(position + 1, position - 1)) {
+            val u = urls.getOrNull(p) ?: continue
+            request(context, u, targetWidth, targetHeight)
+                .priority(Priority.LOW)
+                .preload(targetWidth, targetHeight)
+        }
+    }
 
     init {
         setHasStableIds(true)
@@ -65,14 +98,9 @@ class FeedCarouselAdapter(
         container.addView(imageView)
      //   container.addView(progressBar)
 
-        // Preload all carousel images in background threads
-        urls.forEach { raw ->
-            val formatted = if (!raw.startsWith("http://") && !raw.startsWith("https://")) "https://$raw" else raw
-            Glide.with(parent.context)
-                .load(formatted)
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .preload()
-        }
+        // (Removed: every new page used to preload ALL carousel images at full camera
+        //  resolution on the main thread, which caused jank while scrolling the feed.
+        //  Neighbouring pages are now preloaded at display size in onBindViewHolder.)
 
         val gestureDetector = android.view.GestureDetector(
             parent.context,
@@ -106,13 +134,10 @@ class FeedCarouselAdapter(
         val progressDrawable = holder.progressBar.context.createPinkProgressDrawable(36f)
         holder.progressBar.indeterminateDrawable = progressDrawable
 
-        Glide.with(holder.imageView.context)
-            .load(formattedUrl)
+        request(holder.imageView.context, formattedUrl, targetWidth, targetHeight)
             .priority(Priority.HIGH)
-            .diskCacheStrategy(DiskCacheStrategy.ALL)
         //    .placeholder(progressDrawable)
             .transition(DrawableTransitionOptions.withCrossFade(150))
-            .fitCenter()
             .listener(object : RequestListener<Drawable> {
                 override fun onLoadFailed(
                     e: GlideException?,
@@ -136,6 +161,7 @@ class FeedCarouselAdapter(
                 }
             })
             .into(holder.imageView)
+        preloadNeighbours(holder.imageView.context, position)
     }
 
     override fun getItemId(position: Int): Long = urls[position].hashCode().toLong()

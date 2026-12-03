@@ -531,8 +531,17 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
 
         if (isSelected) {
-            val halfStroke = borderPaint.strokeWidth / 2f
-            canvas.drawCircle(radius, radius, radius - halfStroke, paint)
+            // Instagram-style: ring on the outside, a small gap, then the full photo scaled
+            // down inside it. Drawing the ring over the photo's edge cut the avatar off.
+            val stroke = borderPaint.strokeWidth
+            val gap = stroke * 0.75f
+            val halfStroke = stroke / 2f
+            val innerRadius = (radius - stroke - gap).coerceAtLeast(1f)
+            val scale = innerRadius / radius
+            paint.shader?.setLocalMatrix(android.graphics.Matrix().apply {
+                setScale(scale, scale, radius, radius)
+            })
+            canvas.drawCircle(radius, radius, innerRadius, paint)
             canvas.drawCircle(radius, radius, radius - halfStroke, borderPaint)
         } else {
             canvas.drawCircle(radius, radius, radius, paint)

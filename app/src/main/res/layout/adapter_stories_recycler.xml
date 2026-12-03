@@ -5,29 +5,43 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/storyLayout"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/otherStoryCardview"
+        <!-- Fixed 84dp avatar slot pinned to the top. Both "My Story" and other users'
+             circles centre on it and the name sits below it, so the circle is never
+             squeezed or cut off by the row height (it used to be pushed up by the
+             name and clipped at the top). -->
+        <Space
+            android:id="@+id/avatarSlot"
             android:layout_width="84dp"
             android:layout_height="84dp"
             android:layout_marginStart="5dp"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="3dp"
             android:layout_marginEnd="5dp"
-            android:background="@drawable/story_gray_border"
-            app:cardCornerRadius="80dp"
-            app:layout_constraintBottom_toTopOf="@id/name"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/otherStoryCardview"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/story_gray_border"
+            app:layout_constraintBottom_toBottomOf="@id/avatarSlot"
+            app:layout_constraintEnd_toEndOf="@id/avatarSlot"
+            app:layout_constraintStart_toStartOf="@id/avatarSlot"
+            app:layout_constraintTop_toTopOf="@id/avatarSlot"
             app:strokeColor="@color/theme"
             app:strokeWidth="2dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="74dp"
-                android:layout_height="74dp"
-                android:layout_gravity="center"
-                app:cardCornerRadius="50dp"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_margin="5dp"
+                app:cardCornerRadius="37dp"
+                app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -52,7 +66,9 @@
             android:layout_height="0dp"
             android:layout_margin="5dp"
             android:backgroundTint="@color/screen_background_black"
-            app:cardCornerRadius="50dp"
+            app:cardCornerRadius="37dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
             app:layout_constraintStart_toStartOf="@id/myStoryGradient"
@@ -70,16 +86,13 @@
 
         <View
             android:id="@+id/myStoryGradient"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:layout_centerInParent="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginEnd="5dp"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:background="@drawable/story_gradient_border"
-            android:gravity="center"
-            app:layout_constraintBottom_toTopOf="@id/name"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintBottom_toBottomOf="@id/avatarSlot"
+            app:layout_constraintEnd_toEndOf="@id/avatarSlot"
+            app:layout_constraintStart_toStartOf="@id/avatarSlot"
+            app:layout_constraintTop_toTopOf="@id/avatarSlot" />
 
         <!-- Background upload progress ring around "My Story" (Instagram-style) -->
         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -156,9 +169,9 @@
             android:textColor="@color/white"
             android:textSize="12sp"
             android:visibility="invisible"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/avatarSlot" />
 
         <LinearLayout
             android:id="@+id/uploadLayout"

@@ -1,75 +1,89 @@
 package com.app.hihlo.upload
 
 import android.graphics.Color
-import android.net.Uri
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import com.app.hihlo.R
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.bumptech.glide.Glide
-import java.io.File
+import java.util.Locale
 
 /**
- * Instagram's "Adding to story • 37%" screen: opened by tapping your own
- * avatar while a story, post or video uploads. Shows the media being
- * uploaded in the 9:16 story card with live progress, and closes by itself
- * a moment after the upload finishes.
+ * Instagram-style "Adding to Story" screen (per the design screenshot):
+ * opened by tapping your own avatar while a story, post or video uploads.
+ * Dark full-screen page with the story header, a big gradient ring with a
+ * glowing head, "Adding to Story" and the percentage (one decimal) in a
+ * gradient pill. Closes by itself a moment after the upload finishes.
  */
 class UploadPreviewActivity : AppCompatActivity() {
 
-    private lateinit var placeholderRing: View
-    private lateinit var previewImage: AppCompatImageView
-    private lateinit var previewPlayer: PlayerView
-    private lateinit var spinner: ProgressBar
-    private lateinit var ivDone: AppCompatImageView
-    private lateinit var tvStatus: TextView
+    private lateinit var ring: GradientRingProgressView
+    private lateinit var tvTitle: TextView
+    private lateinit var tvPercent: TextView
+    private lateinit var tvWhen: TextView
 
-    private var player: ExoPlayer? = null
-    private var shownPreview: BackgroundUploadManager.Preview? = null
     private var lastType: String = "status"
+    private var finished = false
     private val handler = Handler(Looper.getMainLooper())
+
+    private val clockTick = object : Runnable {
+        override fun run() {
+            val started = BackgroundUploadManager.jobStartedAt
+            if (started > 0L && !finished) {
+                val secs = ((SystemClock.elapsedRealtime() - started) / 1000L).coerceAtLeast(0L)
+                tvWhen.text = if (secs < 60) "${secs}s" else "${secs / 60}m"
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.parseColor("#0B0D1A")
         setContentView(R.layout.activity_upload_preview)
 
-        placeholderRing = findViewById(R.id.placeholderRing)
-        previewImage = findViewById(R.id.previewImage)
-        previewPlayer = findViewById(R.id.previewPlayer)
-        spinner = findViewById(R.id.spinner)
-        ivDone = findViewById(R.id.ivDone)
-        tvStatus = findViewById(R.id.tvStatus)
-        findViewById<View>(R.id.previewFrame).clipToOutline = true
+        ring = findViewById(R.id.bigRing)
+        tvTitle = findViewById(R.id.tvTitle)
+        tvPercent = findViewById(R.id.tvPercent)
+        tvWhen = findViewById(R.id.tvWhen)
         findViewById<View>(R.id.ivClose).setOnClickListener { finish() }
 
+        ring.setStrokeWidthDp(7f)
+        ring.setTrackColor(Color.parseColor("#594F7A"))
+        ring.showHead = true
+        ring.onFrame = { value -> tvPercent.text = formatPercent(value) }
+
+        // Purple → magenta text, like the design.
+        tvPercent.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val tv = v as TextView
+            if (tv.width > 0) {
+                tv.paint.shader = LinearGradient(
+                    0f, 0f, tv.width.toFloat(), 0f,
+                    intArrayOf(Color.parseColor("#B04DFF"), Color.parseColor("#F013B8")),
+                    null, Shader.TileMode.CLAMP
+                )
+                tv.invalidate()
+            }
+        }
+
         val spacer = findViewById<View>(R.id.statusSpacer)
-        val statusRow = findViewById<View>(R.id.statusRow)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             spacer.layoutParams = spacer.layoutParams.apply { height = bars.top }
-            statusRow.setPadding(statusRow.paddingLeft, 0, statusRow.paddingRight, bars.bottom)
-            statusRow.layoutParams = statusRow.layoutParams.apply {
-                height = bars.bottom + (56 * resources.displayMetrics.density).toInt()
-            }
             insets
         }
 
@@ -82,87 +96,51 @@ class UploadPreviewActivity : AppCompatActivity() {
             .error(R.drawable.profile_placeholder)
             .into(findViewById(R.id.ivAvatar))
 
+        // Start from where the upload already is, without animating from 0.
+        BackgroundUploadManager.currentState?.let {
+            ring.setProgress(it.percent, animate = false)
+        }
+
         BackgroundUploadManager.state.observe(this) { state ->
             when (state) {
                 is BackgroundUploadManager.State.Active -> showActive(state)
                 else -> showFinished()
             }
         }
+        handler.post(clockTick)
     }
 
+    private fun formatPercent(value: Float): String =
+        String.format(Locale.US, "%.1f%%", value.coerceIn(0f, 100f))
+
     private fun showActive(state: BackgroundUploadManager.State.Active) {
+        finished = false
         lastType = state.uploadType
-        spinner.isVisible = true
-        ivDone.isVisible = false
-        val action = when {
-            state.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing video"
-            state.uploadType == "status" -> "Adding to story"
-            state.uploadType == "reel" -> "Sharing video"
-            else -> "Sharing post"
+        ring.glowing = false
+        tvTitle.text = when {
+            state.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing Video"
+            state.uploadType == "status" -> "Adding to Story"
+            state.uploadType == "reel" -> "Sharing Video"
+            else -> "Sharing Post"
         }
-        val waiting = if (state.queued > 0) " · ${state.queued} more waiting" else ""
-        tvStatus.text = "$action • ${state.percent}%$waiting"
-        showPreview(state.preview)
+        ring.setProgress(state.percent)
     }
 
     private fun showFinished() {
-        spinner.isVisible = false
-        ivDone.isVisible = true
-        tvStatus.text = when (lastType) {
-            "status" -> "Added to your story"
-            "reel" -> "Video shared"
-            else -> "Post shared"
+        if (finished) return
+        finished = true
+        ring.setProgress(100)
+        ring.glowing = true
+        tvTitle.text = when (lastType) {
+            "status" -> "Added to Story"
+            "reel" -> "Video Shared"
+            else -> "Post Shared"
         }
-        handler.postDelayed({ if (!isFinishing) finish() }, 1200)
-    }
-
-    private fun showPreview(preview: BackgroundUploadManager.Preview?) {
-        if (preview == shownPreview) return
-        shownPreview = preview
-        releasePlayer()
-        if (preview == null || !File(preview.path).exists()) {
-            placeholderRing.isVisible = true
-            previewImage.isVisible = false
-            previewPlayer.isVisible = false
-            return
-        }
-        placeholderRing.isVisible = false
-        if (preview.isVideo) {
-            previewImage.isVisible = false
-            previewPlayer.isVisible = true
-            player = ExoPlayer.Builder(this).build().also { p ->
-                p.repeatMode = Player.REPEAT_MODE_ONE
-                p.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(preview.path))))
-                p.prepare()
-                p.playWhenReady = true
-                previewPlayer.player = p
-            }
-        } else {
-            previewPlayer.isVisible = false
-            previewImage.isVisible = true
-            Glide.with(this).load(File(preview.path)).into(previewImage)
-        }
-    }
-
-    private fun releasePlayer() {
-        previewPlayer.player = null
-        player?.release()
-        player = null
-    }
-
-    override fun onPause() {
-        super.onPause()
-        player?.pause()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        player?.play()
+        handler.postDelayed({ if (!isFinishing) finish() }, 1300)
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        releasePlayer()
         super.onDestroy()
     }
 }

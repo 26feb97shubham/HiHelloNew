@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft purple halo behind the big ring -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerColor="#337B2FF7"
+        android:endColor="#00141633"
+        android:gradientRadius="190dp"
+        android:startColor="#55A020E0"
+        android:type="radial" />
+</shape>

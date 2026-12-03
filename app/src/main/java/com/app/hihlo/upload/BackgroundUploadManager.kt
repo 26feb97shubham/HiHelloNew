@@ -110,6 +110,11 @@ object BackgroundUploadManager {
 
     val isUploading: Boolean get() = running
 
+    /** When the running job started (elapsedRealtime), for "17s" on the upload screen. */
+    @Volatile
+    var jobStartedAt: Long = 0L
+        private set
+
     val currentState: State.Active? get() = current
 
     /**
@@ -194,6 +199,7 @@ object BackgroundUploadManager {
             return
         }
         running = true
+        jobStartedAt = android.os.SystemClock.elapsedRealtime()
         val firstPhase = if (job.convert != null) Phase.CONVERTING else Phase.UPLOADING
         val firstState = State.Active(job.uploadType, firstPhase, 0, job.preview, queue.size)
         current = firstState

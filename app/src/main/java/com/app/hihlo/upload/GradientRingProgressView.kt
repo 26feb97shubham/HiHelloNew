@@ -11,11 +11,14 @@ import android.graphics.SweepGradient
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Upload ring around the "My Story" avatar, as in the design video: a grey
- * track with a cyan → purple → magenta arc that fills clockwise from the top,
- * with a soft glow that gets brighter when the upload is done.
+ * Upload ring, as in the design: a track with a cyan → purple → magenta arc
+ * that fills clockwise from the top, with a soft glow (brighter when done).
+ * Used small around the "My Story" avatar and large on the
+ * "Adding to Story" screen (thicker stroke, lavender track, glowing head dot).
  */
 class GradientRingProgressView @JvmOverloads constructor(
     context: Context,
@@ -24,7 +27,6 @@ class GradientRingProgressView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
-    private val strokePx = 3.5f * density
 
     private val colors = intArrayOf(
         Color.parseColor("#19D9F7"), // cyan
@@ -36,22 +38,35 @@ class GradientRingProgressView @JvmOverloads constructor(
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = strokePx
         color = Color.parseColor("#4A4A4A")
     }
 
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = strokePx
         strokeCap = Paint.Cap.ROUND
     }
 
+    private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+
+    private var strokePx = 3.5f * density
+
     private val rect = RectF()
     private var shown = 0f
+    private var target = 0
     private var animator: ValueAnimator? = null
 
-    /** 0..100 */
-    private var target = 0
+    /** Called on every animation frame with the percentage drawn (0..100, with decimals). */
+    var onFrame: ((Float) -> Unit)? = null
+
+    /** Draw a glowing white dot at the end of the arc (big ring). */
+    var showHead: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     /** Strong glow, used for a moment when the upload has finished. */
     var glowing: Boolean = false
@@ -63,7 +78,26 @@ class GradientRingProgressView @JvmOverloads constructor(
         }
 
     init {
+        applyStroke()
         updateGlow()
+    }
+
+    fun setStrokeWidthDp(dp: Float) {
+        strokePx = dp * density
+        applyStroke()
+        updateGlow()
+        if (width > 0) onSizeChanged(width, height, width, height)
+        invalidate()
+    }
+
+    fun setTrackColor(color: Int) {
+        trackPaint.color = color
+        invalidate()
+    }
+
+    private fun applyStroke() {
+        trackPaint.strokeWidth = strokePx
+        arcPaint.strokeWidth = strokePx
     }
 
     fun setProgress(value: Int, animate: Boolean = true) {
@@ -71,14 +105,17 @@ class GradientRingProgressView @JvmOverloads constructor(
         animator?.cancel()
         if (!animate || !isAttachedToWindow) {
             shown = target.toFloat()
+            onFrame?.invoke(shown)
             invalidate()
             return
         }
         animator = ValueAnimator.ofFloat(shown, target.toFloat()).apply {
-            duration = 300
+            // Long enough that the percentage counts up smoothly between updates.
+            duration = 600
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 shown = it.animatedValue as Float
+                onFrame?.invoke(shown)
                 invalidate()
             }
             start()
@@ -87,14 +124,18 @@ class GradientRingProgressView @JvmOverloads constructor(
 
     private fun updateGlow() {
         // Shadow layers work on hardware-accelerated paths since Android 9.
-        val radius = if (glowing) 9f * density else 4f * density
+        val scale = strokePx / (3.5f * density)
+        val radius = (if (glowing) 9f else 4f) * density * scale.coerceAtMost(2.5f)
         val glowColor = if (glowing) Color.parseColor("#E0F013B8") else Color.parseColor("#806A3DFF")
         arcPaint.setShadowLayer(radius, 0f, 0f, glowColor)
+        headPaint.setShadowLayer(radius * 1.4f, 0f, 0f, Color.parseColor("#FFF013B8"))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val inset = strokePx / 2f + 1f * density
+        // Leave room for the glow so it isn't cut at the view edge.
+        val extra = if (strokePx > 5f * density) strokePx else 1f * density
+        val inset = strokePx / 2f + extra
         rect.set(inset, inset, w - inset, h - inset)
         val shader = SweepGradient(w / 2f, h / 2f, colors, null)
         // Start the gradient at 12 o'clock, where the arc starts.
@@ -108,6 +149,13 @@ class GradientRingProgressView @JvmOverloads constructor(
         val sweep = 360f * (shown / 100f)
         if (sweep > 0.5f) {
             canvas.drawArc(rect, -90f, sweep, false, arcPaint)
+            if (showHead) {
+                val angle = Math.toRadians((-90f + sweep).toDouble())
+                val r = rect.width() / 2f
+                val cx = rect.centerX() + (r * cos(angle)).toFloat()
+                val cy = rect.centerY() + (r * sin(angle)).toFloat()
+                canvas.drawCircle(cx, cy, strokePx * 0.75f, headPaint)
+            }
         }
     }
 

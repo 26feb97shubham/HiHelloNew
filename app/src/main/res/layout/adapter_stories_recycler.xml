@@ -60,6 +60,18 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Ring for "My Story". Must be declared BEFORE the photo card: its drawable has an
+             opaque inner circle, so if it draws on top it hides the profile picture. -->
+        <View
+            android:id="@+id/myStoryGradient"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/story_gradient_border"
+            app:layout_constraintBottom_toBottomOf="@id/avatarSlot"
+            app:layout_constraintEnd_toEndOf="@id/avatarSlot"
+            app:layout_constraintStart_toStartOf="@id/avatarSlot"
+            app:layout_constraintTop_toTopOf="@id/avatarSlot" />
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/myStoryCardView"
             android:layout_width="0dp"
@@ -67,7 +79,6 @@
             android:layout_margin="5dp"
             android:backgroundTint="@color/screen_background_black"
             app:cardCornerRadius="37dp"
-            app:cardElevation="0dp"
             app:strokeWidth="0dp"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
@@ -83,16 +94,6 @@
                 android:src="@drawable/sample_profile" />
 
         </com.google.android.material.card.MaterialCardView>
-
-        <View
-            android:id="@+id/myStoryGradient"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="@drawable/story_gradient_border"
-            app:layout_constraintBottom_toBottomOf="@id/avatarSlot"
-            app:layout_constraintEnd_toEndOf="@id/avatarSlot"
-            app:layout_constraintStart_toStartOf="@id/avatarSlot"
-            app:layout_constraintTop_toTopOf="@id/avatarSlot" />
 
         <!-- Background upload progress ring around "My Story" (Instagram-style) -->
         <com.google.android.material.progressindicator.CircularProgressIndicator

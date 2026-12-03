@@ -6,6 +6,9 @@ import android.graphics.PorterDuff
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.widget.TextView
 import android.widget.ImageView
 import android.util.Log
 import android.view.LayoutInflater
@@ -35,53 +38,108 @@ class StatusAdapter(
     /** Background convert / upload shown on "My Story"; null = nothing running. */
     private var uploadState: BackgroundUploadManager.State.Active? = null
 
+    /** Show the full, glowing ring for a moment after a successful upload. */
+    private var completedFlash = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val endFlash = Runnable {
+        completedFlash = false
+        if (list.isNotEmpty()) notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
+    }
+
+    // "Uploading", "Uploading.", "Uploading..", "Uploading..." like the design.
+    private var dots = 0
+    private var dotsTarget: TextView? = null
+    private val dotsTick = object : Runnable {
+        override fun run() {
+            val state = uploadState ?: return
+            val label = dotsTarget ?: return
+            dots = (dots + 1) % 4
+            label.text = labelFor(state) + ".".repeat(dots)
+            mainHandler.postDelayed(this, 450)
+        }
+    }
+
     fun setUploadState(state: BackgroundUploadManager.State.Active?) {
         if (uploadState == state) return
         uploadState = state
+        if (state != null) {
+            completedFlash = false
+            mainHandler.removeCallbacks(endFlash)
+        }
         if (list.isNotEmpty()) {
             notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
         }
     }
 
+    /** Called when an upload has just succeeded (before the state goes idle). */
+    fun showUploadCompleted() {
+        completedFlash = true
+        mainHandler.removeCallbacks(endFlash)
+        mainHandler.postDelayed(endFlash, 900)
+        if (list.isNotEmpty()) notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
+    }
+
+    private fun labelFor(state: BackgroundUploadManager.State.Active): String =
+        if (state.phase == BackgroundUploadManager.Phase.CONVERTING) "Converting" else "Uploading"
+
     /**
-     * While converting / uploading: DP blurred, percentage in the middle,
-     * ring filling, "+" hidden and the pill says "Converting..." or
-     * "Uploading...". Back to normal when nothing is running.
+     * Idle: photo, "+" and the "Upload" pill.
+     * Running: photo dimmed with a purple tint, percentage in the middle,
+     * gradient ring filling, "+" hidden, pill says "Uploading..." (animated).
+     * Just finished: full glowing ring at 100% for a moment.
      */
     private fun bindUploadState(holder: ViewHolder) {
         val b = holder.binding
         val state = uploadState
-        if (state != null) {
-            val percent = state.percent.coerceIn(0, 100)
-            b.plusBottomRight.isVisible = false
-            b.myStoryUploadProgress.isVisible = true
-            b.myStoryUploadProgress.setProgressCompat(percent, true)
-            b.tvMyStoryUploadPercent.isVisible = true
-            b.tvMyStoryUploadPercent.text = "$percent%"
-            b.tvUploadLabel.text =
-                if (state.phase == BackgroundUploadManager.Phase.CONVERTING) "Converting..." else "Uploading..."
-            b.ivUploadIcon.isVisible = false
-            setDpBlurred(b.myStoryImageView, true)
-        } else {
-            b.plusBottomRight.isVisible = true
-            b.myStoryUploadProgress.isVisible = false
-            b.tvMyStoryUploadPercent.isVisible = false
-            b.tvUploadLabel.text = "Upload"
-            b.ivUploadIcon.isVisible = true
-            setDpBlurred(b.myStoryImageView, false)
+        mainHandler.removeCallbacks(dotsTick)
+        when {
+            state != null -> {
+                val percent = state.percent.coerceIn(0, 100)
+                b.plusBottomRight.isVisible = false
+                b.myStoryUploadProgress.isVisible = true
+                b.myStoryUploadProgress.glowing = false
+                b.myStoryUploadProgress.setProgress(percent)
+                b.tvMyStoryUploadPercent.isVisible = true
+                b.tvMyStoryUploadPercent.text = "$percent%"
+                b.tvUploadLabel.text = labelFor(state) + ".".repeat(dots)
+                b.ivUploadIcon.isVisible = false
+                setDpTinted(b.myStoryImageView, true)
+                dotsTarget = b.tvUploadLabel
+                mainHandler.postDelayed(dotsTick, 450)
+            }
+            completedFlash -> {
+                b.plusBottomRight.isVisible = false
+                b.myStoryUploadProgress.isVisible = true
+                b.myStoryUploadProgress.setProgress(100)
+                b.myStoryUploadProgress.glowing = true
+                b.tvMyStoryUploadPercent.isVisible = true
+                b.tvMyStoryUploadPercent.text = "100%"
+                b.tvUploadLabel.text = "Uploaded"
+                b.ivUploadIcon.isVisible = false
+                setDpTinted(b.myStoryImageView, true)
+            }
+            else -> {
+                b.plusBottomRight.isVisible = true
+                b.myStoryUploadProgress.isVisible = false
+                b.myStoryUploadProgress.glowing = false
+                b.myStoryUploadProgress.setProgress(0, animate = false)
+                b.tvMyStoryUploadPercent.isVisible = false
+                b.tvUploadLabel.text = "Upload"
+                b.ivUploadIcon.isVisible = true
+                setDpTinted(b.myStoryImageView, false)
+                dots = 0
+            }
         }
     }
 
-    private fun setDpBlurred(view: ImageView, blurred: Boolean) {
+    private fun setDpTinted(view: ImageView, tinted: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            view.setRenderEffect(
-                if (blurred) RenderEffect.createBlurEffect(12f, 12f, Shader.TileMode.CLAMP) else null
-            )
+            // No blur any more: the design keeps the photo sharp, only dimmed.
+            view.setRenderEffect(null)
         }
-        // Darken too, so the white percentage stays readable (and as the
-        // fallback on Android 10-11, which have no blur).
-        if (blurred) {
-            view.setColorFilter(0x66000000, PorterDuff.Mode.SRC_ATOP)
+        if (tinted) {
+            // Dark purple wash so the white percentage stays readable.
+            view.setColorFilter(0x9932155E.toInt(), PorterDuff.Mode.SRC_ATOP)
         } else {
             view.clearColorFilter()
         }
@@ -223,6 +281,12 @@ class StatusAdapter(
         // STORY CLICK
         // =========================================================
         holder.itemView.setOnClickListener {
+            if (position == 0 && uploadState != null) {
+                // Uploading: show what is being added (like Instagram's
+                // "Adding to story" screen).
+                getSelectedTheStory(OPEN_UPLOAD_PREVIEW, item, position, holder.binding.root)
+                return@setOnClickListener
+            }
             if (position == 0) {
                 if (item.isStoriesUploaded) {
                     getSelectedTheStory(
@@ -270,7 +334,10 @@ class StatusAdapter(
         // UPLOAD LAYOUT CLICK
         // =========================================================
         holder.binding.uploadLayout.setOnClickListener {
-            if (position == 0 && uploadState != null) return@setOnClickListener
+            if (position == 0 && uploadState != null) {
+                getSelectedTheStory(OPEN_UPLOAD_PREVIEW, item, position, holder.binding.root)
+                return@setOnClickListener
+            }
             getSelectedTheStory(
                 3,
                 item,
@@ -299,5 +366,8 @@ class StatusAdapter(
 
     companion object {
         private const val PAYLOAD_UPLOAD_PROGRESS = "upload_progress"
+
+        /** getSelectedTheStory type: open the "Adding to story" upload screen. */
+        const val OPEN_UPLOAD_PREVIEW = 4
     }
 }

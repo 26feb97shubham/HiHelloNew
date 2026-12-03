@@ -270,17 +270,30 @@ class ImageVideoConverter : AppCompatActivity() {
         setupBackPress()
     }
 
+    private val storyFrameOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, 14f * view.resources.displayMetrics.density)
+        }
+    }
+
     private fun initViews() {
         mediaContainer = findViewById(R.id.mediaContainer)
         // Clip the scaled PlayerView to the mediaContainer's exact bounds.
         // With playerView.scaleX/Y applied for landscape fill-zoom, the visual overflows
         // the layout bounds. clipChildren alone doesn't clip hardware-accelerated transforms;
         // clipToOutline with BOUNDS outline provider does.
+        // The story frame is a rounded 9:16 card (same as the story viewer).
         mediaContainer.clipToOutline = true
-        mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        mediaContainer.outlineProvider = storyFrameOutline
         mediaContainer.clipChildren = true
 
         overlayContainer = findViewById(R.id.overlayContainer)
+        // The photo, text and stickers live in overlayContainer: clip them to
+        // the same rounded card. Its elevation must not cast a shadow.
+        overlayContainer.outlineProvider = storyFrameOutline
+        overlayContainer.clipToOutline = true
+        overlayContainer.outlineAmbientShadowColor = Color.TRANSPARENT
+        overlayContainer.outlineSpotShadowColor = Color.TRANSPARENT
         photoEditorView = findViewById(R.id.photoEditorView)
         playerView = findViewById(R.id.playerView)
         videoTextureView = TextureView(this).apply { visibility = View.GONE }
@@ -705,8 +718,9 @@ class ImageVideoConverter : AppCompatActivity() {
             return
         }
         val gradient = extractEdgeColorGradient(bitmap)
+        // Gradient only inside the 9:16 story card; outside it stays black.
         findViewById<View>(R.id.bgView)?.background = gradient
-        findViewById<View>(R.id.rootLayout)?.background = gradient
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -2803,9 +2817,18 @@ class ImageVideoConverter : AppCompatActivity() {
                     // Wait for the views to be fully hidden on screen
                     kotlinx.coroutines.delay(150)
 
-                    // 2. Capture the full screen area with gradient background using PixelCopy
-                    val bmp = captureViewWithPixelCopy(findViewById(R.id.rootLayout))
-                        ?: throw Exception("PixelCopy failed")
+                    // 2. Capture exactly the 9:16 story card (photo + text + stickers),
+                    //    without its rounded clip so the corners aren't black.
+                    mediaContainer.clipToOutline = false
+                    overlayContainer.clipToOutline = false
+                    kotlinx.coroutines.delay(50)
+                    val captured: Bitmap? = try {
+                        captureViewWithPixelCopy(mediaContainer)
+                    } finally {
+                        mediaContainer.clipToOutline = true
+                        overlayContainer.clipToOutline = true
+                    }
+                    val bmp = captured ?: throw Exception("PixelCopy failed")
 
                     // 3. Restore chrome
                     chromViews.forEachIndexed { index, view -> 

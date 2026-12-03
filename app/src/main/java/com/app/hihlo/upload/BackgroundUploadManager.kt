@@ -1,43 +1,97 @@
 package com.app.hihlo.upload
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import com.app.hihlo.utils.LiveDataEvent
 import com.app.hihlo.utils.RTVariable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 /**
- * Runs one post / reel / story upload at a time outside any screen, so the
- * user goes back to Home straight after tapping Upload (like Instagram)
- * while Home shows the progress on the "My Story" avatar.
+ * Runs post / reel / story uploads outside any screen, so the user goes back
+ * to Home straight after tapping Upload (like Instagram) while Home shows the
+ * progress on the "My Story" avatar.
  *
  * A job can have two phases: [Phase.CONVERTING] (a video is rendered with
  * its edits, see [VideoExporter]) and then [Phase.UPLOADING].
  *
- * The job keeps going while the app is open, on any screen. It is not a
- * foreground service, so it stops if Android kills the app process.
+ * Reliability (uploads used to go missing):
+ *  - Jobs are queued. Starting a second upload while one is running used to
+ *    be refused with a short toast, so the second post/story was lost.
+ *  - While a job runs, [UploadService] keeps the app process alive as a
+ *    foreground service with a progress notification. Before, switching to
+ *    another app (for example a call) let Android kill the process and the
+ *    upload silently disappeared.
+ *  - Network drops while the file is being sent are retried (after waiting
+ *    for the connection to come back). A request is never retried once the
+ *    whole file reached the server, so a slow server answer can't create a
+ *    duplicate post.
+ *  - A failure is shown as a notification as well as a toast, so it is seen
+ *    even when the app is in the background.
  */
 object BackgroundUploadManager {
 
     private const val TAG = "BackgroundUpload"
+    private const val MAX_ATTEMPTS = 3
 
     /** Result of the API call made by an upload. */
     data class Outcome(val success: Boolean, val message: String?)
 
     enum class Phase { CONVERTING, UPLOADING }
 
+    /** Local media shown in the "Adding to story" preview while it uploads. */
+    data class Preview(val path: String, val isVideo: Boolean)
+
     sealed class State {
         object Idle : State()
-        data class Active(val uploadType: String, val phase: Phase, val percent: Int) : State()
+        data class Active(
+            val uploadType: String,
+            val phase: Phase,
+            val percent: Int,
+            val preview: Preview? = null,
+            /** Jobs waiting after this one. */
+            val queued: Int = 0
+        ) : State()
     }
+
+    /** Sent once when a job ends. */
+    data class Finished(val uploadType: String, val success: Boolean, val message: String)
+
+    /**
+     * Screen that wants to show the result itself (Home shows the
+     * "Upload Done" card). Returns true when it showed it; otherwise a toast is used.
+     */
+    @Volatile
+    var finishedListener: ((Finished) -> Boolean)? = null
+
+    private val _finishedEvents = MutableLiveData<LiveDataEvent<Finished>>()
+
+    /** Every finished job, for screens that refresh after an upload (Profile). */
+    val finishedEvents: LiveData<LiveDataEvent<Finished>> get() = _finishedEvents
+
+    private class Job(
+        val uploadType: String,
+        val convert: (suspend (onProgress: (Int) -> Unit) -> File)?,
+        val upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> Outcome,
+        val preview: Preview?
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -45,10 +99,18 @@ object BackgroundUploadManager {
     private val _state = MutableLiveData<State>(State.Idle)
     val state: LiveData<State> get() = _state
 
+    /** Only touched on the main thread. */
+    private val queue = ArrayDeque<Job>()
+
     @Volatile
     private var running = false
 
+    @Volatile
+    private var current: State.Active? = null
+
     val isUploading: Boolean get() = running
+
+    val currentState: State.Active? get() = current
 
     /**
      * A video edit captured by an editor screen that has already closed, waiting
@@ -71,75 +133,82 @@ object BackgroundUploadManager {
     fun start(
         context: Context,
         uploadType: String,
+        preview: Preview? = null,
         call: suspend (onProgress: (Int) -> Unit) -> Outcome
-    ): Boolean = start(context, uploadType, null) { _, onProgress -> call(onProgress) }
+    ): Boolean = start(context, uploadType, null, preview) { _, onProgress -> call(onProgress) }
 
     /**
-     * Starts a job. [uploadType] is "post", "reel" or "status".
+     * Queues a job. [uploadType] is "post", "reel" or "status".
      * If [convert] is given it runs first (phase CONVERTING) and its file is
      * passed to [upload]; otherwise [upload] gets null.
-     * Returns false, and does nothing, if another job is still running.
+     * Always returns true: a job started while another runs waits its turn.
      */
     fun start(
         context: Context,
         uploadType: String,
         convert: (suspend (onProgress: (Int) -> Unit) -> File)?,
+        preview: Preview? = null,
         upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> Outcome
     ): Boolean {
-        if (running) return false
-        running = true
-
         val appContext = context.applicationContext
-        val firstPhase = if (convert != null) Phase.CONVERTING else Phase.UPLOADING
-        _state.value = State.Active(uploadType, firstPhase, 0)
+        val job = Job(uploadType, convert, upload, preview)
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            enqueue(appContext, job)
+        } else {
+            mainHandler.post { enqueue(appContext, job) }
+        }
+        return true
+    }
+
+    private fun enqueue(appContext: Context, job: Job) {
+        queue.addLast(job)
+        if (running) {
+            current?.let { publish(appContext, it.copy(queued = queue.size)) }
+            Toast.makeText(
+                appContext,
+                "Added to the queue. It will upload after the current one.",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            runNext(appContext)
+        }
+    }
+
+    private fun publish(appContext: Context, active: State.Active) {
+        current = active
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            _state.value = active
+        } else {
+            _state.postValue(active)
+        }
+        UploadService.update(appContext, active)
+    }
+
+    private fun runNext(appContext: Context) {
+        val job = queue.removeFirstOrNull()
+        if (job == null) {
+            running = false
+            current = null
+            _state.value = State.Idle
+            UploadService.stop(appContext)
+            return
+        }
+        running = true
+        val firstPhase = if (job.convert != null) Phase.CONVERTING else Phase.UPLOADING
+        val firstState = State.Active(job.uploadType, firstPhase, 0, job.preview, queue.size)
+        current = firstState
+        _state.value = firstState
+        UploadService.start(appContext, firstState)
 
         scope.launch {
-            var failedWhileConverting = false
-            val outcome = try {
-                val converted: File? = if (convert != null) {
-                    failedWhileConverting = true
-                    val file = convert { percent ->
-                        _state.postValue(
-                            State.Active(uploadType, Phase.CONVERTING, percent.coerceIn(0, 100))
-                        )
-                    }
-                    failedWhileConverting = false
-                    _state.postValue(State.Active(uploadType, Phase.UPLOADING, 0))
-                    file
-                } else {
-                    null
-                }
-
-                upload(converted) { percent ->
-                    // Keep the ring just short of full until the server answers.
-                    _state.postValue(
-                        State.Active(uploadType, Phase.UPLOADING, percent.coerceIn(0, 99))
-                    )
-                }
-            } catch (ex: Exception) {
-                val msg = if (ex is retrofit2.HttpException) {
-                    ex.response()?.errorBody()?.string() ?: ex.message()
-                } else {
-                    ex.localizedMessage
-                }
-                Log.e(TAG, "Job failed ($uploadType): $msg", ex)
-                Outcome(
-                    false,
-                    if (failedWhileConverting) "Video conversion failed. Please try again." else null
-                )
-            }
-
+            val outcome = runJob(appContext, job)
             mainHandler.post {
-                running = false
-                _state.value = State.Idle
-
                 if (outcome.success) {
                     // Home polls this flag and reloads the feed and stories.
                     RTVariable.IS_MEDIA_UPLOADED = true
                 }
-
                 val text: String = if (outcome.success) {
-                    when (uploadType) {
+                    when (job.uploadType) {
                         "reel" -> "Your Video Uploaded Successfully"
                         "status" -> "Your Story Uploaded Successfully"
                         else -> "Your Post Uploaded Successfully"
@@ -148,9 +217,138 @@ object BackgroundUploadManager {
                     outcome.message?.takeIf { it.isNotBlank() }
                         ?: "Upload failed. Please try again."
                 }
-                Toast.makeText(appContext, text, Toast.LENGTH_SHORT).show()
+                val finished = Finished(job.uploadType, outcome.success, text)
+                _finishedEvents.value = LiveDataEvent(finished)
+                val shown = try {
+                    finishedListener?.invoke(finished) == true
+                } catch (e: Exception) {
+                    Log.e(TAG, "finishedListener failed", e)
+                    false
+                }
+                if (!shown) {
+                    Toast.makeText(appContext, text, Toast.LENGTH_LONG).show()
+                }
+                if (!outcome.success) {
+                    UploadService.notifyFailed(appContext, job.uploadType, text)
+                }
+                runNext(appContext)
             }
         }
-        return true
+    }
+
+    private suspend fun runJob(appContext: Context, job: Job): Outcome {
+        var failedWhileConverting = false
+        var preview = job.preview
+        return try {
+            val converted: File? = if (job.convert != null) {
+                failedWhileConverting = true
+                val file = job.convert.invoke { percent ->
+                    publish(
+                        appContext,
+                        State.Active(
+                            job.uploadType, Phase.CONVERTING, percent.coerceIn(0, 100),
+                            preview, queuedCount()
+                        )
+                    )
+                }
+                failedWhileConverting = false
+                preview = Preview(file.absolutePath, true)
+                publish(
+                    appContext,
+                    State.Active(job.uploadType, Phase.UPLOADING, 0, preview, queuedCount())
+                )
+                file
+            } else {
+                null
+            }
+
+            var attempt = 1
+            while (true) {
+                var bodySent = false
+                try {
+                    return job.upload(converted) { percent ->
+                        if (percent >= 100) bodySent = true
+                        // Keep the ring just short of full until the server answers.
+                        publish(
+                            appContext,
+                            State.Active(
+                                job.uploadType, Phase.UPLOADING, percent.coerceIn(0, 99),
+                                preview, queuedCount()
+                            )
+                        )
+                    }
+                } catch (ex: IOException) {
+                    val retryable = isNetworkError(ex) && !bodySent && attempt < MAX_ATTEMPTS
+                    Log.w(TAG, "Attempt $attempt failed ($retryable): ${ex.message}", ex)
+                    if (!retryable) throw ex
+                    attempt++
+                    waitForNetwork(appContext)
+                    delay(2_000L * attempt)
+                    publish(
+                        appContext,
+                        State.Active(job.uploadType, Phase.UPLOADING, 0, preview, queuedCount())
+                    )
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            throw IllegalStateException("unreachable")
+        } catch (ex: Exception) {
+            val detail = if (ex is retrofit2.HttpException) {
+                try {
+                    ex.response()?.errorBody()?.string()
+                } catch (_: Exception) {
+                    null
+                } ?: ex.message()
+            } else {
+                ex.localizedMessage
+            }
+            Log.e(TAG, "Job failed (${job.uploadType}): $detail", ex)
+            Outcome(false, userMessage(ex, failedWhileConverting))
+        }
+    }
+
+    // Read from a background thread; a slightly stale size is fine for display.
+    private fun queuedCount(): Int = queue.size
+
+    private fun isNetworkError(ex: IOException): Boolean =
+        ex is UnknownHostException ||
+                ex is ConnectException ||
+                ex is SocketException ||
+                ex is InterruptedIOException || // includes SocketTimeoutException
+                ex is SSLException ||
+                ex.message?.contains("stream was reset", ignoreCase = true) == true ||
+                ex.message?.contains("unexpected end of stream", ignoreCase = true) == true
+
+    /** Waits up to a minute for an internet connection. */
+    private suspend fun waitForNetwork(appContext: Context) {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return
+        repeat(30) {
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) return
+            delay(2_000)
+        }
+    }
+
+    private fun userMessage(ex: Exception, failedWhileConverting: Boolean): String? {
+        if (failedWhileConverting) return "Video conversion failed. Please try again."
+        return when (ex) {
+            is UploadFileException -> ex.message
+            is retrofit2.HttpException -> when (ex.code()) {
+                413 -> "This file is too large for the server. Please pick a smaller one."
+                401 -> "Session expired. Please log in again."
+                in 500..599 -> "Server error while uploading. Please try again."
+                else -> null
+            }
+            is UnknownHostException, is ConnectException ->
+                "No internet connection. Upload failed, please try again."
+            is InterruptedIOException ->
+                "The network is too slow. Upload failed, please try again."
+            is IOException -> "Network error. Upload failed, please try again."
+            else -> null
+        }
     }
 }
+
+/** The media picked for upload can't be read any more. Not retried. */
+class UploadFileException(message: String) : Exception(message)

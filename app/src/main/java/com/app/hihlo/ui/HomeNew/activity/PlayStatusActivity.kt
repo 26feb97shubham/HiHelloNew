@@ -159,6 +159,9 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Rounded 9:16 story card; the media is clipped to its corners.
+        binding.storyFrame.clipToOutline = true
+        binding.root.setBackgroundColor(Color.BLACK)
 
         val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
         val initialStatusHeight = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
@@ -500,8 +503,10 @@ class PlayStatusActivity : AppCompatActivity() {
                         // Automatically crop baked-in black letterbox borders if present
                         val cleanBitmap = cropLetterboxBorders(softwareBitmap)
 
-                        binding.storyImage.adjustViewBounds = true
-                        binding.storyImage.scaleType = ImageView.ScaleType.FIT_CENTER
+                        // Fill the 9:16 card (centre crop) so the story shows
+                        // exactly as framed in the story editor.
+                        binding.storyImage.adjustViewBounds = false
+                        binding.storyImage.scaleType = ImageView.ScaleType.CENTER_CROP
                         binding.storyImage.setImageBitmap(cleanBitmap)
 
                         // Apply top-to-bottom color gradient background from the clean image
@@ -529,7 +534,8 @@ class PlayStatusActivity : AppCompatActivity() {
                 .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(this))
                 .build()
             binding.playerView.player = player
-            binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Fill the 9:16 card; anything outside it is cropped.
+            binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             val rawUrl = story.asset_url ?: ""
             val validUrl = if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) "https://$rawUrl" else rawUrl
             val mediaItem = MediaItem.fromUri(validUrl.toUri())
@@ -828,9 +834,10 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyBackground.setRenderEffect(null)
         }
         val gradient = extractEdgeColorGradient(bitmap)
+        // Only inside the card; around the 9:16 card the screen stays black.
         binding.storyBackground.background = gradient
-        binding.root.background = gradient
-        window.setBackgroundDrawable(gradient)
+        binding.root.setBackgroundColor(Color.BLACK)
+        window.setBackgroundDrawable(ColorDrawable(Color.BLACK))
         binding.storyBackground.visibility = View.VISIBLE
     }
 

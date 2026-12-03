@@ -32,6 +32,27 @@ object RetrofitBuilder {
         retrofit.create(ApiService::class.java)
     }
 
+    /**
+     * Same API, for post / reel / story media uploads. A big video can take
+     * the server well over two minutes to process after the last byte is
+     * sent, and the normal 120 s read timeout used to fail those uploads even
+     * though they were fine. Slow mobile connections also need longer to open.
+     */
+    val uploadApiService: ApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(
+                client.newBuilder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(10, TimeUnit.MINUTES)
+                    .writeTimeout(2, TimeUnit.MINUTES)
+                    .build()
+            )
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ApiService::class.java)
+    }
+
     private fun provideHeaderInterceptor(): Interceptor {
         return Interceptor { chain ->
             val request = chain.request().newBuilder()

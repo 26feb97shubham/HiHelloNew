@@ -52,6 +52,9 @@ object RTVariable {
     var bottom_page: Int =0
 
     var REELS_PLAYING_POSITION: Long = 0
+    /** Reels tab: time (ms) and id of the reel the user left, to continue it on return. */
+    var REELS_RESUME_MS: Long = 0
+    var REELS_RESUME_ID: String = ""
 
     var COMMENT_SCROLL_Y: Int =0
 

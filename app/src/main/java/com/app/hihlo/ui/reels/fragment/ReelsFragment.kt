@@ -127,6 +127,24 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private var isLoading = false
     private var currentPage = 1
 
+    /**
+     * Reel index + time to continue from after coming back to the Reels tab.
+     * Only that reel resumes; any reel reached by swiping starts from 0.
+     */
+    private var pendingResumeIndex = -1
+    private var pendingResumeMs = 0L
+
+    private fun takeResumeFor(position: Int): Long {
+        if (position != pendingResumeIndex) return 0L
+        val ms = pendingResumeMs
+        pendingResumeIndex = -1
+        pendingResumeMs = 0L
+        return ms
+    }
+
+    private val isMainReelsTab: Boolean
+        get() = from != "profile" && from != "homeVideo"
+
     private val currentReelsList: MutableList<Reel>
         get() = if (from == "profile") RTVariable.profileReelsCache else RTVariable.reelsCache
 
@@ -304,7 +322,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             binding.swipeRefresh.isEnabled = true
             viewPagerAdapter(mutableListOf())
             setReelsAdapterPagination()
-            refreshReels()
+            // Coming back to the Reels tab: stay on the same reel, at the same
+            // time, instead of reloading from the first reel.
+            if (!restoreReelsSession()) refreshReels()
         }
 
         viewModel.hitCoinDetailsApi(
@@ -423,7 +443,52 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
     }
 
+    /** Shows the reels list kept from the last visit, at the saved reel. */
+    private fun restoreReelsSession(): Boolean {
+        val saved = RTVariable.reelsCache
+        val savedId = RTVariable.REELS_RESUME_ID
+        if (saved.isEmpty() || !RTVariable.IS_REELS_LOADED || savedId.isEmpty()) return false
+        // The shared cache can be replaced by a single-video viewer; only
+        // restore when the reel the user left is still in it.
+        val index = saved.indexOfFirst { it.id.toString() == savedId }
+        if (index < 0) return false
+        currentPage = RTVariable.REELS_CURRENT_PAGE.coerceAtLeast(1)
+        isLoading = true // allow loading the next page from here
+        val reel = saved[index]
+        pendingResumeIndex = index
+        pendingResumeMs = RTVariable.REELS_RESUME_MS
+        adapter.updateList(saved.toMutableList())
+        adapter.currentPlayingPosition = index
+        binding.viewPager.setCurrentItem(index, false)
+        binding.viewPager.postDelayed({
+            // onPageSelected normally starts it; do it here if it didn't fire.
+            if (pendingResumeIndex != index || !isAdded || view == null) return@postDelayed
+            val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView
+            val holder = rv?.findViewHolderForAdapterPosition(index) as? ReelAdapter.ReelViewHolder
+            if (holder != null) {
+                holder.showThumbnail()
+                holder.showLoader()
+                holder.playerView.isVisible = true
+                holder.playerView.alpha = 0f
+                holder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                holder.attachPlayer()
+                adapter.applyCornerRadiusToViewHolder(holder)
+                holder.updateMuteIcon()
+                holder.updateProgress(0f)
+                adapter.currentViewHolder = holder
+            }
+            RTVariable.REELS_POSITION = index
+            RTVariable.REELS_ID = reel.id.toString()
+            updateCommentBar(index)
+            playVideo(reel.mediaUrl(), takeResumeFor(index))
+        }, 400)
+        return true
+    }
+
     private fun refreshReels() {
+        pendingResumeIndex = -1
+        pendingResumeMs = 0L
         currentPage = 1
         currentReelsList.clear()
         if (::adapter.isInitialized) {
@@ -926,9 +991,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     hitGetReelsApi(currentPage)
                     isLoading = false
                 }
+                // Swiping to another reel: the one left behind starts from 0
+                // when it is shown again (Instagram behaviour).
                 if (currentPosition < currentReelsList.size) {
-                    currentReelsList[currentPosition].lastPlaybackPosition =
-                        exoPlayer.currentPosition
+                    currentReelsList[currentPosition].lastPlaybackPosition = 0L
                 }
                 if (currentReelsList.isEmpty() || position >= currentReelsList.size) {
                     return
@@ -992,7 +1058,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 updateCommentBar(position)
                 com.app.hihlo.utils.ViewCountHelper.markReelSeen(context, reel.id, reel.creatorId)
                 //playVideo(reel.assetUrl, reel.lastPlaybackPosition)
-                playVideo(reel.mediaUrl(), reel.lastPlaybackPosition)//added later
+                playVideo(reel.mediaUrl(), takeResumeFor(position))
             }
         })
     }
@@ -1311,13 +1377,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             exoPlayer.prepare()
             prefetchNeighbourReels(binding.viewPager.currentItem)
 
-            if (RTVariable.REELS_PLAYING_POSITION == 0L) {
-                RTVariable.REELS_PLAYING_POSITION = 0L
-                exoPlayer.seekTo(resumePosition)
-            } else {
-                exoPlayer.seekTo(RTVariable.REELS_PLAYING_POSITION)
-                RTVariable.REELS_PLAYING_POSITION = 0L
-            }
+            // Only a reel restored after coming back to the tab gets a
+            // position; a global "last position" used to leak into the next
+            // reel and start it in the middle.
+            exoPlayer.seekTo(resumePosition.coerceAtLeast(0L))
             if (UserDataManager.isPaused(requireActivity())) {
                 val savedPos = UserDataManager.getPosition(requireContext())
                 Log.e("REEL_POS", "REEL_POS>>>> $savedPos  ${RTVariable.REELS_POSITION}")
@@ -1547,8 +1610,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                                             firstReel.assetUrl ?: "",
                                             firstReel.lastPlaybackPosition ?: 0L
                                         )*/
-                                        playVideo(firstReel.mediaUrl(),
-                                            firstReel.lastPlaybackPosition ?: 0L)//added later
+                                        playVideo(firstReel.mediaUrl(), takeResumeFor(0))
                                     }
                                 }
                             } else {
@@ -2278,12 +2340,19 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onPause() {
         stopProgressUpdates()
+        val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {
             RTVariable.REELS_PLAYING_POSITION = exoPlayer.currentPosition
+            if (isMainReelsTab) {
+                RTVariable.REELS_RESUME_MS = exoPlayer.currentPosition
+                RTVariable.REELS_RESUME_ID = currentReelsList.getOrNull(position)?.id?.toString() ?: ""
+            }
             exoPlayer.pause()
         }
-        val position = binding.viewPager.currentItem
-        UserDataManager.setReelsPosition(requireContext(), position)
+        // Profile / single-video viewers must not overwrite the Reels tab's place.
+        if (isMainReelsTab) {
+            UserDataManager.setReelsPosition(requireContext(), position)
+        }
         super.onPause()
     }
 

@@ -7,55 +7,52 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Fullscreen background gradient for status -->
-        <View
-            android:id="@+id/storyBackground"
+        <!-- Story card: always 9:16 with rounded corners (Instagram style).
+             Photos and videos fill it (centre crop), so a story looks exactly
+             like the 9:16 frame it was placed in, in the story editor. -->
+        <FrameLayout
+            android:id="@+id/storyFrame"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            app:layout_constraintTop_toTopOf="parent"
+            android:background="@drawable/bg_story_frame"
+            app:layout_constraintDimensionRatio="9:16"
+            app:layout_constraintTop_toBottomOf="@id/view"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:visibility="visible" />
+            app:layout_constraintVertical_bias="0">
 
-        <!-- Media Container for Video Player -->
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/mediaContainer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:background="@android:color/transparent"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent">
-
-            <androidx.media3.ui.PlayerView
-                android:id="@+id/playerView"
+            <!-- Background behind the media inside the card -->
+            <View
+                android:id="@+id/storyBackground"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                app:resize_mode="fit"
-                app:surface_type="texture_view"
-                app:use_controller="false"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                android:layout_height="match_parent"
+                android:visibility="visible" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            <!-- Media Container for Video Player -->
+            <FrameLayout
+                android:id="@+id/mediaContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent">
 
-        <!-- Status Image: Centered Vertically with Equal Gap from Top and Bottom -->
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/storyImage"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:adjustViewBounds="true"
-            android:scaleType="fitCenter"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+                <androidx.media3.ui.PlayerView
+                    android:id="@+id/playerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:resize_mode="zoom"
+                    app:surface_type="texture_view"
+                    app:use_controller="false" />
+
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/storyImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+
+        </FrameLayout>
 
         <!-- Status bar background / spacer (Solid Black) -->
         <View

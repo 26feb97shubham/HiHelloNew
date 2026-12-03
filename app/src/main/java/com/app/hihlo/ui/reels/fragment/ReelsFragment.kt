@@ -251,6 +251,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         // pulling up to 2 minutes (effectively the whole file) for every reel.
         exoPlayer = ExoPlayer.Builder(requireContext())
             .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(requireContext()))
             .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(requireContext()))
             .build()
         exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
@@ -1340,12 +1341,12 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     /**
-     * Fetch only the first chunk of the next two reels (and the previous one) so a swipe
+     * Fetch only the first chunk of the next three reels (and the previous one) so a swipe
      * starts instantly, without downloading whole files the user may never watch.
      */
     private fun prefetchNeighbourReels(position: Int) {
         val ctx = context ?: return
-        val urls = listOf(position + 1, position + 2, position - 1)
+        val urls = listOf(position + 1, position + 2, position + 3, position - 1)
             .mapNotNull { currentReelsList.getOrNull(it) }
             .filter { it.assetType != "I" }
             .map { it.mediaUrl() }

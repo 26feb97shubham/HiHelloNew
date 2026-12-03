@@ -525,6 +525,7 @@ class PlayStatusActivity : AppCompatActivity() {
             // full download; only a few seconds are buffered ahead of the playhead.
             player = ExoPlayer.Builder(this)
                 .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+                .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(this))
                 .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(this))
                 .build()
             binding.playerView.player = player

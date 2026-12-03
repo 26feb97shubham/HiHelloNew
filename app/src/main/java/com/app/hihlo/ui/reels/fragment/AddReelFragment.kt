@@ -431,6 +431,7 @@ class AddReelFragment : Fragment() {
         viewModel.getAddReelLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
+                    showProgressPercentage(false)
                     if (it.data?.status == 1 && it.data.code == 200) {
                         RTVariable.IS_MEDIA_UPLOADED = true
                         Toast.makeText(
@@ -451,7 +452,12 @@ class AddReelFragment : Fragment() {
                 }
 
                 Status.LOADING -> {}
-                Status.ERROR -> Log.e("TAG", "Reel upload failed: ${it.message}")
+                Status.ERROR -> {
+                    showProgressPercentage(false)
+                    Log.e("TAG", "Reel upload failed: ${it.message}")
+                    Toast.makeText(requireContext(), "Upload failed. Please try again.", Toast.LENGTH_SHORT)
+                        .show()
+                }
             }
         }
         viewModel.getAddPostLiveData().observe(viewLifecycleOwner) {
@@ -484,6 +490,8 @@ class AddReelFragment : Fragment() {
                 Status.ERROR -> {
                     showProgressPercentage(false)
                     Log.e("TAG", "Post upload failed: ${it.message}")
+                    Toast.makeText(requireContext(), "Upload failed. Please try again.", Toast.LENGTH_SHORT)
+                        .show()
                 }
             }
         }
@@ -1137,6 +1145,7 @@ class AddReelFragment : Fragment() {
 
         val durationMs = getVideoDuration(sourceUri)
         showProgressPercentage(true)
+        progressPercentageDialog?.showStatus("Preparing video…")
 
         // Final uploaded video resolution.
         // Keep a fixed width and calculate height from the selected ratio.
@@ -2639,35 +2648,24 @@ class AddReelFragment : Fragment() {
         } else {
             MediaUtils.extractVideoThumbnail(requireContext(), mediaFiles[0])
         }
-        val uploadType = if (UserPreference.selectedMediaToUpload == "reel") {
-            "reel"
-        } else {
-            "post"
-        }
-        if (coverFile != null && coverFile.exists()) {
-            val savedCoverPath = coverFile.absolutePath
-            showProgressPercentage(true)
-            UploaderFactory.create(requireContext()).upload(
-                file = coverFile,
-                assetType = "I",
-                uploadType = uploadType,
-                onProgress = {},
-                onSuccess = { thumbUrl ->
-                    RTVariable.COVER_PHOTO_PATH = ""
-                    com.app.hihlo.utils.CoverPhotoCache.saveCover(
-                        requireContext(),
-                        mediaFiles[0].absolutePath,
-                        thumbUrl,
-                        savedCoverPath
-                    )
-                    uploadPost(mediaFiles, coverFile)
-                },
-                onError = {
-                }
+        // The cover goes to add-post as the multipart "thumbnail" part, so there
+        // is no separate S3/Bunny upload any more (its URL was never used, and
+        // a failure there left the progress dialog on screen forever).
+        val thumbnail = if (coverFile != null && coverFile.exists()) {
+            RTVariable.COVER_PHOTO_PATH = ""
+            com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                requireContext(),
+                mediaFiles[0].absolutePath,
+                null,
+                coverFile.absolutePath
             )
-            return
+            coverFile
+        } else {
+            File("")
         }
-
+        showProgressPercentage(true)
+        progressPercentageDialog?.uploadPercentageChange(0)
+        uploadPost(mediaFiles, thumbnail)
     }
     // Multi-image upload: uploads each file, collects URLs, then calls API when all done
     /*private fun uploadImageToS3ForMulti(context: Context, file: File, index: Int) {
@@ -2798,85 +2796,18 @@ class AddReelFragment : Fragment() {
 
     private fun uploadImage(imageFile: File, assetType: String) {
         val caption = binding.caption.text.toString()
-        val authToken = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-            requireContext(),
-            LOGIN_DATA
-        )?.payload?.authToken
-        val uploadType = if (UserPreference.selectedMediaToUpload == "reel") {
-            "reel"
-        } else {
-            "post"
-        }
 
-        fun proceedUpload(thumbnailUrl: String?, coverFile: File) {
-            showProgressPercentage(true)
-            UploaderFactory.create(requireContext()).upload(
-                file = imageFile,
-                assetType = assetType,
-                uploadType = uploadType,
-                onProgress = { pct ->
-                    activity?.runOnUiThread {
-                        progressPercentageDialog?.uploadPercentageChange(pct)
-                    }
-                },
-                onSuccess = { mediaUrl ->
-                    activity?.runOnUiThread {
-                        val resolvedAssetType =
-                            if (assetType.isNotEmpty()) assetType else (if (UserPreference.selectedMediaType.isNotEmpty()) UserPreference.selectedMediaType else "I")
-                        val postRequest = AddPostRequest(
-                            assetUrl = mediaUrl,
-                            assetType = resolvedAssetType,
-                            caption = caption,
-                            postHeightSize = UserPreference.selectedCropRatio,
-                            thumbnail = thumbnailUrl
-                        ).apply {
-                            setAllThumbnailFields(thumbnailUrl)
-                        }
-                        if ((resolvedAssetType == "V" || UserPreference.selectedMediaToUpload == "reel") && !thumbnailUrl.isNullOrEmpty()) {
-                            com.app.hihlo.utils.CoverPhotoCache.saveCover(
-                                requireContext(),
-                                mediaUrl,
-                                thumbnailUrl
-                            )
-                        } else {
-
-                        }
-                        if (UserPreference.selectedMediaToUpload == "reel") {
-                            //viewModel.hitAddReelApi(authToken, postRequest)
-                            uploadReel(listOf(imageFile), caption,coverFile)
-                        } else {
-                            Log.e(
-                                "Upload",
-                                "name=${imageFile.name} mime=${MultipartUtils.getMimeType(imageFile)}" +
-                                        " size=${imageFile.length()}"
-                            )
-                            uploadPost(listOf(imageFile), coverFile)
-                            //viewModel.hitAddPostApi(authToken, postRequest)
-                        }
-
-                    }
-                },
-                onError = { ex ->
-                    activity?.runOnUiThread {
-                        showProgressPercentage(false)
-                        Log.e("AddReelFragment", "Upload error", ex)
-                        Toast.makeText(
-                            requireContext(),
-                            "Upload failed: ${ex.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            )
-        }
-
-        if (assetType == "V" || assetType == "I") {
-            val coverFile = if (assetType == "I") {
+        // The add-post / post-reels endpoints receive the media file itself as
+        // multipart, so it is sent once, straight to them. Before, the file and
+        // its cover were first uploaded to S3/Bunny, that URL was thrown away,
+        // and then the whole file was uploaded a second time to the API with
+        // no progress shown ("Uploading : 100%" sat on screen meanwhile).
+        val coverFile: File? = if (assetType == "V" || assetType == "I") {
+            if (assetType == "I") {
                 // Image post: build a small JPEG thumbnail from the image itself
                 ImageThumbnailUtils.createImageThumbnail(requireContext(), imageFile)
-                //createImageThumbnail(imageFile)
             } else {
-                // Video: unchanged (user-picked cover, else frame extracted from video)
+                // Video: user-picked cover, else a frame extracted from the video
                 val coverPath = RTVariable.COVER_PHOTO_PATH
                 if (coverPath.isNotEmpty() && File(coverPath).exists()) {
                     File(coverPath)
@@ -2884,34 +2815,44 @@ class AddReelFragment : Fragment() {
                     MediaUtils.extractVideoThumbnail(requireContext(), imageFile)
                 }
             }
-
-            if (coverFile != null && coverFile.exists()) {
-                val savedCoverPath = coverFile.absolutePath
-                showProgressPercentage(true)
-                UploaderFactory.create(requireContext()).upload(
-                    file = coverFile,
-                    assetType = "I",
-                    uploadType = uploadType,
-                    onProgress = {},
-                    onSuccess = { thumbUrl ->
-                        RTVariable.COVER_PHOTO_PATH = ""
-                        com.app.hihlo.utils.CoverPhotoCache.saveCover(
-                            requireContext(),
-                            imageFile.absolutePath,
-                            thumbUrl,
-                            savedCoverPath
-                        )
-                        proceedUpload(thumbUrl, coverFile)
-                    },
-                    onError = {
-                        proceedUpload(null, File(""))
-                    }
-                )
-                return
-            }
+        } else {
+            null
         }
 
-        proceedUpload(null, File(""))
+        val thumbnail = if (coverFile != null && coverFile.exists()) {
+            RTVariable.COVER_PHOTO_PATH = ""
+            com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                requireContext(),
+                imageFile.absolutePath,
+                null,
+                coverFile.absolutePath
+            )
+            coverFile
+        } else {
+            File("")
+        }
+
+        Log.e(
+            "Upload",
+            "name=${imageFile.name} mime=${MultipartUtils.getMimeType(imageFile)}" +
+                    " size=${imageFile.length()}"
+        )
+
+        showProgressPercentage(true)
+        progressPercentageDialog?.uploadPercentageChange(0)
+
+        if (UserPreference.selectedMediaToUpload == "reel") {
+            uploadReel(listOf(imageFile), caption, thumbnail)
+        } else {
+            uploadPost(listOf(imageFile), thumbnail)
+        }
+    }
+
+    /** Forwards multipart upload progress (OkHttp thread) to the dialog. */
+    private val uploadProgressCallback: (Int) -> Unit = { pct ->
+        activity?.runOnUiThread {
+            progressPercentageDialog?.uploadPercentageChange(pct)
+        }
     }
 
     private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File) {
@@ -2924,7 +2865,8 @@ class AddReelFragment : Fragment() {
             assetType = assetType,
             caption = caption,
             thumbnail = thumbnail,
-            mediaFiles = mediaFiles
+            mediaFiles = mediaFiles,
+            onProgress = uploadProgressCallback
         )
 
     }
@@ -2942,7 +2884,8 @@ class AddReelFragment : Fragment() {
             caption = caption,
             postHeightSize = UserPreference.selectedCropRatio,
             thumbnailUrl = thumbnail,
-            mediaFiles = mediaFiles
+            mediaFiles = mediaFiles,
+            onProgress = uploadProgressCallback
         )
 
 

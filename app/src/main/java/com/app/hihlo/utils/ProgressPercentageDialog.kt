@@ -13,7 +13,18 @@ class ProgressPercentageDialog(context: Context) :
     }
 
     fun uploadPercentageChange(percentage: Int) {
-        val percentageText = "Uploading : $percentage%"
+        // Once every byte is sent the server still has to answer, so say that
+        // instead of leaving "100%" on screen while nothing seems to happen.
+        val percentageText = if (percentage >= 100) {
+            "Finishing upload…"
+        } else {
+            "Uploading : $percentage%"
+        }
         binding.tvUploadingPercentage.text = percentageText
+    }
+
+    /** Shows a plain status line, e.g. while a video is being prepared. */
+    fun showStatus(text: String) {
+        binding.tvUploadingPercentage.text = text
     }
 }

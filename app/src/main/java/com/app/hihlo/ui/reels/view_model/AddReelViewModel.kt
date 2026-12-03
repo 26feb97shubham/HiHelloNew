@@ -46,7 +46,8 @@ class AddReelViewModel : ViewModel() {
         assetType: String,
         caption: String,
         thumbnail: File,
-        mediaFiles: List<File>
+        mediaFiles: List<File>,
+        onProgress: ((Int) -> Unit)? = null
     ) {
         addReelLiveData.postValue(Resources.loading(null))
         viewModelScope.launch {
@@ -58,7 +59,8 @@ class AddReelViewModel : ViewModel() {
                             assetType,
                             caption,
                             thumbnail,
-                            mediaFiles
+                            mediaFiles,
+                            onProgress
                         )
                     )
                 )
@@ -85,7 +87,8 @@ class AddReelViewModel : ViewModel() {
         caption: String,
         postHeightSize: Int,
         thumbnailUrl: File,
-        mediaFiles: List<File>
+        mediaFiles: List<File>,
+        onProgress: ((Int) -> Unit)? = null
     ) {
         addPostLiveData.postValue(Resources.loading(null))
         viewModelScope.launch {
@@ -98,7 +101,8 @@ class AddReelViewModel : ViewModel() {
                             caption,
                             postHeightSize,
                             thumbnailUrl,
-                            mediaFiles
+                            mediaFiles,
+                            onProgress
                         )
                     )
                 )

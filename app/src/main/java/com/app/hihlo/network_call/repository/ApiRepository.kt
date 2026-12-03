@@ -100,7 +100,8 @@ class ApiRepository {
         caption: String,
         postHeightSize: Int,
         thumbnail: File,
-        mediaFiles: List<File>
+        mediaFiles: List<File>,
+        onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         return apiService.addPost(
             token = token,
@@ -108,7 +109,11 @@ class ApiRepository {
             caption = MultipartUtils.text(caption),
             postHeightSize = MultipartUtils.text(postHeightSize.toString()),
             thumbnail = MultipartUtils.mediaPart(thumbnail, "thumbnail"),
-            media = mediaFiles.map { MultipartUtils.mediaPart(it) }
+            media = if (onProgress != null) {
+                MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
+            } else {
+                mediaFiles.map { MultipartUtils.mediaPart(it) }
+            }
         )
     }
 
@@ -119,14 +124,19 @@ class ApiRepository {
         assetType: String,
         caption: String,
         thumbnail: File,
-        mediaFiles: List<File>
+        mediaFiles: List<File>,
+        onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         return apiService.addReel(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
             thumbnail = MultipartUtils.mediaPart(thumbnail, "thumbnail"),
-            media = mediaFiles.map { MultipartUtils.mediaPart(it) }
+            media = if (onProgress != null) {
+                MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
+            } else {
+                mediaFiles.map { MultipartUtils.mediaPart(it) }
+            }
         )
     }
 

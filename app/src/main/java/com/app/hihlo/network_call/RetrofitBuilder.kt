@@ -1,6 +1,7 @@
 package com.app.hihlo.network_call
 
 import okhttp3.Interceptor
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -40,9 +41,23 @@ object RetrofitBuilder {
         }
     }
 
-    private fun provideLoggingInterceptor(): HttpLoggingInterceptor {
-        return HttpLoggingInterceptor().apply {
+    private fun provideLoggingInterceptor(): Interceptor {
+        val bodyLogger = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
+        }
+        // BODY logging copies the whole request body into memory before it is
+        // sent. For a multipart media upload that means reading the entire
+        // video twice (and holding it in RAM), which made post/reel uploads
+        // slow and could run out of memory. Log only headers for those.
+        val headersLogger = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.HEADERS
+        }
+        return Interceptor { chain ->
+            if (chain.request().body is MultipartBody) {
+                headersLogger.intercept(chain)
+            } else {
+                bodyLogger.intercept(chain)
+            }
         }
     }
   /* // Create a trust manager that does not validate certificate chains

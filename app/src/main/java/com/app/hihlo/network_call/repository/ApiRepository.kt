@@ -103,12 +103,13 @@ class ApiRepository {
         mediaFiles: List<File>,
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
-        return apiService.addPost(
+        MultipartUtils.checkReadable(mediaFiles)
+        return RetrofitBuilder.uploadApiService.addPost(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
             postHeightSize = MultipartUtils.text(postHeightSize.toString()),
-            thumbnail = MultipartUtils.mediaPart(thumbnail, "thumbnail"),
+            thumbnail = MultipartUtils.thumbnailPart(thumbnail, mediaFiles),
             media = if (onProgress != null) {
                 MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
             } else {
@@ -127,11 +128,12 @@ class ApiRepository {
         mediaFiles: List<File>,
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
-        return apiService.addReel(
+        MultipartUtils.checkReadable(mediaFiles)
+        return RetrofitBuilder.uploadApiService.addReel(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
-            thumbnail = MultipartUtils.mediaPart(thumbnail, "thumbnail"),
+            thumbnail = MultipartUtils.thumbnailPart(thumbnail, mediaFiles),
             media = if (onProgress != null) {
                 MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
             } else {
@@ -185,7 +187,8 @@ class ApiRepository {
         mediaFiles: List<File>,
         onProgress: ((Int) -> Unit)? = null
     ): AddStoryResponse {
-        return service.addStory(
+        MultipartUtils.checkReadable(mediaFiles)
+        return RetrofitBuilder.uploadApiService.addStory(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),

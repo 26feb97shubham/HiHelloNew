@@ -1,0 +1,146 @@
+package com.app.hihlo.upload
+
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.app.hihlo.R
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.bumptech.glide.Glide
+import java.util.Locale
+
+/**
+ * Instagram-style "Adding to Story" screen (per the design screenshot):
+ * opened by tapping your own avatar while a story, post or video uploads.
+ * Dark full-screen page with the story header, a big gradient ring with a
+ * glowing head, "Adding to Story" and the percentage (one decimal) in a
+ * gradient pill. Closes by itself a moment after the upload finishes.
+ */
+class UploadPreviewActivity : AppCompatActivity() {
+
+    private lateinit var ring: GradientRingProgressView
+    private lateinit var tvTitle: TextView
+    private lateinit var tvPercent: TextView
+    private lateinit var tvWhen: TextView
+
+    private var lastType: String = "status"
+    private var finished = false
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val clockTick = object : Runnable {
+        override fun run() {
+            val started = BackgroundUploadManager.jobStartedAt
+            if (started > 0L && !finished) {
+                val secs = ((SystemClock.elapsedRealtime() - started) / 1000L).coerceAtLeast(0L)
+                tvWhen.text = if (secs < 60) "${secs}s" else "${secs / 60}m"
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.parseColor("#0B0D1A")
+        setContentView(R.layout.activity_upload_preview)
+
+        ring = findViewById(R.id.bigRing)
+        tvTitle = findViewById(R.id.tvTitle)
+        tvPercent = findViewById(R.id.tvPercent)
+        tvWhen = findViewById(R.id.tvWhen)
+        findViewById<View>(R.id.ivClose).setOnClickListener { finish() }
+
+        ring.setStrokeWidthDp(7f)
+        ring.setTrackColor(Color.parseColor("#594F7A"))
+        ring.showHead = true
+        ring.onFrame = { value -> tvPercent.text = formatPercent(value) }
+
+        // Purple → magenta text, like the design.
+        tvPercent.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val tv = v as TextView
+            if (tv.width > 0) {
+                tv.paint.shader = LinearGradient(
+                    0f, 0f, tv.width.toFloat(), 0f,
+                    intArrayOf(Color.parseColor("#B04DFF"), Color.parseColor("#F013B8")),
+                    null, Shader.TileMode.CLAMP
+                )
+                tv.invalidate()
+            }
+        }
+
+        val spacer = findViewById<View>(R.id.statusSpacer)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            spacer.layoutParams = spacer.layoutParams.apply { height = bars.top }
+            insets
+        }
+
+        val payload = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
+        findViewById<TextView>(R.id.tvName).text =
+            payload?.username ?: payload?.userName ?: payload?.name ?: ""
+        Glide.with(this)
+            .load(payload?.profileImage)
+            .placeholder(R.drawable.profile_placeholder)
+            .error(R.drawable.profile_placeholder)
+            .into(findViewById(R.id.ivAvatar))
+
+        // Start from where the upload already is, without animating from 0.
+        BackgroundUploadManager.currentState?.let {
+            ring.setProgress(it.percent, animate = false)
+        }
+
+        BackgroundUploadManager.state.observe(this) { state ->
+            when (state) {
+                is BackgroundUploadManager.State.Active -> showActive(state)
+                else -> showFinished()
+            }
+        }
+        handler.post(clockTick)
+    }
+
+    private fun formatPercent(value: Float): String =
+        String.format(Locale.US, "%.1f%%", value.coerceIn(0f, 100f))
+
+    private fun showActive(state: BackgroundUploadManager.State.Active) {
+        finished = false
+        lastType = state.uploadType
+        ring.glowing = false
+        tvTitle.text = when {
+            state.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing Video"
+            state.uploadType == "status" -> "Adding to Story"
+            state.uploadType == "reel" -> "Sharing Video"
+            else -> "Sharing Post"
+        }
+        ring.setProgress(state.percent)
+    }
+
+    private fun showFinished() {
+        if (finished) return
+        finished = true
+        ring.setProgress(100)
+        ring.glowing = true
+        tvTitle.text = when (lastType) {
+            "status" -> "Added to Story"
+            "reel" -> "Video Shared"
+            else -> "Post Shared"
+        }
+        handler.postDelayed({ if (!isFinishing) finish() }, 1300)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+}

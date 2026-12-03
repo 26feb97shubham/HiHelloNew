@@ -111,12 +111,19 @@
     </LinearLayout>
 
 
+    <!-- Story frame: always 9:16 with rounded corners, the same card the story
+         is shown in later, so what is placed here is exactly what viewers see. -->
     <FrameLayout
         android:id="@+id/mediaContainer"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        android:background="@drawable/bg_story_frame"
+        app:layout_constraintDimensionRatio="9:16"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/statusBarBackground"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintVertical_bias="0">
 
         <View
             android:id="@+id/bgView"
@@ -148,14 +155,17 @@
 
     </FrameLayout>
 
+    <!-- Same bounds as mediaContainer (text, stickers and the photo live here) -->
     <FrameLayout
         android:id="@+id/overlayContainer"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:elevation="25dp"
         android:clipChildren="false"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintStart_toStartOf="@id/mediaContainer"
+        app:layout_constraintEnd_toEndOf="@id/mediaContainer"
+        app:layout_constraintTop_toTopOf="@id/mediaContainer"
+        app:layout_constraintBottom_toBottomOf="@id/mediaContainer" />
 
 
 
@@ -318,6 +328,190 @@
                 android:background="@drawable/circle_shape"
                 android:backgroundTint="#55000000"
                 android:importantForAccessibility="no" />
+        </LinearLayout>
+
+        <!-- Instagram story tools: Effects, then More (chevron) reveals Draw, Mention, Save -->
+        <LinearLayout
+            android:id="@+id/toolEffects"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/toolEffectsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:shadowColor="#99000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="Effects"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/toolEffectsIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_shape"
+                android:backgroundTint="#55000000"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_tool_effects" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/toolDraw"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/toolDrawLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:shadowColor="#99000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="Draw"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/toolDrawIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_shape"
+                android:backgroundTint="#55000000"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_tool_draw" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/toolMention"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/toolMentionLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:shadowColor="#99000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="Mention"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/toolMentionIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_shape"
+                android:backgroundTint="#55000000"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_story_mention" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/toolSave"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/toolSaveLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:shadowColor="#99000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="Save"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/toolSaveIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_shape"
+                android:backgroundTint="#55000000"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_tool_save" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/toolMore"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/toolMoreLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:shadowColor="#99000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="More"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:id="@+id/toolMoreIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_shape"
+                android:backgroundTint="#55000000"
+                android:importantForAccessibility="no"
+                android:padding="10dp"
+                android:src="@drawable/ic_tool_more_down" />
         </LinearLayout>
 
 
@@ -524,5 +718,159 @@
         app:cornerRadius="30dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Instagram story share bar: "Your story", "Close friends", round arrow -->
+    <LinearLayout
+        android:id="@+id/storyShareBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="40dp"
+        android:elevation="70dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:id="@+id/btnYourStory"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_story_share_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivYourStoryAvatar"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/profile_placeholder"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+
+            <TextView
+                android:id="@+id/tvYourStory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:maxLines="1"
+                android:text="Your story"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnCloseFriends"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_story_share_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <FrameLayout
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_close_friends_badge">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_close_friends_star" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:maxLines="1"
+                android:text="Close friends"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/btnStoryArrow"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_story_send_circle"
+            android:clickable="true"
+            android:contentDescription="Share"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_story_arrow_forward" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Draw mode controls: colours, undo, done -->
+    <LinearLayout
+        android:id="@+id/drawControls"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="40dp"
+        android:elevation="72dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <ImageView
+            android:id="@+id/btnDrawUndo"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/circle_shape"
+            android:backgroundTint="#55000000"
+            android:contentDescription="Undo"
+            android:padding="10dp"
+            android:src="@drawable/ic_tool_undo" />
+
+        <LinearLayout
+            android:id="@+id/drawColors"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:id="@+id/btnDrawDone"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_story_share_pill"
+            android:fontFamily="@font/manrope_bold"
+            android:gravity="center"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="Done"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

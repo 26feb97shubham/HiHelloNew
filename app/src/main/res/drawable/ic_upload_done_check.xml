@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gradient ring with a white tick and small sparkles, as in the design -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+
+    <!-- ring -->
+    <path
+        android:pathData="M60,8A28,28 0,1 1,60,64A28,28 0,1 1,60,8Z"
+        android:strokeWidth="4.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="88"
+                android:endY="64"
+                android:startX="32"
+                android:startY="8"
+                android:type="linear">
+                <item
+                    android:color="#3D6BFF"
+                    android:offset="0" />
+                <item
+                    android:color="#9B30FF"
+                    android:offset="0.5" />
+                <item
+                    android:color="#F013B8"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- tick -->
+    <path
+        android:pathData="M47,37L56,46L74,27"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- sparkles left -->
+    <path
+        android:pathData="M18,18L22,22"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F5C518"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M13,33L19,32"
+        android:strokeWidth="2.5"
+        android:strokeColor="#19D9F7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M17,47L22,44"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F013B8"
+        android:strokeLineCap="round" />
+
+    <!-- sparkles right -->
+    <path
+        android:pathData="M102,18L98,22"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F5C518"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M107,33L101,32"
+        android:strokeWidth="2.5"
+        android:strokeColor="#19D9F7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M103,47L98,44"
+        android:strokeWidth="2.5"
+        android:strokeColor="#3D6BFF"
+        android:strokeLineCap="round" />
+</vector>

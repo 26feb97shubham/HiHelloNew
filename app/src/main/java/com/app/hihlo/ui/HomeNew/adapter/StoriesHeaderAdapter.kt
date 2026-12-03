@@ -24,6 +24,10 @@ class StoriesHeaderAdapter(
         statusAdapter?.setUploadState(state)
     }
 
+    fun showUploadCompleted() {
+        statusAdapter?.showUploadCompleted()
+    }
+
     fun updateStories(stories: List<StoryUser>) {
         if (statusAdapter == null) {
             statusAdapter = StatusAdapter(stories.toMutableList(), onStoryClick)

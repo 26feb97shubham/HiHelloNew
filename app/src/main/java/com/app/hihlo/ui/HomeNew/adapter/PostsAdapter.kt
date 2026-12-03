@@ -31,6 +31,7 @@ import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UserDataManager
 import com.app.hihlo.utils.TimeUtils
 import com.app.hihlo.utils.createPinkProgressDrawable
 import com.bumptech.glide.Glide
@@ -44,8 +45,21 @@ class PostsAdapter(
     private val onPostClick: ((Post) -> Unit)? = null,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    var isVideoMuted = false
     private var appContext: Context? = null
+
+    /**
+     * Feed sound on/off. Kept for the whole app and saved, so muting once
+     * isn't undone when Home rebuilds this adapter (it used to start
+     * unmuted again every time).
+     */
+    var isVideoMuted: Boolean
+        get() = feedMuted
+            ?: appContext?.let { ctx -> UserDataManager.isPostMute(ctx).also { feedMuted = it } }
+            ?: false
+        set(value) {
+            feedMuted = value
+            appContext?.let { UserDataManager.setPostMute(it, value) }
+        }
 
     private fun prebufferFirstVideo(posts: List<Post>) {
         val ctx = appContext ?: return
@@ -73,6 +87,8 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        @Volatile
+        private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
     }
@@ -548,8 +564,9 @@ class PostsAdapter(
                 return
             }
 
-            // 1) hand off from the previous row (pauses its player; its media stays buffered)
-            FeedPlayer.owner?.giveUpPlayer()
+            // 1) hand off from the previous row (pauses its player; its media stays buffered).
+            //    That row scrolled out of focus, so it restarts when it comes back.
+            FeedPlayer.owner?.giveUpPlayer(restart = true)
 
             // 2) get a player that already has this URL buffered, or load it now
             val player = FeedPlayer.acquire(binding.root.context, url, videoPositions[id] ?: 0L)
@@ -576,10 +593,24 @@ class PostsAdapter(
             }
         }
 
-        fun giveUpPlayer(restoreThumb: Boolean = true) {
+        /**
+         * The feed scrolled this video out of focus. Like Instagram, it plays
+         * from the start again when the user scrolls back to it. (Leaving the
+         * screen uses [pauseVideo] instead, which keeps the position.)
+         */
+        fun stopForScroll() {
             if (FeedPlayer.owner !== this) return
             FeedPlayer.peek()?.let { p ->
-                activePostId?.let { videoPositions[it] = p.currentPosition }
+                p.pause()
+                if (p.currentPosition > 0L) p.seekTo(0L)
+            }
+            activePostId?.let { videoPositions[it] = 0L }
+        }
+
+        fun giveUpPlayer(restoreThumb: Boolean = true, restart: Boolean = false) {
+            if (FeedPlayer.owner !== this) return
+            FeedPlayer.peek()?.let { p ->
+                activePostId?.let { videoPositions[it] = if (restart) 0L else p.currentPosition }
                 p.pause()
                 p.removeListener(playerListener)
             }
@@ -1043,7 +1074,13 @@ object FeedPlayer {
         val slot = list.firstOrNull { it.url == url }
             ?: list.firstOrNull { it !== active }
             ?: list[0]
-        if (slot.url != url) load(slot, url, startPositionMs)
+        if (slot.url != url) {
+            load(slot, url, startPositionMs)
+        } else if (kotlin.math.abs(slot.player.currentPosition - startPositionMs) > 300L) {
+            // Same video still loaded in this player: start where asked
+            // (from 0 after it was scrolled away), not where it was left.
+            slot.player.seekTo(startPositionMs)
+        }
         active = slot
         return slot.player
     }

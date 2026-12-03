@@ -421,7 +421,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
 
         if (activeVideoHolder !== bestVideoHolder) {
-            activeVideoHolder?.pauseVideo()
+            // Scrolled away: next time this video comes back it starts from 0.
+            activeVideoHolder?.stopForScroll()
         }
 
         // Update all visible video players
@@ -436,7 +437,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 //                    holder.playVideo()
                     holder.resumeVideo()
                 } else {
-                    holder.pauseVideo()
+                    holder.stopForScroll()
                 }
             }
         }
@@ -449,7 +450,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     ?: continue
                 val post = holder.getPost() ?: continue
                 if (post.asset_type?.uppercase() == "V") {
-                    holder.pauseVideo()
+                    holder.stopForScroll()
                 }
             }
         }
@@ -1715,6 +1716,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         )
 
         releaseAllVisibleVideoPlayers()
+        BackgroundUploadManager.finishedListener = null
+        uploadDoneDialog?.dismiss()
+        uploadDoneDialog = null
 
 
         viewModel.isHomeDataLoaded = true
@@ -1724,6 +1728,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     override fun onResume() {
         super.onResume()
+        // Home shows the "Upload Done" card itself while it is on screen.
+        BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
         (requireActivity() as? HomeActivity)?.animateShowBottomNav()
         val scrollPos = UserDataManager.getHomeScrollPosition(requireContext())
         val scrollOffsetY = UserDataManager.getHomeScrollYPosition(requireContext())
@@ -1964,7 +1970,58 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    private var uploadDoneDialog: android.app.Dialog? = null
+
+    /** Called by [BackgroundUploadManager] when a job ends. Returns true if shown here. */
+    private fun onUploadFinished(finished: BackgroundUploadManager.Finished): Boolean {
+        if (!isAdded || view == null || !isResumed) return false
+        if (!finished.success) return false // error: toast + notification
+        storiesHeaderAdapter.showUploadCompleted()
+        showUploadDoneCard(finished.uploadType)
+        return true
+    }
+
+    /** "Upload Done ✓ Your Reel has been uploaded" card from the design. */
+    private fun showUploadDoneCard(uploadType: String) {
+        uploadDoneDialog?.dismiss()
+        val what = when (uploadType) {
+            "status" -> "Story"
+            "reel" -> "Reel"
+            else -> "Post"
+        }
+        val dialog = android.app.Dialog(requireContext())
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_upload_done)
+        dialog.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            setDimAmount(0f)
+            // Doesn't block the feed: taps outside go to the app.
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            setGravity(android.view.Gravity.CENTER)
+        }
+        dialog.findViewById<android.widget.TextView>(R.id.tvMessage).text =
+            "Your $what has been uploaded"
+        dialog.findViewById<View>(R.id.ivClose).setOnClickListener { dialog.dismiss() }
+        dialog.setOnDismissListener { if (uploadDoneDialog === dialog) uploadDoneDialog = null }
+        uploadDoneDialog = dialog
+        dialog.show()
+        dialog.findViewById<View>(R.id.ivDone)?.apply {
+            scaleX = 0.4f
+            scaleY = 0.4f
+            animate().scaleX(1f).scaleY(1f).setDuration(350)
+                .setInterpolator(android.view.animation.OvershootInterpolator()).start()
+        }
+        view?.postDelayed({ if (uploadDoneDialog === dialog) dialog.dismiss() }, 2500)
+    }
+
     fun getSelectedTheStory(option: Int, value: StoryUser, position: Int, itemView: View) {
+        if (option == com.app.hihlo.ui.HomeNew.adapter.StatusAdapter.OPEN_UPLOAD_PREVIEW) {
+            // Tapped own avatar while uploading: "Adding to story • x%" screen.
+            activeVideoHolder?.pauseVideo()
+            startActivity(Intent(requireContext(), com.app.hihlo.upload.UploadPreviewActivity::class.java))
+            requireActivity().overridePendingTransition(R.anim.slide_up, 0)
+            return
+        }
         if (option == 2) {
             val imageView: View = if (position == 0) {
                 itemView.findViewById<View>(R.id.myStoryImageView)
@@ -2119,7 +2176,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     val dataColumn = it.getColumnIndex(MediaStore.MediaColumns.DATA)
                     if (dataColumn != -1) {
                         val filePath = it.getString(dataColumn)
-                        return File(filePath)
+                        // The DATA path is often not readable on Android 11+
+                        // (photo picker / partial media access): copy instead.
+                        val direct = filePath?.let { path -> File(path) }
+                        if (direct != null && direct.isFile && direct.canRead() && direct.length() > 0L) {
+                            return direct
+                        }
                     }
                 }
             }
@@ -2220,14 +2282,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val caption = RTVariable.HEADLINE_CAPTION
         RTVariable.HEADLINE_CAPTION = ""
 
-        if (BackgroundUploadManager.isUploading) {
-            Toast.makeText(
-                requireContext(),
-                "Please wait, your previous upload is still in progress",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
+        // A new upload while another runs is queued by BackgroundUploadManager
+        // (it used to be refused here, and the user's post was lost).
 
         // The media and its cover go straight to the multipart API, once.
         // (They used to be uploaded to S3/Bunny first, and that URL was unused.)
@@ -2278,7 +2334,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        startBackgroundUpload("status") { onProgress ->
+        startBackgroundUpload("status", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addStoryApiMultiPart(
                 authToken,
                 assetType,
@@ -2298,7 +2354,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        startBackgroundUpload("reel") { onProgress ->
+        startBackgroundUpload("reel", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addReelApiMultiPart(
                 authToken,
                 assetType,
@@ -2321,7 +2377,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
         val postHeightSize = UserPreference.selectedCropRatio
-        startBackgroundUpload("post") { onProgress ->
+        startBackgroundUpload("post", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addPostApiMultiPart(
                 authToken,
                 assetType,
@@ -2346,14 +2402,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun uploadExportedVideo(spec: VideoExportSpec, uploadType: String) {
         val caption = RTVariable.HEADLINE_CAPTION
         RTVariable.HEADLINE_CAPTION = ""
-        if (BackgroundUploadManager.isUploading) {
-            Toast.makeText(
-                requireContext(),
-                "Please wait, your previous upload is still in progress",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
+        // A new upload while another runs is queued by BackgroundUploadManager
+        // (it used to be refused here, and the user's post was lost).
 
         val authToken = "Bearer " + Preferences
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
@@ -2367,6 +2417,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             requireContext(),
             uploadType,
             { onProgress -> VideoExporter.export(appContext, spec, onProgress) },
+            null,
             { converted, onProgress ->
                 val videoFile = converted ?: throw IllegalStateException("No converted video")
                 val files = listOf(videoFile)
@@ -2415,12 +2466,18 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
     }
 
+    private fun previewOf(files: List<File>): BackgroundUploadManager.Preview? =
+        files.firstOrNull()?.let {
+            BackgroundUploadManager.Preview(it.absolutePath, MultipartUtils.isVideo(it))
+        }
+
     /** Runs the upload in the background; progress shows on the My Story avatar. */
     private fun startBackgroundUpload(
         uploadType: String,
+        preview: BackgroundUploadManager.Preview?,
         call: suspend (onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
     ) {
-        val started = BackgroundUploadManager.start(requireContext(), uploadType, call)
+        val started = BackgroundUploadManager.start(requireContext(), uploadType, preview, call)
         if (!started) {
             Toast.makeText(
                 requireContext(),

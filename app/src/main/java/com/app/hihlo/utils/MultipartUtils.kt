@@ -7,8 +7,12 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.webkit.MimeTypeMap
+import com.app.hihlo.HiHloApplication
 import com.app.hihlo.upload.ProgressRequestBody
+import com.app.hihlo.upload.UploadFileException
 
 object MultipartUtils {
 
@@ -39,6 +43,54 @@ object MultipartUtils {
             isVideo(file) -> "video/mp4"
             else -> "image/jpeg"
         }
+    }
+
+    /**
+     * Fails early, with a clear message, when a picked file is gone or empty
+     * (cache cleared, file moved, no permission) instead of failing half way.
+     */
+    fun checkReadable(files: List<File>) {
+        if (files.isEmpty()) throw UploadFileException("Nothing selected to upload.")
+        files.forEach { f ->
+            if (!f.isFile || !f.canRead() || f.length() <= 0L) {
+                throw UploadFileException("The selected file can't be read. Please pick it again.")
+            }
+        }
+    }
+
+    /**
+     * Thumbnail part that never fails. The thumbnail used to be sent as
+     * File("") when the cover could not be made (some videos, HEIC photos),
+     * and reading that file threw, so the whole upload failed.
+     * Falls back to: the first photo, a frame of the first video, a plain
+     * black image.
+     */
+    fun thumbnailPart(thumbnail: File, mediaFiles: List<File>): MultipartBody.Part {
+        val usable = thumbnail.takeIf { it.isFile && it.canRead() && it.length() > 0L }
+            ?: mediaFiles.firstOrNull { !isVideo(it) && it.isFile && it.length() > 0L }
+            ?: mediaFiles.firstOrNull { isVideo(it) }?.let { video ->
+                HiHloApplication.appContext?.let { ctx ->
+                    try {
+                        MediaUtils.extractVideoThumbnail(ctx, video)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            }?.takeIf { it.isFile && it.length() > 0L }
+            ?: placeholderThumbnail()
+        return mediaPart(usable, "thumbnail")
+    }
+
+    private fun placeholderThumbnail(): File {
+        val dir = HiHloApplication.appContext?.cacheDir
+            ?: File(System.getProperty("java.io.tmpdir") ?: ".")
+        val file = File(dir, "thumb_placeholder.jpg")
+        if (file.isFile && file.length() > 0L) return file
+        val bmp = Bitmap.createBitmap(90, 160, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.BLACK)
+        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        bmp.recycle()
+        return file
     }
 
     fun mediaPart(file: File, fieldName: String = "media"): MultipartBody.Part {

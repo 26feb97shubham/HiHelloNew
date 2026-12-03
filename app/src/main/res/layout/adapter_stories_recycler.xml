@@ -95,17 +95,13 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Background upload progress ring around "My Story" (Instagram-style) -->
-        <com.google.android.material.progressindicator.CircularProgressIndicator
+        <!-- Upload progress ring around "My Story": grey track + gradient arc -->
+        <com.app.hihlo.upload.GradientRingProgressView
             android:id="@+id/myStoryUploadProgress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:max="100"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:elevation="2dp"
             android:visibility="gone"
-            app:indicatorColor="@color/theme"
-            app:indicatorSize="84dp"
-            app:trackColor="@color/gray_646464"
-            app:trackThickness="3dp"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
             app:layout_constraintStart_toStartOf="@id/myStoryGradient"
@@ -121,7 +117,7 @@
             android:shadowColor="#99000000"
             android:shadowRadius="4"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="17sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
@@ -133,7 +129,7 @@
             android:layout_width="25dp"
             android:layout_height="25dp"
             android:layout_marginBottom="21dp"
-            android:background="@drawable/black_circle"
+            android:background="@drawable/bg_story_plus_button"
             android:elevation="2dp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -142,11 +138,11 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivPlusIcon"
-                android:layout_width="19dp"
-                android:layout_height="19dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:padding="0dp"
                 android:scaleType="centerInside"
-                android:src="@drawable/plus_icon_pink"
+                android:src="@drawable/ic_plus_white_bold"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

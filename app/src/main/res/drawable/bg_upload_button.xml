@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "Upload" pill under My Story: cyan → purple → magenta border on black -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Gradient border -->
@@ -6,21 +7,22 @@
         <shape android:shape="rectangle">
             <corners android:radius="20dp" />
             <gradient
-                android:startColor="#3D6BFF"
-                android:endColor="@color/theme"
-                android:angle="135" />
+                android:angle="0"
+                android:centerColor="#7B2FF7"
+                android:endColor="#F013B8"
+                android:startColor="#19D9F7" />
         </shape>
     </item>
 
     <!-- Inner background -->
     <item
-        android:left="2dp"
-        android:top="2dp"
-        android:right="2dp"
-        android:bottom="2dp">
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
 
         <shape android:shape="rectangle">
-            <corners android:radius="18dp" />
+            <corners android:radius="18.5dp" />
             <solid android:color="@color/screen_background_black" />
         </shape>
     </item>

@@ -105,6 +105,12 @@ class ImageVideoConverter : AppCompatActivity() {
     // the Home avatar) instead of replaying it on this screen.
     private var backgroundConvert = false
 
+    // Story editor (Instagram style): extra tools on the right rail and the
+    // "Your story / Close friends / ->" bar at the bottom.
+    private var isStory = false
+    private var drawView: StoryDrawView? = null
+    private var moreToolsOpen = false
+
 
     // Views
     private lateinit var mediaContainer: FrameLayout
@@ -256,6 +262,8 @@ class ImageVideoConverter : AppCompatActivity() {
         originalVideoUri = uri.toUri()
         isVideoMedia = intent.getBooleanExtra("isVideo", false)
         backgroundConvert = intent.getBooleanExtra(EXTRA_BACKGROUND_CONVERT, false)
+        isStory = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
+            .let { it == "status" || it == "story" }
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -270,17 +278,30 @@ class ImageVideoConverter : AppCompatActivity() {
         setupBackPress()
     }
 
+    private val storyFrameOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, 14f * view.resources.displayMetrics.density)
+        }
+    }
+
     private fun initViews() {
         mediaContainer = findViewById(R.id.mediaContainer)
         // Clip the scaled PlayerView to the mediaContainer's exact bounds.
         // With playerView.scaleX/Y applied for landscape fill-zoom, the visual overflows
         // the layout bounds. clipChildren alone doesn't clip hardware-accelerated transforms;
         // clipToOutline with BOUNDS outline provider does.
+        // The story frame is a rounded 9:16 card (same as the story viewer).
         mediaContainer.clipToOutline = true
-        mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        mediaContainer.outlineProvider = storyFrameOutline
         mediaContainer.clipChildren = true
 
         overlayContainer = findViewById(R.id.overlayContainer)
+        // The photo, text and stickers live in overlayContainer: clip them to
+        // the same rounded card. Its elevation must not cast a shadow.
+        overlayContainer.outlineProvider = storyFrameOutline
+        overlayContainer.clipToOutline = true
+        overlayContainer.outlineAmbientShadowColor = Color.TRANSPARENT
+        overlayContainer.outlineSpotShadowColor = Color.TRANSPARENT
         photoEditorView = findViewById(R.id.photoEditorView)
         playerView = findViewById(R.id.playerView)
         videoTextureView = TextureView(this).apply { visibility = View.GONE }
@@ -422,6 +443,10 @@ class ImageVideoConverter : AppCompatActivity() {
                     CommonUtils.hideKeyboard(this@ImageVideoConverter)
                     return
                 }
+                if (drawView?.drawingEnabled == true) {
+                    stopDrawing()
+                    return
+                }
                 when (currentStep) {
                     MediaStep.HEADLINE -> {
                         captionDialog?.dismiss()
@@ -550,6 +575,7 @@ class ImageVideoConverter : AppCompatActivity() {
         ivBack.bringToFront()
         bringEditingControlsToFront()
         showPlayPauseButton()
+        updateStoryShareBar()
     }
 
     private fun showPlayPauseButton() {
@@ -705,8 +731,9 @@ class ImageVideoConverter : AppCompatActivity() {
             return
         }
         val gradient = extractEdgeColorGradient(bitmap)
+        // Gradient only inside the 9:16 story card; outside it stays black.
         findViewById<View>(R.id.bgView)?.background = gradient
-        findViewById<View>(R.id.rootLayout)?.background = gradient
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1280,6 +1307,310 @@ class ImageVideoConverter : AppCompatActivity() {
         }
 
         setupFilters()
+        setupStoryTools()
+    }
+
+    // ───────────── Instagram-style story tools ─────────────
+
+    private fun setupStoryTools() {
+        val toolEffects = findViewById<View>(R.id.toolEffects)
+        val toolMore = findViewById<View>(R.id.toolMore)
+        val toolDraw = findViewById<View>(R.id.toolDraw)
+        val toolMention = findViewById<View>(R.id.toolMention)
+        val toolSave = findViewById<View>(R.id.toolSave)
+
+        // Effects: Instagram's effects tray. Here it opens the colour filters.
+        toolEffects.setOnClickListener {
+            rvFilters.isVisible = !rvFilters.isVisible
+            if (rvFilters.isVisible) rvFilters.bringToFront()
+        }
+
+        // More (chevron): shows / hides the extra tools, like Instagram.
+        setMoreToolsOpen(false)
+        toolMore.setOnClickListener { setMoreToolsOpen(!moreToolsOpen) }
+
+        toolDraw.setOnClickListener { startDrawing() }
+        toolMention.setOnClickListener { showMentionDialog() }
+        toolSave.setOnClickListener { saveStoryToGallery() }
+
+        // Bottom share bar (stories only).
+        val share: (View) -> Unit = { shareStoryNow() }
+        findViewById<View>(R.id.btnYourStory).setOnClickListener(share)
+        findViewById<View>(R.id.btnStoryArrow).setOnClickListener(share)
+        findViewById<View>(R.id.btnCloseFriends).setOnClickListener {
+            Toast.makeText(this, "Close friends is coming soon", Toast.LENGTH_SHORT).show()
+        }
+        try {
+            val payload = com.app.hihlo.preferences.Preferences
+                .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(
+                    this, com.app.hihlo.preferences.LOGIN_DATA
+                )?.payload
+            Glide.with(this)
+                .load(payload?.profileImage)
+                .placeholder(R.drawable.profile_placeholder)
+                .error(R.drawable.profile_placeholder)
+                .into(findViewById<ImageView>(R.id.ivYourStoryAvatar))
+        } catch (e: Exception) {
+            Log.w("ImageVideoConverter", "avatar load failed", e)
+        }
+
+        // Draw controls
+        findViewById<View>(R.id.btnDrawUndo).setOnClickListener { drawView?.undo() }
+        findViewById<View>(R.id.btnDrawDone).setOnClickListener { stopDrawing() }
+        buildDrawColors()
+    }
+
+    private fun setMoreToolsOpen(open: Boolean) {
+        moreToolsOpen = open
+        findViewById<View>(R.id.toolDraw).isVisible = open
+        findViewById<View>(R.id.toolMention).isVisible = open
+        findViewById<View>(R.id.toolSave).isVisible = open
+        findViewById<ImageView>(R.id.toolMoreIcon).setImageResource(
+            if (open) R.drawable.ic_tool_more_up else R.drawable.ic_tool_more_down
+        )
+        findViewById<TextView>(R.id.toolMoreLabel).text = if (open) "Less" else "More"
+    }
+
+    /** Shows the Instagram story share bar on the editing step of a story. */
+    private fun updateStoryShareBar() {
+        val bar = findViewById<View>(R.id.storyShareBar) ?: return
+        val show = isStory && currentStep == MediaStep.TEXT_OVERLAY &&
+                findViewById<View>(R.id.drawControls)?.isVisible != true
+        bar.isVisible = show
+        if (show) {
+            btnNext.visibility = View.GONE
+            btnNextEdit.visibility = View.GONE
+            bar.bringToFront()
+        }
+    }
+
+    /** "Your story" / arrow: share straight away, like Instagram (no caption page). */
+    private fun shareStoryNow() {
+        if (isRecording || recordingTriggered) return
+        rotationTooltip.visibility = View.GONE
+        rotationClose.visibility = View.GONE
+        if (drawView?.drawingEnabled == true) stopDrawing()
+        cropVideoScale = currentVideoScale
+        cropVideoTransX = videoTransX
+        cropVideoTransY = videoTransY
+        headlineCaption = ""
+        if (isVideoMedia) onNextFromCropAndEdit() else saveFinalImage()
+    }
+
+    private val drawPalette = intArrayOf(
+        Color.WHITE, Color.BLACK, "#E1306C".toColorInt(), "#FFD60A".toColorInt(),
+        "#19D9F7".toColorInt(), "#34C759".toColorInt(), "#FF3B30".toColorInt(),
+        "#9B30FF".toColorInt()
+    )
+
+    private fun buildDrawColors() {
+        val row = findViewById<LinearLayout>(R.id.drawColors) ?: return
+        row.removeAllViews()
+        val size = dpToPx(26)
+        drawPalette.forEach { color ->
+            val dot = View(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(dpToPx(2), Color.WHITE)
+                }
+                setOnClickListener { pickDrawColor(color, this) }
+            }
+            row.addView(dot, LinearLayout.LayoutParams(size, size).apply {
+                marginStart = dpToPx(5)
+                marginEnd = dpToPx(5)
+            })
+        }
+        row.getChildAt(0)?.let { pickDrawColor(Color.WHITE, it) }
+    }
+
+    private fun pickDrawColor(color: Int, dot: View) {
+        drawView?.color = color
+        pendingDrawColor = color
+        val row = findViewById<LinearLayout>(R.id.drawColors) ?: return
+        for (i in 0 until row.childCount) {
+            val v = row.getChildAt(i)
+            val selected = v === dot
+            v.scaleX = if (selected) 1.25f else 1f
+            v.scaleY = if (selected) 1.25f else 1f
+        }
+    }
+
+    private var pendingDrawColor = Color.WHITE
+
+    private fun startDrawing() {
+        val view = drawView ?: StoryDrawView(this).also {
+            drawView = it
+            overlayContainer.addView(
+                it,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        view.color = pendingDrawColor
+        view.drawingEnabled = true
+        view.bringToFront()
+        rvFilters.isVisible = false
+        llTopTools.isVisible = false
+        findViewById<View>(R.id.storyShareBar)?.isVisible = false
+        btnNext.visibility = View.GONE
+        btnNextEdit.visibility = View.GONE
+        ivBack.visibility = View.INVISIBLE
+        findViewById<View>(R.id.drawControls)?.let {
+            it.isVisible = true
+            it.bringToFront()
+        }
+    }
+
+    private fun stopDrawing() {
+        drawView?.let { view ->
+            view.drawingEnabled = false
+            if (!view.hasStrokes) {
+                // Keep the overlay layer empty so a plain video isn't re-rendered.
+                overlayContainer.removeView(view)
+                drawView = null
+            }
+        }
+        findViewById<View>(R.id.drawControls)?.isVisible = false
+        ivBack.visibility = View.VISIBLE
+        llTopTools.isVisible = true
+        llTopTools.bringToFront()
+        btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
+        btnNext.visibility = if (!isVideoMedia) View.VISIBLE else View.GONE
+        ivBack.bringToFront()
+        updateStoryShareBar()
+    }
+
+    /** Mention: adds an "@username" sticker (no notification: needs a backend API). */
+    private fun showMentionDialog() {
+        val input = EditText(this).apply {
+            hint = "username"
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+        }
+        val box = FrameLayout(this).apply {
+            setPadding(dpToPx(20), dpToPx(8), dpToPx(20), 0)
+            addView(input)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Mention")
+            .setView(box)
+            .setPositiveButton("Add") { _, _ ->
+                val name = input.text.toString().trim().removePrefix("@")
+                    .replace(" ", "")
+                if (name.isNotEmpty()) {
+                    addTextOverlay("@$name", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Save (download icon): saves the story to the phone's gallery. */
+    private fun saveStoryToGallery() {
+        lifecycleScope.launch {
+            try {
+                if (isVideoMedia) {
+                    val src = originalVideoUri ?: throw Exception("no video")
+                    withContext(Dispatchers.IO) { copyVideoToGallery(src) }
+                    Toast.makeText(
+                        this@ImageVideoConverter,
+                        "Video saved (without the stickers and text)",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val bmp = captureStoryCard() ?: throw Exception("capture failed")
+                    withContext(Dispatchers.IO) { saveBitmapToGallery(bmp) }
+                    bmp.recycle()
+                    Toast.makeText(this@ImageVideoConverter, "Saved to gallery", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e("ImageVideoConverter", "save to gallery failed", e)
+                Toast.makeText(this@ImageVideoConverter, "Couldn't save", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Captures the 9:16 card (photo, text, stickers, drawing) without the editor buttons. */
+    private suspend fun captureStoryCard(): Bitmap? {
+        val chrome = storyChromeViews()
+        val vis = chrome.map { it.visibility }
+        chrome.forEach { it.visibility = View.INVISIBLE }
+        kotlinx.coroutines.delay(150)
+        mediaContainer.clipToOutline = false
+        overlayContainer.clipToOutline = false
+        kotlinx.coroutines.delay(50)
+        return try {
+            captureViewWithPixelCopy(mediaContainer)
+        } finally {
+            mediaContainer.clipToOutline = true
+            overlayContainer.clipToOutline = true
+            chrome.forEachIndexed { i, v -> v.visibility = vis[i] }
+        }
+    }
+
+    private fun storyChromeViews(): List<View> = listOfNotNull(
+        findViewById(R.id.llRotationContainer), rotationTooltip, rotationClose, llTopTools,
+        tvShare, btnNext, btnNextEdit, btnNextVideo, ivBack, rvFilters, btnOk, btnDone,
+        btnPlayPause, tvTime, videoTrimmerView,
+        findViewById(R.id.statusBarBackground), findViewById(R.id.bottomBarBackground),
+        findViewById(R.id.topActionBarBg), findViewById(R.id.storyShareBar),
+        findViewById(R.id.drawControls)
+    )
+
+    private fun saveBitmapToGallery(bmp: Bitmap) {
+        val name = "HiHlo_${System.currentTimeMillis()}.jpg"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/HiHlo")
+                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
+            ) ?: throw Exception("insert failed")
+            contentResolver.openOutputStream(uri)?.use {
+                bmp.compress(Bitmap.CompressFormat.JPEG, 95, it)
+            }
+            values.clear()
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+        } else {
+            @Suppress("DEPRECATION")
+            android.provider.MediaStore.Images.Media.insertImage(contentResolver, bmp, name, null)
+                ?: throw Exception("insert failed")
+        }
+    }
+
+    private fun copyVideoToGallery(src: Uri) {
+        val name = "HiHlo_${System.currentTimeMillis()}.mp4"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, "Movies/HiHlo")
+                put(android.provider.MediaStore.Video.Media.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(
+                android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values
+            ) ?: throw Exception("insert failed")
+            val input = if (src.scheme == "file" || src.scheme == null) {
+                File(src.path ?: "").inputStream()
+            } else {
+                contentResolver.openInputStream(src) ?: throw Exception("open failed")
+            }
+            input.use { inp ->
+                contentResolver.openOutputStream(uri)?.use { out -> inp.copyTo(out) }
+            }
+            values.clear()
+            values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+        } else {
+            throw Exception("Saving videos needs Android 10+")
+        }
     }
 
     private fun setupFilters() {
@@ -2795,7 +3126,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         findViewById(R.id.llRotationContainer), rotationTooltip, rotationClose, llTopTools, 
                         tvShare, btnNext, ivBack, rvFilters, btnOk, btnDone, btnPlayPause, tvTime, videoTrimmerView,
                         findViewById(R.id.statusBarBackground), findViewById(R.id.bottomBarBackground),
-                        findViewById(R.id.topActionBarBg)
+                        findViewById(R.id.topActionBarBg), findViewById(R.id.storyShareBar),
+                        findViewById(R.id.drawControls), btnNextEdit, btnNextVideo
                     )
                     val originalVisibilities = chromViews.map { it.visibility }
                     chromViews.forEach { it.visibility = View.INVISIBLE }
@@ -2803,9 +3135,18 @@ class ImageVideoConverter : AppCompatActivity() {
                     // Wait for the views to be fully hidden on screen
                     kotlinx.coroutines.delay(150)
 
-                    // 2. Capture the full screen area with gradient background using PixelCopy
-                    val bmp = captureViewWithPixelCopy(findViewById(R.id.rootLayout))
-                        ?: throw Exception("PixelCopy failed")
+                    // 2. Capture exactly the 9:16 story card (photo + text + stickers),
+                    //    without its rounded clip so the corners aren't black.
+                    mediaContainer.clipToOutline = false
+                    overlayContainer.clipToOutline = false
+                    kotlinx.coroutines.delay(50)
+                    val captured: Bitmap? = try {
+                        captureViewWithPixelCopy(mediaContainer)
+                    } finally {
+                        mediaContainer.clipToOutline = true
+                        overlayContainer.clipToOutline = true
+                    }
+                    val bmp = captured ?: throw Exception("PixelCopy failed")
 
                     // 3. Restore chrome
                     chromViews.forEachIndexed { index, view -> 

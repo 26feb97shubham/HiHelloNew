@@ -839,14 +839,7 @@ class AddReelFragment : Fragment() {
 
             uploadButton.setOnClickListener {
                 if (isPreparingUpload) return@setOnClickListener
-                if (BackgroundUploadManager.isUploading) {
-                    Toast.makeText(
-                        requireContext(),
-                        "Please wait, your previous upload is still in progress",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setOnClickListener
-                }
+                // If another upload is running this one is queued after it.
                 // Instagram-style: no progress pop-up here. The button says
                 // "Uploading..." until the upload moves to the background and
                 // the app returns to Home, where the My Story ring shows it.
@@ -2998,17 +2991,24 @@ class AddReelFragment : Fragment() {
      */
     private fun startBackgroundUpload(
         uploadType: String,
+        preview: BackgroundUploadManager.Preview?,
         call: suspend (onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
     ) {
-        startBackgroundJob(uploadType, null) { _, onProgress -> call(onProgress) }
+        startBackgroundJob(uploadType, null, preview) { _, onProgress -> call(onProgress) }
     }
+
+    private fun previewOf(files: List<File>): BackgroundUploadManager.Preview? =
+        files.firstOrNull()?.let {
+            BackgroundUploadManager.Preview(it.absolutePath, MultipartUtils.isVideo(it))
+        }
 
     private fun startBackgroundJob(
         uploadType: String,
         convert: (suspend (onProgress: (Int) -> Unit) -> File)?,
+        preview: BackgroundUploadManager.Preview? = null,
         upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
     ) {
-        val started = BackgroundUploadManager.start(requireContext(), uploadType, convert, upload)
+        val started = BackgroundUploadManager.start(requireContext(), uploadType, convert, preview, upload)
         if (!started) {
             setPreparingUpload(false)
             Toast.makeText(
@@ -3033,7 +3033,7 @@ class AddReelFragment : Fragment() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        startBackgroundUpload("reel") { onProgress ->
+        startBackgroundUpload("reel", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addReelApiMultiPart(
                 authToken,
                 assetType,
@@ -3057,7 +3057,7 @@ class AddReelFragment : Fragment() {
         val postHeightSize = UserPreference.selectedCropRatio
 
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        startBackgroundUpload("post") { onProgress ->
+        startBackgroundUpload("post", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addPostApiMultiPart(
                 authToken,
                 assetType,

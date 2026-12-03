@@ -307,6 +307,17 @@ object UserDataManager {
         }
     }
 
+    /** Home feed video sound: once the user mutes, it stays muted (also after a restart). */
+    fun isPostMute(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        return prefs.getBoolean("com.HHA_P_PostMute", false)
+    }
+
+    fun setPostMute(context: Context, mute: Boolean) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        prefs.edit().putBoolean("com.HHA_P_PostMute", mute).apply()
+    }
+
     fun postCommentNewPosition(context: Context, position: Int) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         with(prefs.edit()) {

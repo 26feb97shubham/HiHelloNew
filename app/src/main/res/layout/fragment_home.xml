@@ -194,15 +194,13 @@
                         app:spanCount="2"
                         tools:listitem="@layout/adapter_home_creators" />
 
-                    <ProgressBar
+                    <com.app.hihlo.utils.PullRefreshSpinnerView
                         android:id="@+id/paginationProgressBar"
-                        android:layout_width="35dp"
-                        android:layout_height="35dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
                         android:layout_gravity="center"
-                        android:layout_marginTop="15dp"
-                        android:layout_marginBottom="15dp"
-                        android:indeterminate="true"
-                        android:indeterminateTint="@color/white"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="14dp"
                         android:visibility="gone"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"

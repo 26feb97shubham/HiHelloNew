@@ -15,9 +15,18 @@ class StoriesHeaderAdapter(
     var statusAdapter: StatusAdapter? = null
     private var rvStoriesRef: RecyclerView? = null
 
+    /** Background upload percentage for the "My Story" ring; null = none. */
+    private var uploadPercent: Int? = null
+
+    fun setUploadProgress(percent: Int?) {
+        uploadPercent = percent
+        statusAdapter?.setUploadProgress(percent)
+    }
+
     fun updateStories(stories: List<StoryUser>) {
         if (statusAdapter == null) {
             statusAdapter = StatusAdapter(stories.toMutableList(), onStoryClick)
+            statusAdapter?.setUploadProgress(uploadPercent)
             rvStoriesRef?.adapter = statusAdapter
         } else {
             statusAdapter?.updateStories(stories)
@@ -46,6 +55,7 @@ class StoriesHeaderAdapter(
                     RTVariable.statusListGlobal.toMutableList(),
                     onStoryClick
                 )
+                statusAdapter?.setUploadProgress(uploadPercent)
             }
             rvStories.adapter = statusAdapter
             rvStories.itemAnimator = null

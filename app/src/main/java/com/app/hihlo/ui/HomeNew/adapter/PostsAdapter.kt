@@ -1,0 +1,1073 @@
+package com.app.hihlo.ui.HomeNew.adapter
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.style.MetricAffectingSpan
+import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
+import androidx.media3.common.Player
+import androidx.recyclerview.widget.AsyncListDiffer
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+import com.app.hihlo.databinding.AdapterNewUserPostBinding
+import com.app.hihlo.model.home.response.MyStory
+import com.app.hihlo.model.home.response.Post
+import com.app.hihlo.model.home.response.Story
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.TimeUtils
+import com.app.hihlo.utils.createPinkProgressDrawable
+import com.bumptech.glide.Glide
+import com.bumptech.glide.Priority
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.app.hihlo.utils.LikeButtonSparkleHelper
+
+
+class PostsAdapter(
+    private val actionListener: PostActionListener? = null,
+    private val onPostClick: ((Post) -> Unit)? = null,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    var isVideoMuted = false
+    private var appContext: Context? = null
+
+    private fun prebufferFirstVideo(posts: List<Post>) {
+        val ctx = appContext ?: return
+        val first = posts.firstOrNull { it.asset_type?.uppercase() == "V" } ?: return
+        videoUrlOf(first)?.let { FeedPlayer.prebuffer(ctx, it) }
+    }
+    private val videoPositions = HashMap<String, Long>()
+    private val carouselPages = HashMap<String, Int>()
+    private val expandedCaptions = HashSet<String>()
+
+    private var cachedUsername: String? = null
+    private fun myUsername(ctx: Context): String? {
+        if (cachedUsername == null) {
+            cachedUsername = Preferences.getCustomModelPreference<LoginResponse>(
+                ctx, LOGIN_DATA
+            )?.payload?.username
+        }
+        return cachedUsername
+    }
+
+    private fun videoUrlOf(post: Post): String? =
+        (post.playback_url ?: post.media?.firstOrNull()?.playback_url ?: post.asset_url)
+            ?.trim()
+            ?.substringBefore(",")
+            ?.takeIf { it.isNotEmpty() }
+
+    companion object {
+        private const val TYPE_POST = 0
+        private const val TYPE_LOADING = 1
+    }
+
+    init {
+        setHasStableIds(true)
+    }
+
+    private var isLoadingFooter = false
+
+    fun showLoadingFooter(show: Boolean) {
+        if (isLoadingFooter != show) {
+            isLoadingFooter = show
+            if (show) notifyItemInserted(differ.currentList.size)
+            else notifyItemRemoved(differ.currentList.size)
+        }
+    }
+
+    private fun getMediaUrls(post: Post): List<String> {
+        val fromMedia = post.media
+            ?.sortedBy { it.sort_order ?: 0 }
+            ?.mapNotNull { it.original_url }
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+        if (fromMedia.isNotEmpty()) return fromMedia
+
+        return post.asset_url
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+    }
+
+    private val differ = AsyncListDiffer(this, object : DiffUtil.ItemCallback<Post>() {
+        override fun areItemsTheSame(old: Post, new: Post) = old.id == new.id
+        override fun areContentsTheSame(old: Post, new: Post) =
+            old.id == new.id &&
+                    old.likesCount == new.likesCount &&
+                    old.commentsCount == new.commentsCount &&
+                    old.isLiked == new.isLiked &&
+                    old.is_follow == new.is_follow
+    })
+
+    private val postsList: List<Post> get() = differ.currentList
+
+    override fun getItemCount(): Int = differ.currentList.size + if (isLoadingFooter) 1 else 0
+
+    override fun getItemViewType(position: Int): Int =
+        if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING else TYPE_POST
+
+    override fun getItemId(position: Int): Long {
+        if (getItemViewType(position) == TYPE_LOADING) return -9999L
+        return postsList.getOrNull(position)?.id?.toLong() ?: position.toLong()
+    }
+
+    enum class PostClickAction {
+        LIKE, UNLIKE, OPTIONS_MENU, SHARE, COMMENT, POST_BODY,
+        POST_PROFILE, POST_FOLLOW, POST_UNFOLLOW, GIFT,
+        POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK
+    }
+
+    var currentViewHolder: PostViewHolder? = null
+
+    interface PostActionListener {
+        fun onPostAction(post: Post, action: PostClickAction, position: Int, view: View)
+    }
+
+    private val my_storiesList: MutableList<MyStory> = mutableListOf()
+    private val storiesList: MutableList<Story> = mutableListOf()
+
+    fun getMyStoriesList(): List<MyStory> = my_storiesList.toList()
+    fun getStoriesList(): List<Story> = storiesList.toList()
+
+    fun setPosts(newPosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
+        isLoadingFooter = false
+        my_storiesList.clear()
+        storiesList.clear()
+        my_storiesList.addAll(my_story)
+        storiesList.addAll(stories_List)
+        differ.submitList(newPosts.toList())
+        prebufferFirstVideo(newPosts)
+    }
+
+    fun addPosts(morePosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
+        isLoadingFooter = false
+        val merged = differ.currentList.toMutableList().apply { addAll(morePosts) }
+        my_storiesList.addAll(my_story)
+        storiesList.addAll(stories_List)
+        differ.submitList(merged)
+    }
+
+    fun updateStories(newStories: List<Story>) {
+        storiesList.clear()
+        storiesList.addAll(newStories)
+        differ.currentList.forEachIndexed { index, post ->
+            val hasStory = storiesList.any { it.user_id == post.user_id }
+            if (hasStory) notifyItemChanged(index, "STORY_UPDATE")
+        }
+    }
+
+    fun clearList() { differ.submitList(emptyList()) }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        return if (viewType == TYPE_LOADING) {
+            val density = parent.context.resources.displayMetrics.density
+            val frame = android.widget.FrameLayout(parent.context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (220f * density).toInt()
+                )
+            }
+            val spinner = FooterSpinnerView(parent.context).apply {
+                val size = (96f * density).toInt()
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    size, size, android.view.Gravity.CENTER
+                )
+            }
+            frame.addView(spinner)
+            LoadingViewHolder(frame)
+        } else {
+            val binding = AdapterNewUserPostBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
+            PostViewHolder(binding)
+        }
+    }
+    class FooterSpinnerView(context: Context) : View(context) {
+        private val strokePx = 4f * resources.displayMetrics.density
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeCap = Paint.Cap.ROUND
+            color = context.getColor(R.color.white_DADADA)
+        }
+        private val oval = android.graphics.RectF()
+        private val animator = android.animation.ValueAnimator.ofFloat(0f, 360f).apply {
+            duration = 900
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener { rotation = it.animatedValue as Float }
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val stroke = minOf(width, height) / 28f
+            paint.strokeWidth = stroke
+            val inset = stroke / 2f
+            oval.set(inset, inset, width - inset, height - inset)
+            canvas.drawArc(oval, 0f, 270f, false, paint)
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            animator.start()
+        }
+
+        override fun onDetachedFromWindow() {
+            animator.cancel()
+            super.onDetachedFromWindow()
+        }
+    }
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is PostViewHolder && position < postsList.size) holder.bind(postsList[position])
+    }
+
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        if (holder is PostViewHolder && position < postsList.size) {
+            if (payloads.isNotEmpty() && payloads.contains("STORY_UPDATE")) {
+                holder.updateStoryUI(postsList[position])
+            } else {
+                holder.bind(postsList[position])
+            }
+        }
+    }
+
+    class LoadingViewHolder(view: View) : RecyclerView.ViewHolder(view)
+
+    fun updateFollow(position: Int, isAlreadyFollowed: Int) {
+        postsList[position].is_follow = isAlreadyFollowed
+        notifyItemChanged(position)
+    }
+
+    fun updateCover(position: Int, isCover: String) {
+        postsList[position].is_cover = isCover
+        notifyItemChanged(position)
+    }
+
+    fun updateCommentCount(position: Int) {
+        if (position in postsList.indices) {
+            postsList[position].commentsCount = postsList[position].commentsCount?.plus(1)
+            notifyItemChanged(position)
+        }
+    }
+
+    fun Int.toPx(context: Context): Int =
+        (this * context.resources.displayMetrics.density).toInt()
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is PostViewHolder) holder.pauseVideo()
+        super.onViewRecycled(holder)
+    }
+
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        if (holder is PostViewHolder) {
+            holder.applyMute()
+            // Transient detach/reattach (layout pass, item animation, diff) — pick up where we left off
+            if (FeedPlayer.owner === holder) holder.resumeVideo()
+        }
+    }
+
+    override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+        if (holder is PostViewHolder) holder.pauseVideo()
+        super.onViewDetachedFromWindow(holder)
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        appContext = recyclerView.context.applicationContext
+        recyclerView.setItemViewCacheSize(4)
+        FeedPlayer.warmUp(recyclerView.context)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        releaseSharedPlayer()
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
+    fun releaseSharedPlayer() {
+        val owner = FeedPlayer.owner
+        if (owner == null || owner === currentViewHolder) {
+            owner?.detachPlayer(false)
+            FeedPlayer.release()
+        }
+    }
+
+    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        private var shownMuteIcon: Boolean? = null
+
+        private fun updateMuteIcon() {
+            if (shownMuteIcon == isVideoMuted) return
+            shownMuteIcon = isVideoMuted
+            binding.videoMuteButton.setImageResource(
+                if (isVideoMuted) R.drawable.mute_icon else R.drawable.un_mute_icon
+            )
+        }
+
+        fun applyMute() {
+            if (FeedPlayer.owner === this) {
+                val v = if (isVideoMuted) 0f else 1f
+                FeedPlayer.peek()?.let { if (it.volume != v) it.volume = v }
+            }
+            updateMuteIcon()
+        }
+
+        init {
+            binding.userImage.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                val user = Preferences.getCustomModelPreference<LoginResponse>(
+                    binding.root.context, LOGIN_DATA
+                )?.payload?.username
+                if (post.creatorDetail?.username == user) {
+                    actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.userImage)
+                } else if (post.creatorDetail?.isStoryUploaded == 1) {
+                    actionListener?.onPostAction(post, PostClickAction.TOWARDS_STORY, adapterPosition, binding.userImage)
+                } else {
+                    actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.userImage)
+                }
+            }
+            binding.userName.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.userImage)
+            }
+
+            binding.likeImage.setOnClickListener { handleLikeClick(binding.likeImage) }
+            binding.btnLike.setOnClickListener { handleLikeClick(binding.likeImage) }
+
+            val singleImageGestureDetector = android.view.GestureDetector(
+                binding.root.context,
+                object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(e: android.view.MotionEvent): Boolean = true
+                    override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                        toggleDoubleTapLike(e.x, e.y)
+                        return true
+                    }
+                    override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
+                        val position = bindingAdapterPosition
+                        if (position == RecyclerView.NO_POSITION) return true
+                        val post = postsList.getOrNull(position) ?: return true
+                        if (post.asset_type?.uppercase() == "V") {
+                            actionListener?.onPostAction(post, PostClickAction.VIDEO_CLICK, position, binding.postVideo)
+                        } else {
+                            binding.postImage.performClick()
+                        }
+                        return true
+                    }
+                }
+            )
+
+            binding.postImage.isClickable = true
+            binding.postImage.isFocusable = true
+            binding.postImage.setOnTouchListener { _, event -> singleImageGestureDetector.onTouchEvent(event) }
+            binding.postVideo.setOnTouchListener { _, event -> singleImageGestureDetector.onTouchEvent(event) }
+
+            binding.commentImage.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                RTVariable.POST_ID = post.id.toString()
+                RTVariable.COMMENT_FROM = false
+                actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
+            }
+            binding.btnComment.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                RTVariable.POST_ID = post.id.toString()
+                RTVariable.COMMENT_FROM = false
+                actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
+            }
+            binding.shareImage.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.SHARE, adapterPosition, binding.shareImage)
+            }
+
+            val followClickListener = View.OnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
+                if (post.is_follow != 1) {
+                    actionListener?.onPostAction(post, PostClickAction.POST_FOLLOW, adapterPosition, binding.sideOptions)
+                } else {
+                    actionListener?.onPostAction(post, PostClickAction.POST_UNFOLLOW, adapterPosition, binding.sideOptions)
+                }
+            }
+            binding.followButtonImage.setOnClickListener(followClickListener)
+            binding.followButtonLayout.setOnClickListener(followClickListener)
+
+            binding.sideOptions.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.OPTIONS_MENU, adapterPosition, binding.sideOptions)
+            }
+            binding.giftImage.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.GIFT, adapterPosition, binding.sideOptions)
+            }
+
+            binding.videoMuteButton.setOnClickListener {
+                isVideoMuted = !isVideoMuted
+                FeedPlayer.peek()?.volume = if (isVideoMuted) 0f else 1f
+                val rv = binding.root.parent as? RecyclerView ?: return@setOnClickListener
+                for (i in 0 until rv.childCount) {
+                    val vh = rv.getChildViewHolder(rv.getChildAt(i))
+                    if (vh is PostViewHolder) vh.applyMute()
+                }
+            }
+        }
+
+        private fun handleLikeClick(likeView: View) {
+            val post = postsList.getOrNull(adapterPosition) ?: return
+            val currentIdx = binding.postViewPager.currentItem
+            val urls = getMediaUrls(post)
+            post.selectedImageIndex = if (urls.size > 1) currentIdx else 0
+            post.selectedImageUrl = if (urls.size > 1) urls.getOrNull(currentIdx) else urls.firstOrNull()
+            val action = if (post.isLiked == 1) PostClickAction.UNLIKE else PostClickAction.LIKE
+            if (post.isLiked == 1) {
+                post.isLiked = 2
+                post.likesCount?.let {
+                    post.likesCount = it - 1
+                    binding.likesCount.text = RTVariable.formatCount(it - 1)
+                }
+                LikeButtonSparkleHelper.animateUnlike(binding.likeImage)
+            } else {
+                post.isLiked = 1
+                post.likesCount?.let {
+                    post.likesCount = it + 1
+                    binding.likesCount.text = RTVariable.formatCount(it + 1)
+                }
+                LikeButtonSparkleHelper.animateLike(binding.likeImage, binding.likeSparkleView)
+                showDoubleTapHeart()
+            }
+            actionListener?.onPostAction(post, action, adapterPosition, likeView)
+        }
+
+        private var boundPost: Post? = null
+        private var activePostId: String? = null
+
+        private val playerListener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_BUFFERING) showBufferingUI() else hideBufferingUI()
+            }
+            override fun onRenderedFirstFrame() {
+                binding.postVideo.alpha = 1f
+                binding.postImage.visibility = View.GONE
+            }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                hideBufferingUI()
+            }
+        }
+
+        private fun isContextAlive(): Boolean {
+            var ctx: Context? = binding.root.context
+            while (ctx is ContextWrapper) {
+                if (ctx is Activity) return !ctx.isDestroyed && !ctx.isFinishing
+                ctx = ctx.baseContext
+            }
+            return true
+        }
+
+        private fun setupVideo(post: Post) {
+            boundPost = post
+            val playingThis = FeedPlayer.owner === this && activePostId == post.id.toString()
+            if (!playingThis) showThumbnail(post)
+            binding.videoMuteButton.visibility = View.VISIBLE
+            updateMuteIcon()
+        }
+
+        // FIX #1: never expose an empty PlayerView — keep a dark image there instead
+        private fun showThumbnail(post: Post) {
+            binding.postVideo.alpha = 0f
+            binding.postImage.visibility = View.VISIBLE
+            binding.postImage.setBackgroundColor(android.graphics.Color.BLACK)
+
+            val raw = post.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
+            if (raw == null || !isContextAlive()) {
+                binding.postImage.setImageDrawable(null)
+                return
+            }
+
+            val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+            val w = binding.root.context.resources.displayMetrics.widthPixels
+            val h = binding.postMediaContainer.layoutParams.height.takeIf { it > 0 } ?: w
+
+            Glide.with(binding.root)
+                .load(url)
+                .override(w, h)
+                .priority(Priority.HIGH)
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .fitCenter()
+                .into(binding.postImage)
+        }
+
+        fun playVideo() {
+            if (FeedPlayer.owner === this) FeedPlayer.peek()?.play()
+        }
+
+        fun resumeVideo() {
+            val post = getPost() ?: return
+            if (post.asset_type?.uppercase() != "V") return
+            val url = videoUrlOf(post) ?: return
+            val id = post.id.toString()
+
+            if (FeedPlayer.owner === this && activePostId == id) {
+                applyMute()
+                FeedPlayer.peek()?.play()
+                return
+            }
+
+            // 1) hand off from the previous row (pauses its player; its media stays buffered)
+            FeedPlayer.owner?.giveUpPlayer()
+
+            // 2) get a player that already has this URL buffered, or load it now
+            val player = FeedPlayer.acquire(binding.root.context, url, videoPositions[id] ?: 0L)
+
+            FeedPlayer.owner = this
+            currentViewHolder = this
+            activePostId = id
+            boundPost = post
+
+            player.removeListener(playerListener)
+            player.addListener(playerListener)
+            binding.postVideo.player = player
+
+            applyMute()
+            player.play()
+            preloadNext()
+        }
+
+        fun pauseVideo() {
+            if (FeedPlayer.owner !== this) return
+            FeedPlayer.peek()?.let { p ->
+                activePostId?.let { videoPositions[it] = p.currentPosition }
+                p.pause()
+            }
+        }
+
+        fun giveUpPlayer(restoreThumb: Boolean = true) {
+            if (FeedPlayer.owner !== this) return
+            FeedPlayer.peek()?.let { p ->
+                activePostId?.let { videoPositions[it] = p.currentPosition }
+                p.pause()
+                p.removeListener(playerListener)
+            }
+            binding.postVideo.player = null
+            FeedPlayer.owner = null
+            if (currentViewHolder === this) currentViewHolder = null
+            activePostId = null
+            hideBufferingUI()
+            if (restoreThumb) boundPost?.let { showThumbnail(it) }
+        }
+
+        fun detachPlayer(restoreThumb: Boolean = true) {
+            if (FeedPlayer.owner !== this) { hideBufferingUI(); return }
+            FeedPlayer.peek()?.let { p ->
+                activePostId?.let { videoPositions[it] = p.currentPosition }
+                p.removeListener(playerListener)
+            }
+            FeedPlayer.resetActive()
+            binding.postVideo.player = null
+            FeedPlayer.owner = null
+            if (currentViewHolder === this) currentViewHolder = null
+            activePostId = null
+            hideBufferingUI()
+            if (restoreThumb) boundPost?.let { showThumbnail(it) }
+        }
+
+
+        private fun preloadNext() {
+            val start = bindingAdapterPosition
+            if (start == RecyclerView.NO_POSITION) return
+            val ctx = binding.root.context
+            var buffered = false
+            val last = minOf(start + 4, postsList.lastIndex)
+            for (i in (start + 1)..last) {
+                val p = postsList[i]
+                if (p.asset_type?.uppercase() != "V") continue
+                val url = videoUrlOf(p) ?: continue
+                if (!buffered) {
+                    FeedPlayer.prebuffer(ctx, url)   // next video: a real player buffers it (HLS + MP4)
+                    buffered = true
+                } else {
+                    FeedPlayer.preload(ctx, url)     // later ones: first bytes into disk cache (MP4 only)
+                }
+            }
+        }
+
+        private var loaderShown = false
+        private var loaderPending = false
+        private val showLoaderRunnable = Runnable { displayLoader() }
+
+        private fun showBufferingUI() {
+            if (loaderShown || loaderPending) return
+            loaderPending = true
+            binding.videoLoader.postDelayed(showLoaderRunnable, 400)
+        }
+
+        private fun displayLoader() {
+            loaderPending = false
+            if (!isContextAlive()) return
+            loaderShown = true
+            binding.videoLoader.visibility = View.VISIBLE
+            Glide.with(binding.root).asGif().load(R.drawable.spinner_gif).into(binding.videoLoader)
+        }
+
+        private fun hideBufferingUI() {
+            binding.videoLoader.removeCallbacks(showLoaderRunnable)
+            loaderPending = false
+            loaderShown = false
+            binding.videoLoader.visibility = View.GONE
+            if (isContextAlive()) Glide.with(binding.root).clear(binding.videoLoader)
+        }
+
+        fun releasePlayer() {
+            giveUpPlayer(restoreThumb = binding.root.isAttachedToWindow)
+        }
+
+        fun getPost(): Post? = postsList.getOrNull(bindingAdapterPosition)
+
+        fun toggleDoubleTapLike(tapX: Float = -1f, tapY: Float = -1f) {
+            val post = postsList.getOrNull(adapterPosition) ?: return
+            val currentIdx = binding.postViewPager.currentItem
+            val urls = getMediaUrls(post)
+            post.selectedImageIndex = if (urls.size > 1) currentIdx else 0
+            post.selectedImageUrl = if (urls.size > 1) urls.getOrNull(currentIdx) else urls.firstOrNull()
+
+            if (post.isLiked == 1) {
+                showDoubleTapHeart(tapX, tapY)
+            } else {
+                post.isLiked = 1
+                post.likesCount?.let {
+                    post.likesCount = it + 1
+                    binding.likesCount.text = RTVariable.formatCount(it + 1)
+                }
+                LikeButtonSparkleHelper.animateLike(binding.likeImage, binding.likeSparkleView)
+                actionListener?.onPostAction(post, PostClickAction.LIKE, adapterPosition, binding.likeImage)
+                showDoubleTapHeart(tapX, tapY)
+            }
+        }
+
+        fun bind(post: Post) {
+            com.app.hihlo.utils.ViewCountHelper.markPostSeen(binding.root.context, post.id, post.user_id)
+            // Post changed under the same holder -> reset the player
+            if (FeedPlayer.owner === this && activePostId != post.id.toString()) {
+                detachPlayer(false)
+            }
+            with(binding) {
+                captionContainer.visibility = View.GONE
+                post.creatorDetail?.let {
+                    userName.text = it.name
+                    val timeStr = TimeUtils.getRelativeTime(post.created_at)
+                    val locStr = "${it.city}, ${it.country}".trim().removePrefix(", ").removeSuffix(", ")
+                    if (locStr.isNotEmpty() && locStr != "null, null" && locStr != "null") {
+                        locationIcon.visibility = View.VISIBLE
+                        userLocation.visibility = View.VISIBLE
+                        userLocation.text = locStr
+                    } else {
+                        locationIcon.visibility = View.GONE
+                        userLocation.visibility = View.GONE
+                    }
+                    if (timeStr.isNotEmpty()) {
+                        timeIcon.visibility = View.VISIBLE
+                        postTime.visibility = View.VISIBLE
+                        postTime.text = timeStr
+                    } else {
+                        timeIcon.visibility = View.GONE
+                        postTime.visibility = View.GONE
+                    }
+                    verifiedNameTick.isVisible = it.is_creator == 1
+                }
+                val user = myUsername(root.context)
+                if (post.creatorDetail?.username == user) {
+                    followButtonLayout.isVisible = false
+                } else {
+                    if (post.is_follow != 1) {
+                        followButtonLayout.isVisible = true
+                        followButtonImage.setImageResource(R.drawable.ic_follow_user)
+                    } else {
+                        followButtonImage.setImageResource(R.drawable.ic_following_user)
+                        followButtonLayout.isVisible = true
+                    }
+                }
+                giftImage.isVisible = post.creatorDetail?.username != user
+                when (post.creatorDetail?.user_live_status) {
+                    "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
+                    "2", "3" -> onlineStatusImage.setImageResource(R.drawable.offline_status_red)
+                }
+                Glide.with(root.context)
+                    .load(post.creatorDetail?.profile_image)
+                    .override(120, 120)
+                    .placeholder(R.drawable.profile_placeholder)
+                    .error(R.drawable.profile_placeholder)
+                    .priority(Priority.LOW)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(userImage)
+
+                val width = root.context.resources.displayMetrics.widthPixels
+                val calculatedHeight = when (post.post_height_size) {
+                    1 -> width
+                    2 -> width * 5 / 4
+                    3 -> width * 4 / 3
+                    4 -> width * 3 / 4
+                    else -> width
+                }
+                val mediaLp = postMediaContainer.layoutParams
+                if (mediaLp.height != calculatedHeight) {
+                    mediaLp.height = calculatedHeight
+                    postMediaContainer.layoutParams = mediaLp
+                }
+
+                val assetType = post.asset_type?.uppercase()
+                val mediaUrls = getMediaUrls(post)
+                if (assetType == "V") {
+                    postImage.visibility = View.GONE
+                    postViewPager.visibility = View.GONE
+                    postImageCounter.visibility = View.GONE
+                    postDotIndicator.visibility = View.GONE
+                    postVideo.visibility = View.VISIBLE
+                    videoMuteButton.visibility = View.VISIBLE
+                    setupVideo(post)
+                } else {
+                    postVideo.visibility = View.GONE
+                    videoMuteButton.visibility = View.GONE
+                    if (mediaUrls.size > 1) {
+                        postImage.visibility = View.GONE
+                        postViewPager.visibility = View.VISIBLE
+                        postViewPager.offscreenPageLimit = 2
+                        postImageCounter.visibility = View.VISIBLE
+                        postDotIndicator.visibility = View.VISIBLE
+
+                        val carouselAdapter = FeedCarouselAdapter(mediaUrls) { tapX, tapY ->
+                            toggleDoubleTapLike(tapX, tapY)
+                        }
+
+                        val oldCallback = postViewPager.getTag(com.app.hihlo.R.id.postViewPager) as? androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
+                        if (oldCallback != null) postViewPager.unregisterOnPageChangeCallback(oldCallback)
+
+                        val postKey = post.id.toString()
+                        val savedPage = (carouselPages[postKey] ?: 0).coerceIn(0, mediaUrls.size - 1)
+
+                        postViewPager.adapter = carouselAdapter
+                        postViewPager.setCurrentItem(savedPage, false)
+                        postImageCounter.text = "${savedPage + 1}/${mediaUrls.size}"
+                        postDotIndicator.attachToPager(postViewPager)
+
+                        val newCallback = object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+                            override fun onPageSelected(p: Int) {
+                                carouselPages[postKey] = p
+                                postImageCounter.text = "${p + 1}/${mediaUrls.size}"
+                            }
+                        }
+                        postViewPager.registerOnPageChangeCallback(newCallback)
+                        postViewPager.setTag(com.app.hihlo.R.id.postViewPager, newCallback)
+                    } else {
+                        postViewPager.visibility = View.GONE
+                        postImageCounter.visibility = View.GONE
+                        postDotIndicator.visibility = View.GONE
+                        postImage.visibility = View.VISIBLE
+
+                        val rawImgUrl = mediaUrls.firstOrNull() ?: post.thumbnail ?: post.asset_url
+                        val imgUrl = if (!rawImgUrl.isNullOrEmpty() && !rawImgUrl.startsWith("http://") && !rawImgUrl.startsWith("https://")) {
+                            "https://$rawImgUrl"
+                        } else rawImgUrl
+
+                        Glide.with(root.context)
+                            .load(imgUrl)
+                            .override(width, calculatedHeight)
+                            .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(150))
+                            .error(R.drawable.app_logo)
+                            .priority(Priority.HIGH)
+                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            .fitCenter()
+                            .into(postImage)
+                    }
+                }
+
+                val story = storiesList.find { it.user_id == post.user_id }
+                userImageCardView.background =
+                    if (post.creatorDetail?.isStoryUploaded == 1) {
+                        userImageCardView.setPadding(4.toPx(root.context), 4.toPx(root.context), 4.toPx(root.context), 4.toPx(root.context))
+                        if (story != null && story.is_seen == 0) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
+                        else root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
+                    } else {
+                        userImageCardView.setPadding(0, 0, 0, 0)
+                        root.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
+                    }
+                likesCount.text = RTVariable.formatCount(post.likesCount ?: 0)
+                commentsCount.text = RTVariable.formatCount(post.commentsCount ?: 0)
+                likeImage.setImageResource(
+                    if (post.isLiked == 1) R.drawable.ic_heart_filled_pink else R.drawable.ic_heart_outline_white
+                )
+                likeImage.drawable?.mutate()?.alpha = 255
+                likeImage.alpha = 1f
+
+                if (!post.caption?.trim().isNullOrEmpty()) {
+                    val fullText = post.caption
+                    binding.captionCollapsed.text = fullText
+                    binding.captionCollapsed.maxLines = 1
+                    binding.captionCollapsed.ellipsize = TextUtils.TruncateAt.END
+                    binding.captionCollapsed.visibility = View.VISIBLE
+                    binding.captionExpanded.visibility = View.GONE
+                    binding.moreLessText.visibility = View.GONE
+                    binding.moreLessText.text = "More"
+                    binding.captionContainer.visibility = View.VISIBLE
+                    binding.captionCollapsed.post {
+                        val layout = binding.captionCollapsed.layout
+                        if (layout != null) {
+                            val isTruncated = layout.lineCount > 1 ||
+                                    (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
+                            binding.moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
+                        }
+                    }
+                    binding.moreLessText.setOnClickListener {
+                        expandedCaptions.add(post.id.toString())
+                        binding.captionCollapsed.visibility = View.GONE
+                        binding.moreLessText.visibility = View.GONE
+                        binding.captionExpanded.visibility = View.VISIBLE
+                        val spannable = SpannableStringBuilder(fullText)
+                        spannable.append(" Less")
+                        val typeface = ResourcesCompat.getFont(binding.root.context, R.font.manrope_bold)
+                        typeface?.let {
+                            spannable.setSpan(CustomTypefaceSpan(it), fullText.length, spannable.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        val clickableSpan = object : ClickableSpan() {
+                            override fun onClick(widget: View) {
+                                expandedCaptions.remove(post.id.toString())
+                                binding.captionExpanded.visibility = View.GONE
+                                binding.captionCollapsed.visibility = View.VISIBLE
+                                binding.moreLessText.visibility = View.VISIBLE
+                            }
+                            override fun updateDrawState(ds: TextPaint) {
+                                super.updateDrawState(ds)
+                                ds.isUnderlineText = false
+                                ds.color = binding.root.context.getColor(R.color.theme)
+                                ds.bgColor = 0
+                            }
+                        }
+                        spannable.setSpan(clickableSpan, fullText.length, spannable.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        binding.captionExpanded.text = spannable
+                        binding.captionExpanded.movementMethod = LinkMovementMethod.getInstance()
+                    }
+                    binding.captionExpanded.setOnClickListener {
+                        expandedCaptions.remove(post.id.toString())
+                        binding.captionExpanded.visibility = View.GONE
+                        binding.captionCollapsed.visibility = View.VISIBLE
+                        binding.moreLessText.visibility = View.VISIBLE
+                    }
+                    if (expandedCaptions.contains(post.id.toString())) {
+                        binding.captionCollapsed.post { binding.moreLessText.performClick() }
+                    }
+                } else {
+                    binding.captionCollapsed.text = ""
+                    binding.captionExpanded.text = ""
+                    binding.moreLessText.visibility = View.GONE
+                    binding.captionContainer.visibility = View.GONE
+                }
+            }
+        }
+
+        fun showDoubleTapHeart(tapX: Float = -1f, tapY: Float = -1f) {
+            binding.likeAnimationView.playAt(
+                if (tapX >= 0f) tapX else binding.likeAnimationView.width / 2f,
+                if (tapY >= 0f) tapY else binding.likeAnimationView.height / 2f
+            )
+        }
+
+        fun updateStoryUI(post: Post) {
+            val context = binding.root.context
+            val story = storiesList.find { it.user_id == post.user_id }
+            binding.userImageCardView.background =
+                if (post.creatorDetail?.isStoryUploaded == 1) {
+                    binding.userImageCardView.setPadding(4.toPx(context), 4.toPx(context), 4.toPx(context), 4.toPx(context))
+                    if (story != null && story.is_seen == 0) context.getDrawable(R.drawable.gredient_circle)
+                    else context.getDrawable(R.drawable.gredient_circle_black)
+                } else {
+                    binding.userImageCardView.setPadding(0, 0, 0, 0)
+                    context.getDrawable(R.drawable.gredient_circle_transparent)
+                }
+        }
+    }
+
+    class CustomTypefaceSpan(private val typeface: Typeface) : MetricAffectingSpan() {
+        override fun updateDrawState(tp: TextPaint) { apply(tp) }
+        override fun updateMeasureState(tp: TextPaint) { apply(tp) }
+        private fun apply(paint: TextPaint) {
+            paint.typeface = typeface
+            paint.flags = paint.flags or Paint.SUBPIXEL_TEXT_FLAG
+        }
+    }
+}
+
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+object FeedPlayer {
+    private const val CACHE_BYTES = 200L * 1024 * 1024
+    private const val PRELOAD_BYTES = 1024L * 1024
+
+    private class Slot(val player: androidx.media3.exoplayer.ExoPlayer) {
+        var url: String? = null
+    }
+    private var hlsFactory: androidx.media3.exoplayer.hls.HlsMediaSource.Factory? = null
+    private var cache: androidx.media3.datasource.cache.SimpleCache? = null
+    private var cacheFactory: androidx.media3.datasource.cache.CacheDataSource.Factory? = null
+    @Volatile private var slots: List<Slot>? = null
+    private var active: Slot? = null
+    private val preloaded = HashSet<String>()
+    private val executor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+
+    @Volatile var owner: PostsAdapter.PostViewHolder? = null
+
+    fun peek(): androidx.media3.exoplayer.ExoPlayer? = active?.player
+
+    fun warmUp(context: Context) {
+        if (slots != null) return
+        val app = context.applicationContext
+        executor.execute {
+            factory(app)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { ensureSlots(app) }
+        }
+    }
+
+    @Synchronized
+    private fun factory(context: Context): androidx.media3.datasource.cache.CacheDataSource.Factory {
+        cacheFactory?.let { return it }
+        val app = context.applicationContext
+        val c = cache ?: androidx.media3.datasource.cache.SimpleCache(
+            java.io.File(app.cacheDir, "feed_video"),
+            androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
+            androidx.media3.database.StandaloneDatabaseProvider(app)
+        ).also { cache = it }
+
+        return androidx.media3.datasource.cache.CacheDataSource.Factory()
+            .setCache(c)
+            .setUpstreamDataSourceFactory(
+                androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                    .setAllowCrossProtocolRedirects(true)
+            )
+            .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            .also { cacheFactory = it }
+    }
+
+    // Two players: one plays, the other pre-buffers the next video
+    @Synchronized
+    private fun ensureSlots(context: Context): List<Slot> {
+        slots?.let { return it }
+        val app = context.applicationContext
+        val dataSourceFactory = factory(app)
+
+        // Start on a low rendition, let ABR climb afterwards -> much faster first frame
+        val bandwidthMeter = androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.Builder(app)
+            .setInitialBitrateEstimate(1_500_000L)
+            .build()
+
+        // Skip downloading every variant's playlist before starting
+        hlsFactory = androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSourceFactory)
+            .setAllowChunklessPreparation(true)
+
+        val created = List(2) {
+            val player = androidx.media3.exoplayer.ExoPlayer.Builder(app)
+                .setBandwidthMeter(bandwidthMeter)
+                .setMediaSourceFactory(
+                    androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory)
+                )
+                .setLoadControl(
+                    androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(3_000, 8_000, 250, 1_000)
+                        .setPrioritizeTimeOverSizeThresholds(true)
+                        .build()
+                )
+                .build()
+            player.repeatMode = Player.REPEAT_MODE_ONE
+            // Feed videos don't need more than ~720p; avoids huge segments on mobile data
+            player.trackSelectionParameters = player.trackSelectionParameters
+                .buildUpon()
+                .setMaxVideoBitrate(2_500_000)
+                .build()
+            Slot(player)
+        }
+        slots = created
+        return created
+    }
+
+    private fun load(slot: Slot, url: String, startPositionMs: Long) {
+        val item = androidx.media3.common.MediaItem.fromUri(url)
+        val hls = hlsFactory
+        if (hls != null && url.contains(".m3u8", ignoreCase = true)) {
+            slot.player.setMediaSource(hls.createMediaSource(item), startPositionMs)
+        } else {
+            slot.player.setMediaItem(item, startPositionMs)   // MP4 fallback (asset_url)
+        }
+        slot.player.prepare()
+        slot.url = url
+    }
+
+    fun acquire(
+        context: Context,
+        url: String,
+        startPositionMs: Long
+    ): androidx.media3.exoplayer.ExoPlayer {
+        val list = ensureSlots(context)
+        val slot = list.firstOrNull { it.url == url }
+            ?: list.firstOrNull { it !== active }
+            ?: list[0]
+        if (slot.url != url) load(slot, url, startPositionMs)
+        active = slot
+        return slot.player
+    }
+
+    fun prebuffer(context: Context, url: String) {
+        val list = ensureSlots(context)
+        if (list.any { it.url == url }) return
+        val slot = list.firstOrNull { it !== active } ?: return
+        slot.player.playWhenReady = false
+        load(slot, url, 0L)
+    }
+
+    fun resetActive() {
+        active?.let {
+            it.player.stop()
+            it.player.clearMediaItems()
+            it.url = null
+        }
+    }
+
+    @Synchronized
+    fun release() {
+        slots?.forEach { it.player.release() }
+        slots = null
+        active = null
+        owner = null
+    }
+
+    fun preload(context: Context, url: String) {
+        if (url.contains(".m3u8", ignoreCase = true)) return
+        synchronized(preloaded) { if (!preloaded.add(url)) return }
+        val dataSourceFactory = factory(context)
+        executor.execute {
+            try {
+                val dataSource = dataSourceFactory.createDataSource()
+                val spec = androidx.media3.datasource.DataSpec.Builder()
+                    .setUri(android.net.Uri.parse(url))
+                    .setLength(PRELOAD_BYTES)
+                    .build()
+                androidx.media3.datasource.cache.CacheWriter(dataSource, spec, null, null).cache()
+            } catch (e: Exception) {
+                synchronized(preloaded) { preloaded.remove(url) }
+            }
+        }
+    }
+}

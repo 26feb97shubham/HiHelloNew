@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    
+    <!-- Background floating celebratory streaks / capsules (matching Image 2) -->
+    <!-- Top-left to bottom-right slanted pill 1 -->
+    <path
+        android:fillColor="#26B90A66"
+        android:pathData="M35,60 C27,68 27,80 35,88 L85,38 C93,30 93,18 85,10 C77,2 65,2 57,10 Z" />
+
+    <!-- Top-right to bottom-left slanted pill 2 -->
+    <path
+        android:fillColor="#33B90A66"
+        android:pathData="M115,35 C123,43 123,55 115,63 L65,113 C57,121 45,121 37,113 C29,105 29,93 37,85 Z" />
+
+    <!-- Bottom-right slanted pill 3 -->
+    <path
+        android:fillColor="#4DB90A66"
+        android:pathData="M130,85 C138,93 138,105 130,113 L95,148 C87,156 75,156 67,148 C59,140 59,128 67,120 Z" />
+
+    <!-- Little sparkling circles / confetti -->
+    <path
+        android:fillColor="#80B90A66"
+        android:pathData="M30,35m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#80B90A66"
+        android:pathData="M140,55m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path
+        android:fillColor="#66B90A66"
+        android:pathData="M48,135m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path
+        android:fillColor="#99B90A66"
+        android:pathData="M130,135m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#80B90A66"
+        android:pathData="M78,20m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+
+    <!-- Main central solid glow & circle -->
+    <path
+        android:fillColor="#22B90A66"
+        android:pathData="M80,80m-52,0a52,52 0,1 1,104 0a52,52 0,1 1,-104 0" />
+    <path
+        android:fillColor="#B90A66"
+        android:pathData="M80,80m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0" />
+
+    <!-- White Bold Checkmark -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M66,80 L76,90 L96,68" />
+</vector>

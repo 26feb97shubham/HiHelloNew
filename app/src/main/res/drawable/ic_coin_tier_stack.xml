@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <!-- Bottom coin -->
+  <path
+      android:pathData="M14,32 C14,28.7 18.5,26 24,26 C29.5,26 34,28.7 34,32 L34,36 C34,39.3 29.5,42 24,42 C18.5,42 14,39.3 14,36 Z"
+      android:fillColor="#D97706"/>
+  <path
+      android:pathData="M24,26 C29.5,26 34,28.7 34,32 C34,35.3 29.5,38 24,38 C18.5,38 14,35.3 14,32 C14,28.7 18.5,26 24,26 Z"
+      android:fillColor="#FBBF24"/>
+  <!-- Middle coin -->
+  <path
+      android:pathData="M14,24 C14,20.7 18.5,18 24,18 C29.5,18 34,20.7 34,24 L34,28 C34,31.3 29.5,34 24,34 C18.5,34 14,31.3 14,28 Z"
+      android:fillColor="#D97706"/>
+  <path
+      android:pathData="M24,18 C29.5,18 34,20.7 34,24 C34,27.3 29.5,30 24,30 C18.5,30 14,27.3 14,24 C14,20.7 18.5,18 24,18 Z"
+      android:fillColor="#FBBF24"/>
+  <!-- Top coin -->
+  <path
+      android:pathData="M14,16 C14,12.7 18.5,10 24,10 C29.5,10 34,12.7 34,16 L34,20 C34,23.3 29.5,26 24,26 C18.5,26 14,23.3 14,20 Z"
+      android:fillColor="#B45309"/>
+  <path
+      android:pathData="M24,10 C29.5,10 34,12.7 34,16 C34,19.3 29.5,22 24,22 C18.5,22 14,19.3 14,16 C14,12.7 18.5,10 24,10 Z"
+      android:fillColor="#FDE047"/>
+  <path
+      android:pathData="M24,12 C28,12 31.5,14 31.5,16 C31.5,18 28,20 24,20 C20,20 16.5,18 16.5,16 C16.5,14 20,12 24,12 Z"
+      android:fillColor="#F59E0B"/>
+</vector>

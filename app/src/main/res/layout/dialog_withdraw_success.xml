@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="20dp"
+        app:cardBackgroundColor="#12131A">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="28dp"
+            android:paddingBottom="24dp">
+
+            <!-- Success Celebration Checkmark Illustration (Matching Image 2) -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivSuccessCheck"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:src="@drawable/ic_withdraw_success_illustration" />
+
+            <!-- Title -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Withdraw Successful!"
+                android:textColor="@color/white"
+                android:textSize="22sp"
+                android:fontFamily="@font/manrope_bold" />
+
+            <!-- Coins Description -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvSuccessCoinsDescription"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Your withdrawal request has been submitted successfully."
+                android:textColor="#8E93A6"
+                android:textSize="13sp"
+                android:gravity="center"
+                android:fontFamily="@font/manrope_medium" />
+
+            <!-- Statement Section Header (Matching Image 2) -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="12dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_statement_doc" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Receive Statement via"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/manrope_semibold" />
+
+            </LinearLayout>
+
+            <!-- Email Action Button (Matching Image 2) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEmailStatement"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Email"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:fontFamily="@font/manrope_bold"
+                android:backgroundTint="@color/theme"
+                app:cornerRadius="14dp" />
+
+            <!-- Download Action Button (Matching Image 2) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDownloadStatement"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:text="Download"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:fontFamily="@font/manrope_bold"
+                android:backgroundTint="@color/theme"
+                app:cornerRadius="14dp" />
+
+            <!-- Skip Statement Action (Matching Image 2) -->
+            <LinearLayout
+                android:id="@+id/llSkipStatement"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_statement_doc"
+                    app:tint="#8E93A6" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Skip Statement"
+                    android:textColor="#8E93A6"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/manrope_semibold" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+</layout>

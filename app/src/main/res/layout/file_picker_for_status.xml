@@ -1,0 +1,152 @@
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="700dp"
+        android:background="@color/bottom_sheet_color">
+
+        <!-- Handle bar -->
+        <View
+            android:id="@+id/closeLine"
+            android:layout_width="40dp"
+            android:layout_height="3dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/grey_background_edittext"
+            android:backgroundTint="@color/white"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/filterDropdownLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:layout_marginStart="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="4dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/closeLine">
+
+            <androidx.appcompat.widget.AppCompatSpinner
+                android:id="@+id/filterSpinner"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/titleTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_bold"
+                android:text="Recents"
+                android:textColor="@color/white"
+                android:textSize="18sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivDropdownArrow"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_arrow_drop_down" />
+        </LinearLayout>
+
+        <!-- Selection count badge (hidden until items selected) -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/selectionCountBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/bg_counter_badge"
+            android:fontFamily="@font/manrope_semibold"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="0/10"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/filterDropdownLayout"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/filterDropdownLayout" />
+
+        <!-- Next button (hidden until items selected) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNext"
+            android:layout_width="80dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="5dp"
+            android:backgroundTint="@color/theme"
+            android:fontFamily="@font/manrope_semibold"
+            android:text="Next"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:cornerRadius="18dp"
+            app:layout_constraintBottom_toBottomOf="@id/filterDropdownLayout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/filterDropdownLayout" />
+
+        <!-- Multi-select banner (hidden by default, shown on long press) -->
+        <TextView
+            android:id="@+id/multiSelectBanner"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginTop="6dp"
+            android:background="#33FF4081"
+            android:fontFamily="@font/manrope_semibold"
+            android:gravity="center"
+            android:text="✕  Tap to cancel multi-select"
+            android:textColor="#FF4081"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/filterDropdownLayout" />
+
+        <!-- Photo grid -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="490dp"
+            android:layout_marginTop="4dp"
+            android:fastScrollEnabled="true"
+            android:scrollbars="vertical"
+            app:layout_constraintTop_toBottomOf="@id/multiSelectBanner" />
+
+        <!-- Fast scroller -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivFastScroller"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="-16dp"
+            android:src="@drawable/ic_fast_scroll"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/recyclerView" />
+
+        <!-- Selected thumbnails strip (visible when images are selected) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvSelectedThumbnails"
+            android:layout_width="0dp"
+            android:layout_height="84dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:visibility="gone"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/recyclerView" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

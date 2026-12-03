@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.drawerlayout.widget.DrawerLayout
+        android:id="@+id/drawerLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        tools:context=".basic.activity.HomeActivity">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/home"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:background="@color/screen_background_black">
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/nav_host_fragment"
+                android:name="androidx.navigation.fragment.NavHostFragment"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:elevation="4dp"
+                app:defaultNavHost="true"
+                app:layout_constraintBottom_toTopOf="@id/clBottomBar"
+                app:layout_constraintTop_toTopOf="parent"
+                app:navGraph="@navigation/home_nav" />
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/clBottomBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:elevation="0dp"
+                android:background="@color/screen_background_black"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <!-- Thin Separator Line on Top of Tab Bar (matching post separator) -->
+                <View
+                    android:id="@+id/vBottomNavDivider"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.3dp"
+                    android:background="@color/gray_303030"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
+                <!-- 5 Tabs Container (48dp - Instagram height) -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/clTabsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    app:layout_constraintTop_toBottomOf="@id/vBottomNavDivider"
+                    app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <!-- Tab 1: Home -->
+                    <FrameLayout
+                        android:id="@+id/tabHome"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/tabChat"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivNavHome"
+                            android:layout_width="23dp"
+                            android:layout_height="23dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/home_selected" />
+                    </FrameLayout>
+
+                    <!-- Tab 2: Chat -->
+                    <FrameLayout
+                        android:id="@+id/tabChat"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:layout_constraintStart_toEndOf="@id/tabHome"
+                        app:layout_constraintEnd_toStartOf="@id/tabReels"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivNavChat"
+                            android:layout_width="23dp"
+                            android:layout_height="23dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/chat_icon" />
+                    </FrameLayout>
+
+                    <!-- Tab 3: Reels -->
+                    <FrameLayout
+                        android:id="@+id/tabReels"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:layout_constraintStart_toEndOf="@id/tabChat"
+                        app:layout_constraintEnd_toStartOf="@id/tabSearch"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/imgBtn"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/reel_icon_unselected" />
+                    </FrameLayout>
+
+                    <!-- Tab 4: Search -->
+                    <FrameLayout
+                        android:id="@+id/tabSearch"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:layout_constraintStart_toEndOf="@id/tabReels"
+                        app:layout_constraintEnd_toStartOf="@id/tabProfile"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivNavSearch"
+                            android:layout_width="23dp"
+                            android:layout_height="23dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/search_icon" />
+                    </FrameLayout>
+
+                    <!-- Tab 5: Profile -->
+                    <FrameLayout
+                        android:id="@+id/tabProfile"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        app:layout_constraintStart_toEndOf="@id/tabSearch"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_weight="1">
+
+                        <FrameLayout
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivNavProfile"
+                                android:layout_width="23dp"
+                                android:layout_height="23dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/profile_icon" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/onlineStatusImage"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_gravity="bottom|end"
+                                android:src="@drawable/online_status_green" />
+                        </FrameLayout>
+                    </FrameLayout>
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Navigation bar spacer that adapts to 3-button navigation height -->
+                <View
+                    android:id="@+id/navBarSpacer"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:background="@color/black"
+                    app:layout_constraintTop_toBottomOf="@id/clTabsContainer"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- 70% Settings Drawer from Left (for Home page) -->
+        <FrameLayout
+            android:id="@+id/settingsDrawerContainerStart"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:background="@color/screen_background_black"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- 70% Settings Drawer from Right (for Profile page) -->
+        <FrameLayout
+            android:id="@+id/settingsDrawerContainerEnd"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:background="@color/screen_background_black"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </androidx.drawerlayout.widget.DrawerLayout>
+</layout>

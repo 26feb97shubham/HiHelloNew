@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom bell notification icon — white monochrome for Android status bar / push notifications -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Bell body -->
+    <path
+        android:pathData="M256,60
+            C256,60 140,80 120,220
+            C112,270 90,300 68,330
+            C48,358 40,375 40,390
+            C40,408 54,420 72,420
+            L440,420
+            C458,420 472,408 472,390
+            C472,375 464,358 444,330
+            C422,300 400,270 392,220
+            C372,80 256,60 256,60 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="30"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Bell clapper / bottom arc -->
+    <path
+        android:pathData="M196,420 C196,420 200,468 256,468 C312,468 316,420 316,420"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="30"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+
+</vector>

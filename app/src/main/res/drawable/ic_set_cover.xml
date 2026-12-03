@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Back card outline -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M5.5,6.5 C4.2,6.5 3.5,7.3 3.5,8.5 L3.5,18 C3.5,19.4 4.6,20.5 6,20.5 L7.5,20.5" />
+
+    <!-- Front card outline (rounded rectangle) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9,4 L18.5,4 C19.9,4 21,5.1 21,6.5 L21,17.5 C21,18.9 19.9,20 18.5,20 L9,20 C7.6,20 6.5,18.9 6.5,17.5 L6.5,6.5 C6.5,5.1 7.6,4 9,4 Z" />
+
+    <!-- Sun circle -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M11.5,8.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+
+    <!-- Mountain landscape peaks -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M6.8,15.2 L10,12.2 L13,15.2 L17,11.2 L20.7,14.8" />
+</vector>

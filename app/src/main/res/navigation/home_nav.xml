@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/home_nav"
+    app:startDestination="@id/homeNewFragment">
+
+    <action
+        android:id="@+id/action_global_chatFragment"
+        app:destination="@id/chatFragment" />
+
+    <fragment
+        android:id="@+id/chatFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.ChatFragment"
+        android:label="ChatFragment">
+
+        <action
+            android:id="@+id/action_chatFragment_to_openImageFragment"
+            app:destination="@id/openImageFragment" />
+        <action
+            android:id="@+id/action_chatFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/homeNewFragment"
+        android:name="com.app.hihlo.ui.HomeNew.HomeNewFragment"
+        android:label="HomeFragment"
+        app:restoreState="true">
+        <action
+            android:id="@+id/action_homeNewFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_notificationFragment"
+            app:destination="@id/notificationFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_newStoryFragment"
+            app:destination="@id/newStoryFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_secondStoryFragment"
+            app:destination="@id/secondStoryFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_addReelFragment"
+            app:destination="@id/addReelFragment" />
+        <action
+            android:id="@+id/action_homeNewFragment_to_profileSettingFragment"
+            app:destination="@id/profileSettingFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.app.hihlo.ui.home.fragment.HomeFragment"
+        android:label="HomeFragment">
+        <action
+            android:id="@+id/action_homeFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_newStoryFragment"
+            app:destination="@id/newStoryFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_notificationFragment"
+            app:destination="@id/notificationFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_userPostListFragment"
+            app:destination="@id/userPostListFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_secondStoryFragment"
+            app:destination="@id/secondStoryFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_profileSettingFragment"
+            app:destination="@id/profileSettingFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/reelsFragment"
+        android:name="com.app.hihlo.ui.reels.fragment.ReelsFragment"
+        android:label="ReelsFragment">
+        <action
+            android:id="@+id/action_reelsFragment_to_addReelFragment"
+            app:destination="@id/addReelFragment" />
+        <argument
+            android:name="reels"
+            app:argType="com.app.hihlo.model.reel.response.Payload"
+            app:nullable="true" />
+
+        <argument
+            android:name="from"
+            android:defaultValue="home"
+            app:argType="string"
+            app:nullable="false" />
+        <argument
+            android:name="reelPosition"
+            android:defaultValue="0"
+            app:argType="string"
+            app:nullable="false" />
+        <action
+            android:id="@+id/action_reelsFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/profileReelsViewerFragment"
+        android:name="com.app.hihlo.ui.reels.fragment.ReelsFragment"
+        android:label="ReelsFragment">
+        <argument
+            android:name="reels"
+            app:argType="com.app.hihlo.model.reel.response.Payload"
+            app:nullable="true" />
+        <argument
+            android:name="from"
+            android:defaultValue="profile"
+            app:argType="string"
+            app:nullable="false" />
+        <argument
+            android:name="reelPosition"
+            android:defaultValue="0"
+            app:argType="string"
+            app:nullable="false" />
+        <action
+            android:id="@+id/action_profileReelsViewerFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_profileReelsViewerFragment_to_addReelFragment"
+            app:destination="@id/addReelFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/searchNewFragment"
+        android:name="com.app.hihlo.ui.SearchNew.SearchNewFragment"
+        android:label="SearchFragment">
+        <action
+            android:id="@+id/action_searchNewFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_searchNewFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+        <action
+            android:id="@+id/action_searchNewFragment_to_secondStoryFragment"
+            app:destination="@id/secondStoryFragment" />
+        <action
+            android:id="@+id/action_searchNewFragment_to_userPostListFragment"
+            app:destination="@id/userPostListFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/searchFragment"
+        android:name="com.app.hihlo.ui.search.fragment.SearchFragment"
+        android:label="SearchFragment">
+        <action
+            android:id="@+id/action_searchFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_searchFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+        <action
+            android:id="@+id/action_searchFragment_to_secondStoryFragment"
+            app:destination="@id/secondStoryFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ProfileFragment"
+        android:label="ProfileFragment">
+        <action
+            android:id="@+id/action_profileFragment_to_editProfileFragment"
+            app:destination="@id/editProfileFragment" />
+        <argument
+            android:name="isMyProfile"
+            android:defaultValue="1"
+            app:argType="string"
+            app:nullable="false" />
+        <argument
+            android:name="userId"
+            android:defaultValue=""
+            app:argType="string"
+            app:nullable="false" />
+        <argument
+            android:name="from"
+            android:defaultValue=""
+            app:argType="string"
+            app:nullable="false" />
+        <action
+            android:id="@+id/action_profileFragment_to_followersFragment"
+            app:destination="@id/followersFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_addReelFragment"
+            app:destination="@id/addReelFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_chatFragment"
+            app:destination="@id/chatFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_profileReelsViewerFragment"
+            app:destination="@id/profileReelsViewerFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_userPostListFragment"
+            app:destination="@id/userPostListFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_openImageFragment"
+            app:destination="@id/openImageFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/editProfileFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.EditProfileFragment"
+        android:label="EditProfileFragment">
+        <argument
+            android:name="userDetails"
+            app:argType="com.app.hihlo.model.get_profile.UserDetailsX"
+            app:nullable="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/chatListFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.ChatListFragment"
+        android:label="ChatListFragment">
+        <action
+            android:id="@+id/action_chatListFragment_to_chatFragment"
+            app:destination="@id/chatFragment" />
+        <action
+            android:id="@+id/action_chatListFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+        <action
+            android:id="@+id/action_chatListFragment_to_secondStoryFragment"
+            app:destination="@id/secondStoryFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/storyFragment"
+        android:name="com.app.hihlo.ui.home.fragment.StoryFragment"
+        android:label="StoryFragment">
+        <argument
+            android:name="isMyStory"
+            android:defaultValue="true"
+            app:argType="string" />
+        <argument
+            android:name="myStoryData"
+            app:argType="com.app.hihlo.model.home.response.MyStory" />
+        <argument
+            android:name="otherStoryData"
+            app:argType="com.app.hihlo.model.home.response.Story[]" />
+        <action
+            android:id="@+id/action_storyFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/followersFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.FollowersFragment"
+        android:label="FollowersFragment">
+        <argument
+            android:name="screenCheck"
+            android:defaultValue="true"
+            app:argType="string" />
+        <argument
+            android:name="isMyProfile"
+            android:defaultValue="true"
+            app:argType="string" />
+        <argument
+            android:name="userId"
+            android:defaultValue="true"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_followersFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/addReelFragment"
+        android:name="com.app.hihlo.ui.reels.fragment.AddReelFragment"
+        android:label="AddReelFragment">
+        <argument
+            android:name="screenCheck"
+            android:defaultValue="true"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/profileSettingFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ProfileSettingFragment"
+        android:label="ProfileSettingFragment"
+        tools:layout="@layout/fragment_profile_setting">
+        <action
+            android:id="@+id/action_profileSettingFragment_to_becomeCreatorStatusFragment"
+            app:destination="@id/becomeCreatorStatusFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/editProfileNewFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.EditProfileNewFragment"
+        android:label="EditProfileNewFragment"
+        tools:layout="@layout/fragment_edit_profile_new" />
+    <dialog
+        android:id="@+id/logoutDialogFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.LogoutDialogFragment"
+        android:label="LogoutDialogFragment"
+        tools:layout="@layout/fragment_logout_dialog" />
+    <fragment
+        android:id="@+id/blockedUserFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.BlockedUserFragment"
+        android:label="BlockedUserFragment"
+        tools:layout="@layout/fragment_blocked_user" />
+    <fragment
+        android:id="@+id/notificationSettingFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.NotificationSettingFragment"
+        android:label="NotificationSettingFragment"
+        tools:layout="@layout/fragment_notification_setting" />
+    <fragment
+        android:id="@+id/addYourPhotoFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.AddYourPhotoFragment"
+        android:label="AddYourPhotoFragment"
+        tools:layout="@layout/fragment_add_your_photo" />
+    <fragment
+        android:id="@+id/benifitsOfCreatersFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.BenifitsOfCreatersFragment"
+        android:label="BenifitsOfCreatersFragment"
+        tools:layout="@layout/fragment_benifits_of_creaters" />
+    <fragment
+        android:id="@+id/captureVideoFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.CaptureVideoFragment"
+        android:label="CaptureVideoFragment"
+        tools:layout="@layout/fragment_capture_video" />
+    <fragment
+        android:id="@+id/addPhoneNumberFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.AddPhoneNumberFragment"
+        android:label="AddPhoneNumberFragment"
+        tools:layout="@layout/fragment_add_phone_number" />
+    <fragment
+        android:id="@+id/phoneOtpFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.PhoneOtpFragment"
+        android:label="PhoneOtpFragment"
+        tools:layout="@layout/fragment_phone_otp" />
+    <fragment
+        android:id="@+id/verificationStatusFragment"
+        android:name="com.app.hihlo.ui.profile.become_creater.VerificationStatusFragment"
+        android:label="VerificationStatusFragment"
+        tools:layout="@layout/fragment_verification_status" />
+    <fragment
+        android:id="@+id/changePasswordFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ChangePasswordFragment"
+        android:label="ChangePasswordFragment"
+        tools:layout="@layout/fragment_change_password">
+        <!--added later by manikant-->
+        <action
+            android:id="@+id/action_changePasswordFragment_to_forgotPasswordFragment"
+            app:destination="@id/forgotPasswordFragment" />
+
+    </fragment>
+    <!--added these later by manikant-->
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.app.hihlo.ui.signUpToHome.ForgotPasswordFragment"
+        android:label="ForgotPasswordFragment"
+        tools:layout="@layout/fragment_forgot_password" />
+    <!--added later by manikant-->
+    <fragment
+        android:id="@+id/otpFragment"
+        android:name="com.app.hihlo.ui.signUpToHome.OtpFragment"
+        android:label="OtpFragment"
+        tools:layout="@layout/fragment_otp" />
+    <!--added later by manikant-->
+    <fragment
+        android:id="@+id/newPasswordFragment"
+        android:name="com.app.hihlo.ui.signUpToHome.NewPasswordFragment"
+        android:label="NewPasswordFragment"
+        tools:layout="@layout/fragment_new_password" />
+    <!--added later by manikant-->
+    <fragment
+        android:id="@+id/addDetailsFragment"
+        android:name="com.app.hihlo.ui.signUpToHome.AddDetailsFragment"
+        android:label="AddDetailsFragment"
+        tools:layout="@layout/fragment_add_details" />
+    <fragment
+        android:id="@+id/rateUsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.RateUsFragment"
+        android:label="RateUsFragment"
+        tools:layout="@layout/fragment_rate_us" />
+    <fragment
+        android:id="@+id/infoFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.InfoFragment"
+        android:label="InfoFragment"
+        tools:layout="@layout/fragment_info" />
+    <fragment
+        android:id="@+id/contactUsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ContactUsFragment"
+        android:label="ContactUsFragment"
+        tools:layout="@layout/fragment_contact_us" />
+    <fragment
+        android:id="@+id/termsConditionsFragment"
+        android:name="com.app.hihlo.ui.signUpToHome.TermsConditionsFragment"
+        android:label="TermsConditionsFragment"
+        tools:layout="@layout/fragment_terms_conditions" />
+    <fragment
+        android:id="@+id/newStoryFragment"
+        android:name="com.app.hihlo.ui.home.fragment.NewStoryFragment"
+        android:label="NewStoryFragment"
+        tools:layout="@layout/fragment_new_story">
+        <action
+            android:id="@+id/action_newStoryFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/notificationFragment"
+        android:name="com.app.hihlo.ui.home.fragment.NotificationFragment"
+        android:label="NotificationFragment">
+        <action
+            android:id="@+id/action_notificationFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_notificationFragment_to_profileReelsViewerFragment"
+            app:destination="@id/profileReelsViewerFragment" />
+        <action
+            android:id="@+id/action_notificationFragment_to_userPostListFragment"
+            app:destination="@id/userPostListFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/userPostListFragment"
+        android:name="com.app.hihlo.ui.home.fragment.UserPostListFragment"
+        android:label="UserPostListFragment">
+        <argument
+            android:name="homePosts"
+            app:argType="com.app.hihlo.model.home.response.Post[]" />
+        <argument
+            android:name="profilePosts"
+            app:argType="com.app.hihlo.model.get_profile.Posts" />
+        <argument
+            android:name="from"
+            app:argType="string"
+            app:nullable="false" />
+        <argument
+            android:name="position"
+            app:argType="string"
+            app:nullable="false" />
+        <action
+            android:id="@+id/action_userPostListFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+
+    </fragment>
+    <fragment
+        android:id="@+id/faqFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.FaqFragment"
+        android:label="FaqFragment" />
+    <fragment
+        android:id="@+id/profilePostsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfilePostsFragment"
+        android:label="ProfilePostsFragment" />
+    <fragment
+        android:id="@+id/rechargeCoinsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.RechargeCoinsFragment"
+        android:label="RechargeCoinsFragment" />
+    <fragment
+        android:id="@+id/becomeCreatorStatusFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.BecomeCreatorStatusFragment"
+        android:label="BecomeCreatorStatusFragment">
+        <argument
+            android:name="status"
+            app:argType="string"
+            app:nullable="false" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/predefinedChatFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.PredefinedChatFragment"
+        android:label="PredefinedChatFragment" />
+    <fragment
+        android:id="@+id/chatAdDetailFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.ChatAdDetailFragment"
+        android:label="ChatAdDetailFragment" />
+    <fragment
+        android:id="@+id/viewAdsFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.ViewAdsFragment"
+        android:label="ViewAdsFragment" />
+    <fragment
+        android:id="@+id/openAdFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.OpenAdFragment"
+        android:label="OpenAdFragment" />
+    <fragment
+        android:id="@+id/openImageFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.OpenImageFragment"
+        android:label="OpenImageFragment">
+        <argument
+            android:name="imageUrl"
+            app:argType="string"
+            app:nullable="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/secondStoryFragment"
+        android:name="com.app.hihlo.ui.home.fragment.SecondStoryFragment"
+        android:label="SecondStoryFragment">
+        <action
+            android:id="@+id/action_secondStoryFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+        <action
+            android:id="@+id/action_secondStoryFragment_to_storyFragment"
+            app:destination="@id/storyFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/deleteConfirmationFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.DeleteConfirmationFragment"
+        android:label="DeleteConfirmationFragment" />
+    <action
+        android:id="@+id/action_global_profileFragment"
+        app:destination="@id/profileFragment" />
+    <dialog
+        android:id="@+id/roundedBottomSheet"
+        android:name="com.app.hihlo.ui.reels.bottom_sheet.RoundedBottomSheet"
+        android:label="RoundedBottomSheet" />
+
+    <action
+        android:id="@+id/action_homeNewFragment_to_profileReelsViewerFragment"
+        app:destination="@id/profileReelsViewerFragment" />
+
+</navigation>

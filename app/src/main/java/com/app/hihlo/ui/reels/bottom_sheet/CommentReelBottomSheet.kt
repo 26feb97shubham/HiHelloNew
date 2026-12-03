@@ -1,0 +1,1353 @@
+package com.app.hihlo.ui.reels.bottom_sheet
+
+// Separate updated class for RoundedBottomSheet with pagination support.
+// Assumes your AdapterComments has an additional function like:
+// fun addItems(newItems: List<Comments>) {
+//     val start = this.list.size // Assuming 'list' is the backing list in adapter
+//     this.list.addAll(newItems)
+//     notifyItemRangeInserted(start, newItems.size)
+// }
+// If not, add it to your adapter. Replace 'Comments' with the actual type if different.
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.app.Dialog
+import android.content.Context
+import android.content.DialogInterface
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.view.KeyEvent
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import androidx.activity.OnBackPressedCallback
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColorInt
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+import com.app.hihlo.databinding.BottomSheetLayoutBinding
+import com.app.hihlo.model.delete_comment.DeleteToCommentRequest
+import com.app.hihlo.model.get_reel_comments.response.Comment
+import com.app.hihlo.model.get_reel_comments.response.Payload
+import com.app.hihlo.model.get_reel_comments.response.User
+import com.app.hihlo.model.home.response.MyStory
+import com.app.hihlo.model.home.response.Story
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.model.post_comments.request.PostCommentsRequest
+import com.app.hihlo.model.reply_to_comment.request.ReplyToCommentRequest
+import com.app.hihlo.network_call.RetrofitBuilder
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.home.activity.HomeActivity
+import com.app.hihlo.ui.HomeNew.HomeNewFragmentDirections
+import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
+import com.app.hihlo.ui.home.fragment.UserPostListFragmentDirections
+import com.app.hihlo.ui.home.view_model.UserPostListViewModel
+import com.app.hihlo.ui.reels.adapter.AdapterComments
+import com.app.hihlo.ui.reels.fragment.ReelsFragment
+import com.app.hihlo.ui.reels.fragment.ReelsFragmentDirections
+import com.app.hihlo.ui.reels.view_model.ReelsViewModel
+import com.app.hihlo.utils.CommonUtils
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UserDataManager
+import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.shape.CornerFamily
+import com.google.android.material.shape.MaterialShapeDrawable
+import com.google.android.material.shape.ShapeAppearanceModel
+import com.google.gson.Gson
+import kotlinx.coroutines.launch
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import android.util.AttributeSet
+
+/**
+ * Custom BottomSheetBehavior that provides seamless native dragging and nested scroll hand-off:
+ * 1. The top handle/comments bar drags smoothly up and down with native physics.
+ * 2. Swiping up on the comments list expands the sheet from Half to Full.
+ * 3. Scrolling comments inside works freely.
+ * 4. Swiping down at the first comment collapses/dismisses the sheet.
+ */
+class CustomBottomSheetBehavior<V : View>(context: Context, attrs: AttributeSet? = null) : BottomSheetBehavior<V>(context, attrs) {
+    var allowNestedScroll: Boolean = false
+
+    override fun onStartNestedScroll(
+        coordinatorLayout: CoordinatorLayout,
+        child: V,
+        directTargetChild: View,
+        target: View,
+        axes: Int,
+        type: Int
+    ): Boolean {
+        if (!allowNestedScroll) return false
+        return super.onStartNestedScroll(coordinatorLayout, child, directTargetChild, target, axes, type)
+    }
+
+    override fun onNestedPreScroll(
+        coordinatorLayout: CoordinatorLayout,
+        child: V,
+        target: View,
+        dx: Int,
+        dy: Int,
+        consumed: IntArray,
+        type: Int
+    ) {
+        if (!allowNestedScroll) return
+        super.onNestedPreScroll(coordinatorLayout, child, target, dx, dy, consumed, type)
+    }
+
+    override fun onNestedScroll(
+        coordinatorLayout: CoordinatorLayout,
+        child: V,
+        target: View,
+        dxConsumed: Int,
+        dyConsumed: Int,
+        dxUnconsumed: Int,
+        dyUnconsumed: Int,
+        type: Int,
+        consumed: IntArray
+    ) {
+        if (!allowNestedScroll) return
+        super.onNestedScroll(coordinatorLayout, child, target, dxConsumed, dyConsumed, dxUnconsumed, dyUnconsumed, type, consumed)
+    }
+
+    override fun onNestedPreFling(
+        coordinatorLayout: CoordinatorLayout,
+        child: V,
+        target: View,
+        velocityX: Float,
+        velocityY: Float
+    ): Boolean {
+        if (!allowNestedScroll) return false
+        return super.onNestedPreFling(coordinatorLayout, child, target, velocityX, velocityY)
+    }
+}
+
+class CommentReelBottomSheet : BottomSheetDialogFragment() {
+    private var _binding: BottomSheetLayoutBinding? = null
+    private val binding get() = _binding!!
+    var onCommentAction: ((PostCommentsRequest) -> Unit)? = null
+    var onReplyAction: ((ReplyToCommentRequest) -> Unit)? = null
+    var onDeleteAction: ((DeleteToCommentRequest) -> Unit)? = null
+    var onLoadMore: ((Int, Int) -> Unit)? = null
+    var onDismissListener: (() -> Unit)? = null
+    var onDismissCallback: (() -> Unit)? = null
+    var onFollowAction: (() -> Unit)? = null
+    var onStateChangedCallback: ((state: Int) -> Unit)? = null
+    var onSlideCallback: ((slideOffset: Float, sheetTop: Float, sheetHeight: Float) -> Unit)? = null
+    var onHeightMeasuredCallback: ((heightPx: Int) -> Unit)? = null
+    lateinit var adapter: AdapterComments
+    var isReplySelected = false
+    var commentId = ""
+    private var currentPage = 1
+    private val limit = 10
+    private var isLoading = false
+    private var hasMore = true
+
+    var onBottomSheetDismissed: (() -> Unit)? = null
+
+    override fun onDismiss(dialog: DialogInterface) {
+        super.onDismiss(dialog)
+        onDismissCallback?.invoke()
+        onDismissListener?.invoke()
+        onBottomSheetDismissed?.invoke()
+    }
+
+    override fun getTheme(): Int = R.style.ReelCommentBottomSheetDialogTheme
+    private val viewModel2: UserPostListViewModel by viewModels()
+    private var behavior: BottomSheetBehavior<FrameLayout>? = null
+    private var isExpanding = false
+    private var heightChangeRunnable: Runnable? = null
+    private var pendingPayload: Payload? = null
+
+    private var currentKeyboardInset = 0
+    private var currentNavInset = 0
+    var isFullBox = false
+    private var savedStatusBarHeight = 0
+    private var savedHalfSheetHeight = 0
+    private var savedFullSheetHeight = 0
+    private var savedScreenHeight = 0
+
+    fun animateToHeight(targetHeight: Int) {
+        if (arguments?.getBoolean("is_more_mode", false) == true) return
+        val startHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: targetHeight
+        if (startHeight == targetHeight) return
+
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        val animator = ValueAnimator.ofInt(startHeight, targetHeight).apply {
+            duration = 240
+            interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                val h = anim.animatedValue as Int
+                bs?.layoutParams?.height = h
+                _binding?.mainContain?.layoutParams?.height = h
+                bs?.requestLayout()
+                _binding?.mainContain?.requestLayout()
+                val sheetTop = (savedScreenHeight - h).toFloat()
+                onSlideCallback?.invoke(0f, sheetTop, h.toFloat())
+            }
+        }
+        animator.start()
+    }
+
+    fun toggleSheetSize(expandToFull: Boolean? = null) {
+        if (arguments?.getBoolean("is_more_mode", false) == true) return
+        val targetFull = expandToFull ?: !isFullBox
+        if (targetFull == isFullBox) return
+        isFullBox = targetFull
+
+        val startHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: (if (!targetFull) savedFullSheetHeight else savedHalfSheetHeight)
+        val targetHeight = if (targetFull) savedFullSheetHeight else savedHalfSheetHeight
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+
+        val animator = ValueAnimator.ofInt(startHeight, targetHeight).apply {
+            duration = 240
+            interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                val h = anim.animatedValue as Int
+                bs?.layoutParams?.height = h
+                _binding?.mainContain?.layoutParams?.height = h
+                bs?.requestLayout()
+                _binding?.mainContain?.requestLayout()
+                val sheetTop = (savedScreenHeight - h).toFloat()
+                onSlideCallback?.invoke(0f, sheetTop, h.toFloat())
+            }
+        }
+        animator.start()
+    }
+
+    private fun isGestureNavigation(): Boolean {
+        val act = activity
+        if (act is HomeActivity) {
+            return act.isGestureNavigation()
+        }
+        val resId = resources.getIdentifier("config_navBarInteractionMode", "integer", "android")
+        return resId > 0 && resources.getInteger(resId) == 2
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val isPost = arguments?.getBoolean("is_post", false) ?: false
+        dialog?.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            if (isPost) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0.55f)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0f)
+            }
+            window.statusBarColor = android.graphics.Color.BLACK
+            window.navigationBarColor = android.graphics.Color.BLACK
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            val params = window.attributes
+            if (isPost) {
+                params.dimAmount = 0.55f
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+            } else {
+                params.dimAmount = 0f
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
+            }
+            window.attributes = params
+        }
+        if (!isPost) {
+            dialog?.findViewById<View>(com.google.android.material.R.id.touch_outside)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            dialog?.findViewById<View>(com.google.android.material.R.id.coordinator)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            dialog?.findViewById<View>(com.google.android.material.R.id.container)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+
+        val isMoreMode = arguments?.getBoolean("is_more_mode", false) ?: false
+        val displayMetrics = resources.displayMetrics
+        val screenHeight = displayMetrics.heightPixels
+
+        val bottomSheet = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        bottomSheet?.let { bs ->
+            val layoutParams = bs.layoutParams as? CoordinatorLayout.LayoutParams
+            val customBeh = CustomBottomSheetBehavior<FrameLayout>(requireContext(), null)
+            layoutParams?.behavior = customBeh
+            behavior = customBeh
+            val beh = customBeh
+
+            // Get status bar height so full-screen sheet never goes beyond the top status/network bar
+            val statusBarHeight = ViewCompat.getRootWindowInsets(
+                dialog?.window?.decorView ?: bs
+            )?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
+                ?: run {
+                    var sbHeight = 0
+                    val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
+                    if (resourceId > 0) sbHeight = resources.getDimensionPixelSize(resourceId)
+                    sbHeight
+                }
+
+            val safeStatusBarHeight = if (statusBarHeight > 0) statusBarHeight else (32f * resources.displayMetrics.density).toInt()
+            val defaultRatio = 0.65f
+            val halfSheetHeight = (screenHeight * defaultRatio).toInt()
+            val fullSheetHeight = screenHeight - safeStatusBarHeight
+
+            savedScreenHeight = screenHeight
+            savedHalfSheetHeight = halfSheetHeight
+            savedFullSheetHeight = fullSheetHeight
+            savedStatusBarHeight = safeStatusBarHeight
+
+            if (isMoreMode) {
+                // In More mode: Wrap content to text length only, never expand to full screen.
+                customBeh.allowNestedScroll = true
+                bs.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                binding.mainContain.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                binding.nsvCaptionScroll.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                beh.isFitToContents = true
+                beh.skipCollapsed = true
+                beh.isHideable = true
+                beh.isDraggable = false
+                beh.state = BottomSheetBehavior.STATE_EXPANDED
+            } else {
+                // In Comments mode: Set initial height to compact height.
+                // allowNestedScroll is false so RecyclerView has 100% full uninhibited scrolling to bottom and top.
+                customBeh.allowNestedScroll = false
+                isFullBox = arguments?.getBoolean("start_expanded", false) ?: false
+
+                val initialHeight = if (isFullBox) fullSheetHeight else halfSheetHeight
+                bs.layoutParams.height = initialHeight
+                binding.mainContain.layoutParams.height = initialHeight
+                beh.maxHeight = fullSheetHeight
+                beh.isFitToContents = true
+                beh.expandedOffset = safeStatusBarHeight
+                beh.skipCollapsed = true
+                beh.isHideable = true
+                beh.isDraggable = false
+                beh.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+
+            bs.background = ColorDrawable(Color.TRANSPARENT)
+            bs.setBackgroundColor(Color.TRANSPARENT)
+            bs.elevation = 0f
+            androidx.core.view.ViewCompat.setElevation(bs, 0f)
+            bs.outlineProvider = null
+            bs.clipToOutline = false
+            binding.mainContain.setBackgroundResource(R.drawable.bottom_sheet_background)
+
+            bs.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                updateBottomLayoutPosition()
+                if (isMoreMode && v.height > 0) {
+                    beh.maxHeight = v.height
+                    onHeightMeasuredCallback?.invoke(v.height)
+                }
+            }
+
+            bs.post {
+                updateBottomLayoutPosition(0f)
+                if (isMoreMode && bs.height > 0) {
+                    onHeightMeasuredCallback?.invoke(bs.height)
+                }
+            }
+
+            beh.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+                override fun onStateChanged(bottomSheet: View, newState: Int) {
+                    if (newState == BottomSheetBehavior.STATE_HIDDEN) {
+                        dismissAllowingStateLoss()
+                    } else {
+                        updateBottomLayoutPosition()
+                    }
+                    if (newState == BottomSheetBehavior.STATE_EXPANDED) {
+                        isFullBox = true
+                    } else if (newState == BottomSheetBehavior.STATE_HALF_EXPANDED) {
+                        isFullBox = false
+                    }
+                    onStateChangedCallback?.invoke(newState)
+                }
+
+                override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                    val sheetTop = bottomSheet.top.toFloat()
+                    val sheetHeight = (screenHeight - sheetTop).coerceAtLeast(0f)
+                    onSlideCallback?.invoke(slideOffset, sheetTop, sheetHeight)
+                }
+            })
+        }
+    }
+
+    private fun getSystemNavigationBarHeight(): Int {
+        if (isGestureNavigation()) {
+            return 0
+        }
+        val act = activity
+        if (act != null) {
+            val actInsets = ViewCompat.getRootWindowInsets(act.window.decorView)
+            val nav = actInsets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            if (nav > 0) return nav
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val windowInsets = activity?.window?.decorView?.rootWindowInsets ?: dialog?.window?.decorView?.rootWindowInsets
+            val nav = windowInsets?.getInsets(android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+            if (nav > 0) return nav
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val windowInsets = activity?.window?.decorView?.rootWindowInsets ?: dialog?.window?.decorView?.rootWindowInsets
+            val nav = windowInsets?.stableInsetBottom ?: 0
+            if (nav > 0) return nav
+        }
+
+        val ctx = context ?: return (48f * resources.displayMetrics.density).toInt()
+        val resourceId = ctx.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            val h = ctx.resources.getDimensionPixelSize(resourceId)
+            if (h > 0) return h
+        }
+        return (48f * resources.displayMetrics.density).toInt()
+    }
+
+    fun updateBottomLayoutPosition(slideOffset: Float? = null) {
+        val isMoreMode = arguments?.getBoolean("is_more_mode", false) ?: false
+        val b = _binding ?: return
+        val navOffset = if (isGestureNavigation()) 0 else {
+            if (currentNavInset > 0) currentNavInset else getSystemNavigationBarHeight()
+        }
+
+        if (isMoreMode) {
+            b.bottomLayout.visibility = View.GONE
+            b.navBarSpacer.layoutParams.height = navOffset
+            b.navBarSpacer.minimumHeight = navOffset
+            b.navBarSpacer.visibility = if (navOffset > 0) View.VISIBLE else View.GONE
+            b.navBarSpacer.requestLayout()
+            return
+        }
+        b.bottomLayout.visibility = View.VISIBLE
+
+        val density = resources.displayMetrics.density
+        val baseVerticalPadding = (6f * density).toInt()
+
+        if (currentKeyboardInset > 0) {
+            b.bottomLayout.translationY = -currentKeyboardInset.toFloat()
+            b.bottomLayout.setPadding(
+                b.bottomLayout.paddingLeft,
+                baseVerticalPadding,
+                b.bottomLayout.paddingRight,
+                baseVerticalPadding
+            )
+            b.navBarSpacer.layoutParams.height = 0
+            b.navBarSpacer.minimumHeight = 0
+            b.navBarSpacer.visibility = View.GONE
+            b.commentsRecycler.setPadding(0, 0, 0, currentKeyboardInset)
+        } else {
+            b.bottomLayout.translationY = 0f
+            b.bottomLayout.setPadding(
+                b.bottomLayout.paddingLeft,
+                baseVerticalPadding,
+                b.bottomLayout.paddingRight,
+                baseVerticalPadding
+            )
+            b.navBarSpacer.layoutParams.height = navOffset
+            b.navBarSpacer.minimumHeight = navOffset
+            b.navBarSpacer.visibility = if (navOffset > 0) View.VISIBLE else View.GONE
+            b.navBarSpacer.requestLayout()
+            b.commentsRecycler.setPadding(0, 0, 0, 0)
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = BottomSheetLayoutBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        if(RTVariable.IS_FROM_RESUME){
+            isLoading = false
+        }
+        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) {
+                    dismissAllowingStateLoss()
+                }
+                true
+            } else {
+                false
+            }
+        }
+        dialog.onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                dismissAllowingStateLoss()
+            }
+        })
+        val isPost = arguments?.getBoolean("is_post", false) ?: false
+        dialog.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            if (isPost) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0.55f)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0f)
+            }
+            window.statusBarColor = android.graphics.Color.BLACK
+            window.navigationBarColor = android.graphics.Color.BLACK
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            val params = window.attributes
+            if (isPost) {
+                params.dimAmount = 0.55f
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+            } else {
+                params.dimAmount = 0f
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
+            }
+            window.attributes = params
+        }
+        return dialog
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        activity?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                dismissAllowingStateLoss()
+            }
+        })
+        val payload = arguments?.getParcelable<Payload>("comments")
+        val myStory = arguments?.getParcelable<MyStory>("myStory")
+        val stories = arguments?.getParcelableArrayList<Story>("stories")
+
+        // Creator & Caption data
+        val creatorName = arguments?.getString("creator_name")
+        val creatorHandle = arguments?.getString("creator_handle")
+        val creatorImage = arguments?.getString("creator_image")
+        val creatorLocation = arguments?.getString("creator_location")
+        val isVerified = arguments?.getInt("is_verified", 0) ?: 0
+        val captionText = arguments?.getString("caption_text")
+        val timeAgo = arguments?.getString("time_ago")
+        val isFollowing = arguments?.getInt("is_following", 0) ?: 0
+        val isMyReel = arguments?.getBoolean("is_my_reel", false) ?: false
+
+        val isMoreMode = arguments?.getBoolean("is_more_mode", false) ?: false
+
+        if (isMoreMode) {
+            // Mode: ...More (Creator & Caption only, scrollable, no comments and no comment input bar)
+            binding.mainContain.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            binding.nsvCaptionScroll.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            binding.nsvCaptionScroll.visibility = View.VISIBLE
+            binding.llCaptionHeader.visibility = View.VISIBLE
+            binding.titleTextView.visibility = View.GONE
+            binding.headerDivider.visibility = View.GONE
+            binding.commentsRecycler.visibility = View.GONE
+            binding.bottomLayout.visibility = View.GONE
+            binding.nsvCaptionScroll.isNestedScrollingEnabled = true
+            binding.commentsRecycler.isNestedScrollingEnabled = false
+
+            binding.tvCreatorName.text = creatorName ?: "Creator"
+            binding.ivVerifiedBadge.visibility = if (isVerified == 1) View.VISIBLE else View.GONE
+
+            val hasLocation = !creatorLocation.isNullOrBlank()
+            val hasTime = !timeAgo.isNullOrBlank()
+
+            if (hasLocation || hasTime) {
+                binding.llCreatorLocationTime.visibility = View.VISIBLE
+                if (hasLocation) {
+                    binding.ivLocationIcon.visibility = View.VISIBLE
+                    binding.tvCreatorLocation.visibility = View.VISIBLE
+                    binding.tvCreatorLocation.text = creatorLocation
+                } else {
+                    binding.ivLocationIcon.visibility = View.GONE
+                    binding.tvCreatorLocation.visibility = View.GONE
+                }
+
+                if (hasTime) {
+                    binding.ivTimeIcon.visibility = View.VISIBLE
+                    binding.tvCreatorTime.visibility = View.VISIBLE
+                    val formattedTime = com.app.hihlo.utils.TimeUtils.getRelativeTime(timeAgo!!)
+                    binding.tvCreatorTime.text = formattedTime.ifEmpty { timeAgo }
+                } else {
+                    binding.ivTimeIcon.visibility = View.GONE
+                    binding.tvCreatorTime.visibility = View.GONE
+                }
+            } else {
+                binding.llCreatorLocationTime.visibility = View.GONE
+            }
+
+            if (!creatorHandle.isNullOrBlank() && !hasLocation && !hasTime) {
+                binding.tvCreatorHandle.visibility = View.VISIBLE
+                val cleanHandle = creatorHandle.trim()
+                binding.tvCreatorHandle.text = if (cleanHandle.startsWith("@")) cleanHandle else "@$cleanHandle"
+            } else {
+                binding.tvCreatorHandle.visibility = View.GONE
+            }
+            binding.tvFullCaption.text = captionText ?: ""
+            binding.tvCaptionTimeAgo.visibility = View.GONE
+            Glide.with(this)
+                .load(creatorImage)
+                .placeholder(R.drawable.sample_profile)
+                .error(R.drawable.sample_profile)
+                .into(binding.ivCreatorAvatar)
+
+            if (!isMyReel) {
+                binding.btnFollowCaption.visibility = View.VISIBLE
+                if (isFollowing == 1) {
+                    binding.btnFollowCaption.text = "Following"
+                    binding.btnFollowCaption.strokeColor = ColorStateList.valueOf(Color.parseColor("#40FFFFFF"))
+                } else {
+                    binding.btnFollowCaption.text = "Follow"
+                    binding.btnFollowCaption.strokeColor = ColorStateList.valueOf(Color.WHITE)
+                }
+                binding.btnFollowCaption.setOnClickListener {
+                    onFollowAction?.invoke()
+                    binding.btnFollowCaption.text = if (binding.btnFollowCaption.text == "Follow") "Following" else "Follow"
+                }
+            } else {
+                binding.btnFollowCaption.visibility = View.GONE
+            }
+        } else {
+            // Mode: Comments (Show "Comments" header, comment list, and add comment bar)
+            binding.nsvCaptionScroll.visibility = View.GONE
+            binding.llCaptionHeader.visibility = View.GONE
+            binding.titleTextView.visibility = View.VISIBLE
+            binding.titleTextView.text = "Comments"
+            binding.headerDivider.visibility = View.VISIBLE
+            binding.commentsRecycler.visibility = View.VISIBLE
+            binding.nsvCaptionScroll.isNestedScrollingEnabled = false
+            binding.commentsRecycler.isNestedScrollingEnabled = false
+        }
+
+        // Tap or swipe on top header bar to toggle/expand/collapse
+        // ── Top Header Drag Handle (Comments bar & line) ──────────────────────────
+        // Real-time live finger drag: expands and squeezes dynamically with the finger,
+        // and smoothly snaps to Full Screen, Half Screen, or Dismiss upon release.
+        var dragStartY = 0f
+        var dragStartHeight = 0
+        var isDragging = false
+        var velocityTracker: android.view.VelocityTracker? = null
+
+        val headerTouchListener = View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartY = event.rawY
+                    dragStartHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: (if (isFullBox) savedFullSheetHeight else savedHalfSheetHeight)
+                    isDragging = false
+                    binding.root.parent?.requestDisallowInterceptTouchEvent(true)
+                    velocityTracker = android.view.VelocityTracker.obtain()
+                    velocityTracker?.addMovement(event)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    velocityTracker?.addMovement(event)
+                    val deltaY = dragStartY - event.rawY // positive when dragging UP, negative when dragging DOWN
+                    if (Math.abs(deltaY) > 5f) {
+                        isDragging = true
+                        binding.root.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    if (isDragging) {
+                        val newHeight = (dragStartHeight + deltaY).toInt()
+                            .coerceIn((savedHalfSheetHeight * 0.35f).toInt(), savedFullSheetHeight)
+
+                        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+                        bs?.layoutParams?.height = newHeight
+                        _binding?.mainContain?.layoutParams?.height = newHeight
+                        bs?.requestLayout()
+                        _binding?.mainContain?.requestLayout()
+
+                        val sheetTop = (savedScreenHeight - newHeight).toFloat()
+                        onSlideCallback?.invoke(0f, sheetTop, newHeight.toFloat())
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    binding.root.parent?.requestDisallowInterceptTouchEvent(false)
+                    velocityTracker?.addMovement(event)
+                    velocityTracker?.computeCurrentVelocity(1000)
+                    val vY = velocityTracker?.yVelocity ?: 0f
+                    velocityTracker?.recycle()
+                    velocityTracker = null
+
+                    if (!isDragging) {
+                        // Simple tap -> Toggle size!
+                        toggleSheetSize()
+                    } else {
+                        val currentHeight = _binding?.mainContain?.height ?: savedHalfSheetHeight
+                        val midpoint = (savedHalfSheetHeight + savedFullSheetHeight) / 2
+                        val dismissThreshold = (savedHalfSheetHeight * 0.70f).toInt()
+
+                        if (currentHeight < dismissThreshold || (vY > 1200f && !isFullBox)) {
+                            // Squeezed down or fast fling down -> Dismiss!
+                            dismissAllowingStateLoss()
+                        } else if (vY < -800f || currentHeight > midpoint) {
+                            // Fast fling up or dragged past midpoint -> Expand to Full Screen!
+                            isFullBox = true
+                            animateToHeight(savedFullSheetHeight)
+                        } else {
+                            // Dragged down near half height -> Snap to Half Box!
+                            isFullBox = false
+                            animateToHeight(savedHalfSheetHeight)
+                        }
+                    }
+                    isDragging = false
+                    true
+                }
+                else -> false
+            }
+        }
+        
+        var moreDragStartY = 0f
+        var moreIsDragging = false
+        var moreVelocityTracker: android.view.VelocityTracker? = null
+
+        val moreHeaderTouchListener = View.OnTouchListener { _, event ->
+            val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    moreDragStartY = event.rawY
+                    moreIsDragging = false
+                    binding.root.parent?.requestDisallowInterceptTouchEvent(true)
+                    moreVelocityTracker = android.view.VelocityTracker.obtain()
+                    moreVelocityTracker?.addMovement(event)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    moreVelocityTracker?.addMovement(event)
+                    val deltaY = event.rawY - moreDragStartY // positive when dragging DOWN, negative when dragging UP
+                    if (Math.abs(deltaY) > 8f) {
+                        moreIsDragging = true
+                        binding.root.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    if (moreIsDragging) {
+                        if (deltaY > 0f) {
+                            // Allow dragging DOWN only
+                            bs?.translationY = deltaY
+                            val baseHeight = _binding?.mainContain?.height ?: (savedScreenHeight * 0.35f).toInt()
+                            val currentVisibleHeight = (baseHeight - deltaY).coerceAtLeast(0f)
+                            val currentSheetTop = savedScreenHeight - currentVisibleHeight
+                            onSlideCallback?.invoke(0f, currentSheetTop, currentVisibleHeight)
+                        } else {
+                            // Dragging UP is strictly locked at 0
+                            bs?.translationY = 0f
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    binding.root.parent?.requestDisallowInterceptTouchEvent(false)
+                    moreVelocityTracker?.addMovement(event)
+                    moreVelocityTracker?.computeCurrentVelocity(1000)
+                    val vY = moreVelocityTracker?.yVelocity ?: 0f
+                    val deltaY = event.rawY - moreDragStartY
+                    moreVelocityTracker?.recycle()
+                    moreVelocityTracker = null
+
+                    if (!moreIsDragging) {
+                        // Pure tap on drag line without dragging -> dismiss!
+                        dismissAllowingStateLoss()
+                    } else {
+                        val dismissThreshold = 60f * resources.displayMetrics.density
+                        if (deltaY > dismissThreshold || vY > 700f) {
+                            // Dragged down or flung down -> Dismiss!
+                            val targetY = (bs?.height?.toFloat() ?: (savedScreenHeight * 0.5f))
+                            bs?.animate()
+                                ?.translationY(targetY)
+                                ?.setDuration(160)
+                                ?.withEndAction {
+                                    dismissAllowingStateLoss()
+                                }
+                                ?.start()
+                        } else {
+                            // Released after dragging UP or minor drag down -> Snap back smoothly to resting position
+                            bs?.animate()
+                                ?.translationY(0f)
+                                ?.setDuration(150)
+                                ?.setUpdateListener {
+                                    val currentTransY = bs.translationY
+                                    val baseHeight = _binding?.mainContain?.height ?: (savedScreenHeight * 0.35f).toInt()
+                                    val currentVisibleHeight = (baseHeight - currentTransY).coerceAtLeast(0f)
+                                    val currentSheetTop = savedScreenHeight - currentVisibleHeight
+                                    onSlideCallback?.invoke(0f, currentSheetTop, currentVisibleHeight)
+                                }
+                                ?.start()
+                        }
+                    }
+                    moreIsDragging = false
+                    true
+                }
+                else -> false
+            }
+        }
+
+        if (!isMoreMode) {
+            binding.topHeaderContainer.setOnTouchListener(headerTouchListener)
+            binding.closeLine.setOnTouchListener(headerTouchListener)
+            binding.titleTextView.setOnTouchListener(headerTouchListener)
+        } else {
+            binding.topHeaderContainer.setOnTouchListener(moreHeaderTouchListener)
+            binding.closeLine.setOnTouchListener(moreHeaderTouchListener)
+            binding.closeLine.setOnClickListener {
+                dismissAllowingStateLoss()
+            }
+        }
+
+        // ── Comments Recycler Boundary Gesture Detection ──────────────────────────
+        // When user scrolls to the last comment and swipes UP -> Expand to Full Screen!
+        // When user scrolls to the first comment and swipes DOWN -> Collapse / Dismiss!
+        var rvTouchStartY = 0f
+        var rvTouchStartX = 0f
+
+        binding.commentsRecycler.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        rvTouchStartY = e.rawY
+                        rvTouchStartX = e.rawX
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val dy = e.rawY - rvTouchStartY
+                        val dx = e.rawX - rvTouchStartX
+                        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 40f) {
+                            if (dy < -40f && !rv.canScrollVertically(1) && !isFullBox) {
+                                // Reached last comment & swiped UP -> Expand to Full Screen!
+                                toggleSheetSize(true)
+                            } else if (dy > 40f && !rv.canScrollVertically(-1)) {
+                                // Reached first comment & swiped DOWN -> Collapse or Dismiss!
+                                if (isFullBox) {
+                                    toggleSheetSize(false)
+                                } else {
+                                    dismissAllowingStateLoss()
+                                }
+                            }
+                        }
+                    }
+                }
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {}
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {}
+        })
+
+        Log.i("TAG", "onViewCreated: " + stories)
+        Log.i("TAG", "onViewCreated: " + payload)
+        Log.i("TAG", "onViewCreated: BRS " + UserDataManager.get_postCommentShow(requireContext()))
+        Log.i("TAG", "onViewCreated: BRPID " + UserDataManager.get_postCommentPid(requireContext()))
+        Log.i("TAG", "onViewCreated: BRP " + UserDataManager.get_postCommentPosition(requireContext()))
+        val initialComments = pendingPayload?.comments ?: payload?.comments ?: listOf()
+        pendingPayload = null
+        adapter = AdapterComments(
+            initialComments.toMutableList(),
+            stories,
+            onReplyClick = { replyText, parentCommentId ->
+                val request = ReplyToCommentRequest(
+                    reply = replyText,
+                    commentId = parentCommentId.toString()
+                )
+                onReplyAction?.invoke(request)
+            },
+            onDeleteClick = { isReply, parentCommentId, itemId ->
+                com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding(
+                    requireContext(),
+                    "Are you sure you want to delete this comment?",
+                    btnYes = "Delete",
+                    btnNo = "Cancel",
+                    onYes = {
+                        if (isReply) {
+                            adapter.removeItems(
+                                mode = 2,
+                                commentPosition = RTVariable.INNER_COMMENT_POSITION,
+                                replyPosition = RTVariable.REPLY_POSITION
+                            )
+                            if (RTVariable.COMMENT_FROM) {
+                                getSendDeleteReelsComment(
+                                    itemId.toString(),
+                                    2,
+                                    RTVariable.COMMENT_POSITION,
+                                    RTVariable.POST_ID
+                                )
+                            } else {
+                                getSendDeleteComment(
+                                    itemId.toString(),
+                                    2,
+                                    RTVariable.COMMENT_POSITION,
+                                    RTVariable.POST_ID
+                                )
+                            }
+                        } else {
+                            if (RTVariable.COMMENT_FROM) {
+                                getSendDeleteReelsComment(
+                                    parentCommentId.toString(),
+                                    1,
+                                    RTVariable.COMMENT_POSITION,
+                                    RTVariable.POST_ID
+                                )
+                            } else {
+                                getSendDeleteComment(
+                                    parentCommentId.toString(),
+                                    1,
+                                    RTVariable.COMMENT_POSITION,
+                                    RTVariable.POST_ID
+                                )
+                            }
+                        }
+                    },
+                    onNo = {
+                        adapter.cancelSection()
+                    }
+                )
+            },
+            onReplySelected = { commentId ->
+                isReplySelected = true
+                this.commentId = commentId.toString()
+                binding.commentReplyEdittext.setHint("Reply to comment...")
+                CommonUtils.openKeyboard(binding.commentReplyEdittext)
+            },
+            onProfileSelected = { user_id ->
+                dismiss()
+                if(RTVariable.bottom_page==0){
+                    findNavController().navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", user_id.toString()))
+                }else if(RTVariable.bottom_page==2){
+                    findNavController().navigate(R.id.profileFragment, android.os.Bundle().apply {
+                        putString("isMyProfile", "0")
+                        putString("userId", user_id.toString())
+                        putString("from", "reels")
+                    })
+                }else{
+                    findNavController().navigate(UserPostListFragmentDirections.actionUserPostListFragmentToProfileFragment("0", user_id.toString()))
+                }
+            },
+            onProfileImageSelected = { user_id, view ->
+//                val storyPosition = stories?.indexOfFirst { it.user_id == user_id }
+//                val bundle = Bundle().apply {
+//                    putParcelableArrayList("storyList", ArrayList(stories ?: emptyList()))
+//                    putParcelable("myStoryData", myStory)
+//                    putInt("position", storyPosition!!)
+//                }
+//                try {
+//                    dismiss()
+//                    findNavController().navigate(R.id.secondStoryFragment, bundle)
+//                } catch (e: Exception) {
+//                    Log.e("HomeFragment", "Navigation failed: ${e.message}", e)
+//                    Toast.makeText(requireContext(), "Failed to open story", Toast.LENGTH_SHORT).show()
+//                }
+                if (RTVariable.statusListGlobal.isEmpty()) {
+
+                }else{
+                    //val storyPosition = stories?.indexOfFirst { it.user_id == user_id }
+                    val targetUserId = user_id.toString()
+                    val location = IntArray(2)
+                    view.getLocationOnScreen(location)
+
+                    val intent = Intent(requireContext(), PlayStatusActivity::class.java)
+
+                    // normal data
+                    //intent.putExtra("play_position", storyPosition)
+
+                    val json = Gson().toJson(RTVariable.statusListGlobal)
+                    intent.putExtra("story_list", json)
+                    intent.putExtra("is_play_single", true)
+                    intent.putExtra("user_id", targetUserId)
+
+                    // instagram style animation data
+                    intent.putExtra("start_x", location[0])
+                    intent.putExtra("start_y", location[1])
+                    intent.putExtra("start_width", view.width)
+                    intent.putExtra("start_height", view.height)
+
+                    startActivity(intent)
+                    requireActivity().overridePendingTransition(0, 0)
+                }
+                // clicked view ki position lo
+                //dismiss()
+                //findNavController().navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", user_id.toString()))
+            },
+            onMentionClick = { user_name ->
+                Log.e("onMentionClick", "onMentionClick>>> "+user_name)
+                getUserId(user_name)
+            },
+            binding.commentsRecycler,
+            viewModel2
+        )
+        hasMore = initialComments.size >= limit
+        Glide.with(requireContext()).load(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(binding.userImage)
+        binding.commentsRecycler.adapter = adapter
+        binding.commentsRecycler.isNestedScrollingEnabled = true
+        binding.commentsRecycler.clipToPadding = false
+        updateBottomLayoutPosition()
+
+        //binding.commentsRecycler.setHasFixedSize(true)
+        setupPagination()
+        binding.sendButton.setOnClickListener {
+            val message = binding.commentReplyEdittext.text.toString()
+            if (message.isEmpty()) return@setOnClickListener
+            binding.sendButton.isEnabled = false
+            if (isReplySelected) {
+                isReplySelected = false
+                val fullComment = RTVariable.REPLY_COMBINED_IMAGE_USERNAME + message
+                binding.commentReplyEdittext.setText("")
+                val request = ReplyToCommentRequest(reply = fullComment, commentId)
+                onReplyAction?.invoke(request)
+            } else {
+                binding.commentReplyEdittext.setText("")
+                hitPostCommentApi(message)
+            }
+            binding.sendButton.postDelayed({
+                binding.sendButton.isEnabled = true
+            }, 1000)
+        }
+        Log.i("TAG", "onViewCreated: PBS " + UserDataManager.get_CommentPosition(binding.root.context))
+        if (UserDataManager.isCommentToScroll(binding.root.context)) {
+            val position = UserDataManager.get_CommentPosition(binding.root.context)
+            UserDataManager.setCommentToScroll(binding.root.context, false)
+            val pos = UserDataManager.get_CommentNewPosition(binding.root.context)
+            val offSet = UserDataManager.get_CommentNewOffSetPosition(binding.root.context)
+            binding.commentsRecycler.post {
+                val lm = binding.commentsRecycler.layoutManager as LinearLayoutManager
+                lm.scrollToPositionWithOffset(pos, offSet)
+                UserDataManager.postCommentNewPosition(binding.root.context, -1)
+                UserDataManager.postCommentNewOffSetPosition(binding.root.context, 0)
+            }
+        }
+        binding.commentsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val layoutManager = recyclerView.layoutManager as LinearLayoutManager
+                val position = layoutManager.findFirstVisibleItemPosition()
+                val offset = layoutManager.findViewByPosition(position)?.top ?: 0
+                UserDataManager.postCommentNewPosition(binding.root.context, position)
+                UserDataManager.postCommentNewOffSetPosition(binding.root.context, offset)
+            }
+        })
+        binding.commentReplyEdittext.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && !isFullBox) {
+                toggleSheetSize(true)
+            }
+        }
+
+        val applyKeyboardInsets: (Int, Int) -> Unit = { keyboardOffset, navHeight ->
+            currentKeyboardInset = keyboardOffset
+            if (navHeight > 0) {
+                currentNavInset = navHeight
+            }
+            updateBottomLayoutPosition()
+            if (keyboardOffset > 0 && !isFullBox) {
+                toggleSheetSize(true)
+            }
+        }
+
+        val targetViews = listOfNotNull(
+            dialog?.window?.decorView,
+            dialog?.findViewById(com.google.android.material.R.id.container),
+            dialog?.findViewById(com.google.android.material.R.id.coordinator),
+            dialog?.findViewById(com.google.android.material.R.id.design_bottom_sheet),
+            binding.root
+        )
+
+        for (targetView in targetViews) {
+            ViewCompat.setOnApplyWindowInsetsListener(targetView) { _, insets ->
+                val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                applyKeyboardInsets(imeHeight, navHeight)
+                insets
+            }
+
+            ViewCompat.setWindowInsetsAnimationCallback(
+                targetView,
+                object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+                    override fun onProgress(
+                        insets: WindowInsetsCompat,
+                        runningAnimations: MutableList<WindowInsetsAnimationCompat>
+                    ): WindowInsetsCompat {
+                        val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                        val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                        applyKeyboardInsets(imeHeight, navHeight)
+                        return insets
+                    }
+                }
+            )
+        }
+
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener {
+            val r = android.graphics.Rect()
+            binding.root.getWindowVisibleDisplayFrame(r)
+            val screenHeight = binding.root.rootView.height
+            val keypadHeight = screenHeight - r.bottom
+            if (keypadHeight > screenHeight * 0.15) {
+                if (currentKeyboardInset != keypadHeight) {
+                    applyKeyboardInsets(keypadHeight, currentNavInset)
+                }
+            } else {
+                val ime = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+                if (ime == 0 && currentKeyboardInset > 0) {
+                    applyKeyboardInsets(0, currentNavInset)
+                }
+            }
+        }
+    }
+
+    private fun isRecyclerViewAtTop(recyclerView: RecyclerView): Boolean {
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return false
+        val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
+        val firstVisibleView = layoutManager.findViewByPosition(firstVisiblePosition)
+        return firstVisiblePosition == 0 && (firstVisibleView?.top ?: 0) >= 0
+    }
+
+    private fun isRecyclerViewAtBottom(recyclerView: RecyclerView): Boolean {
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return false
+        val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+        val lastVisibleView = layoutManager.findViewByPosition(lastVisiblePosition)
+        val itemCount = layoutManager.itemCount
+        return lastVisiblePosition == itemCount - 1 &&
+            (lastVisibleView?.bottom ?: 0) <= recyclerView.height
+    }
+
+    private fun setupPagination() {
+        binding.commentsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+
+                val visibleItemCount = layoutManager.childCount
+                val totalItemCount = layoutManager.itemCount
+                val firstVisibleItemPosition = layoutManager.findFirstVisibleItemPosition()
+                if (!isLoading && hasMore &&
+                    (firstVisibleItemPosition + visibleItemCount) >= totalItemCount - 2) {
+                    loadMore()
+                }
+            }
+        })
+    }
+
+    private fun hitPostReplyApi(commentId: Int, replyText: String) {
+        if (replyText.isNotEmpty()) {
+            val request = ReplyToCommentRequest(
+                reply = replyText,
+                commentId = commentId.toString()
+            )
+            onReplyAction?.invoke(request)
+        } else {
+            Toast.makeText(requireContext(), "Please enter something!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun saveScroll() {
+        val lm = binding.commentsRecycler.layoutManager as LinearLayoutManager
+        var scrollPosition = lm.findFirstVisibleItemPosition()
+        var scrollOffset = lm.findViewByPosition(scrollPosition)?.top ?: 0
+        UserDataManager.postCommentYPosition(requireContext(), scrollOffset)
+    }
+
+    private fun loadMore() {
+        if (isLoading) return  // ✅ prevent duplicate calls
+        isLoading = true
+        currentPage++
+        onLoadMore?.invoke(currentPage, limit)
+    }
+
+    private fun getSelectedReply(replyText: String, commentId: Int) {
+        if (replyText.isEmpty()) {
+            Toast.makeText(requireContext(), "Please enter something!", Toast.LENGTH_SHORT).show()
+        } else {
+            var request = ReplyToCommentRequest(reply = replyText, commentId.toString())
+            onReplyAction?.invoke(request)
+        }
+    }
+
+    private fun getSelectedDelete(replyText: String, commentId: Int) {
+        if (replyText.isEmpty()) {
+            Toast.makeText(requireContext(), "Please enter something!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(requireContext(), "Please enter something!", Toast.LENGTH_SHORT).show()
+            //var request = ReplyToCommentRequest(reply = replyText, commentId.toString())
+            //onReplyAction?.invoke(request)
+        }
+    }
+
+    private fun hitPostCommentApi(message: String) {
+        var request = PostCommentsRequest(comment = message)
+        onCommentAction?.invoke(request)
+    }
+
+    fun updateComments(payload: Payload) {
+        val isMoreMode = arguments?.getBoolean("is_more_mode", false) ?: false
+        if (isMoreMode) return
+        if (::adapter.isInitialized) {
+            adapter.updateList(payload.comments)
+            currentPage = 1
+            hasMore = payload.comments.size >= limit
+            binding.commentReplyEdittext.setText("")
+            binding.root.post {
+                binding.commentReplyEdittext.clearFocus()
+                CommonUtils.hideEdittextKeyboard(binding.commentReplyEdittext)
+                updateBottomLayoutPosition()
+            }
+            if (payload.comments.isNotEmpty()) {
+                binding.commentsRecycler.scrollToPosition(0)
+            }
+        } else {
+            pendingPayload = payload
+        }
+    }
+
+    fun appendComments(newComments: List<Comment>) {
+        if (newComments.size < limit) {
+            hasMore = false
+        }
+
+        adapter.addItems(newComments)
+
+        // ✅ IMPORTANT FIX
+        isLoading = false
+
+        // ✅ Also trigger next load if still not filled screen
+        binding.commentsRecycler.post {
+            checkPaginationAfterExpand()
+            updateBottomLayoutPosition()
+        }
+    }
+
+    private fun checkPaginationAfterExpand() {
+        val recyclerView = _binding?.commentsRecycler ?: return
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+
+        val visibleItemCount = layoutManager.childCount
+        val totalItemCount = layoutManager.itemCount
+        val firstVisibleItemPosition = layoutManager.findFirstVisibleItemPosition()
+
+        val isAtBottom = (firstVisibleItemPosition + visibleItemCount) >= totalItemCount
+        val isListShort = totalItemCount <= visibleItemCount
+
+        if (!isLoading && hasMore && (isAtBottom || isListShort)) {
+            loadMore()
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    fun Context.dpToPx(dp: Int): Int =
+        (dp * resources.displayMetrics.density).toInt()
+
+    private fun Float.toPx(context: Context): Float {
+        return this * context.resources.displayMetrics.density
+    }
+
+    private fun getUserId(user_name: String){
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getUserIdByUserName(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    user_name = user_name
+                )
+                if (response.status == 1 && response.code == 200) {
+                    var user_id = response.payload.user_id
+                    dismiss()
+                    findNavController().navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", user_id.toString()))
+                } else {
+                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
+                }
+            }catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getSendDeleteComment(comment_id: String, mode: Int, position: Int, post_id: String){
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.deletePostComment(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    commentId = comment_id,
+                    mode = mode.toString(),
+                    post_id = post_id
+                )
+                if (response.status == 1 && response.code == 200) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Comment deleted successfully",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    val comment_count = response.payload.comment_count
+                    RTVariable.COMMENT_COUNT = comment_count
+                    Log.e("COMMENT_COUNT", "COMMENT_COUNT ${comment_count}")
+                    viewModel2.hitGetReelCommentsApi("Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, RTVariable.POST_ID, "1", "10")
+                    adapter.removeItems(mode, position)
+//                    if (mode == 2) {
+//                        adapter.adapter.removeItems(position)
+//                        adapter.adapter.notifyDataSetChanged()
+//                    }
+                    RTVariable.COMMENT_DELETED = true
+                } else {
+                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
+                }
+            }catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getSendDeleteReelsComment(comment_id: String, mode: Int, position: Int, post_id: String){
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.deleteReelsComment(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    commentId = comment_id,
+                    mode = mode.toString(),
+                    post_id = post_id
+                )
+                if (response.status == 1 && response.code == 200) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Comment deleted successfully",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    val comment_count = response.payload.comment_count
+                    RTVariable.COMMENT_COUNT = comment_count
+                    Log.e("COMMENT_COUNT", "COMMENT_COUNT ${comment_count} POS: ${position}")
+
+                    adapter.removeItems(mode, position)
+                    RTVariable.COMMENT_DELETED = true
+                    //viewModel3.hitGetReelsApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, RTVariable.REELS_CURRENT_PAGE.toString(), "6")
+//                    if (mode == 2) {
+//                        adapter.adapter.removeItems(position)
+//                        adapter.adapter.notifyDataSetChanged()
+//                    }
+
+                } else {
+                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
+                }
+            }catch (e: Exception) {
+            }
+        }
+    }
+}

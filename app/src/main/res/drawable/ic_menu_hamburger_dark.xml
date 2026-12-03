@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark version — black strokes for light backgrounds -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <path
+        android:pathData="M8,22 L92,22"
+        android:strokeWidth="14"
+        android:strokeColor="#1A1A1A"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <path
+        android:pathData="M8,50 L70,50"
+        android:strokeWidth="14"
+        android:strokeColor="#1A1A1A"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <path
+        android:pathData="M8,78 L48,78"
+        android:strokeWidth="14"
+        android:strokeColor="#1A1A1A"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+</vector>

@@ -1,0 +1,14 @@
+<!-- L-shaped viewfinder corner bracket (top-left orientation). Rotate the View using
+     android:rotation to get the other three corners, as done in activity_verify_intro.xml
+     and the PIP/full-screen camera overlay in activity_verify_camera.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <path
+        android:strokeColor="@color/verify_white"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M2,10 L2,2 L10,2" />
+</vector>

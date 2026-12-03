@@ -1,0 +1,58 @@
+package com.app.hihlo.model.wallet_history
+
+import com.google.gson.annotations.SerializedName
+
+data class WalletHistoryResponse(
+    @SerializedName("code") val code: Int? = null,
+    @SerializedName("error") val error: Boolean? = null,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("payload") val payload: Payload? = null,
+    @SerializedName("status") val status: Int? = null
+) {
+    data class Payload(
+        @SerializedName("history") val history: List<History>? = null,
+        @SerializedName("pagination") val pagination: Pagination? = null,
+        @SerializedName("totalCoins") val totalCoins: Int? = null,
+        @SerializedName("user") val user: User? = null
+    ) {
+        data class History(
+            @SerializedName("caller_id") val caller_id: String? = null,
+            @SerializedName("coins") val coins: Int? = null,
+            @SerializedName("created_at") val created_at: String? = null,
+            @SerializedName("id") val id: Int? = null,
+            @SerializedName("sender_id") val sender_id: String? = null,
+            @SerializedName("receiver_id") val receiver_id: String? = null,
+            @SerializedName("receiver_name") val receiver_name: String? = null,
+            @SerializedName("receiver_profile_image") val receiver_profile_image: String? = null,
+            @SerializedName("recipient_id") val recipient_id: String? = null,
+            @SerializedName("recipient_name") val recipient_name: String? = null,
+            @SerializedName("recipient_profile_image") val recipient_profile_image: String? = null,
+            @SerializedName("from_user_name") val from_user_name: String? = null,
+            @SerializedName("from_user_profile_image") val from_user_profile_image: String? = null,
+            @SerializedName("to_user_name") val to_user_name: String? = null,
+            @SerializedName("to_user_profile_image") val to_user_profile_image: String? = null,
+            @SerializedName("status") val status: String? = null,
+            @SerializedName("user_id") val user_id: Int? = null,
+            @SerializedName("user_name") val user_name: String? = null,
+            @SerializedName("user_profile_image") val user_profile_image: String? = null,
+            @SerializedName("wallet_id") val wallet_id: String? = null,
+            @SerializedName("withdrawal_type") val withdrawal_type: String? = null,
+            @SerializedName("transaction_source") val transaction_source: String? = null,
+            @SerializedName("transaction_type") val transaction_type: String? = null
+        )
+
+        data class Pagination(
+            @SerializedName("currentPage") val currentPage: Int? = null,
+            @SerializedName("limit") val limit: Int? = null,
+            @SerializedName("totalPages") val totalPages: Int? = null,
+            @SerializedName("totalRecords") val totalRecords: Int? = null
+        )
+
+        data class User(
+            @SerializedName("email") val email: String? = null,
+            @SerializedName("id") val id: Int? = null,
+            @SerializedName("name") val name: String? = null,
+            @SerializedName("profile_image") val profile_image: String? = null
+        )
+    }
+}

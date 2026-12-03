@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/black_303030"
+        android:orientation="vertical"
+        android:paddingBottom="28dp">
+
+        <!-- Drag handle bar -->
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="8dp"
+            android:background="#44FFFFFF" />
+
+        <!-- Header bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="16dp">
+
+            <ImageView
+                android:id="@+id/btnBackLinks"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="4dp"
+                android:src="@drawable/ic_back_arrow"
+                app:tint="@color/white" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/manrope_bold"
+                android:text="Links"
+                android:textColor="@color/white"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/btnDoneLinks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_semibold"
+                android:padding="6dp"
+                android:text="Done"
+                android:textColor="@color/theme"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxHeight="520dp"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp">
+
+                <!-- Inline Add Link Row (Red/Black theme) -->
+                <LinearLayout
+                    android:id="@+id/inlineAddLinkContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:orientation="vertical"
+                    android:background="@drawable/background_10dp_corner_round"
+                    android:backgroundTint="#1A1A1A">
+
+                    <!-- Main Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <FrameLayout
+                            android:id="@+id/btnSelectPlatform"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="@drawable/background_round_corners"
+                            android:backgroundTint="#262626">
+
+                            <ImageView
+                                android:id="@+id/ivSelectedPlatform"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_plus_white"
+                                app:tint="@color/white" />
+                        </FrameLayout>
+
+                        <EditText
+                            android:id="@+id/etInlineUrl"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="14dp"
+                            android:background="@null"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:hint="Add link (e.g., instagram.com)"
+                            android:inputType="textUri"
+                            android:maxLines="1"
+                            android:textColor="@color/white"
+                            android:textColorHint="#666666"
+                            android:textSize="15sp" />
+
+                        <ImageView
+                            android:id="@+id/btnSaveInlineLink"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:padding="4dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_verified_badge"
+                            app:tint="@color/theme"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Platform Selector -->
+                    <HorizontalScrollView
+                        android:id="@+id/platformSelectorScroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:id="@+id/platformIconsContainer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingBottom="12dp">
+                            <!-- Populated dynamically in code -->
+                        </LinearLayout>
+                    </HorizontalScrollView>
+                </LinearLayout>
+
+                <!-- Container for user links list -->
+                <LinearLayout
+                    android:id="@+id/linksContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <!-- Empty state -->
+                <TextView
+                    android:id="@+id/tvEmptyLinks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="20dp"
+                    android:fontFamily="@font/manrope_regular"
+                    android:gravity="center"
+                    android:text="No links added yet.\nTap 'Add link' to add a website or social link."
+                    android:textColor="#777777"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <!-- Footer info text -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="16dp"
+                    android:fontFamily="@font/manrope_regular"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Your links are visible to everyone on your profile."
+                    android:textColor="#777777"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+        </ScrollView>
+
+    </LinearLayout>
+</layout>

@@ -1,0 +1,1206 @@
+package com.app.hihlo.ui.reels.adapter
+import android.annotation.SuppressLint
+import android.graphics.Outline
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.util.Log
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.RotateAnimation
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.annotation.OptIn
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+import com.app.hihlo.databinding.ItemReelBinding
+import com.app.hihlo.model.home.response.Story
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.model.staticModel.reelSideOptionsList
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.utils.createPinkProgressDrawable
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter.CustomTypefaceSpan
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UserDataManager
+import android.graphics.Bitmap
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.Glide
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class ReelAdapter(
+    private val currentUserId: String,
+    private val reels: MutableList<Reel>,
+    private val exoPlayer: ExoPlayer,
+    private val followSelected: (Int, Int, Int) -> Unit,
+    private val addReelSelected: (String) -> Unit,
+    private val openSideOptions: (Int, Int, View) -> Unit,
+    private val openProfile: (String) -> Unit,
+    private val openStatus: (String, Int, View) -> Unit,
+    private val shareReelSelected: (String) -> Unit,
+    val from: String,
+    private val getSelected: (Int, Int, Int, Int) -> Unit
+) : RecyclerView.Adapter<ReelAdapter.ReelViewHolder>() {
+
+    var currentPlayingPosition: Int = -1
+    var currentViewHolder: ReelViewHolder? = null
+    var adapterPosition: Int = 0
+    private val storiesList: MutableList<Story> = mutableListOf()
+    private var systemStatusBarHeight = 0
+    private var systemNavBarHeight = 0
+    var currentResizeMode: Int = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+
+    fun setSystemInsets(statusBarHeight: Int, navBarHeight: Int) {
+        if (systemStatusBarHeight != statusBarHeight || systemNavBarHeight != navBarHeight) {
+            systemStatusBarHeight = statusBarHeight
+            systemNavBarHeight = navBarHeight
+            notifyItemRangeChanged(0, reels.size)
+        }
+    }
+
+    inner class ReelViewHolder(val binding: ItemReelBinding) : RecyclerView.ViewHolder(binding.root) {
+        val playerView = binding.playerView
+        val loader = binding.videoLoader
+
+        init {
+            applyCornerRadiusToViewHolder(this)
+        }
+
+        fun showLoader() {
+            loader.indeterminateDrawable = loader.context.createPinkProgressDrawable(42f)
+            loader.visibility = View.VISIBLE
+        }
+
+        fun hideLoader() {
+            loader.visibility = View.GONE
+        }
+//        private val title = binding.title
+        private val userName = binding.userName
+        private val locationIcon = binding.locationIcon
+        private val userLocation = binding.userLocation
+        private val timeIcon = binding.timeIcon
+        private val postTime = binding.postTime
+        private val captionCollapsed = binding.captionCollapsed
+        private val moreLessText = binding.moreLessText
+        private val captionExpanded = binding.captionExpanded
+        private val lessText = binding.lessText
+//        private val addReelButton = binding.addReelButton
+        private val sideOptions = binding.sideOptions
+        private val userImageCardView = binding.userImageCardView
+        private val userImage = binding.userImage
+        private val nameLayout = binding.nameLayout
+        private val onlineStatusImage = binding.onlineStatusImage
+        val cardReelContainer = binding.cardReelContainer
+        private val captionContainer = binding.captionContainer
+        val muteUnmuteIcon = binding.muteUnmuteIcon
+        val muteVolumeButton = binding.muteVolumeButton
+        private val reelImageView = binding.reelImageView
+        private val userDetailsLayout = binding.userDetailsLayout
+        val followButtonLayout = binding.followButtonLayout
+        val shadowLayerLayout = binding.shadowLayerLayout
+        val followButtonImage = binding.followButtonImage
+        val sideOptionsRecycler = binding.sideOptionsRecycler
+        val shareReel = binding.shareReel
+        val heartOverlay = binding.heartOverlay
+        val likeAnimationView = binding.likeAnimationView
+        val videoTouchArea = binding.videoTouchArea
+        val reelProgressBar = binding.reelProgressBar
+        var sideOptionAdapter:SideOptionsAdapter?=null
+
+
+        private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        private var muteIconJob: Job? = null
+        private var muteIconJob2: Job? = null
+
+        private val playerListener = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (bindingAdapterPosition != currentPlayingPosition) return
+                playerView.resizeMode = currentResizeMode
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    applyFixedWidth(reelImageView)
+                }
+                applyCornerRadiusToViewHolder(this@ReelViewHolder)
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (bindingAdapterPosition != currentPlayingPosition) return
+
+                when (state) {
+                    Player.STATE_BUFFERING -> {
+                        showLoader()
+                    }
+                    Player.STATE_READY -> {
+                        playerView.alpha = 1f
+                        hideLoader()
+                        hideThumbnail()
+                    }
+                    Player.STATE_ENDED -> {
+                        exoPlayer.seekTo(0)
+                        exoPlayer.play()
+                    }
+
+                    Player.STATE_IDLE -> {
+                    }
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                if (bindingAdapterPosition == currentPlayingPosition) {
+                    playerView.alpha = 1f
+                    hideLoader()
+                    hideThumbnail()
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (bindingAdapterPosition == currentPlayingPosition && isPlaying) {
+                    muteIconJob?.cancel()
+                    muteUnmuteIcon.isVisible = false
+                    playerView.alpha = 1f
+                    hideLoader()
+                    hideThumbnail()
+                }
+            }
+        }
+
+
+        @OptIn(UnstableApi::class)
+        fun bind(reel: Reel, isCurrent: Boolean, adapter_position: Int) {
+            //RTVariable.REELS_POSITION = adapterPosition
+            if (from=="profile"){
+//                addReelButton.alpha = 0.5f
+                if (reel.creatorId== Preferences.getCustomModelPreference<LoginResponse>(userLocation.context, LOGIN_DATA)?.payload?.userId) userLocation.isVisible=false else userLocation.isVisible=true
+                Log.e("LOCATION", "LOCATION>>>${ reel.creator.city}, ${reel.creator.country}")
+                val loginData = Preferences.getCustomModelPreference<LoginResponse>(userLocation.context, LOGIN_DATA)?.payload
+                val isOwnReel = reel.creatorId == loginData?.userId
+                val locStr = listOfNotNull(
+                    reel.creator.city?.takeIf { it.isNotBlank() && it != "null" }
+                        ?: if (isOwnReel) loginData?.city?.takeIf { it.isNotBlank() && it != "null" } else null,
+                    reel.creator.country?.takeIf { it.isNotBlank() && it != "null" }
+                        ?: if (isOwnReel) loginData?.country?.takeIf { it.isNotBlank() && it != "null" } else null
+                ).joinToString(", ")
+                if (locStr.isNotEmpty()) {
+                    locationIcon.visibility = android.view.View.VISIBLE
+                    userLocation.visibility = android.view.View.VISIBLE
+                    userLocation.text = locStr
+                } else {
+                    locationIcon.visibility = android.view.View.GONE
+                    userLocation.visibility = android.view.View.GONE
+                }
+                
+                val timeStr = com.app.hihlo.utils.TimeUtils.getRelativeTime(reel.createdAt)
+                if (timeStr.isNotEmpty()) {
+                    timeIcon.visibility = android.view.View.VISIBLE
+                    postTime.visibility = android.view.View.VISIBLE
+                    postTime.text = timeStr
+                } else {
+                    timeIcon.visibility = android.view.View.GONE
+                    postTime.visibility = android.view.View.GONE
+                }
+            }else{
+                Log.e("LOCATION", "LOCATION>>>${ reel.creator.city}, ${reel.creator.country}")
+                val loginData2 = Preferences.getCustomModelPreference<LoginResponse>(userLocation.context, LOGIN_DATA)?.payload
+                val isOwnReel2 = reel.creatorId == loginData2?.userId
+                val locStr2 = listOfNotNull(
+                    reel.creator.city?.takeIf { it.isNotBlank() && it != "null" }
+                        ?: if (isOwnReel2) loginData2?.city?.takeIf { it.isNotBlank() && it != "null" } else null,
+                    reel.creator.country?.takeIf { it.isNotBlank() && it != "null" }
+                        ?: if (isOwnReel2) loginData2?.country?.takeIf { it.isNotBlank() && it != "null" } else null
+                ).joinToString(", ")
+                if (locStr2.isNotEmpty()) {
+                    locationIcon.visibility = android.view.View.VISIBLE
+                    userLocation.visibility = android.view.View.VISIBLE
+                    userLocation.text = locStr2
+                } else {
+                    locationIcon.visibility = android.view.View.GONE
+                    userLocation.visibility = android.view.View.GONE
+                }
+                
+                val timeStr = com.app.hihlo.utils.TimeUtils.getRelativeTime(reel.createdAt)
+                if (timeStr.isNotEmpty()) {
+                    timeIcon.visibility = android.view.View.VISIBLE
+                    postTime.visibility = android.view.View.VISIBLE
+                    postTime.text = timeStr
+                } else {
+                    timeIcon.visibility = android.view.View.GONE
+                    postTime.visibility = android.view.View.GONE
+                }
+//                addReelButton.alpha = 1f
+            }
+            userName.text = reel.creator.name
+//            caption.text = reel.caption
+            Glide.with(itemView.context).load(reel.creator.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
+            val story = storiesList?.find { story -> story.user_id == reel.creatorId }
+            userImageCardView.background =
+                if(reel.creator.isStoryUploaded==1){
+                    /*val padding = 6.toPx(root.context)
+                    userImageCardView.setPadding(
+                        padding,
+                        padding,
+                        padding,
+                        padding
+                    )
+                    val sizeInDp = 42
+                    val scale = root.context.resources.displayMetrics.density
+                    val sizeInPx = (sizeInDp * scale).toInt()
+                    val params = innerCard.layoutParams
+                    params.width = sizeInPx
+                    params.height = sizeInPx
+                    innerCard.layoutParams = params */
+                    if (story != null && story.is_seen == 0) {
+                        itemView.context.resources.getDrawable(R.drawable.gredient_circle, null)
+                    } else {
+                        itemView.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
+                    }
+                }else{
+                    /*userImageCardView.setPadding(0, 0, 0, 0)
+                    val sizeInDp = 55
+                    val scale = root.context.resources.displayMetrics.density
+                    val sizeInPx = (sizeInDp * scale).toInt()
+                    val params = innerCard.layoutParams
+                    params.width = sizeInPx
+                    params.height = sizeInPx
+                    innerCard.layoutParams = params */
+                    itemView.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
+                }
+            if (reel.creatorId.toString() == currentUserId){
+                followButtonLayout.isVisible = false
+            }else if (reel.isFollowing!=1){
+                followButtonImage.setImageResource(R.drawable.ic_follow_user)
+            }else{
+                followButtonImage.setImageResource(R.drawable.ic_following_user)
+            }
+            when (reel.creator.user_live_status) {
+                "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
+                "2", "3" -> onlineStatusImage.setImageResource(R.drawable.offline_status_red)
+//                "3" -> onlineStatusImage.setImageResource(R.drawable.busy_status)
+            }
+            followButtonLayout.setOnClickListener {
+                if (reel.isFollowing!=1){
+//                    localFollowList.add(reel.creatorId)
+                    updateFollowingStatus(reel.creatorId, 1)
+                    followSelected(reel.creatorId, position, 2)
+                }else{
+                    updateFollowingStatus(reel.creatorId, 2)
+                    followSelected(reel.creatorId, position, 1)
+                }
+            }
+            val dpClickListener = View.OnClickListener {
+                RTVariable.USER_ID = reel.creatorId.toString()
+                openStatus(reel.creatorId.toString(), reel.creator.isStoryUploaded, userImage)
+            }
+            userImage.setOnClickListener(dpClickListener)
+            userImageCardView.setOnClickListener(dpClickListener)
+
+            val nameClickListener = View.OnClickListener {
+                RTVariable.USER_ID = reel.creatorId.toString()
+                openProfile(reel.creatorId.toString())
+            }
+            userName.setOnClickListener(nameClickListener)
+
+            // Blank space in user details area (below name, country, date timestamp) does nothing (no profile, no status, no play/pause)
+            nameLayout.setOnClickListener(null)
+            userLocation.setOnClickListener(null)
+            locationIcon.setOnClickListener(null)
+            postTime.setOnClickListener(null)
+            timeIcon.setOnClickListener(null)
+            userDetailsLayout.setOnClickListener { /* no-op */ }
+
+            val density = itemView.resources.displayMetrics.density
+            val dynamicTopMargin = if (systemStatusBarHeight > 0) {
+                systemStatusBarHeight + (10f * density).toInt()
+            } else {
+                (44f * density).toInt()
+            }
+            shareReel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = dynamicTopMargin
+            }
+            videoTouchArea.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = dynamicTopMargin + (30f * density).toInt()
+            }
+
+            /*shareReel.setOnClickListener {
+                shareReelSelected(reel.assetUrl)
+            }*/
+
+            shareReel.setOnClickListener {
+                shareReelSelected(reel.mediaUrl())
+            }
+
+            val lp = cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (lp != null && (lp.topMargin != 0 || lp.bottomMargin != 0 || lp.leftMargin != 0 || lp.rightMargin != 0)) {
+                lp.topMargin = 0
+                lp.bottomMargin = 0
+                lp.leftMargin = 0
+                lp.rightMargin = 0
+                cardReelContainer.layoutParams = lp
+            }
+
+            if (!reel.caption.isNullOrEmpty()) {
+                val fullText = reel.caption
+                captionContainer.visibility = View.VISIBLE
+                captionCollapsed.text = fullText
+                captionCollapsed.maxLines = 1
+                captionCollapsed.ellipsize = TextUtils.TruncateAt.END
+                captionCollapsed.visibility = View.VISIBLE
+                captionExpanded.visibility = View.GONE
+                moreLessText.visibility = View.GONE
+                lessText.visibility = View.GONE
+                moreLessText.text = "More"
+                shadowLayerLayout.visibility = View.GONE
+
+                val openMoreAction = View.OnClickListener {
+                    getSelected(11, reel.id, position, reel.isLiked)
+                }
+                moreLessText.setOnClickListener(openMoreAction)
+                lessText.setOnClickListener(openMoreAction)
+                captionCollapsed.setOnClickListener(openMoreAction)
+
+                val hasNewlines = fullText.contains("\n")
+                if (hasNewlines) {
+                    moreLessText.visibility = View.VISIBLE
+                }
+
+                captionCollapsed.post {
+                    val layout = captionCollapsed.layout
+                    if (layout != null) {
+                        val isTruncated = hasNewlines || layout.lineCount > 1 || (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
+                        moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
+                    }
+                }
+            } else {
+                captionContainer.visibility = View.GONE
+                captionCollapsed.text = ""
+                captionExpanded.text = ""
+                captionCollapsed.setOnClickListener(null)
+                moreLessText.setOnClickListener(null)
+                lessText.setOnClickListener(null)
+                moreLessText.visibility = View.GONE
+                lessText.visibility = View.GONE
+                shadowLayerLayout.visibility = View.GONE
+            }
+
+            playerView.useController = false
+            playerView.resizeMode = currentResizeMode
+
+            val gestureDetector = GestureDetector(
+                itemView.context,
+                object : GestureDetector.SimpleOnGestureListener() {
+                    override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                        setPlayerViewClick(muteUnmuteIcon, false, adapterPosition)
+                        return true
+                    }
+
+                    override fun onDoubleTap(e: MotionEvent): Boolean {
+                        likeAnimationView.playAt(e.x, e.y)
+                        if (reels[position].isLiked != 1) {
+                            getSelected(0, reel.id, position, reels[position].isLiked)
+                        }
+                        return true
+                    }
+                }
+            )
+
+            // Reset zoom to original ratio on every bind (switching reels).
+            playerView.scaleX = 1f
+            playerView.scaleY = 1f
+
+            // Pinch-to-zoom: scale playerView between 1f (fit/original) and 3f (max zoom).
+            var currentScale = 1f
+            val scaleGestureDetector = android.view.ScaleGestureDetector(
+                itemView.context,
+                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                        currentScale = (currentScale * detector.scaleFactor).coerceIn(1f, 3f)
+                        playerView.scaleX = currentScale
+                        playerView.scaleY = currentScale
+                        return true
+                    }
+                }
+            )
+
+            val touchListener = View.OnTouchListener { _, event ->
+                scaleGestureDetector.onTouchEvent(event)
+                if (!scaleGestureDetector.isInProgress) {
+                    gestureDetector.onTouchEvent(event)
+                }
+                true
+            }
+            // Only set touch on videoTouchArea (the designated center green-bordered box area)
+            // so top bar, side action buttons, and bottom user details do NOT trigger play/pause.
+            videoTouchArea.setOnTouchListener(touchListener)
+
+            Glide.with(itemView.context).clear(reelImageView)
+            reelImageView.setImageDrawable(null)
+
+            if (reel.assetType == "I") {
+                reelImageView.isVisible = true
+                reelImageView.alpha = 1f
+                playerView.isVisible = false
+                hideLoader()
+                Glide.with(itemView.context)
+                    .load(reel.assetUrl)
+                    .listener(object : com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> {
+                        override fun onLoadFailed(e: com.bumptech.glide.load.engine.GlideException?, model: Any?, target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>, isFirstResource: Boolean): Boolean = false
+                        override fun onResourceReady(resource: android.graphics.drawable.Drawable, model: Any, target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?, dataSource: com.bumptech.glide.load.DataSource, isFirstResource: Boolean): Boolean {
+                            applyFixedWidth(reelImageView)
+                            return false
+                        }
+                    })
+                    .into(reelImageView)
+            } else {
+                // Video reel: ALWAYS load video thumbnail / preview frame into reelImageView with zoom/centerCrop
+                reelImageView.isVisible = true
+                reelImageView.alpha = 1f
+
+                val loadVideoFrameThumbnail = {
+                    Glide.with(itemView.context)
+                        .asBitmap()
+                        //.load(reel.assetUrl)
+                        .load(reel.playback_url)
+                        .apply(
+                            RequestOptions()
+                                .frame(1_000_000)
+                                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        )
+                        .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
+                            override fun onLoadFailed(
+                                e: com.bumptech.glide.load.engine.GlideException?,
+                                model: Any?,
+                                target: com.bumptech.glide.request.target.Target<Bitmap>,
+                                isFirstResource: Boolean
+                            ): Boolean {
+                                // Fallback to frame 0 if video is shorter than 1s
+                                itemView.post {
+                                    Glide.with(itemView.context)
+                                        .asBitmap()
+                                        //.load(reel.assetUrl)
+                                        .load(reel.playback_url)
+                                        .apply(
+                                            RequestOptions()
+                                                .frame(0)
+                                                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                                        )
+                                        .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
+                                            override fun onLoadFailed(e2: com.bumptech.glide.load.engine.GlideException?, m2: Any?, t2: com.bumptech.glide.request.target.Target<Bitmap>, f2: Boolean): Boolean = false
+                                            override fun onResourceReady(res: Bitmap, m2: Any, t2: com.bumptech.glide.request.target.Target<Bitmap>?, d2: com.bumptech.glide.load.DataSource, f2: Boolean): Boolean {
+                                                applyFixedWidth(reelImageView)
+                                                return false
+                                            }
+                                        })
+                                        .into(reelImageView)
+                                }
+                                return false
+                            }
+                            override fun onResourceReady(
+                                resource: Bitmap,
+                                model: Any,
+                                target: com.bumptech.glide.request.target.Target<Bitmap>?,
+                                dataSource: com.bumptech.glide.load.DataSource,
+                                isFirstResource: Boolean
+                            ): Boolean {
+                                applyFixedWidth(reelImageView)
+                                return false
+                            }
+                        })
+                        .into(reelImageView)
+                }
+
+                val serverThumb = reel.thumbnail?.trim()
+                val thumbUrl = if (!serverThumb.isNullOrEmpty()) {
+                    serverThumb
+                } else {
+                    com.app.hihlo.utils.CoverPhotoCache.getCover(itemView.context, reel.playback_url)
+                }
+                if (!thumbUrl.isNullOrEmpty()) {
+                    Glide.with(itemView.context)
+                        .asBitmap()
+                        .load(thumbUrl)
+                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
+                            override fun onLoadFailed(
+                                e: com.bumptech.glide.load.engine.GlideException?,
+                                model: Any?,
+                                target: com.bumptech.glide.request.target.Target<Bitmap>,
+                                isFirstResource: Boolean
+                            ): Boolean {
+                                itemView.post { loadVideoFrameThumbnail() }
+                                return true
+                            }
+                            override fun onResourceReady(
+                                resource: Bitmap,
+                                model: Any,
+                                target: com.bumptech.glide.request.target.Target<Bitmap>?,
+                                dataSource: com.bumptech.glide.load.DataSource,
+                                isFirstResource: Boolean
+                            ): Boolean {
+                                applyFixedWidth(reelImageView)
+                                return false
+                            }
+                        })
+                        .into(reelImageView)
+                } else {
+                    loadVideoFrameThumbnail()
+                }
+
+                if (isCurrent) {
+                    playerView.isVisible = true
+                    if (exoPlayer.isPlaying || exoPlayer.playbackState == Player.STATE_READY) {
+                        playerView.alpha = 1f
+                        hideThumbnail()
+                        hideLoader()
+                    } else if (playerView.alpha != 1f) {
+                        playerView.alpha = 0f
+                        showLoader()
+                    }
+                    playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    if (playerView.player != exoPlayer) {
+                        attachPlayer()
+                    }
+                    currentViewHolder = this
+                } else {
+                    detachPlayer()
+                    playerView.isVisible = false
+                    playerView.alpha = 0f
+                    hideLoader()
+                    userDetailsLayout.isVisible = true
+                    sideOptionsRecycler.isVisible = true
+                }
+            }
+            sideOptionAdapter = SideOptionsAdapter(reelSideOptionsList, reel.id, adapterPosition, reels[position].isLiked, from, reels[position].creatorId, currentUserId, reels[position].likesCount, reels[position].commentsCount) {
+                if (it == 0 && reels[position].isLiked != 1) {
+                    likeAnimationView.playAt()
+                }
+                getSelected(it, reel.id, position, reels[position].isLiked)
+            }
+            sideOptionsRecycler.adapter = sideOptionAdapter
+
+            val isMuted = UserDataManager.isReelMute(itemView.context)
+            if (isMuted) {
+                exoPlayer.volume = 0f
+                muteVolumeButton.setImageResource(R.drawable.volume_unmute)
+            } else {
+                exoPlayer.volume = 1f
+                muteVolumeButton.setImageResource(R.drawable.volume_mute)
+            }
+            muteVolumeButton.setOnClickListener {
+                checkVolume(exoPlayer, muteVolumeButton)
+            }
+            sideOptions.setOnClickListener {
+                openSideOptions(reel.id, position, sideOptions)
+            }
+            if (UserDataManager.isPaused(itemView.context) || !exoPlayer.playWhenReady) {
+                muteUnmuteIcon.setImageResource(R.drawable.ic_reel_play)
+                muteUnmuteIcon.isVisible = true
+            } else {
+                muteUnmuteIcon.isVisible = false
+            }
+
+            reelProgressBar.setProgressRatio(0f)
+            reelProgressBar.onScrubStart = { ratio ->
+                val duration = exoPlayer.duration
+                if (duration > 0) {
+                    val targetMs = (ratio * duration).toLong()
+                    exoPlayer.seekTo(targetMs)
+                }
+            }
+            reelProgressBar.onScrub = { ratio ->
+                val duration = exoPlayer.duration
+                if (duration > 0) {
+                    val targetMs = (ratio * duration).toLong()
+                    exoPlayer.seekTo(targetMs)
+                }
+            }
+            reelProgressBar.onScrubEnd = { ratio ->
+                val duration = exoPlayer.duration
+                if (duration > 0) {
+                    val targetMs = (ratio * duration).toLong()
+                    exoPlayer.seekTo(targetMs)
+                    if (exoPlayer.playWhenReady) {
+                        exoPlayer.play()
+                    }
+                }
+            }
+        }
+        // Image post -> asset_url, video post -> playback_url (falls back to asset_url if HLS isn't ready)
+        fun Reel.mediaUrl(): String =
+            if (assetType == "I") assetUrl
+            else (playback_url?.takeIf { it.isNotBlank() } ?: assetUrl)
+
+        fun setControlsVisibility(visible: Boolean, animate: Boolean = true) {
+            val targetAlpha = if (visible) 1f else 0f
+            val duration = if (animate) 180L else 0L
+
+            userDetailsLayout.animate().cancel()
+            sideOptionsRecycler.animate().cancel()
+            muteVolumeButton.animate().cancel()
+            sideOptions.animate().cancel()
+            shareReel.animate().cancel()
+            reelProgressBar.animate().cancel()
+            shadowLayerLayout.animate().cancel()
+
+            if (visible) {
+                userDetailsLayout.visibility = View.VISIBLE
+                sideOptionsRecycler.visibility = View.VISIBLE
+                muteVolumeButton.visibility = View.VISIBLE
+                sideOptions.visibility = View.VISIBLE
+                shareReel.visibility = View.VISIBLE
+                reelProgressBar.visibility = View.VISIBLE
+                videoTouchArea.visibility = View.VISIBLE
+            }
+
+            if (duration > 0) {
+                userDetailsLayout.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) userDetailsLayout.visibility = View.GONE
+                }.start()
+                sideOptionsRecycler.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) sideOptionsRecycler.visibility = View.GONE
+                }.start()
+                muteVolumeButton.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) muteVolumeButton.visibility = View.GONE
+                }.start()
+                sideOptions.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) sideOptions.visibility = View.GONE
+                }.start()
+                shareReel.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) shareReel.visibility = View.GONE
+                }.start()
+                reelProgressBar.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) reelProgressBar.visibility = View.GONE
+                }.start()
+                if (!visible) {
+                    videoTouchArea.visibility = View.GONE
+                    shadowLayerLayout.visibility = View.GONE
+                }
+            } else {
+                userDetailsLayout.alpha = targetAlpha
+                sideOptionsRecycler.alpha = targetAlpha
+                muteVolumeButton.alpha = targetAlpha
+                sideOptions.alpha = targetAlpha
+                shareReel.alpha = targetAlpha
+                reelProgressBar.alpha = targetAlpha
+                if (!visible) {
+                    userDetailsLayout.visibility = View.GONE
+                    sideOptionsRecycler.visibility = View.GONE
+                    muteVolumeButton.visibility = View.GONE
+                    sideOptions.visibility = View.GONE
+                    shareReel.visibility = View.GONE
+                    reelProgressBar.visibility = View.GONE
+                    videoTouchArea.visibility = View.GONE
+                    shadowLayerLayout.visibility = View.GONE
+                }
+            }
+        }
+
+        fun attachPlayer() {
+            playerView.player = exoPlayer
+            exoPlayer.removeListener(playerListener)
+            exoPlayer.addListener(playerListener)
+        }
+
+        fun detachPlayer() {
+            exoPlayer.removeListener(playerListener)
+            playerView.player = null
+        }
+
+        fun updateProgress(positionMs: Long, durationMs: Long) {
+            reelProgressBar.setTime(positionMs, durationMs)
+        }
+
+        fun updateProgress(ratio: Float) {
+            reelProgressBar.setProgressRatio(ratio)
+        }
+
+        fun showThumbnail() {
+            reelImageView.animate().cancel()
+            applyFixedWidth(reelImageView)
+            reelImageView.alpha = 1f
+            reelImageView.isVisible = true
+        }
+
+        fun hideThumbnail() {
+            if (reelImageView.isVisible || reelImageView.alpha > 0f) {
+                reelImageView.animate().cancel()
+                reelImageView.animate()
+                    .alpha(0f)
+                    .setDuration(120)
+                    .withEndAction {
+                        reelImageView.isVisible = false
+                        reelImageView.alpha = 0f
+                    }
+                    .start()
+            }
+        }
+
+        fun updateMuteIcon() {
+            val isMuted = UserDataManager.isReelMute(itemView.context)
+            muteVolumeButton.setImageResource(if (isMuted) R.drawable.volume_unmute else R.drawable.volume_mute)
+        }
+
+        fun updateFollowingStatus(creatorIdToMatch: Int, status: Int) {
+            reels.forEach { reel ->
+                if (reel.creatorId == creatorIdToMatch) {
+                    reel.isFollowing = status
+                }
+            }
+            notifyDataSetChanged()
+        }
+
+        private fun checkVolume(exoPlayer: ExoPlayer, muteVolumeButton: ImageView) {
+            val isCurrentlyMuted = UserDataManager.isReelMute(itemView.context) || exoPlayer.volume == 0f
+            val newMuteState = !isCurrentlyMuted
+            UserDataManager.setReelMute(itemView.context, newMuteState)
+            exoPlayer.volume = if (newMuteState) 0f else 1f
+            muteVolumeButton.setImageResource(if (newMuteState) R.drawable.volume_unmute else R.drawable.volume_mute)
+        }
+
+        fun setPlayerViewClick(muteUnmuteIcon: ImageView, forcePause: Boolean, adapter_position: Int) {
+            val isActuallyPlaying = if (forcePause) true else (exoPlayer.isPlaying || exoPlayer.playWhenReady)
+
+            if (isActuallyPlaying) {
+                exoPlayer.playWhenReady = false
+                UserDataManager.setPause(itemView.context, true)
+                muteUnmuteIcon.setImageResource(R.drawable.ic_reel_play)
+                muteUnmuteIcon.isVisible = true
+            } else {
+                exoPlayer.playWhenReady = true
+                UserDataManager.setPause(itemView.context, false)
+                muteUnmuteIcon.isVisible = false
+            }
+            val pos = bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) {
+                UserDataManager.setPosition(itemView.context, pos)
+            }
+        }
+        fun release() {
+            scope.cancel()
+        }
+        @SuppressLint("ClickableViewAccessibility")
+        private fun setLongPressBehavior() {
+            playerView.setOnTouchListener { _, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        exoPlayer.playWhenReady = false
+                        userDetailsLayout.isVisible=false
+                        sideOptionsRecycler.isVisible=false
+//                        playerView.hideController()
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        exoPlayer.playWhenReady = true
+                        userDetailsLayout.isVisible=true
+                        sideOptionsRecycler.isVisible=true
+//                        playerView.showController()
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    /** Instagram-style double-tap heart burst animation. */
+    private fun showHeartOverlay(heartView: View) {
+        heartView.animate().cancel()
+        heartView.scaleX = 0f
+        heartView.scaleY = 0f
+        heartView.alpha = 0f
+        heartView.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .alpha(1f)
+            .setDuration(300)
+            .setInterpolator(OvershootInterpolator(2f))
+            .withEndAction {
+                heartView.animate()
+                    .alpha(0f)
+                    .setDuration(500)
+                    .setStartDelay(300)
+                    .start()
+            }
+            .start()
+    }
+
+    private fun setDescriptionText(
+        fullCaption: String,
+        captionTextView: TextView,
+        moreLessTextView: TextView,
+        shadowLayerLayout: ConstraintLayout
+    ) {
+        // Set initial state: show full text to measure, hide More/Less button
+        captionTextView.text = fullCaption
+        captionTextView.maxLines = 1 // Initially limit to one line
+        moreLessTextView.visibility = View.GONE
+
+        // Post to ensure layout is available
+        captionTextView.post {
+            val layout = captionTextView.layout
+            if (layout != null) {
+                // Check if text exceeds one line
+                val isTruncated = layout.lineCount > 1 ||
+                        (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
+
+                if (isTruncated) {
+                    // Text exceeds one line, show "More" button
+                    moreLessTextView.visibility = View.VISIBLE
+                    moreLessTextView.text = "More"
+
+                    // Ensure initial display is one line with ellipsis
+                    captionTextView.maxLines = 1
+                    captionTextView.ellipsize = android.text.TextUtils.TruncateAt.END
+
+                    moreLessTextView.setOnClickListener {
+                        if (moreLessTextView.text == "More") {
+                            // Show full text
+                            captionTextView.maxLines = Integer.MAX_VALUE
+                            captionTextView.ellipsize = null
+                            captionTextView.text = fullCaption
+                            moreLessTextView.text = "Less"
+                            shadowLayerLayout.isVisible = true
+//                            userDetailsLayout.setBackgroundColor(userDetailsLayout.context.getColor(R.color.white))
+                        } else {
+                            // Revert to one line with ellipsis
+                            captionTextView.maxLines = 1
+                            captionTextView.ellipsize = android.text.TextUtils.TruncateAt.END
+                            captionTextView.text = fullCaption
+                            moreLessTextView.text = "More"
+                            shadowLayerLayout.isVisible = false
+//                            userDetailsLayout.setBackgroundColor(userDetailsLayout.context.getColor(R.color.transparent))
+                        }
+                    }
+                } else {
+                    // Text fits in one line, no need for "More" button
+                    captionTextView.maxLines = 1
+                    captionTextView.ellipsize = null
+                    captionTextView.text = fullCaption
+                    moreLessTextView.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReelViewHolder {
+        val binding = ItemReelBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ReelViewHolder(binding)
+    }
+
+    var isOnlyCurrentReelVisible: Boolean = false
+    var activeReelPosition: Int = -1
+    private var attachedRecyclerView: androidx.recyclerview.widget.RecyclerView? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: androidx.recyclerview.widget.RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        attachedRecyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: androidx.recyclerview.widget.RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        if (attachedRecyclerView == recyclerView) {
+            attachedRecyclerView = null
+        }
+    }
+
+    fun setOnlyCurrentReelVisible(onlyCurrent: Boolean, activePos: Int = currentPlayingPosition) {
+        isOnlyCurrentReelVisible = onlyCurrent
+        activeReelPosition = activePos
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val vh = rv.getChildViewHolder(child)
+            if (vh != null) {
+                if (onlyCurrent) {
+                    if (vh.bindingAdapterPosition == activePos) {
+                        child.visibility = View.VISIBLE
+                        child.alpha = 1f
+                    } else {
+                        child.visibility = View.INVISIBLE
+                        child.alpha = 0f
+                    }
+                } else {
+                    child.visibility = View.VISIBLE
+                    child.alpha = 1f
+                }
+            }
+        }
+    }
+
+    override fun onBindViewHolder(holder: ReelViewHolder, position: Int) {
+        val reel = reels[position]
+        adapterPosition = position
+        val isCurrent = position == currentPlayingPosition
+
+        // Properly detach player from previous view
+        if (isCurrent && holder != currentViewHolder) {
+            currentViewHolder?.detachPlayer()
+            currentViewHolder = holder
+        }
+
+        applyCornerRadiusToViewHolder(holder)
+        holder.bind(reel, isCurrent, position)
+        if (!areControlsVisible) {
+            holder.setControlsVisibility(false, animate = false)
+        }
+
+        if (isOnlyCurrentReelVisible) {
+            if (position == activeReelPosition) {
+                holder.itemView.visibility = View.VISIBLE
+                holder.itemView.alpha = 1f
+            } else {
+                holder.itemView.visibility = View.INVISIBLE
+                holder.itemView.alpha = 0f
+            }
+        } else {
+            holder.itemView.visibility = View.VISIBLE
+            holder.itemView.alpha = 1f
+        }
+    }
+
+    override fun onViewRecycled(holder: ReelViewHolder) {
+        super.onViewRecycled(holder)
+        Glide.with(holder.itemView.context).clear(holder.binding.reelImageView)
+        holder.binding.reelImageView.setImageDrawable(null)
+        holder.detachPlayer()
+        if (holder == currentViewHolder) {
+            currentViewHolder = null
+        }
+//        holder.release()
+    }
+
+    fun updateList(list: MutableList<Reel>){
+        this.reels.clear()
+        this.reels.addAll(list)
+        notifyDataSetChanged()
+    }
+
+    fun updateReels(position: Int, isLike: Boolean) {
+        reels[position].isLiked = if(isLike) 1 else 0
+        notifyItemChanged(position)
+    }
+
+    fun appendReels(newReels: MutableList<Reel>) {
+        val startIndex = reels.size                    // your internal list name (whatever you use)
+        this.reels.addAll(newReels)
+        notifyItemRangeInserted(startIndex, newReels.size)
+    }
+
+    fun getReel(position: Int): Reel? = reels.getOrNull(position)
+
+    fun addItems(newItems: List<Reel>) {
+        val start = this.reels.size
+        this.reels.addAll(newItems)
+        notifyItemRangeInserted(start, newItems.size)
+    }
+    fun updateLike(position: Int, updatedLikeStatus: Int) {
+        if (position < 0 || position >= reels.size) return
+        val previousStatus = reels[position].isLiked
+        reels[position].isLiked = updatedLikeStatus
+        if (previousStatus != updatedLikeStatus) {
+            if (updatedLikeStatus == 1) {
+                reels[position].likesCount++
+            } else {
+                reels[position].likesCount = (reels[position].likesCount - 1).coerceAtLeast(0)
+            }
+        }
+        currentViewHolder?.sideOptionAdapter?.update(updatedLikeStatus, reels[position].likesCount)
+    }
+    fun updateComment(position: Int){
+        reels[position].commentsCount++
+        currentViewHolder?.sideOptionAdapter?.updateCommentCount()
+    }
+
+    fun updateCommentCount(position: Int, count: Int){
+        reels[position].commentsCount = count
+        currentViewHolder?.sideOptionAdapter?.updateCommentCountDeleted(count)
+    }
+
+    fun updateFollow(position: Int, isAlreadyFollowed: Int){
+        if (isAlreadyFollowed==2){
+            reels[position].isFollowing = 1
+            currentViewHolder?.followButtonImage?.setImageResource(R.drawable.ic_following_user)
+        }else{
+            reels[position].isFollowing = 2
+            currentViewHolder?.followButtonImage?.setImageResource(R.drawable.ic_follow_user)
+        }
+    }
+
+    fun updateStories(stories_List: List<Story>) {
+        Log.e("TAG", "updateStories size = ${stories_List.size}")
+        storiesList.clear()
+        storiesList.addAll(stories_List)
+    }
+
+    fun getDefaultVideoCornerRadius(context: android.content.Context): Float {
+        return 0f
+    }
+
+    fun applyCornerRadiusToViewHolder(vh: ReelViewHolder, radiusPx: Float? = null) {
+        val finalRadius = if (radiusPx != null && radiusPx > 0f) radiusPx else 0f
+
+        fun clearOutlineRecursively(view: View) {
+            view.clipToOutline = false
+            view.outlineProvider = ViewOutlineProvider.BACKGROUND
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    clearOutlineRecursively(view.getChildAt(i))
+                }
+            }
+        }
+
+        if (finalRadius <= 0f) {
+            vh.binding.cardReelContainer.radius = 0f
+            vh.binding.cardReelContainer.cornerRadius = 0f
+            clearOutlineRecursively(vh.binding.cardReelContainer)
+            clearOutlineRecursively(vh.binding.playerView)
+            clearOutlineRecursively(vh.binding.reelImageView)
+            vh.binding.cardReelContainer.invalidate()
+            return
+        }
+
+        vh.binding.cardReelContainer.radius = finalRadius
+        vh.binding.cardReelContainer.cornerRadius = finalRadius
+
+        val outline = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, finalRadius)
+            }
+        }
+
+        fun applyRecursively(view: View) {
+            view.outlineProvider = outline
+            view.clipToOutline = true
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    applyRecursively(view.getChildAt(i))
+                }
+            }
+        }
+
+        applyRecursively(vh.binding.cardReelContainer)
+        vh.binding.cardReelContainer.invalidate()
+    }
+
+    fun setVideoCornerRadius(radiusPx: Float) {
+        currentViewHolder?.let { vh ->
+            applyCornerRadiusToViewHolder(vh, radiusPx)
+        }
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val vh = rv.getChildViewHolder(child) as? ReelViewHolder
+            if (vh != null) {
+                applyCornerRadiusToViewHolder(vh, radiusPx)
+            }
+        }
+    }
+
+    fun setVideoCardMargins(top: Int, bottom: Int, left: Int, right: Int) {
+        val applyTo = { vh: ReelViewHolder ->
+            val lp = vh.binding.cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (lp != null) {
+                if (lp.topMargin != top || lp.bottomMargin != bottom || lp.leftMargin != left || lp.rightMargin != right) {
+                    lp.topMargin = top
+                    lp.bottomMargin = bottom
+                    lp.leftMargin = left
+                    lp.rightMargin = right
+                    vh.binding.cardReelContainer.layoutParams = lp
+                    vh.binding.cardReelContainer.requestLayout()
+                }
+            }
+        }
+        currentViewHolder?.let { applyTo(it) }
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val vh = rv.getChildViewHolder(child) as? ReelViewHolder
+            if (vh != null) {
+                applyTo(vh)
+            }
+        }
+    }
+
+    var areControlsVisible: Boolean = true
+        private set
+
+    fun setReelControlsVisible(visible: Boolean, animate: Boolean = true) {
+        areControlsVisible = visible
+        val vh = currentViewHolder ?: (attachedRecyclerView?.findViewHolderForAdapterPosition(currentPlayingPosition) as? ReelViewHolder)
+        vh?.setControlsVisibility(visible, animate)
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val childVh = rv.getChildViewHolder(child) as? ReelViewHolder
+            childVh?.setControlsVisibility(visible, animate)
+        }
+    }
+
+    fun setVideoResizeMode(resizeMode: Int) {
+        currentResizeMode = resizeMode
+        currentViewHolder?.binding?.playerView?.resizeMode = resizeMode
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val vh = rv.getChildViewHolder(child) as? ReelViewHolder
+            vh?.binding?.playerView?.resizeMode = resizeMode
+        }
+    }
+
+    companion object {
+        fun applyFixedWidth(imageView: ImageView) {
+            imageView.post {
+                val d = imageView.drawable ?: return@post
+                val dwidth = d.intrinsicWidth
+                val dheight = d.intrinsicHeight
+                val vwidth = imageView.width - imageView.paddingLeft - imageView.paddingRight
+                val vheight = imageView.height - imageView.paddingTop - imageView.paddingBottom
+                if (dwidth <= 0 || dheight <= 0 || vwidth <= 0 || vheight <= 0) return@post
+
+                // Zoom to fill container (exact match for PlayerView RESIZE_MODE_ZOOM)
+                val scaleX = vwidth.toFloat() / dwidth.toFloat()
+                val scaleY = vheight.toFloat() / dheight.toFloat()
+                val scale = maxOf(scaleX, scaleY)
+                val dx = imageView.paddingLeft + (vwidth - dwidth * scale) * 0.5f
+                val dy = imageView.paddingTop + (vheight - dheight * scale) * 0.5f
+
+                imageView.scaleType = ImageView.ScaleType.MATRIX
+                val m = android.graphics.Matrix()
+                m.setScale(scale, scale)
+                m.postTranslate(dx, dy)
+                imageView.imageMatrix = m
+            }
+        }
+    }
+
+    override fun getItemCount(): Int = reels.size
+}
+
+
+

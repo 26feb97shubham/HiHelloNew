@@ -1,0 +1,1349 @@
+package com.app.hihlo.ui.home.fragment
+
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.View
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+import com.app.hihlo.base.BaseFragment
+import com.app.hihlo.databinding.FragmentNotificationBinding
+import com.app.hihlo.model.follow.request.FollowRequest
+import com.app.hihlo.model.get_profile.Data
+import com.app.hihlo.model.get_profile.Posts
+import com.app.hihlo.model.notification.response.GetNotificationActorsResponse
+import com.app.hihlo.model.notification.response.GetNotificationListResponse.Actor
+import com.app.hihlo.model.notification.response.GetNotificationListResponse.Payload as Notif
+import com.app.hihlo.model.reel.response.Creator
+import com.app.hihlo.model.reel.response.Pagination
+import com.app.hihlo.model.reel.response.Payload
+import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.home.activity.HomeActivity
+import com.app.hihlo.ui.home.adapter.AdapterNotification
+import com.app.hihlo.ui.home.bottom_sheet.NotificationActorsBottomSheet
+import com.app.hihlo.ui.home.view_model.NotificationViewModel
+import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
+import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UnfollowUserDialog
+import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.utils.network_utils.ProcessDialog
+import com.app.hihlo.utils.network_utils.Status
+import com.google.gson.Gson
+import kotlinx.coroutines.Runnable
+
+//changes applied to AdapterNotification,NotificationViewModel,AdapterLikedUsers,GetNotificationListResponse
+// replaced LikedUsersBottomSheet with NotificationActorsBottomSheet
+class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
+
+    private val viewModel: NotificationViewModel by viewModels()
+    private val profileViewModel: GetProfileViewModel by viewModels()
+    private lateinit var adapter: AdapterNotification
+
+    private val items = mutableListOf<Notif>()
+    private var currentPage = 1
+    private var pendingPage = 1
+    private var isRequesting = false
+    private var canLoadMore = true
+    private var readMarked = false
+    private var deleteAllRequested = false
+    private var myPosts: Posts? = null
+    private var myReels: Posts? = null
+
+    private val followStateByUserId = HashMap<Int, Boolean>()
+
+    private var actorsSheet: NotificationActorsBottomSheet? = null
+    private var actorsRequest: Triple<Int, String, String>? = null
+    private var actorsOffset = 0
+    private var actorsHasMore = true
+
+    private val token
+        get() =
+            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.authToken
+    private val myUserId
+        get() =
+            Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.userId?.toString()
+
+    override fun getLayoutId() = R.layout.fragment_notification
+
+    override fun initView(savedInstanceState: Bundle?) {
+        adapter = AdapterNotification(
+            onRowClick = ::onRowClicked,
+            onFollowClick = ::onFollowClicked,
+            onProfileClick = ::openProfile,
+            onOthersClick = ::onOthersClicked
+        )
+        binding.notificationRecycler.adapter = adapter
+        adapter.setItems(items)
+
+        profileViewModel.hitProfileDataApi(token, "1", "100")
+
+        if (items.isEmpty()) loadPage(1)
+
+        binding.swipeRefresh.applyCustomSpinner()
+        binding.swipeRefresh.setOnRefreshListener { loadPage(1) }
+
+        setupSwipeToDelete()
+        setupPagination()
+        binding.backButton.setOnClickListener { findNavController().popBackStack() }
+        binding.settingsButton.setOnClickListener { navigateTo(R.id.notificationSettingFragment) }
+
+        //delete all notification button is pressed on NotificationSettingsFragment
+        val navController = findNavController()
+        navController.currentBackStackEntry?.savedStateHandle?.let { handle ->
+            handle.getLiveData<Boolean>("delete_all_notifications").observe(viewLifecycleOwner) { result ->
+                if (result) {
+                    confirmDeleteAll()
+                }
+                handle.remove<Boolean>("delete_all_notifications")
+            }
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        observe()
+    }
+
+    override fun onDestroyView() {
+        actorsSheet = null
+        actorsRequest = null
+        super.onDestroyView()
+    }
+
+    private fun loadPage(page: Int) {
+        if (isRequesting) return
+        isRequesting = true
+        pendingPage = page
+        viewModel.hitNotificationListDataApi(token, PAGE_SIZE.toString(), page.toString())
+    }
+
+    private fun setupPagination() {
+        binding.notificationRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                val lm = rv.layoutManager as? LinearLayoutManager ?: return
+                if (canLoadMore && !isRequesting && lm.findLastVisibleItemPosition() >= adapter.itemCount - 4) {
+                    loadPage(currentPage + 1)
+                }
+            }
+        })
+    }
+
+    private fun observe() {
+        profileViewModel.getProfileLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
+                myPosts = it.data.payload.posts
+                myReels = it.data.payload.reels
+            }
+        }
+
+        viewModel.getNotificationLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.LOADING -> {
+                    if (pendingPage == 1 && items.isEmpty() && !binding.swipeRefresh.isRefreshing)
+                        ProcessDialog.showDialog(requireContext(), true)
+                    else if (pendingPage > 1) binding.paginationProgressBar.isVisible = true
+                }
+
+                Status.SUCCESS -> {
+                    isRequesting = false
+                    binding.paginationProgressBar.isVisible = false
+                    val body = it.data
+                    Log.e(
+                        "NOTIFICATION>>",
+                        "add predefined chat user success: ${Gson().toJson(it)}"
+                    )
+                    if (body?.status == 1 && body.code == 200) {
+                        currentPage = pendingPage
+                        canLoadMore = body.payload.size >= PAGE_SIZE
+                        if (currentPage == 1) items.clear()
+                        val seen = items.map { n -> n.rowKey }.toHashSet()
+                        items.addAll(body.payload.filter { n -> seen.add(n.rowKey) })
+                        adapter.setItems(items)
+                        seedFollowStateCacheFromItems()
+                        RTVariable.notificationListGlobal.clear()
+                        RTVariable.notificationListGlobal.addAll(items)
+                        RTVariable.IS_NOTIFICATION_LOADED = true
+                        updateEmptyState()
+                        if (!readMarked) {
+                            readMarked = true
+                            viewModel.hitReadNotificationDataApi(token)
+                        }
+                    } else {
+                        canLoadMore = false
+                        if (body?.status == 1) updateEmptyState()
+                        else Toast.makeText(
+                            requireContext(),
+                            "${body?.message}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                    binding.swipeRefresh.finishRefresh()
+                }
+
+                Status.ERROR -> {
+                    isRequesting = false
+                    binding.paginationProgressBar.isVisible = false
+                    ProcessDialog.dismissDialog(true)
+                    binding.swipeRefresh.finishRefresh()
+                }
+            }
+        }
+
+        viewModel.getNotificationActorsLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.LOADING -> { /* sheet manages its own progress */
+                }
+
+                Status.SUCCESS -> {
+                    val body = it.data
+                    val payload = body?.payload
+                    if (body?.status == 1 && body.code == 200 && payload != null) {
+                        val myIdInt = myUserId?.toIntOrNull()
+                        val mapped = payload.usersList
+                            .filter { it.user_id != myIdInt }
+                            .map { it.toActor() }
+
+                        actorsHasMore = payload.pagination?.hasNextPage == true
+                        if (actorsHasMore) actorsOffset += ACTORS_PAGE_SIZE
+
+                        actorsSheet?.takeIf { it.isAdded }
+                            ?.appendActors(mapped, hasMore = actorsHasMore)
+                    } else {
+                        actorsHasMore = false
+                        actorsSheet?.takeIf { it.isAdded }?.showError("Failed to load users")
+                    }
+                }
+
+                Status.ERROR -> {
+                    actorsHasMore = false
+                    actorsSheet?.takeIf { it.isAdded }?.showError("Failed to load users")
+                }
+            }
+        }
+
+        viewModel.getDeleteNotificationLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS) {
+                if (deleteAllRequested && it.data?.status == 1 && it.data.code == 200) {
+                    deleteAllRequested = false
+                    items.clear()
+                    adapter.setItems(items)
+                    RTVariable.notificationListGlobal.clear()
+                    RTVariable.IS_NOTIFICATION_LOADED = false
+                    updateEmptyState()
+                }
+                ProcessDialog.dismissDialog(true)
+            } else if (it.status == Status.ERROR) {
+                deleteAllRequested = false
+                ProcessDialog.dismissDialog(true)
+            }
+        }
+    }
+
+    private fun seedFollowStateCacheFromItems() {
+        items.forEach { n ->
+            val sender = n.sender_id ?: return@forEach
+            when (n.isFollow) {
+                1 -> followStateByUserId[sender] = true
+                2, 0 -> followStateByUserId[sender] = false
+            }
+        }
+    }
+
+    private fun updateEmptyState() {
+        val empty = items.isEmpty()
+        binding.noNotificationFoundPlaceholder.isVisible = empty
+        binding.settingsButton.isVisible = !empty
+    }
+
+    private fun onRowClicked(n: Notif) {
+        val type = n.notification_type.orEmpty().uppercase()
+        val mediaId = n.target_media?.id ?: n.reel_or_post_id
+        val isComment = type in COMMENT_TYPES
+        when {
+            type in AdapterNotification.FOLLOW_TYPES -> openProfile(n.sender_id)
+            type in REEL_TYPES -> openReel(mediaId, isComment)
+            type in POST_TYPES -> openPost(mediaId, isComment)
+            type in GIFT_TYPES -> startActivity(
+                Intent(
+                    requireContext(),
+                    RechargeCoinsActivity::class.java
+                )
+            )
+
+            else -> openProfile(n.sender_id)
+        }
+    }
+
+    private fun onOthersClicked(n: Notif) {
+        val reelOrPostId = n.target_media?.id ?: n.reel_or_post_id
+        val notificationType = n.notification_type.orEmpty().uppercase()
+
+        if (reelOrPostId == null || notificationType.isBlank()) {
+            Toast.makeText(requireContext(), "No actor details available", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+
+        actorsOffset = 0
+        actorsHasMore = true
+        actorsRequest = Triple(reelOrPostId, notificationType, n.group_key.orEmpty())
+
+        val sheet = NotificationActorsBottomSheet.newInstance(
+            title = n.title ?: "Liked by",
+            actors = arrayListOf(),
+            groupKey = n.group_key,
+            hasMore = false,
+            onFollowClick = { actor, action -> followActor(actor, action) },
+            onProfileClick = { actor -> openProfile(actor.id) },
+            onLoadMore = { s -> loadMoreActorsFromApi(s) },
+            onDismiss = { s ->
+                if (actorsSheet === s) {
+                    actorsSheet = null
+                    actorsRequest = null
+                }
+            }
+        )
+        actorsSheet = sheet
+        sheet.show(childFragmentManager, "NotificationActorsSheet")
+        sheet.showInitialLoading()
+
+        loadMoreActorsFromApi(sheet)
+    }
+
+    private fun loadMoreActorsFromApi(sheet: NotificationActorsBottomSheet) {
+        val req = actorsRequest ?: run {
+            sheet.setHasMore(false)
+            return
+        }
+        if (!actorsHasMore) {
+            sheet.setHasMore(false)
+            return
+        }
+
+        val (reelOrPostId, notificationType, _) = req
+        val page = (actorsOffset / ACTORS_PAGE_SIZE) + 1
+
+        viewModel.hitNotificationActorsApi(
+            token = token,
+            reelOrPostId = reelOrPostId,
+            notificationType = notificationType,
+            limit = ACTORS_PAGE_SIZE,
+            offset = actorsOffset,
+            page = page
+        )
+    }
+
+    private fun GetNotificationActorsResponse.NotificationUserItem.toActor(): Actor {
+        val location = listOfNotNull(
+            city?.takeIf { it.isNotBlank() },
+            country?.takeIf { it.isNotBlank() }
+        ).joinToString(", ").takeIf { it.isNotBlank() }
+
+        return Actor(
+            id = user_id,
+            name = name,
+            username = username,
+            profile_image = profile_image,
+            last_activity_at = activity_at,
+            is_follow = if (isFollowing == 1) 1 else 2,
+            is_creator = isCreator,
+            location = location,
+            user_live_status = user_live_status
+        )
+    }
+
+    private fun followActor(actor: Actor, action: Int) {
+        val userId = actor.id?.toString() ?: return
+        if (userId == myUserId) return
+        followStateByUserId[actor.id] = action == 1
+        if (action == 1) {
+            viewModel.hitFollowUserDataApi(token, FollowRequest(following_id = userId))
+        } else {
+            UnfollowUserDialog.show(requireContext(), actor.name ?: "User", actor.profile_image) {
+                viewModel.hitUnfollowUserDataApi(token, FollowRequest(unfollowId = userId))
+            }
+        }
+    }
+
+    private fun openProfile(userId: Int?) {
+        if (userId == null || userId.toString() == myUserId) return
+        findNavController().navigate(
+            R.id.action_notificationFragment_to_profileFragment,
+            Bundle().apply {
+                putString("isMyProfile", "0")
+                putString("userId", userId.toString())
+            }
+        )
+    }
+
+    private fun openReel(mediaId: Int?, openComment: Boolean) {
+        val reels = myReels?.data
+        val idx = reels?.indexOfFirst { it.id == mediaId } ?: -1
+        if (reels == null || mediaId == null || idx < 0) return unavailable()
+        findNavController().navigate(
+            R.id.action_notificationFragment_to_profileReelsViewerFragment,
+            Bundle().apply {
+                putParcelable(
+                    "reels",
+                    Payload(pagination = Pagination(), reels = reels.toReelList().toMutableList())
+                )
+                putString("from", "profile")
+                putString("reelPosition", idx.toString())
+                if (openComment) putBoolean("openComment", true)
+            }
+        )
+    }
+
+    private fun openPost(mediaId: Int?, openComment: Boolean) {
+        val posts = myPosts?.data
+        val idx = posts?.indexOfFirst { it.id == mediaId } ?: -1
+        if (posts == null || mediaId == null || idx < 0) return unavailable()
+        if (openComment) {
+            com.app.hihlo.utils.UserDataManager.postCommentPosition(requireContext(), idx)
+            com.app.hihlo.utils.UserDataManager.postCommentIsShow(requireContext(), true)
+        }
+        RTVariable.IS_PROFILE_POST_LIST = true
+        com.app.hihlo.utils.UserDataManager.setUserInnerPostIsResume(requireContext(), false)
+        findNavController().navigate(
+            R.id.action_notificationFragment_to_userPostListFragment,
+            Bundle().apply {
+                putParcelableArray("homePosts", arrayOf())
+                putParcelable("profilePosts", myPosts)
+                putString("from", "profile")
+                putString("position", idx.toString())
+                putString("imagePosition", "0")
+            }
+        )
+    }
+
+    private fun unavailable() =
+        Toast.makeText(requireContext(), "This content is no longer available", Toast.LENGTH_SHORT)
+            .show()
+
+    private fun onFollowClicked(n: Notif, action: Int) {
+        val targetId = n.sender_id?.toString() ?: return
+        followStateByUserId[n.sender_id] = action == 1
+        if (action == 1) {
+            viewModel.hitFollowUserDataApi(token, FollowRequest(following_id = targetId))
+            adapter.replace(n.copy(isFollow = 1))
+        } else {
+            val name = n.actors?.firstOrNull()?.name ?: n.title
+            UnfollowUserDialog.show(requireContext(), name, n.profile_image) {
+                viewModel.hitUnfollowUserDataApi(token, FollowRequest(unfollowId = targetId))
+                adapter.replace(n.copy(isFollow = 2))
+            }
+        }
+    }
+
+    private fun navigateTo(actionId: Int, bundle: Bundle? = null) {
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                val navOptions = androidx.navigation.NavOptions.Builder()
+                    .setEnterAnim(R.anim.slide_in_right)
+                    .setExitAnim(R.anim.slide_out_left)
+                    .setPopEnterAnim(R.anim.slide_in_left)
+                    .setPopExitAnim(R.anim.slide_out_right)
+                    .build()
+
+                findNavController().navigate(actionId, bundle, navOptions)
+            } catch (e: Exception) {
+                val navOptions = androidx.navigation.NavOptions.Builder()
+                    .setEnterAnim(R.anim.slide_in_right)
+                    .setExitAnim(R.anim.slide_out_left)
+                    .setPopEnterAnim(R.anim.slide_in_left)
+                    .setPopExitAnim(R.anim.slide_out_right)
+                    .build()
+
+                (activity as? HomeActivity)?.getNavController()?.navigate(actionId, bundle, navOptions)
+            }
+        }, 150)
+    }
+    private fun confirmDeleteAll() {
+        showCustomDialogWithBinding(requireContext(), "Do you want to Delete All Notifications?",
+            onYes = {
+                deleteAllRequested = true
+                viewModel.hitDeleteNotificationDataApi(token)
+            },
+            onNo = {})
+    }
+
+    private fun setupSwipeToDelete() {
+        val cb = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+            private val bg = ColorDrawable(Color.parseColor("#FF2D55"))
+            private val icon = ContextCompat.getDrawable(requireContext(), R.drawable.delete_icon)
+
+            override fun onMove(
+                rv: RecyclerView,
+                vh: RecyclerView.ViewHolder,
+                t: RecyclerView.ViewHolder
+            ) = false
+
+            override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
+                val pos = vh.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return
+                val removed = adapter.removeAt(pos) ?: return
+                items.removeAll { it.rowKey == removed.rowKey }
+                RTVariable.notificationListGlobal.remove(removed)
+                viewModel.hitDeleteNotificationDataApi(token, removed.id.toString())
+                updateEmptyState()
+            }
+
+            override fun onChildDraw(
+                c: Canvas, rv: RecyclerView, vh: RecyclerView.ViewHolder,
+                dX: Float, dY: Float, state: Int, active: Boolean
+            ) {
+                val v = vh.itemView
+                if (dX < 0) {
+                    val left = (v.right + dX).toInt()
+                    bg.setBounds(left, v.top, v.right, v.bottom)
+                    bg.draw(c)
+                    icon?.let {
+                        val d = resources.displayMetrics.density
+                        val size = (22 * d).toInt()
+                        val margin = (18 * d).toInt()
+                        val top = v.top + (v.height - size) / 2
+                        val r = v.right - margin
+                        if (left < r - size) {
+                            it.setBounds(r - size, top, r, top + size)
+                            it.draw(c)
+                        }
+                    }
+                }
+                super.onChildDraw(c, rv, vh, dX, dY, state, active)
+            }
+        }
+        ItemTouchHelper(cb).attachToRecyclerView(binding.notificationRecycler)
+    }
+
+    private fun List<Data>.toReelList(): List<Reel> = map { d ->
+        Reel(
+            assetType = d.asset_type ?: "",
+            assetUrl = d.asset_url ?: "",
+            caption = d.caption ?: "",
+            commentsCount = d.commentsCount ?: 0,
+            isLiked = d.isLiked ?: 0,
+            isFollowing = 0,
+            createdAt = d.created_at ?: "",
+            creator = Creator(
+                name = d.creator_name ?: "",
+                profileImage = d.creator_profile_image?.toString() ?: "",
+                username = d.creator_username ?: "",
+                city = d.userCity ?: "",
+                country = d.userCountry ?: "",
+                user_live_status = d.status?.toString() ?: "1",
+                isStoryUploaded = d.is_story_uploaded ?: 0
+            ),
+            creatorId = d.creator_id ?: 0,
+            id = d.id ?: 0,
+            likesCount = d.likesCount ?: 0,
+            status = d.status ?: "",
+            updatedAt = d.updated_at ?: "",
+            lastPlaybackPosition = 0L
+        )
+    }
+
+    companion object {
+        private const val PAGE_SIZE = 100
+        private const val ACTORS_PAGE_SIZE = 20
+        private val REEL_TYPES = setOf("REEL_LIKE", "REEL_COMMENT")
+        private val POST_TYPES =
+            setOf("POST_LIKE", "POST_COMMENT", "LIKE", "COMMENT", "COMMENT_REPLY")
+        private val COMMENT_TYPES =
+            setOf("COMMENT", "COMMENT_REPLY", "POST_COMMENT", "REEL_COMMENT")
+        private val GIFT_TYPES = setOf("GIFT_RECEIVED", "GIFT")
+    }
+}
+
+/*
+package com.app.hihlo.ui.home.fragment
+
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.ColorDrawable
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+import com.app.hihlo.base.BaseFragment
+import com.app.hihlo.databinding.FragmentNotificationBinding
+import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.model.get_profile.Data
+import com.app.hihlo.model.get_profile.Posts
+import com.app.hihlo.model.notification.response.GetNotificationListResponse
+import com.app.hihlo.model.reel.response.Creator
+import com.app.hihlo.model.reel.response.Pagination
+import com.app.hihlo.model.reel.response.Payload
+import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.network_call.repository.ApiRepository
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.home.adapter.AdapterNotification
+import com.app.hihlo.ui.home.bottom_sheet.LikedUsersBottomSheet
+import com.app.hihlo.ui.home.view_model.NotificationViewModel
+import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
+import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UnfollowUserDialog
+import com.app.hihlo.utils.network_utils.ProcessDialog
+import com.app.hihlo.utils.network_utils.Status
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.google.gson.Gson
+
+class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
+    private val viewModel: NotificationViewModel by viewModels()
+    private val profileViewModel: GetProfileViewModel by viewModels()
+    lateinit var adapter: AdapterNotification
+    var notificationList: MutableList<GetNotificationListResponse.Payload> = mutableListOf()
+    private var isLoading = false
+    private var currentPage = 1
+    private var canLoadMoreNotifications = true
+    private var myPosts: Posts? = null
+    private var myReels: Posts? = null
+
+    private var isNotificationInitialized = false
+
+    override fun initView(savedInstanceState: Bundle?) {
+//        adapter = AdapterNotification(mutableListOf(), ::getSelectedItem, ::onFollowClicked, ::onProfileImageClicked, ::showLikedUsersBottomSheet)
+//        binding.notificationRecycler.adapter = adapter
+//        currentPage = 1
+//        notificationList.clear()
+//        hitNotificationListApi(currentPage)
+
+        if (!isNotificationInitialized) {
+            adapter = AdapterNotification(
+                mutableListOf(),
+                ::getSelectedItem,
+                ::onFollowClicked,
+                ::onProfileImageClicked,
+                ::showLikedUsersBottomSheet
+            )
+
+            binding.notificationRecycler.adapter = adapter
+
+            currentPage = 1
+            notificationList.clear()
+            hitNotificationListApi(currentPage)
+
+            isNotificationInitialized = true
+        } else {
+            binding.notificationRecycler.adapter = adapter
+        }
+
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+        viewModel.hitReadNotificationDataApi(token)
+        profileViewModel.hitProfileDataApi(token, "1", "100")
+
+        // ── Pull-to-refresh ───────────────────────────────────────────────
+        binding.swipeRefresh.applyCustomSpinner()
+        binding.swipeRefresh.setOnRefreshListener {
+            currentPage = 1
+            notificationList.clear()
+            hitNotificationListApi(currentPage)
+        }
+        // ─────────────────────────────────────────────────────────────────
+
+        setupSwipeToDelete()
+        setPagination()
+        onClick()
+    }
+
+    private fun setupSwipeToDelete() {
+        val swipeHandler = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+            private val deleteBackground = ColorDrawable(Color.parseColor("#FF2D55"))
+            private val deleteIcon = ContextCompat.getDrawable(requireContext(), R.drawable.delete_icon)
+
+            override fun getSwipeDirs(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder
+            ): Int {
+                if (viewHolder is AdapterNotification.ItemViewHolder) {
+                    return ItemTouchHelper.LEFT
+                }
+                return 0
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean = false
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val position = viewHolder.bindingAdapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    val removedList = adapter.removeItemAt(position)
+                    if (removedList.isNotEmpty()) {
+                        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+                        for (payload in removedList) {
+                            notificationList.remove(payload)
+                            RTVariable.notificationListGlobal.remove(payload)
+                            viewModel.hitDeleteNotificationDataApi(token, payload.id.toString())
+                        }
+                        if (adapter.getRawItemCount() == 0) {
+                            binding.noNotificationFoundPlaceholder.isVisible = true
+                            binding.deleteButton.isVisible = false
+                        }
+                    }
+                }
+            }
+
+            override fun onChildDraw(
+                c: Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean
+            ) {
+                val itemView = viewHolder.itemView
+                if (dX < 0) {
+                    val right = itemView.right
+                    val left = (itemView.right + dX).toInt()
+                    val top = itemView.top
+                    val bottom = itemView.bottom
+
+                    // Draw full red background for delete action
+                    deleteBackground.setBounds(left, top, right, bottom)
+                    deleteBackground.draw(c)
+
+                    // Draw centered trash can icon in the exposed swipe region
+                    deleteIcon?.let { icon ->
+                        val iconMargin = (18 * resources.displayMetrics.density).toInt()
+                        val iconSize = (22 * resources.displayMetrics.density).toInt()
+                        val iconTop = top + ((itemView.height - iconSize) / 2)
+                        val iconRight = right - iconMargin
+                        val iconLeft = iconRight - iconSize
+                        if (left < iconLeft) {
+                            icon.setBounds(iconLeft, iconTop, iconRight, iconTop + iconSize)
+                            icon.draw(c)
+                        }
+                    }
+                }
+
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+        }
+        ItemTouchHelper(swipeHandler).attachToRecyclerView(binding.notificationRecycler)
+    }
+
+    private fun resolveTargetUserId(payload: GetNotificationListResponse.Payload): String {
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId?.toString()
+        val effectiveSender = payload.getEffectiveSenderId()?.toString()
+        if (!effectiveSender.isNullOrBlank() && effectiveSender != myUserId) {
+            return effectiveSender
+        }
+
+        val cleanKey = adapter.normalizeUserKey(payload.getEffectiveUsername())
+        if (!cleanKey.isNullOrBlank()) {
+            val fromCache = adapter.getKnownUserId(cleanKey)?.toString()
+            if (!fromCache.isNullOrBlank() && fromCache != myUserId) {
+                return fromCache
+            }
+        }
+
+        if (payload.user_id != null && payload.user_id.toString() != myUserId) {
+            return payload.user_id.toString()
+        }
+
+        return ""
+    }
+
+    private suspend fun resolveTargetUserIdAsync(payload: GetNotificationListResponse.Payload): String {
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId?.toString()
+        val direct = resolveTargetUserId(payload)
+        if (direct.isNotBlank() && direct != myUserId) return direct
+
+        val username = payload.getEffectiveUsername()
+        if (!username.isNullOrBlank()) {
+            val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+            val cleanSearchKey = username.trim().trimStart('@')
+            try {
+                val res = ApiRepository().getSearchUsersListApi(token, "1", "10", cleanSearchKey)
+                if (res.status == 1 && res.payload.users.isNotEmpty()) {
+                    val match = res.payload.users.find {
+                        it.username?.equals(cleanSearchKey, ignoreCase = true) == true ||
+                        it.name?.equals(cleanSearchKey, ignoreCase = true) == true ||
+                        adapter.normalizeUserKey(it.username) == adapter.normalizeUserKey(username) ||
+                        adapter.normalizeUserKey(it.name) == adapter.normalizeUserKey(username)
+                    } ?: res.payload.users.first()
+
+                    val cleanKey = adapter.normalizeUserKey(username)
+                    if (cleanKey != null) {
+                        adapter.registerResolvedUser(cleanKey, match.id, match.profile_image, match.is_follow)
+                    }
+                    adapter.normalizeUserKey(match.username)?.let { adapter.registerResolvedUser(it, match.id, match.profile_image, match.is_follow) }
+                    adapter.normalizeUserKey(match.name)?.let { adapter.registerResolvedUser(it, match.id, match.profile_image, match.is_follow) }
+
+                    return match.id.toString()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        return ""
+    }
+
+    private fun prefetchMissingUserData(token: String, list: List<GetNotificationListResponse.Payload>) {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId?.toString()
+
+            val updatedUserKeys = mutableSetOf<String>()
+
+            var hasUpdates = false
+            for (item in list) {
+                val username = item.getEffectiveUsername() ?: continue
+                val cleanKey = adapter.normalizeUserKey(username) ?: continue
+                val hasAvatar = !item.getEffectiveProfileImage().isNullOrBlank() || adapter.getKnownAvatar(item) != null
+                val hasId = (item.getEffectiveSenderId()?.toString() ?: "").let { it.isNotBlank() && it != myUserId } || adapter.getKnownUserId(cleanKey) != null
+
+                if (!hasAvatar || !hasId) {
+                    val cleanSearchKey = username.trim().trimStart('@')
+                    try {
+                        val res = ApiRepository().getSearchUsersListApi(token, "1", "10", cleanSearchKey)
+                        if (res.status == 1 && res.payload.users.isNotEmpty()) {
+                            val match = res.payload.users.find {
+                                it.username?.equals(cleanSearchKey, ignoreCase = true) == true ||
+                                it.name?.equals(cleanSearchKey, ignoreCase = true) == true ||
+                                adapter.normalizeUserKey(it.username) == cleanKey ||
+                                adapter.normalizeUserKey(it.name) == cleanKey
+                            } ?: res.payload.users.first()
+
+                            val loc = listOfNotNull(match.city?.takeIf { it.isNotBlank() }, match.country?.takeIf { it.isNotBlank() }).joinToString(", ")
+                            val isCreator = match.is_creator || match.is_verified
+
+                            adapter.registerResolvedUser(cleanKey, match.id, match.profile_image, match.is_follow, loc, isCreator)
+                            adapter.normalizeUserKey(match.username)?.let { adapter.registerResolvedUser(it, match.id, match.profile_image, match.is_follow, loc, isCreator) }
+                            adapter.normalizeUserKey(match.name)?.let { adapter.registerResolvedUser(it, match.id, match.profile_image, match.is_follow, loc, isCreator) }
+
+                            updatedUserKeys.add(cleanKey)
+                            adapter.normalizeUserKey(match.username)?.let { updatedUserKeys.add(it) }
+                            adapter.normalizeUserKey(match.name)?.let { updatedUserKeys.add(it) }
+
+                            item.is_follow = match.is_follow
+                            item.is_following = match.is_follow
+                            hasUpdates = true
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            }
+//            if (hasUpdates) {
+//                withContext(Dispatchers.Main) {
+//                    adapter.rebuildDisplayList()
+//                    adapter.notifyDataSetChanged()
+//                }
+//            }
+//            if (hasUpdates) {
+//                withContext(Dispatchers.Main) {
+//                    adapter.refreshVisibleItems(binding.notificationRecycler)
+//                }
+//            }
+            if (hasUpdates) {
+                withContext(Dispatchers.Main) {
+                    // NEW: refresh only rows whose user data was updated
+                    adapter.refreshItemsForUsers(updatedUserKeys)
+                }
+            }
+        }
+    }
+
+    private fun getSelectedItem(data: GetNotificationListResponse.Payload) {
+        val nType = (data.notification_type ?: "").uppercase()
+        val message = data.message
+
+        val isFollow = nType in listOf("FOLLOW", "FOLLOWING", "FOLLOW_REQUEST") ||
+                message.contains("follow", ignoreCase = true)
+        val isReel = nType in listOf("REEL_LIKE", "REEL_COMMENT") || message.contains("reel", ignoreCase = true)
+        val isPost = !isReel && (nType in listOf("POST_LIKE", "POST_COMMENT", "COMMENT", "COMMENT_REPLY", "LIKE") ||
+                message.contains("post", ignoreCase = true) ||
+                message.contains("comment", ignoreCase = true) ||
+                message.contains("liked", ignoreCase = true) ||
+                message.contains("replied", ignoreCase = true))
+
+        val isComment = nType in listOf("COMMENT", "COMMENT_REPLY", "POST_COMMENT", "REEL_COMMENT") ||
+                message.contains("comment", ignoreCase = true) ||
+                message.contains("replied", ignoreCase = true)
+
+        when {
+            isFollow -> {
+                navigateToUser(data)
+            }
+
+            isReel -> {
+                if (myReels != null && myReels!!.data.isNotEmpty()) {
+                    val reelsList = myReels!!.data.toReelList()
+                    val targetPos = adapter.findMatchingReelIndex(data)
+
+                    findNavController().navigate(
+                        R.id.action_notificationFragment_to_profileReelsViewerFragment,
+                        Bundle().apply {
+                            putParcelable("reels", Payload(pagination = Pagination(), reels = reelsList.toMutableList()))
+                            putString("from", "profile")
+                            putString("reelPosition", targetPos.toString())
+                            if (isComment) {
+                                putBoolean("openComment", true)
+                            }
+                        }
+                    )
+                } else {
+                    navigateToUser(data)
+                }
+            }
+
+            isPost -> {
+                if (myPosts != null && myPosts!!.data.isNotEmpty()) {
+                    val targetPos = adapter.findMatchingPostIndex(data)
+                    val targetImageIdx = adapter.findMatchingPostImageIndex(data, myPosts?.data?.getOrNull(targetPos))
+
+                    if (isComment) {
+                        com.app.hihlo.utils.UserDataManager.postCommentPosition(requireContext(), targetPos)
+                        com.app.hihlo.utils.UserDataManager.postCommentIsShow(requireContext(), true)
+                    }
+
+                    RTVariable.IS_PROFILE_POST_LIST = true
+                    com.app.hihlo.utils.UserDataManager.setUserInnerPostIsResume(requireContext(), false)
+                    findNavController().navigate(
+                        R.id.action_notificationFragment_to_userPostListFragment,
+                        Bundle().apply {
+                            putParcelableArray("homePosts", arrayOf())
+                            putParcelable("profilePosts", myPosts)
+                            putString("from", "profile")
+                            putString("position", targetPos.toString())
+                            putString("imagePosition", targetImageIdx.toString())
+                        }
+                    )
+                } else {
+                    navigateToUser(data)
+                }
+            }
+
+            nType == "GIFT_RECEIVED" || message.contains("gift", ignoreCase = true) -> {
+                startActivity(Intent(requireContext(), RechargeCoinsActivity::class.java))
+            }
+
+            else -> {
+                navigateToUser(data)
+            }
+        }
+    }
+
+    private fun navigateToUser(data: GetNotificationListResponse.Payload) {
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId?.toString()
+        val cachedId = resolveTargetUserId(data)
+        if (cachedId.isNotBlank() && cachedId != myUserId) {
+            findNavController().navigate(
+                R.id.action_notificationFragment_to_profileFragment,
+                Bundle().apply {
+                    putString("isMyProfile", "0")
+                    putString("userId", cachedId)
+                }
+            )
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val resolvedId = resolveTargetUserIdAsync(data)
+            if (resolvedId.isNotBlank() && resolvedId != myUserId) {
+                findNavController().navigate(
+                    R.id.action_notificationFragment_to_profileFragment,
+                    Bundle().apply {
+                        putString("isMyProfile", "0")
+                        putString("userId", resolvedId)
+                    }
+                )
+            } else {
+                val username = data.getEffectiveUsername()
+                if (!username.isNullOrBlank()) {
+                    Toast.makeText(requireContext(), "@$username", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private var activeLikedUsersBottomSheet: LikedUsersBottomSheet? = null
+    private var activeGroupKey: String? = null
+
+    private fun showLikedUsersBottomSheet(
+        users: List<GetNotificationListResponse.Payload>,
+        title: String,
+        groupKey: String? = null
+    ) {
+
+        Log.d(
+            "NotificationLikesDebug",
+            """
+    SHOW_BOTTOM_SHEET
+    title=$title
+    groupKey=$groupKey
+    usersCount=${users.size}
+    users=${users.map {
+                "${it.getEffectiveUsername()}(id=${it.getEffectiveSenderId()}, mediaId=${it.reel_or_post_id})"
+            }}
+    """.trimIndent()
+        )
+
+        val bottomSheet = LikedUsersBottomSheet.newInstance(ArrayList(users), title, groupKey)
+        activeLikedUsersBottomSheet = bottomSheet
+        activeGroupKey = groupKey
+        bottomSheet.setHasMore(canLoadMoreNotifications)
+        bottomSheet.avatarResolver = { user ->
+            adapter.getKnownAvatar(user)
+        }
+        bottomSheet.locationResolver = { user ->
+            adapter.getKnownLocation(user)
+        }
+        bottomSheet.isVerifiedResolver = { user ->
+            adapter.getKnownIsCreator(user)
+        }
+        bottomSheet.onUserClick = { user ->
+            navigateToUser(user)
+        }
+        bottomSheet.onFollowClick = { user, action ->
+            onFollowClicked(user, action)
+        }
+        bottomSheet.onLoadMore = {
+            if (isLoading && canLoadMoreNotifications) {
+                currentPage++
+                hitNotificationListApi(currentPage)
+            } else {
+                bottomSheet.setHasMore(false)
+            }
+        }
+        bottomSheet.onDismissAction = {
+            if (activeLikedUsersBottomSheet == bottomSheet) {
+                activeLikedUsersBottomSheet = null
+                activeGroupKey = null
+            }
+        }
+        bottomSheet.show(childFragmentManager, "LikedUsersBottomSheet")
+    }
+
+    private fun List<Data>.toReelList(): List<Reel> {
+        return this.map { data ->
+            Reel(
+                assetType = data.asset_type ?: "",
+                assetUrl = data.asset_url ?: "",
+                caption = data.caption ?: "",
+                commentsCount = data.commentsCount ?: 0,
+                isLiked = data.isLiked ?: 0,
+                isFollowing = 0,
+                createdAt = data.created_at ?: "",
+                creator = Creator(
+                    name = data.creator_name ?: "",
+                    profileImage = data.creator_profile_image?.toString() ?: "",
+                    username = data.creator_username ?: "",
+                    city = data.userCity ?: "",
+                    country = data.userCountry ?: "",
+                    user_live_status = data.status?.toString() ?: "1",
+                    isStoryUploaded = data.is_story_uploaded ?: 0
+                ),
+                creatorId = data.creator_id ?: 0,
+                id = data.id ?: 0,
+                likesCount = data.likesCount ?: 0,
+                status = data.status ?: "",
+                updatedAt = data.updated_at ?: "",
+                lastPlaybackPosition = 0L
+            )
+        }
+    }
+
+    private fun onFollowClicked(payload: GetNotificationListResponse.Payload, action: Int) {
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId?.toString()
+        val cachedId = resolveTargetUserId(payload)
+        if (cachedId.isNotBlank() && cachedId != myUserId) {
+            performFollowAction(token, cachedId, payload, action)
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val resolvedId = resolveTargetUserIdAsync(payload)
+            if (resolvedId.isNotBlank() && resolvedId != myUserId) {
+                performFollowAction(token, resolvedId, payload, action)
+            }
+        }
+    }
+
+    private fun performFollowAction(token: String, targetId: String, payload: GetNotificationListResponse.Payload, action: Int) {
+        if (action == 1) {
+            viewModel.hitFollowUserDataApi(token, com.app.hihlo.model.follow.request.FollowRequest(following_id = targetId))
+        } else {
+            val targetName = payload.title?.takeIf { it.isNotBlank() } ?: payload.getEffectiveUsername()
+            val targetPic = payload.getEffectiveProfileImage() ?: adapter.getKnownAvatar(payload)
+            UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
+                viewModel.hitUnfollowUserDataApi(token, com.app.hihlo.model.follow.request.FollowRequest(unfollowId = targetId))
+            }
+        }
+    }
+
+    private fun onProfileImageClicked(payload: GetNotificationListResponse.Payload) {
+        navigateToUser(payload)
+    }
+
+    private fun setPagination() {
+        binding.notificationRecycler.addOnScrollListener(object :
+            RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                val lastVisible = layoutManager.findLastVisibleItemPosition()
+                val totalItems = adapter.itemCount
+                if (lastVisible >= totalItems - 4 && isLoading && canLoadMoreNotifications) {
+                    isLoading = false
+                    currentPage++
+                    hitNotificationListApi(currentPage)
+                }
+            }
+        })
+    }
+
+    private fun hitNotificationListApi(page: Int) {
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+        Log.d("NotificationPerf", "TOKEN = $token")
+        viewModel.hitNotificationListDataApi(token, "100", page.toString())
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setObserver()
+    }
+
+    private fun setObserver() {
+        profileViewModel.getProfileLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
+                myPosts = it.data.payload.posts
+                myReels = it.data.payload.reels
+                adapter.setMediaData(myPosts, myReels)
+            }
+        }
+
+        viewModel.getNotificationLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    binding.paginationProgressBar.isVisible = false
+                    Log.e("NotificationLive>>", " success: ${Gson().toJson(it)}")
+                    if (it.data?.status==1){
+                        if (it.data.code == 200){
+                            if (it.data.payload.isNotEmpty() == true) {
+                                canLoadMoreNotifications = it.data.payload.size >= 100
+                                activeLikedUsersBottomSheet?.setHasMore(canLoadMoreNotifications)
+                                binding.noNotificationFoundPlaceholder.isVisible=false
+                                isLoading=true
+
+                                val existingKeys = notificationList.map { notif ->
+                                    if (notif.id != null && notif.id != 0) "ID_${notif.id}"
+                                    else "RAW_${notif.notification_type}_${notif.getEffectiveSenderId()}_${notif.getEffectiveUsername()}_${notif.created_at}"
+                                }.toMutableSet()
+
+                                if (currentPage == 1) {
+                                    notificationList.clear()
+                                    existingKeys.clear()
+                                }
+
+                                val uniquePayload = it.data.payload.filter { notif ->
+                                    val key = if (notif.id != null && notif.id != 0) "ID_${notif.id}"
+                                    else "RAW_${notif.notification_type}_${notif.getEffectiveSenderId()}_${notif.getEffectiveUsername()}_${notif.created_at}"
+                                    existingKeys.add(key)
+                                }
+
+                                notificationList.addAll(uniquePayload)
+                                RTVariable.notificationListGlobal.clear()
+                                RTVariable.notificationListGlobal.addAll(notificationList)
+                                RTVariable.IS_NOTIFICATION_LOADED = true
+                                if (currentPage == 1) {
+                                    adapter.updateCompleteNewList(notificationList)
+                                } else {
+                                    adapter.updateList(uniquePayload)
+                                }
+                                val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+                                prefetchMissingUserData(token, it.data.payload)
+
+                                activeLikedUsersBottomSheet?.let { sheet ->
+                                    if (sheet.isAdded && !activeGroupKey.isNullOrBlank()) {
+                                        val matchingItems = notificationList.filter { notif ->
+                                            adapter.getMediaGroupKeyPublic(notif) == activeGroupKey
+                                        }
+                                        val distinct = adapter.getDistinctUsersPublic(matchingItems)
+                                        sheet.appendUsers(distinct)
+                                    }
+                                    sheet.showLoadingMore(false)
+                                }
+
+                                if (canLoadMoreNotifications && adapter.itemCount < 20) {
+                                    isLoading = false
+                                    currentPage++
+                                    hitNotificationListApi(currentPage)
+                                }
+                            } else{
+                                canLoadMoreNotifications = false
+                                activeLikedUsersBottomSheet?.setHasMore(false)
+                                activeLikedUsersBottomSheet?.showLoadingMore(false)
+                                if (currentPage==1) {
+                                    binding.notificationRecycler.adapter = AdapterNotification(mutableListOf(), ::getSelectedItem, ::onFollowClicked, ::onProfileImageClicked, ::showLikedUsersBottomSheet)
+                                    binding.noNotificationFoundPlaceholder.isVisible=true
+                                    binding.deleteButton.isVisible=false
+                                }
+                            }
+                        }else{
+                            canLoadMoreNotifications = false
+                            activeLikedUsersBottomSheet?.setHasMore(false)
+                            activeLikedUsersBottomSheet?.showLoadingMore(false)
+                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    }else{
+                        canLoadMoreNotifications = false
+                        activeLikedUsersBottomSheet?.setHasMore(false)
+                        activeLikedUsersBottomSheet?.showLoadingMore(false)
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                    binding.swipeRefresh.finishRefresh()
+                }
+                Status.LOADING -> {
+//                    if (currentPage == 1 && notificationList.isEmpty() && !binding.swipeRefresh.isRefreshing) {
+//                        ProcessDialog.showDialog(requireContext(), true)
+//                    }
+                    if (currentPage == 1 && notificationList.isEmpty() && !binding.swipeRefresh.isRefreshing) {
+                        ProcessDialog.showDialog(requireContext(), true)
+                    } else if (currentPage > 1) {
+                        binding.paginationProgressBar.isVisible = true
+                    }
+                }
+                Status.ERROR -> {
+                    binding.paginationProgressBar.isVisible = false
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    canLoadMoreNotifications = false
+                    activeLikedUsersBottomSheet?.setHasMore(false)
+                    activeLikedUsersBottomSheet?.showLoadingMore(false)
+                    ProcessDialog.dismissDialog(true)
+                    binding.swipeRefresh.finishRefresh()
+                }
+            }
+        }
+
+        viewModel.getReadNotificationLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "read notification success: ${Gson().toJson(it)}")
+                    ProcessDialog.dismissDialog(true)
+                }
+                Status.LOADING -> {
+                }
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getDeleteNotificationLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "delete notification success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            if (it.data.message.contains("Notifications deleted") || adapter.getRawItemCount() == 0) {
+                                notificationList.clear()
+                                RTVariable.notificationListGlobal.clear()
+                                RTVariable.IS_NOTIFICATION_LOADED = false
+                                adapter.updateCompleteNewList(mutableListOf())
+                                binding.noNotificationFoundPlaceholder.isVisible = true
+                                binding.deleteButton.isVisible = false
+                            }
+                        } else {
+                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+                Status.LOADING -> {
+                }
+                Status.ERROR -> {
+                    Log.e("TAG", "Delete Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+    }
+
+    private fun onClick() {
+        binding.apply {
+            backButton.setOnClickListener {
+                findNavController().popBackStack()
+            }
+            deleteButton.setOnClickListener {
+                openDeleteCompleteConfirmationDialog()
+            }
+        }
+    }
+
+    fun openDeleteCompleteConfirmationDialog() {
+        showCustomDialogWithBinding(requireContext(), "Do you want to Delete All Notifications?",
+            onYes = {
+                viewModel.hitDeleteNotificationDataApi("Bearer "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
+            },
+            onNo = {
+                //dismiss()
+            }
+        )
+    }
+
+    override fun getLayoutId(): Int {
+        return R.layout.fragment_notification
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d("NotificationLifecycle", "NotificationFragment onResume")
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Log.d("NotificationLifecycle", "NotificationFragment onPause")
+    }
+
+}
+*/

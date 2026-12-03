@@ -1,0 +1,681 @@
+package com.app.hihlo.imageVideoConverter
+
+import android.content.Intent
+import android.graphics.Color
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.View
+import android.widget.ImageView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.app.hihlo.R
+import com.app.hihlo.ui.test.ui.applyVerifyFlowSystemBarInsets
+import com.app.hihlo.utils.MediaUtils
+import androidx.core.content.FileProvider
+import java.io.File
+import java.nio.ByteBuffer
+
+class ImageVideoConverter1 : AppCompatActivity() {
+
+    private lateinit var playerView: PlayerView
+    private lateinit var videoTrimmerView: VideoTrimmerView
+    private lateinit var tvTime: android.widget.TextView
+    private lateinit var btnPlayPause: ImageView
+    private lateinit var btnMuteUnmute: ImageView
+    private lateinit var btnNextVideo: View
+    private lateinit var ivBack: ImageView
+
+    private var player: ExoPlayer? = null
+
+    private var originalVideoUri: Uri? = null
+    private var originalVideoDurationMs = 0L
+
+    private var trimStartMs = 0L
+    private var trimEndMs = 0L
+
+    private val progressHandler = Handler(Looper.getMainLooper())
+
+    private var isProcessing = false
+
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+
+            val current = p.currentPosition
+
+            videoTrimmerView.updateProgress(current)
+
+            if (current >= trimEndMs && trimEndMs > trimStartMs) {
+                p.seekTo(trimStartMs)
+                p.play()
+            }
+
+            val startTime = formatTime(current)
+            val endTime = formatTime(trimEndMs)
+
+            tvTime.text = "$startTime - $endTime"
+
+            progressHandler.postDelayed(this, 100)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContentView(R.layout.image_video_converter1)
+
+        applyVerifyFlowSystemBarInsets(
+            findViewById(R.id.imageConverter1)
+        )
+
+        Log.d("VIDEO_FLOW", ">>> ImageVideoConverter1 OPENED")
+
+        initViews()
+        setupBackPress()
+
+        val uriString = intent.getStringExtra("uri")
+
+        if (uriString.isNullOrEmpty()) {
+            Toast.makeText(
+                this,
+                "Invalid video",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            finish()
+            return
+        }
+
+        originalVideoUri = uriString.toUri()
+
+        setupVideo(uriString)
+        showTrimUI()
+    }
+
+    private fun initViews() {
+
+        playerView = findViewById(R.id.playerView)
+        videoTrimmerView = findViewById(R.id.videoTrimmerView)
+        tvTime = findViewById(R.id.tvTime)
+        btnPlayPause = findViewById(R.id.btnPlayPause)
+        btnMuteUnmute = findViewById(R.id.btnMuteUnmute)
+        btnNextVideo = findViewById(R.id.btnNextVideo)
+        ivBack = findViewById(R.id.ivBack)
+
+        btnNextVideo.setOnClickListener {
+            onTrimNext()
+        }
+
+        btnPlayPause.setOnClickListener {
+            togglePlayback()
+        }
+
+        playerView.setOnClickListener {
+            togglePlayback()
+        }
+
+        btnMuteUnmute.setOnClickListener {
+            player?.let {
+                checkVolume(it, btnMuteUnmute)
+            }
+        }
+
+        ivBack.setOnClickListener {
+            finish()
+        }
+    }
+
+    private fun showTrimUI() {
+
+        videoTrimmerView.visibility = View.VISIBLE
+        tvTime.visibility = View.VISIBLE
+        btnNextVideo.visibility = View.VISIBLE
+
+        btnPlayPause.visibility = View.GONE
+        btnMuteUnmute.visibility = View.VISIBLE
+
+        ivBack.setPadding(
+            dpToPx(10),
+            dpToPx(10),
+            dpToPx(10),
+            dpToPx(10)
+        )
+
+        ivBack.setImageResource(R.drawable.ic_close)
+        ivBack.setBackgroundResource(R.drawable.bg_close_button)
+    }
+
+    private fun setupVideo(uri: String) {
+
+        playerView.visibility = View.VISIBLE
+        playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+
+        player = ExoPlayer.Builder(this).build().also { exoPlayer ->
+
+            playerView.player = exoPlayer
+
+            exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
+
+            exoPlayer.setMediaItem(
+                MediaItem.fromUri(uri.toUri())
+            )
+
+            exoPlayer.prepare()
+            exoPlayer.play()
+
+            exoPlayer.addListener(
+                object : Player.Listener {
+
+                    override fun onIsPlayingChanged(
+                        isPlaying: Boolean
+                    ) {
+                        runOnUiThread {
+                            btnPlayPause.setImageResource(
+                                if (isPlaying) {
+                                    R.drawable.play_icon
+                                } else {
+                                    R.drawable.pause_icon
+                                }
+                            )
+                        }
+                    }
+                }
+            )
+        }
+
+        originalVideoDurationMs = getVideoDuration(uri)
+
+        trimStartMs = 0L
+        trimEndMs = originalVideoDurationMs
+
+        videoTrimmerView.setVideoUri(
+            uri.toUri(),
+            originalVideoDurationMs
+        )
+
+        videoTrimmerView.setOnScrubChangedListener { ms ->
+
+            player?.seekTo(ms)
+        }
+
+        videoTrimmerView.setOnTrimChangedListener { start, end ->
+
+            trimStartMs = start
+            trimEndMs = end
+
+            player?.pause()
+            player?.seekTo(start)
+
+            progressHandler.removeCallbacksAndMessages(null)
+
+            startProgressLoop()
+        }
+
+        startProgressLoop()
+    }
+
+    private fun startProgressLoop() {
+
+        progressHandler.removeCallbacks(progressRunnable)
+        progressHandler.post(progressRunnable)
+    }
+
+    private fun togglePlayback() {
+
+        player?.let { p ->
+
+            if (p.isPlaying) {
+                p.pause()
+            } else {
+                p.play()
+            }
+
+            showPlayPauseButton()
+        }
+    }
+
+    private fun showPlayPauseButton() {
+
+        btnPlayPause.visibility = View.VISIBLE
+
+        progressHandler.postDelayed({
+
+            if (!isFinishing && !isDestroyed) {
+                btnPlayPause.visibility = View.GONE
+            }
+
+        }, 1000)
+    }
+
+    private fun checkVolume(
+        exoPlayer: ExoPlayer,
+        muteVolumeButton: ImageView
+    ) {
+
+        val isCurrentlyMuted = exoPlayer.volume == 0f
+
+        if (isCurrentlyMuted) {
+
+            exoPlayer.volume = 1f
+
+            muteVolumeButton.setImageResource(
+                R.drawable.volume_mute
+            )
+
+        } else {
+
+            exoPlayer.volume = 0f
+
+            muteVolumeButton.setImageResource(
+                R.drawable.volume_unmute
+            )
+        }
+    }
+
+    private fun onTrimNext() {
+
+        if (isProcessing) return
+
+        trimStartMs = videoTrimmerView.getTrimStartMs()
+        trimEndMs = videoTrimmerView.getTrimEndMs()
+
+        Log.d(
+            "ImageVideoConverter1",
+            "Trim selected: $trimStartMs - $trimEndMs"
+        )
+
+        val sourceUri = originalVideoUri ?: return
+
+        val isActuallyTrimmed =
+            trimStartMs > 0L ||
+                    trimEndMs < originalVideoDurationMs
+
+        if (!isActuallyTrimmed) {
+
+            returnVideoResult(sourceUri)
+
+            return
+        }
+
+        trimAndReturn(sourceUri)
+    }
+
+    private fun trimAndReturn(sourceUri: Uri) {
+
+        isProcessing = true
+
+        btnNextVideo.isEnabled = false
+
+        player?.pause()
+
+        Thread {
+
+            try {
+
+                val sourceFile = MediaUtils.uriToFile(
+                    sourceUri,
+                    this
+                )
+
+                val outputFile = File(
+                    cacheDir,
+                    "HiHlo_Post_Trim_${System.currentTimeMillis()}.mp4"
+                )
+
+                val success = trimVideoDirectly(
+                    sourceFile = sourceFile,
+                    outputFile = outputFile,
+                    startMs = trimStartMs,
+                    endMs = trimEndMs
+                )
+
+                runOnUiThread {
+
+                    if (
+                        success &&
+                        outputFile.exists() &&
+                        outputFile.length() > 0
+                    ) {
+
+                        val authority =
+                            "${packageName}.provider"
+
+                        val contentUri =
+                            FileProvider.getUriForFile(
+                                this,
+                                authority,
+                                outputFile
+                            )
+
+                        returnVideoResult(contentUri)
+
+                    } else {
+
+                        isProcessing = false
+                        btnNextVideo.isEnabled = true
+
+                        Toast.makeText(
+                            this,
+                            "Failed to trim video",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+            } catch (e: Exception) {
+
+                Log.e(
+                    "ImageVideoConverter1",
+                    "Trim failed",
+                    e
+                )
+
+                runOnUiThread {
+
+                    isProcessing = false
+                    btnNextVideo.isEnabled = true
+
+                    Toast.makeText(
+                        this,
+                        "Failed to trim video",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+
+        }.start()
+    }
+
+    private fun returnVideoResult(uri: Uri) {
+
+        val resultIntent = Intent().apply {
+
+            putExtra(
+                "uri",
+                uri.toString()
+            )
+
+            putExtra(
+                "type",
+                "video"
+            )
+
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+
+        setResult(
+            RESULT_OK,
+            resultIntent
+        )
+
+        finish()
+    }
+
+    private fun trimVideoDirectly(
+        sourceFile: File,
+        outputFile: File,
+        startMs: Long,
+        endMs: Long
+    ): Boolean {
+
+        var extractor: MediaExtractor? = null
+        var muxer: MediaMuxer? = null
+
+        try {
+
+            extractor = MediaExtractor()
+
+            extractor.setDataSource(
+                sourceFile.absolutePath
+            )
+
+            val trackCount = extractor.trackCount
+
+            muxer = MediaMuxer(
+                outputFile.absolutePath,
+                MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
+            )
+
+            val indexMap = HashMap<Int, Int>()
+
+            for (i in 0 until trackCount) {
+
+                val format =
+                    extractor.getTrackFormat(i)
+
+                val mime =
+                    format.getString(
+                        MediaFormat.KEY_MIME
+                    ) ?: continue
+
+                if (
+                    mime.startsWith("video/") ||
+                    mime.startsWith("audio/")
+                ) {
+
+                    val muxerTrack =
+                        muxer.addTrack(format)
+
+                    indexMap[i] = muxerTrack
+                }
+            }
+
+            muxer.start()
+
+            val buffer =
+                ByteBuffer.allocate(1024 * 1024)
+
+            val bufferInfo =
+                MediaCodec.BufferInfo()
+
+            val startUs = startMs * 1000L
+            val endUs = endMs * 1000L
+
+            for (
+            (extractorTrack, muxerTrack)
+            in indexMap
+            ) {
+
+                extractor.selectTrack(
+                    extractorTrack
+                )
+
+                extractor.seekTo(
+                    startUs,
+                    MediaExtractor.SEEK_TO_CLOSEST_SYNC
+                )
+
+                var firstSampleUs = -1L
+
+                while (true) {
+
+                    bufferInfo.size =
+                        extractor.readSampleData(
+                            buffer,
+                            0
+                        )
+
+                    if (bufferInfo.size < 0) {
+                        break
+                    }
+
+                    val sampleTimeUs =
+                        extractor.sampleTime
+
+                    if (sampleTimeUs < startUs) {
+                        extractor.advance()
+                        continue
+                    }
+
+                    if (
+                        endUs > startUs &&
+                        sampleTimeUs > endUs
+                    ) {
+                        break
+                    }
+
+                    if (firstSampleUs == -1L) {
+                        firstSampleUs = sampleTimeUs
+                    }
+
+                    bufferInfo.presentationTimeUs =
+                        (
+                                sampleTimeUs - firstSampleUs
+                                ).coerceAtLeast(0L)
+
+                    bufferInfo.flags =
+                        try {
+                            extractor.sampleFlags
+                        } catch (_: Exception) {
+                            0
+                        }
+
+                    muxer.writeSampleData(
+                        muxerTrack,
+                        buffer,
+                        bufferInfo
+                    )
+
+                    extractor.advance()
+                }
+
+                extractor.unselectTrack(
+                    extractorTrack
+                )
+            }
+
+            muxer.stop()
+
+            return true
+
+        } catch (e: Exception) {
+
+            Log.e(
+                "ImageVideoConverter1",
+                "Direct trim failed",
+                e
+            )
+
+            return false
+
+        } finally {
+
+            extractor?.release()
+
+            try {
+                muxer?.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun getVideoDuration(
+        uriString: String
+    ): Long {
+
+        val retriever =
+            MediaMetadataRetriever()
+
+        return try {
+
+            retriever.setDataSource(
+                this,
+                uriString.toUri()
+            )
+
+            val time =
+                retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_DURATION
+                )
+
+            time?.toLong() ?: 5000L
+
+        } catch (e: Exception) {
+
+            Log.e(
+                "ImageVideoConverter1",
+                "Unable to get duration",
+                e
+            )
+
+            5000L
+
+        } finally {
+
+            retriever.release()
+        }
+    }
+
+    private fun formatTime(
+        millis: Long
+    ): String {
+
+        val totalSeconds =
+            (millis / 1000L).coerceAtLeast(0L)
+
+        val minutes =
+            totalSeconds / 60
+
+        val seconds =
+            totalSeconds % 60
+
+        return String.format(
+            "%02d:%02d",
+            minutes,
+            seconds
+        )
+    }
+
+    private fun dpToPx(dp: Int): Int {
+
+        return (
+                dp *
+                        resources.displayMetrics.density
+                ).toInt()
+    }
+
+    private fun setupBackPress() {
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+
+                override fun handleOnBackPressed() {
+
+                    if (isProcessing) {
+                        return
+                    }
+
+                    finish()
+                }
+            }
+        )
+    }
+
+    override fun onDestroy() {
+        progressHandler.removeCallbacksAndMessages(null)
+
+        player?.release()
+        player = null
+
+        super.onDestroy()
+    }
+}

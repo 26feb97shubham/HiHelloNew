@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- White Circle Background with Border Line -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#333333"
+        android:strokeWidth="1.5"
+        android:pathData="M 32,32 m -29,0 a 29,29 0 1,0 58,0 a 29,29 0 1,0 -58,0" />
+
+    <!-- Tray U-shape -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 19,36 L 19,41 C 19,43.8 21.2,46 24,46 L 40,46 C 42.8,46 45,43.8 45,41 L 45,36"
+        android:strokeWidth="3.8"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Arrow Stem -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 32,41 L 32,19"
+        android:strokeWidth="3.8"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round" />
+
+    <!-- Arrow Head -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 23.5,27.5 L 32,19 L 40.5,27.5"
+        android:strokeWidth="3.8"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

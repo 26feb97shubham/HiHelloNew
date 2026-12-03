@@ -1,0 +1,61 @@
+package com.app.hihlo.model.get_profile
+
+import android.os.Parcelable
+import com.google.gson.annotations.SerializedName
+import kotlinx.parcelize.Parcelize
+
+@Parcelize
+data class Data(
+    val asset_type: String?=null,
+    val asset_url: String?=null,
+    @SerializedName("thumbnail", alternate = [
+        "thumbnail_url", "thumbnailUrl", "thumb", "thumb_url", "thumbUrl",
+        "cover_photo", "coverPhoto", "cover_photo_url", "coverPhotoUrl",
+        "cover_image", "coverImage", "cover_image_url", "coverImageUrl",
+        "cover", "cover_url", "coverUrl", "preview_image", "previewImage",
+        "preview_url", "previewUrl"
+    ])
+    val thumbnail: String?=null,
+    var isPostLiked: Int?=null,
+    var commentsCount: Int?=null,
+    @SerializedName(value = "likesCount", alternate = ["likes_count", "like_count", "total_likes"])
+    var likesCount: Int?=null,
+    var viewsCount: Int?=null,
+    var viewCount: Int?=null,
+    var views: Int?=null,
+    var view_count: Int?=null,
+    var views_count: Int?=null,
+    var post_views: Int?=null,
+    var isLiked: Int?=null,
+    val caption: String?=null,
+    val created_at: String?=null,
+    val creator_name: String?=null,
+    val creator_profile_image: String?=null,
+    val creator_username: String?=null,
+    val id: Int?=null,
+    val status: String?=null,
+    val updated_at: String?=null,
+    val userCity: String?=null,
+    val userCountry: String?=null,
+    val user_id: Int?=null,
+    val creator_id: Int?=null,
+    val is_story_uploaded:  Int? = null,
+    var is_cover:  String? = null,
+    val post_height_size: Int? = null,
+    var selectedImageIndex: Int? = 0,
+    var selectedImageUrl: String? = null,
+    val playback_url: String? = null,        // added later
+    val media: MutableList<Media> = mutableListOf(),   // added later
+): Parcelable
+
+@Parcelize
+data class Media(
+    val id: Int? = null,
+    val post_id: Int? = null,
+    val media_type: String? = null,
+    val original_url: String? = null,
+    val thumbnail_url: String? = null,
+    val playback_url: String? = null,
+    val sort_order: Int? = null,
+    val created_at: String? = null
+) : Parcelable

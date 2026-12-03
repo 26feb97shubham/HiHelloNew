@@ -1,0 +1,2440 @@
+package com.app.hihlo.ui.reels.fragment
+
+import android.animation.ValueAnimator
+import android.Manifest
+import android.app.Activity.RESULT_OK
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Outline
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.navigation.fragment.findNavController
+import androidx.viewpager2.widget.ViewPager2
+import com.app.hihlo.R
+import com.app.hihlo.base.BaseFragment
+import com.app.hihlo.databinding.FragmentReelsBinding
+import com.app.hihlo.model.follow.request.FollowRequest
+import com.app.hihlo.model.get_reel_comments.response.Payload
+import com.app.hihlo.model.home.response.MyStory
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
+import androidx.core.widget.addTextChangedListener
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import com.app.hihlo.model.post_comments.request.PostCommentsRequest
+import com.app.hihlo.model.reel.response.Reel
+import androidx.core.net.toUri
+import com.app.hihlo.ui.profile.fragment.ProfileFragment
+import com.app.hihlo.model.send_gift.SendGiftRequest
+import com.app.hihlo.model.story_response.StoryUser
+import com.app.hihlo.network_call.RetrofitBuilder
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.preferences.UserPreference
+import com.app.hihlo.preferences.UserPreference.AGORA_TOKEN
+import com.app.hihlo.preferences.UserPreference.CALLER_USER_IMAGE
+import com.app.hihlo.preferences.UserPreference.CALL_TYPE
+import com.app.hihlo.preferences.UserPreference.CALL_USER_NAME
+import com.app.hihlo.preferences.UserPreference.CHANNEL_NAME
+import com.app.hihlo.preferences.UserPreference.OTHER_USER_ID
+import com.app.hihlo.preferences.UserPreference.U_ID
+import com.app.hihlo.ui.HomeNew.StatusModel.StatusViewModel
+import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
+import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
+import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
+import com.app.hihlo.ui.home.bottom_sheet.UploadMediaBottomSheet
+import com.app.hihlo.ui.home.view_model.HomeViewModel
+import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
+import com.app.hihlo.ui.reels.adapter.ReelAdapter
+import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.view_model.ReelsViewModel
+import com.app.hihlo.ui.trim_video.TrimVideoActivity
+import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.HiHloApplication
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.UnfollowUserDialog
+import com.app.hihlo.utils.BlockReportUserDialog
+import com.app.hihlo.utils.ReusablePopup
+import com.app.hihlo.utils.UserDataManager
+import com.app.hihlo.utils.VideoCacheManager
+import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.utils.logD
+import com.app.hihlo.utils.network_utils.ProcessDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.app.hihlo.utils.network_utils.Status
+import com.bumptech.glide.Glide
+import com.google.gson.Gson
+import com.yalantis.ucrop.UCrop
+import com.yalantis.ucrop.model.AspectRatio
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.getValue
+import kotlin.isInitialized
+import kotlin.toString
+
+
+class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
+    private var lastRefreshTime = 0L
+    private lateinit var bottomSheetFragment: UploadMediaBottomSheet
+    private lateinit var exoPlayer: ExoPlayer
+    private lateinit var adapter: ReelAdapter
+    private var reelsList: MutableList<Reel> = mutableListOf()
+    private val viewModel: ReelsViewModel by viewModels()
+    private var reelId = ""
+    private var userId = ""
+    var isCommentPosted = false
+    private var isCommentsSheetOpen = false
+    lateinit var commentsBottomSheetFragment: CommentReelBottomSheet
+    private var selectedMediaType: String = "I"
+    private var selectedBottomSheetType = ""
+    private var callerName = ""
+    private var callerImage = ""
+    private var isLoading = false
+    private var currentPage = 1
+
+    private val currentReelsList: MutableList<Reel>
+        get() = if (from == "profile") RTVariable.profileReelsCache else RTVariable.reelsCache
+
+
+    var totalAvailableCoins: Int? = null
+    private var isLoadMore = false
+
+    private val viewModel2: HomeViewModel by viewModels()
+
+    private val args by lazy {
+        try {
+            ReelsFragmentArgs.fromBundle(requireArguments())
+        } catch (e: Exception) {
+            null
+        }
+    }
+    private var from = ""
+    private var reelPosition = ""
+    private var commentOnReelPosition = 0
+    private var targetPosition = 0
+    private val viewModel6: StatusViewModel by activityViewModels()
+    private lateinit var statusListGlobal: List<StoryUser>
+
+    private val progressHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val progressUpdateRunnable = object : Runnable {
+        override fun run() {
+            if (::exoPlayer.isInitialized && isAdded && !isDetached) {
+                val duration = exoPlayer.duration
+                val position = exoPlayer.currentPosition
+                if (duration > 0 && ::adapter.isInitialized) {
+                    val holder = adapter.currentViewHolder
+                        ?: (binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)
+                            ?.findViewHolderForAdapterPosition(binding.viewPager.currentItem) as? ReelAdapter.ReelViewHolder
+                    holder?.updateProgress(position, duration)
+                }
+            }
+            progressHandler.postDelayed(this, 50)
+        }
+    }
+    private fun Reel.mediaUrl(): String =
+        if (assetType == "I") assetUrl
+        else (playback_url?.takeIf { it.isNotBlank() } ?: assetUrl)
+
+    private fun startProgressUpdates() {
+        progressHandler.removeCallbacks(progressUpdateRunnable)
+        progressHandler.post(progressUpdateRunnable)
+    }
+
+    private fun stopProgressUpdates() {
+        progressHandler.removeCallbacks(progressUpdateRunnable)
+    }
+
+    override fun initView(savedInstanceState: Bundle?) {
+    }
+
+    private fun hitGetReelsApi(currentPage: Int) {
+        RTVariable.REELS_CURRENT_PAGE = currentPage
+        viewModel.commentPayloadCache = null
+        UserDataManager.setReelsPosition(requireContext(), 0)
+        Log.e("PAGE", "PAGE>>> " + currentPage.toString())
+        viewModel.hitGetReelsApi(
+            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.authToken, currentPage.toString(), "6"
+        )
+    }
+
+    override fun getLayoutId(): Int {
+        return R.layout.fragment_reels
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        RTVariable.bottom_page = 2
+        setObserver()
+        viewPagerCallback()
+        binding.swipeRefresh.applyCustomSpinner()
+        binding.swipeRefresh.setOnRefreshListener {
+            if (System.currentTimeMillis() - lastRefreshTime < 2000) {
+                binding.swipeRefresh.finishRefresh()
+                return@setOnRefreshListener
+            }
+            lastRefreshTime = System.currentTimeMillis()
+            refreshReels()
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (::commentsBottomSheetFragment.isInitialized &&
+                    (commentsBottomSheetFragment.isVisible || commentsBottomSheetFragment.dialog?.isShowing == true)
+                ) {
+                    commentsBottomSheetFragment.dismissAllowingStateLoss()
+                    return
+                }
+                isEnabled = false
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
+        from = args?.from ?: arguments?.getString("from") ?: "home"
+        RTVariable.REELS_FROM = from
+
+        val passedPos = args?.reelPosition?.takeIf { it.isNotBlank() }
+            ?: arguments?.getString("reelPosition")?.takeIf { it.isNotBlank() }
+
+        if (RTVariable.REELS_FROM == "profile"||
+            RTVariable.REELS_FROM == "homeVideo") {
+            reelPosition = passedPos ?: "0"
+            currentReelsList.clear()
+            currentReelsList.addAll(args?.reels?.reels ?: mutableListOf())
+        } else {
+            targetPosition = UserDataManager.getReelsPosition(requireContext())
+            reelPosition = when {
+                passedPos != null -> passedPos
+                targetPosition >= 0 -> targetPosition.toString()
+                reelPosition.isNotEmpty() -> reelPosition
+                else -> "0"
+            }
+        }
+
+        val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                20000,
+                120000,
+                1000,
+                2000
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        exoPlayer = ExoPlayer.Builder(requireContext())
+            .setLoadControl(loadControl)
+            .build()
+        exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
+        Log.i("TAG", "initView: " + currentReelsList)
+        Log.i("TAG", "initView: " + RTVariable.REELS_FROM)
+        if (RTVariable.REELS_FROM == "profile"|| RTVariable.REELS_FROM == "homeVideo") {
+            binding.swipeRefresh.isEnabled = false
+            binding.viewPager.isUserInputEnabled = from != "homeVideo"
+            updateBottomCommentBarPadding()
+            binding.root.post {
+                updateBottomCommentBarPadding()
+                ViewCompat.requestApplyInsets(binding.root)
+            }
+            viewPagerAdapter(mutableListOf())
+            adapter.updateList(currentReelsList)
+
+            val initialPos = reelPosition.toIntOrNull()?.coerceIn(0, (currentReelsList.size - 1).coerceAtLeast(0)) ?: 0
+            binding.viewPager.setCurrentItem(initialPos, false)
+            adapter.currentPlayingPosition = initialPos
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(200)
+                binding.viewPager.setCurrentItem(initialPos, false)
+            }
+
+//             Show transparent back button when coming from profile
+            // Show transparent back button for profile and home video
+            binding.backButton.isVisible = true
+            binding.backButton.setOnClickListener {
+                findNavController().popBackStack()
+            }
+            setProfileCommentBarUI()
+
+            val openComment = arguments?.getBoolean("openComment") == true
+            if (openComment) {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    delay(400)
+                    val targetReel = currentReelsList.getOrNull(initialPos)
+                    if (targetReel != null) {
+                        commentOnReelPosition = initialPos
+                        this@ReelsFragment.reelId = targetReel.id.toString()
+                        val cached = CommentPrefs.getPayload(requireContext(), targetReel.id)
+                            ?: Payload(comments = emptyList())
+                        openCommentsBottomSheet(cached, isMoreMode = false)
+                    }
+                }
+            }
+        } else {
+            binding.bottomCommentBar.isVisible = false
+            binding.swipeRefresh.isEnabled = true
+            viewPagerAdapter(mutableListOf())
+            setReelsAdapterPagination()
+            refreshReels()
+        }
+
+        viewModel.hitCoinDetailsApi(
+            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.authToken
+        )
+
+        viewModel6.hitStatusDataApi(
+            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.authToken, "0"
+        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(1000)
+                    if (RTVariable.COMMENT_DELETED) {
+                        RTVariable.COMMENT_DELETED = false
+                        //hitGetReelsApi(currentPage)
+                        adapter.updateCommentCount(
+                            RTVariable.POST_POSITION,
+                            RTVariable.COMMENT_COUNT
+                        )
+                        updateCommentBar(binding.viewPager.currentItem)
+                    } else {
+                        Log.e("RRRRR", "RRRRR>>>" + RTVariable.REELS_CURRENT_PAGE)
+                        getReels(RTVariable.REELS_CURRENT_PAGE, 6)
+                    }
+                }
+            }
+        }
+        requireActivity().supportFragmentManager.setFragmentResultListener(
+            "self",
+            viewLifecycleOwner
+        ) { _, _ ->
+            Log.i("TAG", "onViewCreated: chatIconTap")
+            refreshReels()
+        }
+        requireActivity().supportFragmentManager.setFragmentResultListener(
+            "other",
+            viewLifecycleOwner
+        ) { _, _ ->
+            Log.i("TAG", "onViewCreated: chatIconTap")
+            RTVariable.REELS_INSTANCE_KEY_ID = 0
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(500)
+                    if (RTVariable.IS_STATUS_VIEWER_ACTIVATED) {
+                        RTVariable.IS_STATUS_VIEWER_ACTIVATED = false
+                        getRefreshStory(1, 0)
+                        getRefreshMainStory(0)
+                    }
+                    if (!RTVariable.IS_STORY_CLICKED_FRON_REELS) {
+                        RTVariable.IS_STORY_CLICKED_FRON_REELS = true
+                        exoPlayer.play()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getRefreshStory(page: Int, gender_id: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getHomeData(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    page.toString(),
+                    10.toString(),
+                    gender_id.toString()
+                )
+                if (response.status == 1 && response.code == 200) {
+                    viewModel2.stories = response.payload.stories
+                    adapter.updateStories(viewModel2.stories)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getRefreshMainStory(gender_id: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getStatusData(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    gender_id.toString()
+                )
+                if (response.status == 1 && response.code == 200) {
+                    statusListGlobal = response.payload
+                    RTVariable.statusListGlobal = statusListGlobal
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun refreshReels() {
+        currentPage = 1
+        currentReelsList.clear()
+        if (::adapter.isInitialized) {
+            adapter.updateList(mutableListOf())
+        }
+        RTVariable.REELS_CURRENT_PAGE = 1
+        binding.swipeRefresh.isEnabled = true
+        UserDataManager.setReelsPosition(requireContext(), 0)
+        hitGetReelsApi(1)
+    }
+
+    private fun getReels(current_page: Int, limit: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getReels(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    page = current_page.toString(),
+                    limit = limit.toString()
+                )
+                if (response.status == 1 && response.code == 200) {
+                    if (response.payload.reels?.isNotEmpty() == true) {
+                        val commentsCount =
+                            response.payload.reels.find { reel -> reel.id == RTVariable.REELS_ID.toInt() }?.commentsCount
+                                ?: 0
+                        Log.e("TTTTT", "TTTTT>>>" + commentsCount)
+                        adapter.updateCommentCount(RTVariable.POST_POSITION, commentsCount)
+                    }
+                }
+            } catch (e: Exception) {
+                logD(e.message?:"Issue in getting reels")
+            }
+        }
+    }
+
+    private fun viewPagerAdapter(reels: MutableList<Reel>) {
+        adapter = ReelAdapter(
+            Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.userId.toString(),
+            reels,
+            exoPlayer,
+            ::followSelected,
+            ::openUploadBottomSheet,
+            ::openSideOptions,
+            ::openUserProfile,
+            ::openStatusFromReel,
+            ::shareReelSelected,
+            from
+        ) { position, reelId, reelPosition, isLikedStatus ->
+            commentOnReelPosition = reelPosition
+            when (position) {
+                0 -> {
+                    val currentStatus = adapter.getReel(reelPosition)?.isLiked
+                        ?: currentReelsList.getOrNull(reelPosition)?.isLiked
+                        ?: isLikedStatus
+                    val newStatus = if (currentStatus == 1) 2 else 1
+                    adapter.updateLike(reelPosition, newStatus)
+                    currentReelsList.getOrNull(reelPosition)?.isLiked = newStatus
+//                    viewModel.hitLikeReelApi(
+//                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+//                            requireContext(),
+//                            LOGIN_DATA
+//                        )?.payload?.authToken, reelId.toString()
+//                    )
+                    if (from == "homeVideo") {
+                        val targetReel = currentReelsList.getOrNull(reelPosition) ?: adapter.getReel(reelPosition)
+                        if (targetReel != null) {
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                try {
+                                    Log.d(
+                                        "HOME_REEL_LIKE_DEBUG",
+                                        "likePost -> postId=${targetReel.id}, " +
+                                                "imageIndex=0, " +
+                                                "assetUrl=${targetReel.assetUrl}"
+                                    )
+
+                                    val response = RetrofitBuilder.apiService.likePost(
+                                        token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                            requireContext(),
+                                            LOGIN_DATA
+                                        )?.payload?.authToken,
+                                        postId = targetReel.id.toString(),
+                                        image_index = 0,
+                                        asset_url = targetReel.assetUrl
+                                    )
+
+                                    Log.d(
+                                        "HOME_REEL_LIKE_DEBUG",
+                                        "response -> status=${response.status}, " +
+                                                "code=${response.code}, " +
+                                                "message=${response.message}"
+                                    )
+
+                                } catch (e: Exception) {
+                                    Log.e(
+                                        "HOME_REEL_LIKE_DEBUG",
+                                        "likePost exception",
+                                        e
+                                    )
+                                }
+                            }
+                        }
+
+                    } else {
+                        viewModel.hitLikeReelApi(
+                            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(),
+                                LOGIN_DATA
+                            )?.payload?.authToken,
+                            reelId.toString()
+                        )
+                    }
+                }
+
+                1 -> {
+                    if (!isAdded || context == null) return@ReelAdapter
+                    this.reelId = reelId.toString()
+                    this.commentOnReelPosition = reelPosition
+                    val cached = CommentPrefs.getPayload(requireContext(), reelId)
+                        ?: Payload(comments = emptyList())
+                    openCommentsBottomSheet(cached, isMoreMode = false)
+                    viewModel.hitGetReelCommentsApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            requireContext(),
+                            LOGIN_DATA
+                        )?.payload?.authToken, reelId.toString(), "1", "10"
+                    )
+                }
+
+                11 -> {
+                    if (!isAdded || context == null) return@ReelAdapter
+                    this.reelId = reelId.toString()
+                    this.commentOnReelPosition = reelPosition
+                    val emptyPayload = Payload(comments = emptyList())
+                    openCommentsBottomSheet(emptyPayload, isMoreMode = true)
+                }
+
+                2 -> {
+                    val targetReel = currentReelsList.getOrNull(reelPosition)
+                        ?: currentReelsList.find { it.id == reelId }
+                    val creatorId = targetReel?.creatorId ?: 0
+                    val creatorName = targetReel?.creator?.name ?: targetReel?.creator?.username ?: ""
+                    openCoinsBottomSheet(
+                        reelId,
+                        creatorId,
+                        creatorName
+                    )
+                }
+            }
+        }
+        binding.viewPager.adapter = adapter
+        binding.viewPager.offscreenPageLimit = 1
+        binding.viewPager.setPageTransformer(null)
+        binding.viewPager.clipToPadding = false
+        binding.viewPager.clipChildren = false
+        (binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)?.apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            setPadding(0, 0, 0, 0)
+            clipToPadding = false
+            clipChildren = false
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val effectiveNav = if (navBarHeight > 0) navBarHeight else getSystemNavigationBarHeight()
+
+            binding.backButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = if (statusBarHeight > 0) statusBarHeight + (8f * resources.displayMetrics.density).toInt() else (44f * resources.displayMetrics.density).toInt()
+            }
+
+            updateBottomCommentBarPadding(imeHeight)
+
+            adapter.setSystemInsets(statusBarHeight, effectiveNav)
+            insets
+        }
+
+        ViewCompat.setWindowInsetsAnimationCallback(
+            binding.root,
+            object : androidx.core.view.WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<androidx.core.view.WindowInsetsAnimationCompat>
+                ): WindowInsetsCompat {
+                    val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    updateBottomCommentBarPadding(imeHeight)
+                    return insets
+                }
+            }
+        )
+
+        exoPlayer.addListener(object : Player.Listener {
+            private fun getActiveHolder(): ReelAdapter.ReelViewHolder? {
+                return adapter.currentViewHolder ?: (binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)?.findViewHolderForAdapterPosition(binding.viewPager.currentItem) as? ReelAdapter.ReelViewHolder
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                val holder = getActiveHolder() ?: return
+
+                when (state) {
+                    Player.STATE_BUFFERING -> {
+                        holder.showLoader()
+                    }
+
+                    Player.STATE_READY -> {
+                        holder.playerView.alpha = 1f
+                        holder.hideLoader()
+                        holder.hideThumbnail()
+                        startProgressUpdates()
+                    }
+
+                    Player.STATE_ENDED -> {
+                        exoPlayer.seekTo(0)
+                        exoPlayer.play()
+                    }
+
+                    Player.STATE_IDLE -> {
+                    }
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) {
+                    val holder = getActiveHolder()
+                    holder?.playerView?.alpha = 1f
+                    holder?.hideLoader()
+                    holder?.hideThumbnail()
+                    startProgressUpdates()
+                }
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Log.e("REELS_EXO", "ExoPlayer Error: ${error.message}", error)
+                getActiveHolder()?.hideLoader()
+                try {
+                    val pos = exoPlayer.currentPosition
+                    exoPlayer.prepare()
+                    if (pos > 0) exoPlayer.seekTo(pos)
+                    exoPlayer.play()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                getActiveHolder()?.playerView?.let { pv ->
+                    pv.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                val holder = getActiveHolder()
+                holder?.playerView?.alpha = 1f
+                holder?.hideLoader()
+                holder?.hideThumbnail()
+                startProgressUpdates()
+            }
+        })
+    }
+
+    fun openSideOptions(reelId: Int, position: Int, view: View) {
+        val reel = currentReelsList.getOrNull(position)
+            ?: currentReelsList.getOrNull(binding.viewPager.currentItem)
+
+        val reelCreatorId = reel?.creatorId?.toString() ?: ""
+        val isOwnReel = reelCreatorId == userId
+
+        if (from == "profile" && isOwnReel) {
+            // Own reel viewed from My Profile → show Delete option
+            openDeletePostConfirmationDialog(reelId.toString(), view)
+            return
+        }
+
+        // Other user's reel (or from home feed) → Block / Report popup
+        showOptionsPopup(
+            view = view,
+            creatorName = reel?.creator?.name?.ifEmpty { reel.creator.username } ?: reel?.creator?.username,
+            creatorImage = reel?.creator?.profileImage,
+            targetUserId = reelCreatorId
+        )
+    }
+
+    fun openStatusFromReel(creatorId: String, isStoryUploaded: Int, imageView: View) {
+        reelPosition = binding.viewPager.currentItem.toString()
+        if (isStoryUploaded == 1) {
+            RTVariable.IS_STORY_CLICKED_FRON_REELS = true
+            exoPlayer.pause()
+            val list = if (::statusListGlobal.isInitialized && statusListGlobal.isNotEmpty()) {
+                statusListGlobal
+            } else if (RTVariable.statusListGlobal.isNotEmpty()) {
+                RTVariable.statusListGlobal
+            } else {
+                emptyList()
+            }
+            val hasUserStory = list.any { it.user_id.toString() == creatorId }
+            if (list.isEmpty() || !hasUserStory) {
+                openUserProfile(creatorId)
+                return
+            }
+            val location = IntArray(2)
+            imageView.getLocationOnScreen(location)
+            val centerX = location[0] + imageView.width / 2
+            val centerY = location[1] + imageView.height / 2
+            val intent = Intent(requireContext(), PlayStatusActivity::class.java)
+            val json = Gson().toJson(list)
+            intent.putExtra("story_list", json)
+            intent.putExtra("is_play_single", true)
+            intent.putExtra("user_id", creatorId)
+            intent.putExtra("start_x", centerX)
+            intent.putExtra("start_y", centerY)
+            intent.putExtra("start_width", imageView.width)
+            intent.putExtra("start_height", imageView.height)
+            startActivity(intent)
+            requireActivity().overridePendingTransition(0, 0)
+        } else {
+            openUserProfile(creatorId)
+        }
+    }
+
+    fun openUserProfile(userId: String) {
+        reelPosition = binding.viewPager.currentItem.toString()
+        val currentUserId = Preferences.getCustomModelPreference<LoginResponse>(
+            requireContext(),
+            LOGIN_DATA
+        )?.payload?.userId.toString()
+        val isMyProfile = if (userId == currentUserId) "1" else "0"
+        findNavController().navigate(
+            R.id.profileFragment, android.os.Bundle().apply {
+                putString("isMyProfile", isMyProfile)
+                putString("userId", userId)
+                putString("from", "reels")
+            }
+        )
+    }
+
+    fun shareReelSelected(assetUrl: String) {
+        shareReel(assetUrl)
+    }
+
+    fun openDeletePostConfirmationDialog(reelId: String, view: View) {
+        val popup = ReusablePopup(
+            context = requireContext(),
+            anchorView = view,
+            onOption1Click = {
+                showCustomDialogWithBinding(
+                    requireContext(),
+                    title = "Delete Reel",
+                    description = "Are you sure you want to delete this reel?",
+                    btnYes = "Delete",
+                    btnNo = "Cancel",
+                    onYes = {
+                        viewModel.hitDeleteReelDataApi(
+                            token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(),
+                                LOGIN_DATA
+                            )?.payload?.authToken.toString(), reelId.toString()
+                        )
+                    },
+                    onNo = {}
+                )
+            },
+            onOption2Click = {},
+            option1Text = "Delete",
+            option2Text = "Cancel",
+            option1ImageRes = R.drawable.delete_icon,
+            option2ImageRes = R.drawable.ic_cancel_red,
+            alignEnd = true,
+            forceShowAbove = true
+        )
+        popup.show()
+    }
+
+    private fun openCoinsBottomSheet(reelId: Int, creatorId: Int, name: String) {
+        val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            onCoinsSelected = { data ->
+                openSendCoinsDialog(data, reelId, creatorId, name)
+                dismiss()
+            }
+        }
+        bottomSheetFragment.show(requireActivity().supportFragmentManager, "")
+    }
+
+    fun openSendCoinsDialog(
+        data: RechargePackageListResponse.Payload,
+        reelId: Int,
+        creatorId: Int,
+        name: String,
+    ) {
+        showCustomDialogWithBinding(
+            requireContext(), "Do you want to send ${data.coins} coins to ${name}",
+            onYes = {
+                viewModel.hitSendGiftApi(
+                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        HiHloApplication.appContext, LOGIN_DATA
+                    )?.payload?.authToken,
+                    SendGiftRequest(
+                        coins = data.coins.toString(),
+                        recipientId = creatorId.toString(),
+                        recipient_id = creatorId.toString(),
+                        type = "reel",
+                        reelId = reelId.toString(),
+                        reel_id = reelId.toString()
+                    )
+                )
+            },
+            onNo = {
+
+            }
+        )
+    }
+
+    private fun setReelsAdapterPagination() {
+
+    }
+
+    private fun shareReel(assetUrl: String) {
+        lifecycleScope.launch {
+            try {
+                val imageFile = File(requireContext().cacheDir, "video_thumbnail.jpg")
+
+                withContext(Dispatchers.IO) {
+                    val bitmap = Glide.with(requireContext())
+                        .asBitmap()
+                        .load(assetUrl) // Your video URL
+                        .frame(1_000_000) // get frame at 1s (optional)
+                        .submit()
+                        .get()
+
+                    val outputStream = FileOutputStream(imageFile)
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
+                    outputStream.flush()
+                    outputStream.close()
+                }
+
+                val uri = FileProvider.getUriForFile(
+                    requireContext(),
+                    "${requireContext().packageName}.provider",
+                    imageFile
+                )
+
+                val appLink =
+                    "https://play.google.com/store/apps/details?id=${requireContext().packageName}"
+
+                val shareIntent = Intent().apply {
+                    action = Intent.ACTION_SEND
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_TEXT, "Check out more such reels on: $appLink")
+                    type = "image/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share Media"))
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(requireContext(), "Thumbnail sharing failed", Toast.LENGTH_SHORT)
+                    .show()
+            }
+        }
+    }
+
+    private fun viewPagerCallback() {
+        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            var currentPosition = 0
+
+            override fun onPageScrollStateChanged(state: Int) {
+                super.onPageScrollStateChanged(state)
+                if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
+                    if (::commentsBottomSheetFragment.isInitialized && commentsBottomSheetFragment.isAdded && commentsBottomSheetFragment.isVisible) {
+                        try {
+                            commentsBottomSheetFragment.dismissAllowingStateLoss()
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                        restoreReelVideo()
+                    }
+                }
+            }
+
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                if (::commentsBottomSheetFragment.isInitialized && commentsBottomSheetFragment.isAdded && commentsBottomSheetFragment.isVisible) {
+                    try {
+                        commentsBottomSheetFragment.dismissAllowingStateLoss()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    restoreReelVideo()
+                }
+                setOnlyCurrentReelVisible(false)
+                val totalItems = currentReelsList.size
+                Log.i("TAG", "onPageSelected: $totalItems   $position")
+                if (position == totalItems - 2 && isLoading) {
+                    currentPage++
+                    RTVariable.REELS_CURRENT_PAGE = currentPage
+                    hitGetReelsApi(currentPage)
+                    isLoading = false
+                }
+                if (currentPosition < currentReelsList.size) {
+                    currentReelsList[currentPosition].lastPlaybackPosition =
+                        exoPlayer.currentPosition
+                }
+                if (currentReelsList.isEmpty() || position >= currentReelsList.size) {
+                    return
+                }
+                userId = currentReelsList[position].creatorId.toString()
+                val previousPosition = currentPosition
+                currentPosition = position
+                adapter.currentPlayingPosition = position
+                
+                val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView
+                for (i in 0 until (rv?.childCount ?: 0)) {
+                    val child = rv?.getChildAt(i) ?: continue
+                    val holder = rv.getChildViewHolder(child) as? ReelAdapter.ReelViewHolder ?: continue
+                    if (holder.bindingAdapterPosition != position) {
+                        holder.detachPlayer()
+                        holder.playerView.isVisible = false
+                        holder.playerView.alpha = 0f
+                        holder.hideLoader()
+                        holder.showThumbnail()
+                    }
+                }
+
+                exoPlayer.stop()
+                exoPlayer.clearMediaItems()
+
+                val newHolder = rv?.findViewHolderForAdapterPosition(position) as? ReelAdapter.ReelViewHolder
+                if (newHolder != null) {
+                    newHolder.showThumbnail()
+                    newHolder.showLoader()
+                    newHolder.playerView.isVisible = true
+                    newHolder.playerView.alpha = 0f
+                    newHolder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    newHolder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    newHolder.attachPlayer()
+                    adapter.applyCornerRadiusToViewHolder(newHolder)
+                    newHolder.updateMuteIcon()
+                    newHolder.updateProgress(0f)
+                    adapter.currentViewHolder = newHolder
+                } else {
+                    binding.viewPager.post {
+                        val h = rv?.findViewHolderForAdapterPosition(position) as? ReelAdapter.ReelViewHolder
+                        if (h != null) {
+                            h.showThumbnail()
+                            h.showLoader()
+                            h.playerView.isVisible = true
+                            h.playerView.alpha = 0f
+                            h.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            h.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            h.attachPlayer()
+                            adapter.applyCornerRadiusToViewHolder(h)
+                            h.updateMuteIcon()
+                            h.updateProgress(0f)
+                            adapter.currentViewHolder = h
+                        }
+                    }
+                }
+
+                val reel = adapter.getReel(position) ?: currentReelsList.getOrNull(position) ?: return
+                RTVariable.REELS_POSITION = position
+                RTVariable.REELS_ID = reel.id.toString()
+                updateCommentBar(position)
+                com.app.hihlo.utils.ViewCountHelper.markReelSeen(context, reel.id, reel.creatorId)
+                //playVideo(reel.assetUrl, reel.lastPlaybackPosition)
+                playVideo(reel.mediaUrl(), reel.lastPlaybackPosition)//added later
+            }
+        })
+    }
+
+    fun openUploadBottomSheet(check: String) {
+        /*if(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.isCreator ==1){
+            selectedBottomSheetType = "reel"
+            openUploadBottomSheet("reel")
+        }else{
+            Toast.makeText(requireContext(), "You are not a creator", Toast.LENGTH_SHORT).show()
+        }*/
+//        bottomSheetFragment = UploadMediaBottomSheet.newInstance(check).apply {
+//            onGallerySelected = {
+//                dismiss()
+//                when(it){
+//                    0->{
+//                        selectedBottomSheetType = "post"
+//                        openUploadBottomSheet("post")
+//                    }
+//                    1->{
+//                        if(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.isCreator ==1){
+//                            selectedBottomSheetType = "reel"
+//                            openUploadBottomSheet("reel")
+//                        }else{
+//                            Toast.makeText(requireContext(), "You are not a creator", Toast.LENGTH_SHORT).show()
+//                        }
+//
+//                    }
+//                }
+//            }
+//            onUploadTypeSelected = {
+//                dismiss()
+//                when(it){
+//                    0->{
+//                        checkGalleryPermissionAndPick("I")
+//                    }
+//                    1->{
+//                        checkGalleryPermissionAndPick("V")
+//                    }
+//                }
+//            }
+//        }
+//        bottomSheetFragment.show(requireActivity().supportFragmentManager, "RoundedBottomSheet")
+        val popup = UploadMediaBottomSheet(requireContext(), check, binding.root).apply {
+            onGallerySelected = {
+                dismiss()
+                when (it) {
+                    0 -> {
+                        selectedBottomSheetType = "post"
+                        openUploadBottomSheet("post")
+                    }
+
+                    1 -> {
+                        if (Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(),
+                                LOGIN_DATA
+                            )?.payload?.isCreator == 1
+                        ) {
+                            selectedBottomSheetType = "reel"
+                            openUploadBottomSheet("reel")
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                "You are not a creator",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            }
+            onUploadTypeSelected = {
+                dismiss()
+                when (it) {
+                    0 -> {
+                        checkGalleryPermissionAndPick("I")
+                    }
+
+                    1 -> {
+                        checkGalleryPermissionAndPick("V")
+                    }
+                }
+            }
+        }
+        popup.show()
+    }
+
+    private fun checkGalleryPermissionAndPick(mediaType: String) {
+        selectedMediaType = mediaType
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+//            val permissions = arrayOf(
+//                Manifest.permission.READ_MEDIA_IMAGES,
+//                Manifest.permission.READ_MEDIA_VIDEO
+//            )
+//            requestMultiplePermissionsLauncher.launch(permissions)
+            launchMediaPicker()
+
+        } else {
+            val permission = Manifest.permission.READ_EXTERNAL_STORAGE
+            if (ContextCompat.checkSelfPermission(
+                    requireContext(),
+                    permission
+                ) == PackageManager.PERMISSION_GRANTED
+            ) {
+                launchMediaPicker()
+            } else {
+                requestSinglePermissionLauncher.launch(permission)
+            }
+        }
+    }
+
+    private fun launchMediaPicker() {
+        if (selectedMediaType == "I") {
+            // Multi-image picker (up to 10)
+            multiImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            val mediaType = when (selectedMediaType) {
+                "V" -> ActivityResultContracts.PickVisualMedia.VideoOnly
+                else -> ActivityResultContracts.PickVisualMedia.ImageAndVideo
+            }
+            mediaPickerLauncher.launch(PickVisualMediaRequest(mediaType))
+        }
+    }
+
+    // Multi-image launcher (images only, up to 10)
+    private val multiImagePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
+            if (uris.isNotEmpty()) {
+                UserPreference.selectedMediaType = "I"
+                UserPreference.selectedMediaList = uris.toMutableList()
+                UserPreference.seletedUri = uris.first()
+                if (::bottomSheetFragment.isInitialized) bottomSheetFragment.dismiss()
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                findNavController().navigate(R.id.action_reelsFragment_to_addReelFragment)
+            } else {
+                Toast.makeText(requireContext(), "No media selected", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    private val mediaPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                val mimeType = requireContext().contentResolver.getType(uri)
+                UserPreference.selectedMediaType = selectedMediaType
+                if (::bottomSheetFragment.isInitialized) {
+                    bottomSheetFragment.dismiss()
+                }
+                if (mimeType?.startsWith("video") == true) {
+//                UserPreference.seletedUri = uri
+                    if (uri != null) {
+                        val mimeType = requireContext().contentResolver.getType(uri)
+                        Log.e("TAG", "mimmeType $mimeType")
+                        if (mimeType?.startsWith("video") == true) {
+                            UserPreference.seletedUri = Uri.EMPTY
+                            val intent = Intent(requireActivity(), TrimVideoActivity::class.java)
+                            intent.putExtra("videoUrl", uri.toString())
+                            startActivityForResult(intent, REQUEST_CODE_CROP_VIDEO)
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "No media selected", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                } else {
+                    openCropActivity(uri)
+                }
+            } else {
+                Toast.makeText(requireContext(), "No media selected", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    private fun openCropActivity(imageUri: Uri) {
+        val options = UCrop.Options().apply {
+            setFreeStyleCropEnabled(false)
+            setAspectRatioOptions(
+                0,
+                AspectRatio("1:1", 1f, 1f)
+            )
+        }
+        val destinationUri = Uri.fromFile(
+            File(
+                requireActivity().cacheDir,
+                "cropped_${System.currentTimeMillis()}.jpg"
+            )
+        )
+        UCrop.of(imageUri, destinationUri)
+            .withOptions(options)
+            .start(requireContext(), this)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data) // Always call super
+
+        if (resultCode == RESULT_OK) {
+            if (requestCode == REQUEST_CODE_CROP_VIDEO) { // Check if it's the result for our request
+                val trimmedUriString = data?.getStringExtra(ProfileFragment.EXTRA_CROPPED_URI)
+                if (!trimmedUriString.isNullOrEmpty()) {
+                    val uri = trimmedUriString.toUri()
+                    UserPreference.seletedUri = uri
+                    UserPreference.selectedMediaList = mutableListOf(uri)
+                }
+                UserPreference.selectedMediaType = "V"
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                findNavController().navigate(R.id.action_reelsFragment_to_addReelFragment)
+            } else if (requestCode == UCrop.REQUEST_CROP) {
+                val resultUri = UCrop.getOutput(data!!)
+                UserPreference.seletedUri = resultUri ?: Uri.EMPTY
+                UserPreference.selectedMediaList = if (resultUri != null) mutableListOf(resultUri) else mutableListOf()
+                UserPreference.selectedMediaType = "I"
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                findNavController().navigate(R.id.action_reelsFragment_to_addReelFragment)
+            }
+        } else {
+            Log.w("ReelFragment", " cropping was cancelled or failed with code: $resultCode")
+        }
+    }
+
+    private val requestSinglePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) launchMediaPicker()
+            else Toast.makeText(requireContext(), "Permission denied", Toast.LENGTH_SHORT).show()
+        }
+
+    fun followSelected(id: Int, reelPosition: Int, isAlreadyFollowed: Int) {
+        if (isAlreadyFollowed == 2) {
+            adapter.updateFollow(reelPosition, isAlreadyFollowed)
+            viewModel.hitFollowUserDataApi(
+                "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                    requireContext(),
+                    LOGIN_DATA
+                )?.payload?.authToken, FollowRequest(following_id = id.toString())
+            )
+        } else {
+            val reel = adapter.getReel(reelPosition)
+            val targetName = reel?.creator?.username ?: reel?.creator?.name
+            val targetPic = reel?.creator?.profileImage
+            UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
+                adapter.updateFollow(reelPosition, isAlreadyFollowed)
+                viewModel.hitUnfollowUserDataApi(
+                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken, FollowRequest(unfollowId = id.toString())
+                )
+            }
+        }
+    }
+
+    fun showOptionsPopup(
+        view: View,
+        creatorName: String? = null,
+        creatorImage: String? = null,
+        targetUserId: String? = null
+    ) {
+        val targetUser = targetUserId ?: userId
+        BlockReportUserDialog.show(
+            context = requireContext(),
+            anchorView = view,
+            onBlock = {
+                val bottomSheetFragment = BlockFlagBottomSheet()
+                val bundle = Bundle().apply {
+                    putString("screen", "block")  // Add your arguments here
+                    putString("userId", targetUser)  // Add your arguments here
+                }
+                bottomSheetFragment.arguments = bundle
+                bottomSheetFragment.onBlockSuccessful = {
+                    bottomSheetFragment.dismiss()
+                    if (from == "profile") {
+                        findNavController().popBackStack()
+                    }
+                }
+                bottomSheetFragment.show(
+                    requireActivity().supportFragmentManager,
+                    "BlockBottomSheet"
+                )
+            },
+            onReport = {
+                val bottomSheetFragment = BlockFlagBottomSheet()
+                val bundle = Bundle().apply {
+                    putString("screen", "flag")  // Add your arguments here
+                    putString("userId", targetUser)  // Add your arguments here
+                }
+                bottomSheetFragment.arguments = bundle
+                bottomSheetFragment.onBlockSuccessful = {
+                    bottomSheetFragment.dismiss()
+                }
+                bottomSheetFragment.show(
+                    requireActivity().supportFragmentManager,
+                    "FlagBottomSheet"
+                )
+            }
+        )
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun playVideo(url: String, resumePosition: Long = 0L) {
+        if (url.isBlank()) return
+        val validUrl = when {
+            url.startsWith("http://") || url.startsWith("https://") -> url
+            url.startsWith("file://") || url.startsWith("content://") || url.startsWith("/") -> url
+            else -> "https://$url"
+        }
+        try {
+            adapter.currentViewHolder?.showThumbnail()
+
+            //added later commented upside
+            val mediaItem = MediaItem.fromUri(validUrl)
+            val cacheFactory = VideoCacheManager.buildCacheDataSource(requireContext())
+            val mediaSource = if (validUrl.contains(".m3u8")) {
+                androidx.media3.exoplayer.hls.HlsMediaSource.Factory(cacheFactory)
+                    .createMediaSource(mediaItem)
+            } else {
+                ProgressiveMediaSource.Factory(cacheFactory).createMediaSource(mediaItem)
+            }
+            exoPlayer.setMediaSource(mediaSource)
+            exoPlayer.prepare()
+
+            if (RTVariable.REELS_PLAYING_POSITION == 0L) {
+                RTVariable.REELS_PLAYING_POSITION = 0L
+                exoPlayer.seekTo(resumePosition)
+            } else {
+                exoPlayer.seekTo(RTVariable.REELS_PLAYING_POSITION)
+                RTVariable.REELS_PLAYING_POSITION = 0L
+            }
+            if (UserDataManager.isPaused(requireActivity())) {
+                val savedPos = UserDataManager.getPosition(requireContext())
+                Log.e("REEL_POS", "REEL_POS>>>> $savedPos  ${RTVariable.REELS_POSITION}")
+                if (savedPos == RTVariable.REELS_POSITION) {
+                    exoPlayer.playWhenReady = false
+                } else {
+                    UserDataManager.setPause(requireContext(), false)
+                    exoPlayer.playWhenReady = true
+                }
+            } else {
+                exoPlayer.playWhenReady = true
+            }
+            val isMuted = UserDataManager.isReelMute(requireContext())
+            exoPlayer.volume = if (isMuted) 0f else 1f
+            adapter.currentViewHolder?.updateMuteIcon()
+            val currentReel = currentReelsList.getOrNull(binding.viewPager.currentItem)
+            com.app.hihlo.utils.ViewCountHelper.markReelSeen(context, currentReel?.id, currentReel?.creatorId)
+        } catch (e: Exception) {
+            Log.e("REELS_EXO", "Error in playVideo: ${e.message}", e)
+        }
+    }
+
+    private fun setObserver() {
+        viewModel2.getHomeLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Home success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            // ✅ SAVE EVERYTHING IN VIEWMODEL
+                            viewModel2.myStory = it.data.payload.my_story ?: MyStory()
+                            viewModel2.stories = it.data.payload.stories
+                            viewModel2.isStoryUploaded = it.data.payload.is_story_uploaded
+                            viewModel2.profileImage = it.data.payload.myProfile.profileImage
+                            val reelsProfileImg = it.data.payload.myProfile.profileImage
+                            if (!reelsProfileImg.isNullOrBlank()) {
+                                (activity as? com.app.hihlo.ui.home.activity.HomeActivity)?.updateProfileImage(reelsProfileImg)
+                            }
+                            adapter.updateStories(viewModel2.stories)
+                        } else {
+                        }
+                    } else {
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+
+        viewModel.getSendGiftLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        showCustomDialogWithBinding(
+                            requireContext(), "Send Successfully!",
+                            onYes = {},
+                            onNo = {},
+                            showButtons = false,
+                            autoDismissInMillis = 1000
+                        )
+//                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getDeleteReelLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "delete reel success: ${Gson().toJson(it)}")
+
+                    if (it.data?.status == 1) {
+
+                        val currentPosition = binding.viewPager.currentItem
+
+                        if (currentPosition in reelsList.indices) {
+                            reelsList.removeAt(currentPosition)
+                        }
+
+                        if (reelsList.isNotEmpty()) {
+                            adapter.updateList(reelsList)
+
+                            // Ensure ViewPager position remains valid
+                            val newPosition =
+                                currentPosition.coerceAtMost(reelsList.lastIndex)
+
+                            binding.viewPager.setCurrentItem(newPosition, false)
+                        } else {
+                            // No reels left
+                            adapter.updateList(mutableListOf())
+
+                            // Optional: close screen or show empty state
+                            // findNavController().popBackStack()
+                            // showEmptyState()
+                        }
+
+                    } else {
+                        Toast.makeText(
+                            requireContext(),
+                            it.data?.message ?: "",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Delete Reel Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getCoinDetailsLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "coins details success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        totalAvailableCoins = it.data.payload.coins
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getReelsLiveData().observe(viewLifecycleOwner) { response ->
+
+            when (response.status) {
+
+                Status.LOADING -> {
+                    isLoading = true
+                    if (currentPage == 1 && currentReelsList.isEmpty()) {
+                        ProcessDialog.showDialog(requireContext(), true)
+                    }
+                }
+
+                Status.SUCCESS -> {
+                    isLoading = true
+                    binding.swipeRefresh.finishRefresh()
+                    ProcessDialog.dismissDialog(true)
+
+                    val data = response.data
+
+                    if (data?.status == 1 && data.code == 200) {
+                        val newReels = data.payload.reels ?: mutableListOf()
+
+                        if (newReels.isNotEmpty()) {
+
+                            if (currentPage == 1) {
+                                // First page → full reset
+                                currentReelsList.clear()
+                                currentReelsList.addAll(newReels)
+
+                                adapter.updateList(currentReelsList.toMutableList())
+
+                                // Play first reel
+                                if (currentReelsList.isNotEmpty()) {
+                                    val firstReel = currentReelsList[0]
+                                    adapter.currentPlayingPosition = 0
+                                    binding.viewPager.post {
+                                        binding.viewPager.setCurrentItem(0, false)
+                                        val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView
+                                        val holder = rv?.findViewHolderForAdapterPosition(0) as? ReelAdapter.ReelViewHolder
+                                        if (holder != null) {
+                                            holder.showThumbnail()
+                                            holder.showLoader()
+                                            holder.playerView.isVisible = true
+                                            holder.playerView.alpha = 0f
+                                            holder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                            holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                            holder.attachPlayer()
+                                            adapter.applyCornerRadiusToViewHolder(holder)
+                                            holder.updateMuteIcon()
+                                            holder.updateProgress(0f)
+                                            adapter.currentViewHolder = holder
+                                        }
+                                        /*playVideo(
+                                            firstReel.assetUrl ?: "",
+                                            firstReel.lastPlaybackPosition ?: 0L
+                                        )*/
+                                        playVideo(firstReel.mediaUrl(),
+                                            firstReel.lastPlaybackPosition ?: 0L)//added later
+                                    }
+                                }
+                            } else {
+                                // Pagination → append only (this fixes your bug)
+                                val oldSize = currentReelsList.size
+                                currentReelsList.addAll(newReels)
+
+                                // Use the new append method
+                                adapter.appendReels(newReels)
+                                // Optional: smooth scroll if needed
+                                // binding.viewPager.setCurrentItem(oldSize, false)
+                            }
+                            RTVariable.REELS_LAST_POSITION = currentPage
+                            RTVariable.IS_REELS_LOADED = true
+                        } else {
+                            // No more data
+                            isLoading = false
+                        }
+                    }
+                }
+
+                Status.ERROR -> {
+                    isLoading = false
+                    binding.swipeRefresh.finishRefresh()
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getReelCommentsLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+
+                Status.SUCCESS -> {
+
+                    if (it.data?.code == 200) {
+
+                        val newPayload = it.data.payload ?: return@observe
+
+                        when {
+
+                            // ✅ COMMENT POSTED
+                            isCommentPosted -> {
+
+                                isCommentPosted = false
+
+                                viewModel.commentPayloadCache = newPayload
+
+                                CommentPrefs.savePayload(
+                                    requireContext(),
+                                    reelId.toInt(),
+                                    newPayload
+                                )
+
+                                if (::commentsBottomSheetFragment.isInitialized &&
+                                    commentsBottomSheetFragment.isAdded
+                                ) {
+                                    commentsBottomSheetFragment.updateComments(newPayload)
+                                }
+                            }
+
+                            // ✅ LOAD MORE (FIXED 🔥)
+                            isLoadMore -> {
+
+                                isLoadMore = false
+
+                                val oldPayload =
+                                    viewModel.commentPayloadCache
+                                        ?: CommentPrefs.getPayload(requireContext(), reelId.toInt())
+
+                                if (oldPayload != null) {
+
+                                    val (mergedList, newItemsOnly) =
+                                        CommentPrefs.mergeComments(
+                                            oldPayload.comments ?: emptyList(),
+                                            newPayload.comments ?: emptyList()
+                                        )
+
+                                    val updatedPayload = oldPayload.copy(
+                                        comments = mergedList
+                                    )
+
+                                    viewModel.commentPayloadCache = updatedPayload
+
+                                    // ✅ Save correct list
+                                    CommentPrefs.savePayload(
+                                        requireContext(),
+                                        reelId.toInt(),
+                                        updatedPayload
+                                    )
+
+                                    if (::commentsBottomSheetFragment.isInitialized &&
+                                        commentsBottomSheetFragment.isAdded
+                                    ) {
+
+                                        // 🔥 IMPORTANT: append ONLY new items (no duplicate)
+                                        if (newItemsOnly.isNotEmpty()) {
+                                            commentsBottomSheetFragment.appendComments(newItemsOnly)
+                                        } else {
+                                            Log.e("PAGINATION", "No new items to append")
+                                        }
+                                    }
+
+                                } else {
+                                    viewModel.commentPayloadCache = newPayload
+                                    CommentPrefs.savePayload(
+                                        requireContext(),
+                                        reelId.toInt(),
+                                        newPayload
+                                    )
+                                }
+                            }
+
+                            // ✅ FIRST LOAD
+                            else -> {
+
+                                viewModel.commentPayloadCache = newPayload
+                                CommentPrefs.savePayload(
+                                    requireContext(),
+                                    reelId.toInt(),
+                                    newPayload
+                                )
+
+                                if (::commentsBottomSheetFragment.isInitialized &&
+                                    commentsBottomSheetFragment.isAdded
+                                ) {
+                                    commentsBottomSheetFragment.updateComments(newPayload)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Status.LOADING -> {}
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Error: ${it.message}")
+                }
+            }
+        }
+
+        viewModel.getPostCommentLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Reel post comment success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            isCommentPosted = true
+                            viewModel.hitGetReelCommentsApi(
+                                "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                    requireContext(),
+                                    LOGIN_DATA
+                                )?.payload?.authToken, reelId, "1", "10"
+                            )
+                            adapter.updateComment(commentOnReelPosition)
+                            clearCommentInput()
+                            updateCommentBar(commentOnReelPosition)
+                        } else {
+                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getReplyToCommentLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Reel reply to comment success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            isCommentPosted = true
+                            viewModel.hitGetReelCommentsApi(
+                                "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                    requireContext(),
+                                    LOGIN_DATA
+                                )?.payload?.authToken, reelId, "1", "10")
+                        } else {
+                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getLikeReelLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Reel reply to comment success: ${Gson().toJson(it)}")
+                    if (it.data?.status != 1) {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                }
+
+                Status.LOADING  -> {
+
+                }
+            }
+        }
+
+        viewModel.getGenerateAgoraTokenLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Agora token success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            Log.i("TAG", "setObserver: " + it.data.payload.calleeId)
+                            val intent =
+                                Intent(requireContext(), OutgoingVideoCallActivity::class.java)
+                            intent.putExtra(OTHER_USER_ID, it.data.payload.calleeId)
+                            intent.putExtra(AGORA_TOKEN, it.data.payload.agoraToken)
+                            intent.putExtra(CHANNEL_NAME, it.data.payload.channelName)
+                            intent.putExtra(U_ID, it.data.payload.uid)
+                            intent.putExtra(CALL_TYPE, it.data.payload.callType)
+                            intent.putExtra(CALL_USER_NAME, callerName)
+                            intent.putExtra(CALLER_USER_IMAGE, callerImage)
+                            startActivity(intent)
+                        } else {
+                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getFollowUserLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
+                    if (it.data?.status != 1) {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel.getUnfollowUserLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
+                    if (it.data?.status != 1) {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                    ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel6.getStatusLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Status success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            statusListGlobal = it.data.payload
+                            RTVariable.statusListGlobal = statusListGlobal
+                            Log.e("TAG", "Status success: ${statusListGlobal}")
+                        }
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+    }
+
+    private fun getTargetVideoScale(isMoreMode: Boolean, sheetHeightPx: Float = 0f): Float {
+        val screenWidth = resources.displayMetrics.widthPixels.toFloat()
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        val density = resources.displayMetrics.density
+        val vpHeight = if (binding.viewPager.height > 0) binding.viewPager.height.toFloat() else screenHeight
+
+        // 16dp left and 16dp right gap like Instagram
+        val horizontalGapTotal = 32f * density
+        val scaleByWidth = (screenWidth - horizontalGapTotal) / screenWidth
+
+        // Clean gap between video and comment box (68% sheet height like Instagram)
+        val effectiveSheetHeight = if (sheetHeightPx > 0f) sheetHeightPx else if (isMoreMode) screenHeight * 0.35f else screenHeight * 0.68f
+        val gapAboveSheetPx = 10f * density
+        val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top?.toFloat() ?: (28f * density)
+        val topPaddingPx = 8f * density
+        val availableHeight = screenHeight - effectiveSheetHeight - gapAboveSheetPx - statusBarHeight - topPaddingPx
+        val scaleByHeight = (availableHeight / vpHeight)
+
+        return minOf(scaleByWidth, scaleByHeight).coerceIn(0.20f, 0.85f)
+    }
+
+    private fun getTargetTranslationY(isMoreMode: Boolean = false, sheetHeightPx: Float = 0f): Float {
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        val density = resources.displayMetrics.density
+        val effectiveSheetHeight = if (sheetHeightPx > 0f) sheetHeightPx else if (isMoreMode) screenHeight * 0.35f else screenHeight * 0.68f
+        val gapAboveSheetPx = 10f * density
+        val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top?.toFloat() ?: (28f * density)
+        val topPaddingPx = 8f * density
+        val targetScale = getTargetVideoScale(isMoreMode, sheetHeightPx)
+        val vpHeight = if (binding.viewPager.height > 0) binding.viewPager.height.toFloat() else screenHeight
+
+        val sheetTopPx = screenHeight - effectiveSheetHeight
+        val availableTopAreaCenter = (statusBarHeight + topPaddingPx + (sheetTopPx - gapAboveSheetPx)) / 2f
+        return availableTopAreaCenter - (vpHeight / 2f)
+    }
+
+    private fun getAvailableVideoHeight(isMoreMode: Boolean, sheetHeightPx: Float = 0f): Float {
+        val displayMetrics = resources.displayMetrics
+        val screenHeight = displayMetrics.heightPixels.toFloat()
+        val density = displayMetrics.density
+        val topMarginPx = 10f * density
+        val gapAboveSheetPx = 10f * density
+
+        val effectiveSheetHeight = if (isMoreMode && sheetHeightPx > 0f) {
+            sheetHeightPx
+        } else if (isMoreMode) {
+            screenHeight * 0.35f
+        } else if (sheetHeightPx > 0f) {
+            sheetHeightPx
+        } else {
+            screenHeight * 0.68f
+        }
+
+        val sheetTopPx = screenHeight - effectiveSheetHeight
+        return (sheetTopPx - topMarginPx - gapAboveSheetPx).coerceAtLeast(100f)
+    }
+
+    private fun setOnlyCurrentReelVisible(onlyCurrent: Boolean) {
+        val currentPos = binding.viewPager.currentItem
+        (binding.viewPager.adapter as? ReelAdapter)?.setOnlyCurrentReelVisible(onlyCurrent, currentPos)
+        val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i)
+            val vh = rv.getChildViewHolder(child)
+            if (vh != null) {
+                if (onlyCurrent) {
+                    if (vh.bindingAdapterPosition == currentPos) {
+                        child.visibility = View.VISIBLE
+                        child.alpha = 1f
+                    } else {
+                        child.visibility = View.INVISIBLE
+                        child.alpha = 0f
+                    }
+                } else {
+                    child.visibility = View.VISIBLE
+                    child.alpha = 1f
+                }
+            }
+        }
+    }
+
+    private fun calculateReelCardMargins(sheetHeightPx: Float): Triple<Int, Int, Int> {
+        val displayMetrics = resources.displayMetrics
+        val screenHeight = displayMetrics.heightPixels.toFloat()
+        val screenWidth = displayMetrics.widthPixels.toFloat()
+        val density = displayMetrics.density
+
+        val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: (28 * density).toInt()
+        val viewPagerLoc = IntArray(2)
+        binding.viewPager.getLocationOnScreen(viewPagerLoc)
+        val viewPagerTopOnScreen = viewPagerLoc[1]
+        val vpHeight = binding.viewPager.height.takeIf { it > 0 } ?: (screenHeight - 56 * density).toInt()
+
+        val topMargin = maxOf((8 * density).toInt(), statusBarHeight + (10 * density).toInt() - viewPagerTopOnScreen)
+        val gapPx = 20 * density
+        val targetBottomOnScreen = screenHeight - sheetHeightPx - gapPx
+        val targetBottomInViewPager = targetBottomOnScreen - viewPagerTopOnScreen
+        val bottomMargin = maxOf(0, (vpHeight - targetBottomInViewPager).toInt())
+
+        val availHeight = maxOf(1f, vpHeight - topMargin - bottomMargin.toFloat())
+        val targetVideoWidth = availHeight * (9f / 16f)
+        val horizMargin = maxOf((12 * density).toInt(), ((screenWidth - targetVideoWidth) / 2f).toInt())
+
+        return Triple(topMargin, bottomMargin, horizMargin)
+    }
+
+    private fun moveReelVideoUp(isMoreMode: Boolean = false) {
+        val displayMetrics = resources.displayMetrics
+        val screenHeight = displayMetrics.heightPixels.toFloat()
+        val density = displayMetrics.density
+
+        binding.viewPager.isUserInputEnabled = false
+        binding.swipeRefresh.isEnabled = false
+        setOnlyCurrentReelVisible(true)
+
+        val standardRadius = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            22f,
+            resources.displayMetrics
+        )
+
+        val effectiveSheetHeight = if (isMoreMode) screenHeight * 0.35f else screenHeight * 0.65f
+        val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
+
+        isCommentsSheetOpen = true
+        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
+        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
+        (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
+
+        val currentVh = (binding.viewPager.adapter as? ReelAdapter)?.currentViewHolder
+            ?: run {
+                val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView
+                rv?.findViewHolderForAdapterPosition(binding.viewPager.currentItem) as? ReelAdapter.ReelViewHolder
+            }
+
+        currentVh?.let { vh ->
+            vh.setControlsVisibility(false, animate = true)
+            (binding.viewPager.adapter as? ReelAdapter)?.applyCornerRadiusToViewHolder(vh, standardRadius)
+            vh.binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+
+        binding.viewPager.scaleX = 1f
+        binding.viewPager.scaleY = 1f
+        binding.viewPager.translationY = 0f
+
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 240
+            interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                val p = anim.animatedValue as Float
+                val curTop = (topMargin * p).toInt()
+                val curBottom = (bottomMargin * p).toInt()
+                val curHoriz = (horizMargin * p).toInt()
+                (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(curTop, curBottom, curHoriz, curHoriz)
+                (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius * p)
+            }
+        }
+        animator.start()
+    }
+
+    private fun restoreReelVideo() {
+        val displayMetrics = resources.displayMetrics
+        val screenHeight = displayMetrics.heightPixels.toFloat()
+        val density = displayMetrics.density
+
+        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = true)
+
+        val isMore = commentsBottomSheetFragment.arguments?.getBoolean("is_more_mode", false) ?: false
+        val effectiveSheetHeight = if (isMore) screenHeight * 0.35f else screenHeight * 0.65f
+        val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
+        val standardRadius = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            22f,
+            resources.displayMetrics
+        )
+
+        val animator = ValueAnimator.ofFloat(1f, 0f).apply {
+            duration = 240
+            interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                val p = anim.animatedValue as Float
+                val curTop = (topMargin * p).toInt()
+                val curBottom = (bottomMargin * p).toInt()
+                val curHoriz = (horizMargin * p).toInt()
+                (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(curTop, curBottom, curHoriz, curHoriz)
+                (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius * p)
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    isCommentsSheetOpen = false
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
+                    binding.viewPager.isUserInputEnabled = true
+                    binding.swipeRefresh.isEnabled = true
+                    binding.viewPager.scaleX = 1f
+                    binding.viewPager.scaleY = 1f
+                    binding.viewPager.translationY = 0f
+                }
+            })
+        }
+        animator.start()
+    }
+
+    private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false) {
+        val ctx = context ?: return
+        if (!isAdded) return
+
+        val currentReel = currentReelsList.getOrNull(commentOnReelPosition)
+            ?: currentReelsList.getOrNull(binding.viewPager.currentItem)
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId
+
+        commentsBottomSheetFragment = CommentReelBottomSheet().apply {
+            arguments = Bundle().apply {
+                putParcelable("comments", payload)
+                putParcelableArrayList("stories", ArrayList(viewModel2.stories))
+                putParcelable("myStory", viewModel2.myStory)
+                putBoolean("start_expanded", startExpanded)
+                putBoolean("is_more_mode", isMoreMode)
+                if (currentReel != null) {
+                    val loginData = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload
+                    val isOwnReel = currentReel.creatorId == loginData?.userId
+                    val locStr = listOfNotNull(
+                        currentReel.creator.city?.takeIf { it.isNotBlank() && it != "null" }
+                            ?: if (isOwnReel) loginData?.city?.takeIf { it.isNotBlank() && it != "null" } else null,
+                        currentReel.creator.country?.takeIf { it.isNotBlank() && it != "null" }
+                            ?: if (isOwnReel) loginData?.country?.takeIf { it.isNotBlank() && it != "null" } else null
+                    ).joinToString(", ")
+
+                    putString("creator_name", currentReel.creator.name.ifEmpty { currentReel.creator.username })
+                    putString("creator_handle", currentReel.creator.username)
+                    putString("creator_image", currentReel.creator.profileImage)
+                    putString("creator_location", locStr)
+                    putInt("is_verified", if (currentReel.creator.isStoryUploaded == 1) 1 else 0)
+                    putString("caption_text", currentReel.caption)
+                    putString("time_ago", currentReel.createdAt)
+                    putInt("is_following", currentReel.isFollowing)
+                    putBoolean("is_my_reel", isOwnReel)
+                }
+            }
+            onFollowAction = {
+                currentReel?.let { reel ->
+                    followSelected(reel.creatorId, commentOnReelPosition, reel.isFollowing)
+                }
+            }
+            onCommentAction = { result ->
+                context?.let { c ->
+                    isCommentPosted = true
+                    currentPage = 1
+                    viewModel.hitPostCommentApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            c,
+                            LOGIN_DATA
+                        )?.payload?.authToken, result, reelId
+                    )
+                }
+            }
+            onReplyAction = { result ->
+                context?.let { c ->
+                    isCommentPosted = true
+                    currentPage = 1
+                    viewModel.hitReplyToCommentsApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            c,
+                            LOGIN_DATA
+                        )?.payload?.authToken, result, reelId
+                    )
+                }
+            }
+            onDismissCallback = {
+                restoreReelVideo()
+            }
+            onLoadMore = { page, limit ->
+                context?.let { c ->
+                    isLoadMore = true
+                    viewModel.hitGetReelCommentsApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            c,
+                            LOGIN_DATA
+                        )?.payload?.authToken, reelId, page.toString(), limit.toString()
+                    )
+                }
+            }
+            onHeightMeasuredCallback = { heightPx ->
+                if (isMoreMode && heightPx > 0 && isAdded && context != null) {
+                    setOnlyCurrentReelVisible(true)
+                    val standardRadius = TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        22f,
+                        resources.displayMetrics
+                    )
+                    val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(heightPx.toFloat())
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
+                }
+            }
+            var isSheetSettled = false
+            onSlideCallback = { slideOffset, sheetTop, sheetHeight ->
+                if (isAdded && context != null) {
+                    isCommentsSheetOpen = true
+                    setOnlyCurrentReelVisible(true)
+                    val standardRadius = TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        22f,
+                        resources.displayMetrics
+                    )
+
+                    if (sheetHeight > 0f) {
+                        val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(sheetHeight)
+                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
+                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
+                        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
+                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
+                    }
+
+                    if (::exoPlayer.isInitialized && !exoPlayer.isPlaying) {
+                        val isMuted = UserDataManager.isReelMute(requireContext())
+                        exoPlayer.volume = if (isMuted) 0f else 1f
+                        exoPlayer.playWhenReady = true
+                        exoPlayer.play()
+                    }
+                }
+            }
+            onStateChangedCallback = { state ->
+                when (state) {
+                    BottomSheetBehavior.STATE_HALF_EXPANDED,
+                    BottomSheetBehavior.STATE_COLLAPSED -> {
+                        isSheetSettled = true
+                        binding.viewPager.visibility = View.VISIBLE
+                        binding.viewPager.alpha = 1f
+                        if (::exoPlayer.isInitialized) {
+                            val isMuted = UserDataManager.isReelMute(requireContext())
+                            exoPlayer.volume = if (isMuted) 0f else 1f
+                            exoPlayer.playWhenReady = true
+                            exoPlayer.play()
+                        }
+                    }
+                    BottomSheetBehavior.STATE_EXPANDED -> {
+                        isSheetSettled = true
+                        binding.viewPager.alpha = 0f
+                        binding.viewPager.visibility = View.INVISIBLE
+                        if (::exoPlayer.isInitialized) {
+                            exoPlayer.pause()
+                        }
+                    }
+                    BottomSheetBehavior.STATE_HIDDEN -> {
+                        restoreReelVideo()
+                        context?.let { ctx ->
+                            if (::exoPlayer.isInitialized) {
+                                val isMuted = UserDataManager.isReelMute(ctx)
+                                exoPlayer.volume = if (isMuted) 0f else 1f
+                                exoPlayer.playWhenReady = true
+                                exoPlayer.play()
+                                UserDataManager.setPause(ctx, false)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        commentsBottomSheetFragment.onDismissListener = {
+            restoreReelVideo()
+        }
+
+        moveReelVideoUp(isMoreMode)
+        if (::exoPlayer.isInitialized) {
+            val isMuted = UserDataManager.isReelMute(requireContext())
+            exoPlayer.volume = if (isMuted) 0f else 1f
+            exoPlayer.playWhenReady = true
+            exoPlayer.play()
+        }
+
+        if (!isAdded || context == null) return
+
+        try {
+            val fm = childFragmentManager
+            val existing = fm.findFragmentByTag("RoundedBottomSheet")
+            if (existing != null && existing.isAdded) {
+                return
+            }
+            commentsBottomSheetFragment.show(
+                fm,
+                "RoundedBottomSheet"
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override fun onPause() {
+        stopProgressUpdates()
+        if (::exoPlayer.isInitialized) {
+            RTVariable.REELS_PLAYING_POSITION = exoPlayer.currentPosition
+            exoPlayer.pause()
+        }
+        val position = binding.viewPager.currentItem
+        UserDataManager.setReelsPosition(requireContext(), position)
+        super.onPause()
+    }
+
+    override fun onDestroyView() {
+        stopProgressUpdates()
+        if (::exoPlayer.isInitialized) {
+            exoPlayer.release()
+        }
+        super.onDestroyView()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        startProgressUpdates()
+        if (RTVariable.IS_MEDIA_UPLOADED && from != "profile") {
+            RTVariable.IS_MEDIA_UPLOADED = false
+            RTVariable.IS_REELS_LOADED = false
+            refreshReels()
+        }
+        if (!RTVariable.IS_PROFILE_POST_LIST) {
+            RTVariable.IS_PROFILE_POST_LIST = false
+            if (UserDataManager.get_postCommentShow(requireContext())) {
+                binding.swipeRefresh.finishRefresh()
+                UserDataManager.postCommentIsShow(requireContext(), false)
+                val cached = CommentPrefs.get2Payload(requireContext())
+
+                if (cached != null) {
+                    viewModel.commentPayloadCache = cached
+                    RTVariable.IS_FROM_RESUME = true
+                    openCommentsBottomSheet(cached)
+                }
+            }
+        }
+
+        if (::exoPlayer.isInitialized) {
+            val isMuted = UserDataManager.isReelMute(requireContext())
+            exoPlayer.volume = if (isMuted) 0f else 1f
+            adapter.currentViewHolder?.updateMuteIcon()
+            exoPlayer.play()
+        }
+    }
+
+    private fun setProfileCommentBarUI() {
+//        if (from != "profile") {
+        if (from != "profile" && from != "homeVideo") {
+            binding.bottomCommentBar.isVisible = false
+            return
+        }
+
+        updateBottomCommentBarPadding()
+        val myUserId = Preferences.getCustomModelPreference<LoginResponse>(
+            requireContext(), LOGIN_DATA
+        )?.payload?.userId?.toString()
+        val isOwnProfile = currentReelsList.firstOrNull()?.creatorId?.toString() == myUserId
+
+        binding.bottomCommentBar.isVisible = true
+
+        if (isOwnProfile) {
+            binding.commentInputContainer.isVisible = false
+            binding.barSendButton.isVisible = false
+            binding.viewCommentsContainer.isVisible = true
+            binding.viewCommentsContainer.setOnClickListener {
+                val pos = binding.viewPager.currentItem
+                val reel = currentReelsList.getOrNull(pos) ?: return@setOnClickListener
+                commentOnReelPosition = pos
+                this.reelId = reel.id.toString()
+                val cached = CommentPrefs.getPayload(requireContext(), reel.id)
+                    ?: Payload(comments = emptyList())
+                openCommentsBottomSheet(cached, isMoreMode = false)
+                viewModel.hitGetReelCommentsApi(
+                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken, reel.id.toString(), "1", "10"
+                )
+            }
+            updateCommentBar(binding.viewPager.currentItem)
+        } else {
+            binding.commentInputContainer.isVisible = true
+            binding.barSendButton.isVisible = true
+            binding.viewCommentsContainer.isVisible = false
+
+            binding.barSendButton.alpha = 0.4f
+            binding.barCommentInput.addTextChangedListener { text ->
+                binding.barSendButton.alpha = if (text.isNullOrBlank()) 0.4f else 1f
+            }
+
+            val sendComment: () -> Unit = send@{
+                val text = binding.barCommentInput.text?.toString()?.trim() ?: return@send
+                if (text.isBlank()) return@send
+                val pos = binding.viewPager.currentItem
+                val targetReel = currentReelsList.getOrNull(pos) ?: return@send
+                commentOnReelPosition = pos
+                reelId = targetReel.id.toString()
+                viewModel.hitPostCommentApi(
+                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(), LOGIN_DATA
+                    )?.payload?.authToken,
+                    PostCommentsRequest(comment = text),
+                    reelId
+                )
+            }
+
+            binding.barSendButton.setOnClickListener { sendComment() }
+            binding.barCommentInput.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    sendComment()
+                    true
+                } else false
+            }
+            updateCommentBar(binding.viewPager.currentItem)
+        }
+    }
+
+    private fun clearCommentInput() {
+        binding.barCommentInput.text?.clear()
+        val imm = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
+        imm?.hideSoftInputFromWindow(binding.barCommentInput.windowToken, 0)
+    }
+
+    private fun updateCommentBar(pos: Int) {
+        if (from != "profile") return
+        val count = currentReelsList.getOrNull(pos)?.commentsCount ?: 0
+        binding.barCommentCount.text = if (count > 0) count.toString() else ""
+        binding.barCommentCount.isVisible = count > 0
+        binding.barCommentHint.text = if (count > 0)
+            "View $count comment${if (count == 1) "" else "s"}"
+        else "View comments"
+    }
+
+    private fun getSystemNavigationBarHeight(): Int {
+        val insets = ViewCompat.getRootWindowInsets(binding.root)
+        val fromInsets = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        if (fromInsets > 0) return fromInsets
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val windowInsets = activity?.window?.decorView?.rootWindowInsets
+            val nav = windowInsets?.getInsets(android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+            if (nav > 0) return nav
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val windowInsets = activity?.window?.decorView?.rootWindowInsets
+            val nav = windowInsets?.stableInsetBottom ?: 0
+            if (nav > 0) return nav
+        }
+
+        val ctx = context ?: return (48f * resources.displayMetrics.density).toInt()
+        val resourceId = ctx.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            val h = ctx.resources.getDimensionPixelSize(resourceId)
+            if (h > 0) return h
+        }
+        return (48f * resources.displayMetrics.density).toInt()
+    }
+
+    private fun updateBottomCommentBarPadding(imeHeight: Int = 0) {
+        val baseVerticalPadding = (6f * resources.displayMetrics.density).toInt()
+        val horizontalPadding = (14f * resources.displayMetrics.density).toInt()
+        val extraBottom = if (imeHeight > 0) imeHeight else 0
+        binding.bottomCommentBar.setPadding(
+            horizontalPadding,
+            baseVerticalPadding,
+            horizontalPadding,
+            baseVerticalPadding + extraBottom
+        )
+    }
+}

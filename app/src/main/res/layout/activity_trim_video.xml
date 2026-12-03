@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:fitsSystemWindows="true">
+
+        <!-- Back button: top-left -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/backButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:elevation="6dp"
+            android:src="@drawable/back_button_pink"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!--
+            Video frame — fills ~62% of screen height.
+            PlayerView inside uses resize_mode="fit" so any non-9:16 video
+            is automatically letterboxed with black borders. The black
+            background of this frame IS the border area.
+        -->
+        <FrameLayout
+            android:id="@+id/videoFrame"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@color/black"
+            android:foreground="@drawable/video_frame_border"
+            android:clipChildren="true"
+            android:clipToPadding="true"
+            app:layout_constraintTop_toBottomOf="@id/backButton"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/bottomPanel"
+            app:layout_constraintVertical_bias="0.0">
+
+            <!--
+                resize_mode="fit" = video letterboxes with black bars automatically.
+                Pinch-to-zoom works inside this frame.
+            -->
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/playerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="true"
+                android:focusable="true"
+                app:resize_mode="fit"
+                app:surface_type="texture_view"
+                app:use_controller="false" />
+
+            <!-- Play/Pause overlay (centered) -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnPlayPause"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_gravity="center"
+                android:contentDescription="Play/Pause"
+                android:elevation="4dp"
+                android:padding="12dp"
+                android:src="@drawable/pause_icon"
+                android:visibility="visible" />
+
+            <!-- Mute/Unmute: bottom-right of frame -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnMuteUnmute"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/circle_background"
+                android:contentDescription="Mute/Unmute"
+                android:elevation="5dp"
+                android:padding="9dp"
+                android:src="@drawable/volume_mute"
+                android:visibility="visible" />
+
+        </FrameLayout>
+
+        <!-- Bottom panel: time + trimmer + Next -->
+        <LinearLayout
+            android:id="@+id/bottomPanel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="28dp"
+            android:background="@color/black"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintHeight_percent="0.28">
+
+            <!-- Time label -->
+            <TextView
+                android:id="@+id/tvTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="00:00sec - 00:00sec" />
+
+            <!-- Video Trimmer -->
+            <com.app.hihlo.imageVideoConverter.VideoTrimmerView
+                android:id="@+id/videoTrimmerView"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginHorizontal="16dp"
+                android:elevation="4dp" />
+
+            <!-- Next button: bottom-right, below trimmer -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:backgroundTint="@color/theme"
+                android:elevation="4dp"
+                android:letterSpacing="0"
+                android:text="Next"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                app:cornerRadius="30dp"
+                app:strokeColor="@color/theme" />
+
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

@@ -1,0 +1,2345 @@
+package com.app.hihlo.ui.HomeNew
+
+//import com.app.hihlo.model.reel.response.Payload
+import CommentPrefs
+import android.app.Activity.RESULT_OK
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Log
+import android.view.View
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnNextLayout
+import androidx.core.view.isVisible
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.HiHloApplication
+import com.app.hihlo.R
+import com.app.hihlo.base.BaseFragment
+import com.app.hihlo.databinding.FragmentHomeNewBinding
+import com.app.hihlo.model.add_post.request.AddPostRequest
+import com.app.hihlo.model.add_story.request.AddStoryRequest
+import com.app.hihlo.model.follow.request.FollowRequest
+import com.app.hihlo.model.get_reel_comments.response.Payload
+import com.app.hihlo.model.home.response.MyStory
+import com.app.hihlo.model.home.response.Post
+import com.app.hihlo.model.home.response.Story
+import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
+import com.app.hihlo.model.reel.response.Creator
+import com.app.hihlo.model.reel.response.Pagination
+import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.model.send_gift.SendGiftRequest
+import com.app.hihlo.model.story_response.StoryUser
+import com.app.hihlo.network_call.RetrofitBuilder
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.preferences.UserPreference
+import com.app.hihlo.preferences.UserPreference.selectedGender
+import com.app.hihlo.ui.HomeNew.StatusModel.StatusViewModel
+import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
+import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
+import com.app.hihlo.ui.HomeNew.adapter.StoriesHeaderAdapter
+import com.app.hihlo.ui.HomeNew.utility.FilePickerBottomsheet
+import com.app.hihlo.ui.HomeNew.utility.NewPostPickerBottomsheet
+import com.app.hihlo.ui.HomeNew.utility.VideoFilePickerBottomsheet
+import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
+import com.app.hihlo.ui.home.activity.HomeActivity
+import com.app.hihlo.ui.home.adapter.AdapterUserPostList
+import com.app.hihlo.ui.home.view_model.HomeViewModel
+import com.app.hihlo.ui.home.view_model.UserPostListViewModel
+import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
+import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.view_model.AddReelViewModel
+import com.app.hihlo.ui.reels.view_model.ReelsViewModel
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.upload.UploaderFactory
+import com.app.hihlo.utils.BlockReportUserDialog
+import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.ImageThumbnailUtils
+import com.app.hihlo.utils.MediaUtils
+import com.app.hihlo.utils.MultipartUtils
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.ReusablePopup
+import com.app.hihlo.utils.UnfollowUserDialog
+import com.app.hihlo.utils.UserDataManager
+import com.app.hihlo.utils.Utils
+import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.utils.common.ScrollDirectionListener
+import com.app.hihlo.utils.createPinkProgressDrawable
+import com.app.hihlo.utils.network_utils.Status
+import com.bumptech.glide.Glide
+import com.google.gson.Gson
+import com.yalantis.ucrop.UCrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import com.app.hihlo.model.reel.response.Payload as ReelPayload
+
+class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
+    private var lastRefreshTime = 0L
+    private var isMediaUploaded: Int = -1
+    private val viewModel: HomeViewModel by activityViewModels()
+    private val viewModel2: UserPostListViewModel by viewModels()
+    private val addReelViewModel: AddReelViewModel by viewModels()
+    private lateinit var postAdapter: PostsAdapter
+    private lateinit var storiesHeaderAdapter: StoriesHeaderAdapter
+    private lateinit var concatAdapter: ConcatAdapter
+    private var allStory: List<Story>? = null
+    var isCommentPosted = false
+    private var isLoadMore = false
+    lateinit var commentsBottomSheetFragment: CommentReelBottomSheet
+    var postId = ""
+    var positionToComment: Int = 0
+    var adapter: AdapterUserPostList? = null
+    var post_position: Int = 0
+    private var isLoadingMore = false
+    private val viewModel3: ReelsViewModel by viewModels()
+    private val viewModel4: ReelsViewModel by viewModels()
+    var totalAvailableCoins: Int? = null
+    var FIRSTVisiblePosition = -1
+    var offsetY = 0
+    var isRestoringScroll = false
+    private var selectedBottomSheetType = ""
+    private val viewModel5: StatusViewModel by activityViewModels()
+    private var statusListGlobal: List<StoryUser> = emptyList()
+    private var coverPostPosition: Int = 0
+    private var coverPostId: Int = 0
+    private var coverPostIsCover: String = ""
+
+    private var activeVideoHolder: PostsAdapter.PostViewHolder? = null
+    private var isOpeningMediaEditor = false
+    private var isUploadBottomSheetOpen = false
+    private var isShareActivityOpen = false
+
+    override fun getLayoutId(): Int {
+        return R.layout.fragment_home_new
+    }
+
+    override fun initView(savedInstanceState: Bundle?) {
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        RTVariable.bottom_page = 0
+        super.onViewCreated(view, savedInstanceState)
+
+        context?.let { ctx ->
+            binding.progressBar.indeterminateDrawable = ctx.createPinkProgressDrawable()
+        }
+        setupRecyclerView()
+        binding.swipeRefresh.finishRefresh()
+
+        setObserver()
+        onClick()
+
+        if (viewModel.isHomeDataLoaded && viewModel.postsCache.isNotEmpty()) {
+            binding.progressBar.visibility = View.GONE
+            UserDataManager.setGetBackToHome(requireContext(), false)
+            postAdapter.setPosts(
+                viewModel.postsCache,
+                listOf(viewModel.myStory ?: MyStory()),
+                viewModel.stories
+            )
+            if (RTVariable.statusListGlobal.isNotEmpty()) {
+                storiesHeaderAdapter.updateStories(RTVariable.statusListGlobal)
+            }
+            val scrollPos = UserDataManager.getHomeScrollPosition(requireContext())
+            val scrollOffsetY = UserDataManager.getHomeScrollYPosition(requireContext())
+            if (scrollPos >= 0) {
+                (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+                    scrollPos,
+                    scrollOffsetY
+                )
+            }
+        } else {
+            viewModel.currentPage = 1
+            viewModel.isRefreshing = false
+            binding.progressBar.visibility = View.VISIBLE
+            hitServiceListApi(viewModel.currentPage, 0)
+        }
+
+        binding.swipeRefresh.applyCustomSpinner()
+        binding.swipeRefresh.setOnRefreshListener {
+            if (System.currentTimeMillis() - lastRefreshTime < 2000) {
+                binding.swipeRefresh.finishRefresh()
+                return@setOnRefreshListener
+            }
+            lastRefreshTime = System.currentTimeMillis()
+            refreshData()
+        }
+
+        updateHeaderAndListPadding()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            updateHeaderAndListPadding(statusBarHeight)
+            insets
+        }
+
+        requireActivity().supportFragmentManager.setFragmentResultListener(
+            "home_click",
+            viewLifecycleOwner
+        ) { _, _ ->
+            // Re-tapping Home when already on Home -> ensure header is visible and scroll to top
+            isHeaderHidden = false
+            binding.appBar.setExpanded(true, true)
+            binding.clHeader.animate().translationY(0f).setDuration(150).start()
+            (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
+            binding.rvPost.scrollToPosition(0)
+            binding.rvPost.post {
+                _binding?.appBar?.setExpanded(true, false)
+            }
+            lastRefreshTime = 0L
+            binding.swipeRefresh.autoRefresh()
+        }
+
+        setupScrollListener()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(1000)
+                    if (RTVariable.COMMENT_DELETED) {
+                        RTVariable.COMMENT_DELETED = false
+                        hitServiceListApi(viewModel.currentPage, 0)
+                    }
+                    if (RTVariable.IS_MEDIA_UPLOADED) {
+                        RTVariable.IS_MEDIA_UPLOADED = false
+                        viewModel.currentPage = 1
+                        viewModel.isRefreshing = false
+                        binding.progressBar.visibility = View.VISIBLE
+                        hitServiceListApi(viewModel.currentPage, 0)
+                    }
+                    if (RTVariable.IS_STATUS_DELETED) {
+                        RTVariable.IS_STATUS_DELETED = false
+                        viewModel5.hitStatusDataApi(
+                            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(),
+                                LOGIN_DATA
+                            )?.payload?.authToken, "0"
+                        )
+                    }
+                    Log.e(
+                        "RTVariable.IS_STATUS_VIEWER_ACTIVATED",
+                        "RTVariable.IS_STATUS_VIEWER_ACTIVATED>>> " + RTVariable.IS_STATUS_VIEWER_ACTIVATED
+                    )
+                    if (RTVariable.IS_STATUS_VIEWER_ACTIVATED) {
+                        RTVariable.IS_STATUS_VIEWER_ACTIVATED = false
+                        //viewModel5.hitStatusDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "0")
+                        getRefreshStory(1, 0)
+                        getRefreshMainStory(0)
+                    }
+                }
+            }
+        }
+    }
+
+    fun dpToPx(dp: Int): Int {
+        return (dp * resources.displayMetrics.density).toInt()
+    }
+
+    fun scrollToRecyclerPosition(position: Int) {
+        if (position < 0) return
+        val binding = _binding ?: return
+
+        binding.rvPost.post {
+            val safeBinding = _binding ?: return@post
+            val layoutManager =
+                safeBinding.rvPost.layoutManager as? LinearLayoutManager ?: return@post
+            layoutManager.scrollToPositionWithOffset(position, 0)
+            UserDataManager.setGetBackToHome(requireContext(), false)
+        }
+    }
+
+    private fun refreshData() {
+        if (viewModel.isRefreshing) {
+            binding.swipeRefresh.finishRefresh()
+            return
+        }
+        allStory?.toMutableList()?.clear()
+        viewModel.currentPage = 1
+        viewModel.hasNextPage = true
+        viewModel.isRefreshing = true
+        hitServiceListApi(viewModel.currentPage, 0)
+    }
+
+    private var scrollListener: ScrollDirectionListener? = null
+    private var isHeaderHidden = false
+
+    private fun getSystemStatusBarHeight(): Int {
+        val insets = _binding?.let { ViewCompat.getRootWindowInsets(it.root) }
+        val fromInsets = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        if (fromInsets > 0) return fromInsets
+
+        val ctx = context ?: return (24f * resources.displayMetrics.density).toInt()
+        val resourceId = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            val h = ctx.resources.getDimensionPixelSize(resourceId)
+            if (h > 0) return h
+        }
+        return (24f * resources.displayMetrics.density).toInt()
+    }
+
+    private fun updateHeaderAndListPadding(statusBarHeightOverride: Int? = null) {
+        val b = _binding ?: return
+        val statusBarHeight = statusBarHeightOverride ?: getSystemStatusBarHeight()
+        val density = resources.displayMetrics.density
+        val topPadding =
+            if (statusBarHeight > 0) statusBarHeight + (4f * density).toInt() else (36f * density).toInt()
+        b.clHeader.setPadding(0, topPadding, 0, (6f * density).toInt())
+
+        b.clHeader.post {
+            val safeBinding = _binding ?: return@post
+            safeBinding.rvPost.setPadding(0, 0, 0, (24f * density).toInt())
+            safeBinding.swipeRefresh.setHeaderHeightPx((68 * density).toInt())
+            safeBinding.swipeRefresh.setHeaderMaxDragRate(2.6f)
+        }
+    }
+
+    private fun setupScrollListener() {
+        binding.rvPost.clearOnScrollListeners()
+        binding.rvPost.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                if (isRestoringScroll) return
+
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+
+                updateActiveVideo()
+
+                val firstVisible = layoutManager.findFirstVisibleItemPosition()
+
+                if (firstVisible != -1) {
+                    val child = layoutManager.findViewByPosition(firstVisible)
+                    val offset = child?.top ?: 0
+                    FIRSTVisiblePosition = firstVisible
+                    offsetY = offset
+                    RTVariable.SCROLL_POS = FIRSTVisiblePosition
+                    RTVariable.OFF_SET = offsetY
+                }
+
+                val totalItemCount = layoutManager.itemCount
+                val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
+                if (!isLoadingMore && viewModel.hasNextPage && totalItemCount > 0 && lastVisibleItem >= totalItemCount - 2) {
+                    isLoadingMore = true
+                    viewModel.currentPage++
+                    postAdapter.showLoadingFooter(true)
+                    hitServiceListApi(viewModel.currentPage, 0)
+                }
+            }
+        })
+    }
+
+
+    private fun updateActiveVideo() {
+        val homeActivity = activity as? HomeActivity
+
+        if (homeActivity?.isDrawerOpen() == true) {
+            activeVideoHolder?.pauseVideo()
+            return
+        }
+
+        if (isUploadBottomSheetOpen) {
+            activeVideoHolder?.pauseVideo()
+            return
+        }
+
+        val layoutManager = binding.rvPost.layoutManager as? LinearLayoutManager ?: return
+
+        var bestVideoHolder: PostsAdapter.PostViewHolder? = null
+        var bestVisibleHeight = 0
+
+        val firstPosition = layoutManager.findFirstVisibleItemPosition()
+        val lastPosition = layoutManager.findLastVisibleItemPosition()
+
+        if (firstPosition == RecyclerView.NO_POSITION || lastPosition == RecyclerView.NO_POSITION) {
+            return
+        }
+
+        // Find the most visible video
+        for (position in firstPosition..lastPosition) {
+            val view = layoutManager.findViewByPosition(position) ?: continue
+            val holder =
+                binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder ?: continue
+            val post = holder.getPost() ?: continue
+            if (post.asset_type?.uppercase() != "V") continue
+            val visibleTop = maxOf(view.top, 0)
+            val visibleBottom = minOf(view.bottom, binding.rvPost.height)
+
+//            val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+
+//            if (visibleHeight > bestVisibleHeight) {
+//                bestVisibleHeight = visibleHeight
+//                bestVideoHolder = holder
+//            }
+
+            val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+
+            val totalHeight = view.height
+
+            if (totalHeight > 0) {
+                val visiblePercentage = (visibleHeight * 100) / totalHeight
+                if (visiblePercentage >= 50 && visibleHeight > bestVisibleHeight) {
+                    bestVisibleHeight = visibleHeight
+                    bestVideoHolder = holder
+                }
+            }
+//            Log.d(
+//                "VideoVisibility",
+//                "position=$position " +
+//                        "top=${view.top} " +
+//                        "bottom=${view.bottom} " +
+//                        "height=${view.height} " +
+//                        "visibleHeight=$visibleHeight " +
+//                        "screenHeight=${binding.rvPost.height}"
+//            )
+        }
+
+        if (activeVideoHolder !== bestVideoHolder) {
+            activeVideoHolder?.pauseVideo()
+        }
+
+        // Update all visible video players
+        for (position in firstPosition..lastPosition) {
+            val view = layoutManager.findViewByPosition(position) ?: continue
+            val holder =
+                binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder ?: continue
+            val post = holder.getPost() ?: continue
+
+            if (post.asset_type?.uppercase() == "V") {
+                if (holder === bestVideoHolder) {
+//                    holder.playVideo()
+                    holder.resumeVideo()
+                } else {
+                    holder.pauseVideo()
+                }
+            }
+        }
+
+        // If there is no visible video, pause all currently visible video holders
+        if (bestVideoHolder == null) {
+            for (position in firstPosition..lastPosition) {
+                val view = layoutManager.findViewByPosition(position) ?: continue
+                val holder = binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder
+                    ?: continue
+                val post = holder.getPost() ?: continue
+                if (post.asset_type?.uppercase() == "V") {
+                    holder.pauseVideo()
+                }
+            }
+        }
+
+        activeVideoHolder = bestVideoHolder
+    }
+
+    private fun releaseAllVisibleVideoPlayers() {
+        val recyclerView = _binding?.rvPost ?: return
+        for (i in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(i)
+            val holder =
+                recyclerView.getChildViewHolder(child) as? PostsAdapter.PostViewHolder ?: continue
+            Log.d(
+                "EXO_DEBUG",
+                "HOME release visible player -> " + "holder=${holder.hashCode()} " + "position=${holder.bindingAdapterPosition}"
+            )
+            holder.releasePlayer()
+        }
+        activeVideoHolder = null
+    }
+
+    fun resumeActiveVideo() {
+        updateActiveVideo()
+    }
+
+    private fun setupRecyclerView() {
+        storiesHeaderAdapter = StoriesHeaderAdapter(::getSelectedTheStory)
+        binding.rvPost.apply {
+            postAdapter = PostsAdapter(
+                actionListener = object : PostsAdapter.PostActionListener {
+                    override fun onPostAction(
+                        post: Post,
+                        action: PostsAdapter.PostClickAction,
+                        position: Int,
+                        view: View,
+                    ) {
+                        when (action) {
+                            PostsAdapter.PostClickAction.LIKE -> {
+                                getSendLikeStatus(
+                                    post.id.toString(),
+                                    true,
+                                    position,
+                                    imageIndex = post.selectedImageIndex ?: 0,
+                                    assetUrl = post.selectedImageUrl
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.UNLIKE -> {
+                                getSendLikeStatus(
+                                    post.id.toString(),
+                                    false,
+                                    position,
+                                    imageIndex = post.selectedImageIndex ?: 0,
+                                    assetUrl = post.selectedImageUrl
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.OPTIONS_MENU -> {
+                                activeVideoHolder?.pauseVideo()
+
+                                val loginUserId =
+                                    Preferences.getCustomModelPreference<LoginResponse>(
+                                        requireContext(),
+                                        LOGIN_DATA
+                                    )?.payload?.userId.toString()
+                                val postId = post.id
+                                val isCover: String = if (post.is_cover == "TRUE") {
+                                    "FALSE"
+                                } else {
+                                    "TRUE"
+                                }
+                                if (post.user_id.toString() == loginUserId) {
+                                    coverPostPosition = position
+                                    coverPostId = postId ?: 0
+                                    coverPostIsCover = isCover
+                                    profileOptions(view, postId.toString(), isCover)
+                                } else {
+                                    openSideOptionsPopup(
+                                        view,
+                                        post.user_id.toString(),
+                                        post.creatorDetail?.name ?: post.creatorDetail?.username,
+                                        post.creatorDetail?.profile_image,
+                                        post.creatorDetail?.username
+                                    )
+                                }
+                            }
+
+                            PostsAdapter.PostClickAction.SHARE -> {
+                                activeVideoHolder?.pauseVideo()
+
+                                //Toast.makeText(requireContext(), "Share at position $position", Toast.LENGTH_SHORT).show()
+                                sharePost(post.asset_url.toString())
+                            }
+
+                            PostsAdapter.PostClickAction.COMMENT -> {
+                                activeVideoHolder?.pauseVideo()
+
+                                postId = post.id.toString()
+                                post_position = position
+                                viewModel.posr_id = post.id.toString()
+                                viewModel.scroll_position = position
+                                RTVariable.P_PID = post.id.toString()
+                                UserDataManager.postCommentExpandState(requireContext(), false)
+                                UserDataManager.postCommentSP(
+                                    requireContext(),
+                                    viewModel.currentPage,
+                                    post_position,
+                                    postId
+                                )
+                                //Toast.makeText(requireContext(), "Comment at position $position", Toast.LENGTH_SHORT).show()
+                                viewModel2.hitGetReelCommentsApi(
+                                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                        requireContext(),
+                                        LOGIN_DATA
+                                    )?.payload?.authToken, post.id.toString(), "1", "10"
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.POST_BODY -> {
+                                //Toast.makeText(requireContext(), "Open post at position $position", Toast.LENGTH_SHORT).show()
+                            }
+
+                            PostsAdapter.PostClickAction.POST_PROFILE -> {
+                                post_position = position
+                                //Toast.makeText(requireContext(), "Open post profile at position $position", Toast.LENGTH_SHORT).show()
+                                //UserDataManager.postMainSP(requireContext(), currentPage, post_position)
+                                UserDataManager.postMainIsSetShow(requireContext(), true)
+                                viewModel.scroll_position = position
+                                findNavController().navigate(
+                                    HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment(
+                                        "0",
+                                        post.user_id.toString()
+                                    )
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.POST_PROFILE_NAME -> {
+                                post_position = position
+                                viewModel.scroll_position = position
+                                //Toast.makeText(requireContext(), "Open post profile at position $position", Toast.LENGTH_SHORT).show()
+                                //UserDataManager.postMainSP(requireContext(), currentPage, post_position)
+                                UserDataManager.postMainIsSetShow(requireContext(), true)
+                                findNavController().navigate(
+                                    HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment(
+                                        "0",
+                                        post.user_id.toString()
+                                    )
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.POST_FOLLOW -> {
+                                //Toast.makeText(requireContext(), "Open follow at position $position", Toast.LENGTH_SHORT).show()
+                                //viewModel3.hitFollowUserDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, FollowRequest(following_id = post.user_id.toString()))
+                                getSendFollow(post.user_id.toString(), position)
+                            }
+
+                            PostsAdapter.PostClickAction.POST_UNFOLLOW -> {
+                                val targetName =
+                                    post.creatorDetail?.username ?: post.creatorDetail?.name
+                                val targetPic = post.creatorDetail?.profile_image
+                                UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
+                                    getSendUnFollow(post.user_id.toString(), position)
+                                }
+                            }
+
+                            PostsAdapter.PostClickAction.GIFT -> {
+                                activeVideoHolder?.pauseVideo()
+
+                                val postId = post.id ?: 0
+                                val creatorId = post.user_id ?: 0
+                                val creatorName =
+                                    post.creatorDetail?.name ?: post.creatorDetail?.username ?: ""
+                                openCoinsBottomSheet(
+                                    postId,
+                                    creatorId,
+                                    creatorName
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.TOWARDS_STORY -> {
+                                if (statusListGlobal.isEmpty()) {
+                                    return
+                                }
+                                // clicked view ki position lo
+                                val targetUserId = post.user_id.toString()
+                                val location = IntArray(2)
+                                view.getLocationOnScreen(location)
+                                val centerX = location[0] + view.width / 2
+                                val centerY = location[1] + view.height / 2
+                                val intent =
+                                    Intent(requireContext(), PlayStatusActivity::class.java)
+
+                                // normal data
+                                intent.putExtra("play_position", position)
+
+                                val json = Gson().toJson(statusListGlobal)
+                                intent.putExtra("story_list", json)
+                                intent.putExtra("is_play_single", true)
+                                intent.putExtra("user_id", targetUserId)
+
+                                // instagram style animation data
+                                intent.putExtra("start_x", centerX)
+                                intent.putExtra("start_y", centerY)
+                                intent.putExtra("start_width", view.width)
+                                intent.putExtra("start_height", view.height)
+
+                                startActivity(intent)
+                                requireActivity().overridePendingTransition(0, 0)
+                            }
+
+                            PostsAdapter.PostClickAction.VIDEO_CLICK -> {
+
+                                Log.d(
+                                    "HOME_VIDEO_DEBUG",
+                                    "VIDEO_CLICK -> id=${post.id}, " +
+                                            "assetType=${post.asset_type}, " +
+                                            "selectedImageIndex=${post.selectedImageIndex}, " +
+                                            "selectedImageUrl=${post.selectedImageUrl}, " +
+                                            "assetUrl=${post.asset_url}"
+                                )
+//                                Toast.makeText(requireContext(), "Video clicked", Toast.LENGTH_SHORT).show()
+
+                                val reel = post.toReel()
+
+                                findNavController().navigate(
+                                    R.id.action_homeNewFragment_to_profileReelsViewerFragment,
+                                    Bundle().apply {
+                                        putParcelable(
+                                            "reels",
+                                            ReelPayload(
+                                                pagination = Pagination(),
+                                                reels = mutableListOf(reel)
+                                            )
+                                        )
+                                        putString("from", "homeVideo")
+                                        putString("reelPosition", "0")
+                                    }
+                                )
+                            }
+                        }
+                    }
+                },
+                onPostClick = null
+            )
+            itemAnimator = null
+        }
+        concatAdapter = ConcatAdapter(storiesHeaderAdapter, postAdapter)
+        binding.rvPost.adapter = concatAdapter
+    }
+
+    private fun Post.toReel(): Reel {
+        val creatorDetail = creatorDetail
+
+        return Reel(
+            assetType = asset_type ?: "",
+            assetUrl = asset_url
+                ?.split(",")
+                ?.firstOrNull()
+                ?.trim()
+                ?: "",
+            thumbnail = thumbnail,
+            caption = caption ?: "",
+            commentsCount = commentsCount ?: 0,
+            isLiked = isLiked ?: 0,
+            isFollowing = is_follow ?: 0,
+            createdAt = created_at ?: "",
+            creator = Creator(
+                name = creatorDetail?.name ?: "",
+                profileImage = creatorDetail?.profile_image ?: "",
+                user_live_status = creatorDetail?.user_live_status ?: "",
+                isStoryUploaded = creatorDetail?.isStoryUploaded ?: 0,
+                username = creatorDetail?.username ?: "",
+                city = creatorDetail?.city,
+                country = creatorDetail?.country
+            ),
+            creatorId = user_id ?: 0,
+            id = id ?: 0,
+            likesCount = likesCount ?: 0,
+            status = "",
+            updatedAt = ""
+        )
+    }
+
+    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String) {
+        val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            onCoinsSelected = { data ->
+                openSendCoinsDialog(data, postId, creatorId, name)
+                dismiss()
+            }
+
+            onBottomSheetDismissed = {
+                updateActiveVideo()
+            }
+        }
+        bottomSheetFragment.show(requireActivity().supportFragmentManager, "")
+    }
+
+    fun openSendCoinsDialog(
+        data: RechargePackageListResponse.Payload,
+        postId: Int,
+        creatorId: Int,
+        name: String,
+    ) {
+        showCustomDialogWithBinding(
+            requireContext(), "Do you want to send ${data.coins} coins to ${name}",
+            onYes = {
+                viewModel4.hitSendGiftApi(
+                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        HiHloApplication.appContext, LOGIN_DATA
+                    )?.payload?.authToken,
+                    SendGiftRequest(
+                        coins = data.coins.toString(),
+                        recipientId = creatorId.toString(),
+                        recipient_id = creatorId.toString(),
+                        type = "post",
+                        postId = postId.toString(),
+                        post_id = postId.toString()
+                    )
+                )
+            },
+            onNo = {
+
+            }
+        )
+    }
+
+    private fun getSendLikeStatus(
+        post_id: String,
+        isLike: Boolean,
+        position: Int,
+        imageIndex: Int = 0,
+        assetUrl: String? = null
+    ) {
+        Log.d(
+            "HOME_LIKE_DEBUG",
+            "likePost -> postId=$post_id, imageIndex=$imageIndex, assetUrl=$assetUrl, isLike=$isLike"
+        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.likePost(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    postId = post_id,
+                    image_index = imageIndex,
+                    asset_url = assetUrl
+                )
+                if (response.status == 1 && response.code == 200) {
+//                    Toast.makeText(
+//                        requireContext(),
+//                        if (isLike) "Liked successfully" else "Unliked",
+//                        Toast.LENGTH_SHORT
+//                    ).show()
+
+//                    postAdapter?.notifyItemChanged(position)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getSendFollow(user_id: String, position: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.followUser(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    FollowRequest(following_id = user_id)
+
+                )
+                if (response.status == 1 && response.code == 200) {
+                    postAdapter.updateFollow(position, 1)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getSendUnFollow(user_id: String, position: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.unfollowUser(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    FollowRequest(unfollowId = user_id)
+
+                )
+                if (response.status == 1 && response.code == 200) {
+                    postAdapter.updateFollow(position, 2)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getRefreshStory(page: Int, gender_id: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getHomeData(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    page.toString(),
+                    10.toString(),
+                    gender_id.toString()
+                )
+                if (response.status == 1 && response.code == 200) {
+                    viewModel.stories = response.payload.stories
+                    postAdapter.updateStories(viewModel.stories)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun getRefreshMainStory(gender_id: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitBuilder.apiService.getStatusData(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken,
+                    gender_id.toString()
+                )
+                if (response.status == 1 && response.code == 200) {
+                    statusListGlobal = response.payload
+                    RTVariable.statusListGlobal = statusListGlobal
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        delay(1000)
+                        if (!isAdded || _binding == null) return@launch
+                        storiesHeaderAdapter.updateStories(statusListGlobal)
+                    }
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        response.message ?: "Failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun sharePost(imageUrl: String) {
+        lifecycleScope.launch {
+            try {
+                val imageFile = File(requireContext().cacheDir, "shared_image.jpg")
+                withContext(Dispatchers.IO) {
+                    val bitmap = Glide.with(requireContext())
+                        .asBitmap()
+                        .load(imageUrl) // load image URL directly
+                        .submit()
+                        .get()
+                    val outputStream = FileOutputStream(imageFile)
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
+                    outputStream.flush()
+                    outputStream.close()
+                }
+                val uri = FileProvider.getUriForFile(
+                    requireContext(),
+                    "${requireContext().packageName}.provider",
+                    imageFile
+                )
+                val appLink =
+                    "https://play.google.com/store/apps/details?id=${requireContext().packageName}"
+                val shareIntent = Intent().apply {
+                    action = Intent.ACTION_SEND
+                    putExtra(Intent.EXTRA_STREAM, uri) // image file
+                    putExtra(Intent.EXTRA_TEXT, "Check out this post!\n\nFind more on: $appLink")
+                    type = "image/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+
+                isShareActivityOpen = true
+
+                startActivity(Intent.createChooser(shareIntent, "Share Post"))
+            } catch (e: Exception) {
+                e.printStackTrace()
+                //Toast.makeText(requireContext(), "Image sharing failed", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun onClick() {
+        binding.ivSetting.setOnClickListener {
+            activeVideoHolder?.pauseVideo()
+
+            val homeActivity = activity as? com.app.hihlo.ui.home.activity.HomeActivity
+            if (homeActivity != null) {
+                homeActivity.openSettingsDrawer(arguments)
+            } else {
+                findNavController().navigate(R.id.action_homeNewFragment_to_profileSettingFragment)
+            }
+        }
+        binding.ivNotification.setOnClickListener {
+            binding.notificationDot.isVisible = false
+            findNavController().navigate(R.id.action_homeNewFragment_to_notificationFragment)
+        }
+    }
+
+    private fun hitServiceListApi(page: Int, genderId: Int? = null) {
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+            requireContext(),
+            LOGIN_DATA
+        )?.payload?.authToken
+
+        viewModel.hitHomeDataApi(token, page.toString(), "5", "0")
+
+        if (page == 1) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (isAdded) {
+                    viewModel4.hitCoinDetailsApi(token)
+                }
+            }, 500)
+
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (isAdded) {
+                    viewModel5.hitStatusDataApi(token, "0")
+                }
+            }, 1000)
+        }
+    }
+
+    private fun profileOptions(view: View, postId: String, isCover: String) {
+        if (isCover == "TRUE") {
+            val popup = ReusablePopup(
+                context = requireContext(),
+                anchorView = view,
+                onOption1Click = {
+                    val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken
+                    viewModel.setRemoveCoverApi(token, postId, isCover)
+                },
+                onOption2Click = {
+                    openDeletePostConfirmationDialog(postId)
+                },
+                onOption3Click = {
+                },
+                option1Text = "Set Cover",
+                option2Text = "Delete",
+                option3Text = "Cancel",
+                option1ImageRes = R.drawable.ic_set_cover,
+                option2ImageRes = R.drawable.delete_icon,
+                option3ImageRes = R.drawable.ic_cancel_red
+            )
+            popup.show()
+        } else {
+            val popup = ReusablePopup(
+                context = requireContext(),
+                anchorView = view,
+                onOption1Click = {
+                    openDeletePostConfirmationDialog(postId)
+                },
+                onOption2Click = {
+                },
+                option1Text = "Delete",
+                option2Text = "Cancel",
+                option1ImageRes = R.drawable.delete_icon,
+                option2ImageRes = R.drawable.ic_cancel_red
+            )
+            popup.show()
+        }
+    }
+
+    fun openDeletePostConfirmationDialog(postId: String) {
+        showCustomDialogWithBinding(
+            requireContext(), "Are you sure you want to delete this post?",
+            onYes = {
+                viewModel2.hitDeletePostDataApi(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken.toString(), postId = postId
+                )
+            },
+            onNo = {
+                //dismiss()
+            }
+        )
+    }
+
+    private fun openSideOptionsPopup(
+        view: View,
+        userId: String,
+        profileName: String? = null,
+        profileImage: String? = null,
+        profileHandle: String? = null
+    ) {
+        BlockReportUserDialog.show(
+            context = requireContext(),
+            anchorView = view,
+            onBlock = {
+                val bottomSheetFragment = BlockFlagBottomSheet()
+                val bundle = Bundle().apply {
+                    putString("screen", "block")
+                    putString("userId", userId)
+                }
+                bottomSheetFragment.arguments = bundle
+                bottomSheetFragment.onBlockSuccessful = {
+                    bottomSheetFragment.dismiss()
+                    findNavController().popBackStack()
+                }
+
+                bottomSheetFragment.onBottomSheetDismissed = {
+                    updateActiveVideo()
+                }
+
+                bottomSheetFragment.show(
+                    requireActivity().supportFragmentManager,
+                    "BlockBottomSheet"
+                )
+            },
+            onReport = {
+                val bottomSheetFragment = BlockFlagBottomSheet()
+                val bundle = Bundle().apply {
+                    putString("screen", "flag")
+                    putString("userId", userId)
+                }
+                bottomSheetFragment.arguments = bundle
+                bottomSheetFragment.onBlockSuccessful = {
+                    bottomSheetFragment.dismiss()
+                    findNavController().popBackStack()
+                }
+
+                bottomSheetFragment.onBottomSheetDismissed = {
+                    updateActiveVideo()
+                }
+
+                bottomSheetFragment.show(
+                    requireActivity().supportFragmentManager,
+                    "FlagBottomSheet"
+                )
+            },
+
+            onCancel = {
+                // User closed/cancelled the options dialog
+                updateActiveVideo()
+            }
+        )
+    }
+
+    private fun setObserver() {
+        viewModel.getHomeLiveData().observe(viewLifecycleOwner) {
+            binding.swipeRefresh.finishRefresh()
+            when (it.status) {
+                Status.SUCCESS -> {
+                    postAdapter.showLoadingFooter(false)
+                    binding.progressBar.visibility = View.GONE
+                    Log.e("TAG", "HomeLiveData success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            if (it.data.payload.unreadNotificationCount == 0) {
+                                binding.notificationDot.isVisible = false
+                            } else {
+                                binding.notificationDot.isVisible = true
+                                binding.notificationDot.text =
+                                    it.data.payload.unreadNotificationCount.toString()
+                            }
+                            viewModel.myStory = it.data.payload.my_story ?: MyStory()
+                            viewModel.stories = it.data.payload.stories
+                            isMediaUploaded = it.data.payload.is_story_uploaded
+                            viewModel.isStoryUploaded = it.data.payload.is_story_uploaded
+                            viewModel.profileImage = it.data.payload.myProfile.profileImage
+                            val homeProfileImg = it.data.payload.myProfile.profileImage
+                            if (!homeProfileImg.isNullOrBlank()) {
+                                (activity as? HomeActivity)?.updateProfileImage(homeProfileImg)
+                            }
+                            //added later by manikant
+                            /*_________________________________________________________________________*/
+                            val currentLogin = Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(), LOGIN_DATA
+                            )
+                            if (currentLogin?.payload != null && it.data.payload.myProfile.isCreator != 0) {
+                                currentLogin.payload.isCreator = it.data.payload.myProfile.isCreator
+                                Preferences.setCustomModelPreference(
+                                    requireContext(),
+                                    LOGIN_DATA, currentLogin
+                                )
+                            }
+                            /*_________________________________________________________________________*/
+
+                            val newPosts = it.data.payload.posts ?: emptyList()
+                            viewModel.hasNextPage =
+                                it.data.payload.pagination?.hasNextPage ?: newPosts.isNotEmpty()
+
+                            if (viewModel.currentPage == 1) {
+                                viewModel.postsCache.clear()
+                                viewModel.isRefreshing = false
+                                viewModel.postsCache.addAll(newPosts)
+                                postAdapter.setPosts(
+                                    viewModel.postsCache,
+                                    listOf(viewModel.myStory ?: MyStory()),
+                                    viewModel.stories
+                                )
+                            } else {
+                                if (newPosts.isNotEmpty()) {
+                                    viewModel.postsCache.addAll(newPosts)
+                                    postAdapter.addPosts(
+                                        newPosts.toMutableList(),
+                                        listOf(viewModel.myStory ?: MyStory()),
+                                        viewModel.stories
+                                    )
+                                }
+                            }
+                            viewModel.isHomeDataLoaded = true
+                            isLoadingMore = false
+                            if (RTVariable.ISHOMECLICKED) {
+                                RTVariable.ISHOMECLICKED = false
+                                (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+                                    0,
+                                    0
+                                )
+                                binding.rvPost.scrollToPosition(0)
+                            }
+                            binding.progressBar.visibility = View.GONE
+                            //added later
+                            binding.rvPost.post {
+                                if (!isAdded || _binding == null) return@post
+                                updateActiveVideo()
+                            }
+                        } else {
+                            //Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                            isLoadingMore = false  // ← Reset on error too
+                            binding.progressBar.visibility = View.GONE
+                        }
+                    } else {
+                        isLoadingMore = false
+                        binding.progressBar.visibility = View.GONE
+                    }
+                }
+
+                Status.LOADING -> {
+                    if (viewModel.currentPage > 1) {
+                        postAdapter.showLoadingFooter(true)
+                    }
+                }
+
+                Status.ERROR -> {
+                    isLoadingMore = false
+                    postAdapter.showLoadingFooter(false)
+                    binding.progressBar.visibility = View.GONE
+                }
+            }
+        }
+
+        viewModel.setRemoveCoverApi().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(
+                                requireContext(),
+                                LOGIN_DATA
+                            )?.payload?.userId.toString()
+
+                            // Remove previous cover
+                            val oldCoverIndex = viewModel.postsCache.indexOfFirst { post ->
+                                post.user_id.toString() == loginUserId && post.is_cover == "TRUE"
+                            }
+
+                            if (oldCoverIndex != -1) {
+                                viewModel.postsCache[oldCoverIndex].is_cover = "FALSE"
+                                postAdapter.updateCover(oldCoverIndex, "FALSE")
+                            }
+
+                            // Set new cover
+                            viewModel.postsCache[coverPostPosition].is_cover = coverPostIsCover
+                            postAdapter.updateCover(coverPostPosition, coverPostIsCover)
+                        }
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+
+        viewModel.addStoryLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Add story success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            val uploadedStoryCount = it.data.payload?.uploadedStoryCount
+                            Toast.makeText(
+                                requireContext(),
+                                "Your Story Uploaded Successfully",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            hitServiceListApi(viewModel.currentPage, selectedGender)
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                "${it.data.message}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                }
+
+                Status.LOADING -> {}
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Story Upload Failed: ${it.message}")
+                }
+            }
+        }
+
+        addReelViewModel.getAddReelLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    if (it.data?.status == 1 && it.data.code == 200) {
+                        RTVariable.IS_MEDIA_UPLOADED = true
+                        Toast.makeText(
+                            requireContext(),
+                            "Your Video Uploaded Successfully",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        hitServiceListApi(1, selectedGender)
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                }
+
+                Status.LOADING -> {}
+                Status.ERROR -> Log.e("TAG", "Video upload error: ${it.message}")
+            }
+        }
+
+        addReelViewModel.getAddPostLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    if (it.data?.status == 1 && it.data.code == 200) {
+                        RTVariable.IS_MEDIA_UPLOADED = true
+                        Toast.makeText(
+                            requireContext(),
+                            "Your Post Uploaded Successfully",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        hitServiceListApi(1, selectedGender)
+                    } else {
+                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                }
+
+                Status.LOADING -> {}
+                Status.ERROR -> Log.e("TAG", "Post upload error: ${it.message}")
+            }
+        }
+
+        viewModel2.getLikeReelLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Post like success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+//                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        } else {
+//                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                }
+            }
+        }
+
+        viewModel2.getReelCommentsLiveData().observe(viewLifecycleOwner) {
+
+            when (it.status) {
+
+                Status.SUCCESS -> {
+
+                    if (it.data?.code == 200) {
+
+                        val newPayload = it.data.payload ?: return@observe
+
+                        when {
+
+                            isCommentPosted -> {
+
+                                isCommentPosted = false
+
+                                viewModel2.commentPayloadCache = newPayload
+
+                                CommentPrefs.savePayload(
+                                    requireContext(),
+                                    postId.toIntOrNull() ?: 0,
+                                    newPayload
+                                )
+
+                                if (::commentsBottomSheetFragment.isInitialized &&
+                                    commentsBottomSheetFragment.isAdded
+                                ) {
+                                    commentsBottomSheetFragment.updateComments(newPayload)
+                                }
+                            }
+
+                            isLoadMore -> {
+
+                                isLoadMore = false
+
+                                val oldPayload =
+                                    viewModel2.commentPayloadCache
+                                        ?: CommentPrefs.getPayload(
+                                            requireContext(),
+                                            postId.toIntOrNull() ?: 0
+                                        )
+
+                                if (oldPayload != null) {
+
+                                    val (mergedList, newItemsOnly) =
+                                        CommentPrefs.mergeComments(
+                                            oldPayload.comments ?: emptyList(),
+                                            newPayload.comments ?: emptyList()
+                                        )
+
+                                    val updatedPayload = oldPayload.copy(
+                                        comments = mergedList
+                                    )
+
+                                    viewModel2.commentPayloadCache = updatedPayload
+
+                                    CommentPrefs.savePayload(
+                                        requireContext(),
+                                        postId.toIntOrNull() ?: 0,
+                                        updatedPayload
+                                    )
+
+                                    if (::commentsBottomSheetFragment.isInitialized &&
+                                        commentsBottomSheetFragment.isAdded
+                                    ) {
+
+                                        if (newItemsOnly.isNotEmpty()) {
+                                            commentsBottomSheetFragment.appendComments(newItemsOnly)
+                                        } else {
+                                            Log.e("PAGINATION", "No new items to append")
+                                        }
+                                    }
+
+                                } else {
+                                    viewModel2.commentPayloadCache = newPayload
+                                    CommentPrefs.savePayload(
+                                        requireContext(),
+                                        postId.toIntOrNull() ?: 0,
+                                        newPayload
+                                    )
+                                }
+                            }
+
+                            else -> {
+
+                                viewModel2.commentPayloadCache = newPayload
+                                CommentPrefs.clear(requireContext())
+                                CommentPrefs.savePayload(
+                                    requireContext(),
+                                    postId.toIntOrNull() ?: 0,
+                                    newPayload
+                                )
+
+                                openCommentsBottomSheet(newPayload)
+                            }
+                        }
+                    }
+                }
+
+                Status.LOADING -> {}
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Error: ${it.message}")
+                }
+            }
+        }
+
+        viewModel2.getPostCommentLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Reel home post comment success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            isCommentPosted = true
+                            postAdapter?.updateCommentCount(positionToComment)
+                            viewModel2.hitGetReelCommentsApi(
+                                "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                    requireContext(),
+                                    LOGIN_DATA
+                                )?.payload?.authToken, postId, "1", "10"
+                            ) // Initial call with page 1, limit 10
+                            hitServiceListApi(viewModel.currentPage, 0)
+                        } else {
+                            //Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    //ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    //ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    //ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel2.getReplyToCommentLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Reel reply to comment success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            isCommentPosted = true
+                            viewModel2.hitGetReelCommentsApi(
+                                "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                                    requireContext(),
+                                    LOGIN_DATA
+                                )?.payload?.authToken, postId, "1", "10"
+                            ) // Initial call with page 1, limit 10
+                        } else {
+                            //Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    //ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    //ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    //ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel2.getDeletePostLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "delete post success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            //findNavController().popBackStack()
+                        } else {
+                            //Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    //ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    //ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    //ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel3.getFollowUserLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                        } else {
+                        }
+                    } else {
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+
+        viewModel3.getUnfollowUserLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                        } else {
+                        }
+                    } else {
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+
+        viewModel4.getCoinDetailsLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "coins details success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        totalAvailableCoins = it.data.payload.coins
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    //ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    //ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    //ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel4.getSendGiftLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        showCustomDialogWithBinding(
+                            requireContext(), "Send Successfully!",
+                            onYes = {},
+                            onNo = {},
+                            showButtons = false,
+                            autoDismissInMillis = 1000
+                        )
+//                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
+                    } else {
+                        //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    //ProcessDialog.dismissDialog(true)
+                }
+
+                Status.LOADING -> {
+                    //ProcessDialog.showDialog(requireContext(), true)
+                }
+
+                Status.ERROR -> {
+                    Log.e("TAG", "Login Failed: ${it.message}")
+                    //ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
+
+        viewModel5.getStatusLiveData().observe(viewLifecycleOwner) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    Log.e("TAG", "Status success: ${Gson().toJson(it)}")
+                    if (it.data?.status == 1) {
+                        if (it.data.code == 200) {
+                            statusListGlobal = it.data.payload
+                            RTVariable.statusListGlobal = statusListGlobal
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                delay(1000)
+                                if (!isAdded || _binding == null) return@launch
+                                storiesHeaderAdapter.updateStories(statusListGlobal)
+                            }
+                        }
+                    }
+                }
+
+                Status.LOADING -> {
+                }
+
+                Status.ERROR -> {
+                }
+            }
+        }
+    }
+
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        // Safe cast – only HomeActivity implements it
+        scrollListener = context as? ScrollDirectionListener
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        scrollListener = null
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Log.d(
+            "EXO_DEBUG",
+            "HOME onPause -> activeHolder=${activeVideoHolder?.hashCode()}"
+        )
+
+        releaseAllVisibleVideoPlayers()
+
+
+        viewModel.isHomeDataLoaded = true
+        UserDataManager.setHomeScrollPosition(requireContext(), RTVariable.SCROLL_POS)
+        UserDataManager.setHomeScrollYPosition(requireContext(), RTVariable.OFF_SET)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (requireActivity() as? HomeActivity)?.animateShowBottomNav()
+        val scrollPos = UserDataManager.getHomeScrollPosition(requireContext())
+        val scrollOffsetY = UserDataManager.getHomeScrollYPosition(requireContext())
+        if (scrollPos > 0 || scrollOffsetY != 0) {
+            (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+                scrollPos,
+                scrollOffsetY
+            )
+        }
+
+        if (RTVariable.REOPEN_GALLERY_ON_BACK) {
+            RTVariable.REOPEN_GALLERY_ON_BACK = false
+            if (RTVariable.REOPEN_GALLERY_TYPE == "post") {
+                openPostImagePicker()
+            } else if (RTVariable.REOPEN_GALLERY_TYPE == "reel") {
+                openVideoPicker()
+            }
+        }
+
+        if (UserDataManager.get_postCommentShow(requireContext())) {
+            binding.progressBar.visibility = View.GONE
+            UserDataManager.postCommentIsShow(requireContext(), false)
+            val cached = CommentPrefs.get2Payload(requireContext())
+
+            if (cached != null) {
+                viewModel2.commentPayloadCache = cached
+                RTVariable.IS_FROM_RESUME = true
+                openCommentsBottomSheet(cached)
+            }
+        }
+
+        if (UserDataManager.get_postMainIsShow(requireContext())) {
+            binding.progressBar.visibility = View.GONE
+            UserDataManager.postMainIsSetShow(requireContext(), false)
+        }
+        if (RTVariable.IS_STORY_UPDATED_FROM_PROFILE) {
+            RTVariable.IS_STORY_UPDATED_FROM_PROFILE = false
+            refreshData()
+        }
+
+//        updateActiveVideo()
+        binding.rvPost.post {
+            updateActiveVideo()
+        }
+
+        if (isShareActivityOpen) {
+            isShareActivityOpen = false
+            updateActiveVideo()
+        }
+    }
+
+    private fun openCommentsBottomSheet(payload: Payload) {
+        if (!isAdded || context == null || activity == null) return
+        try {
+            val fm = childFragmentManager
+            val existing = fm.findFragmentByTag("RoundedBottomSheet")
+                ?: parentFragmentManager.findFragmentByTag("RoundedBottomSheet")
+                ?: activity?.supportFragmentManager?.findFragmentByTag("RoundedBottomSheet")
+            if (existing != null && existing.isAdded) {
+                if (existing is CommentReelBottomSheet) {
+                    existing.updateComments(payload)
+                }
+                return
+            }
+            commentsBottomSheetFragment = CommentReelBottomSheet().apply {
+                arguments = Bundle().apply {
+                    putParcelable("comments", payload)
+                    putParcelableArrayList("stories", ArrayList(viewModel.stories ?: emptyList()))
+                    putParcelable("myStory", viewModel.myStory)
+                    putBoolean("is_post", true)
+                }
+                onCommentAction = { result ->
+                    isCommentPosted = true // Set flag before post
+                    viewModel2.hitPostCommentApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            requireContext(),
+                            LOGIN_DATA
+                        )?.payload?.authToken, result, postId
+                    )
+                }
+                onReplyAction = { result ->
+                    isCommentPosted = true // Assuming same flag for reply, adjust if separate
+                    viewModel2.hitReplyToCommentsApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            requireContext(),
+                            LOGIN_DATA
+                        )?.payload?.authToken, result, postId
+                    )
+                }
+                onLoadMore = { page, limit ->
+                    isLoadMore = true // Set flag before load more API call
+                    viewModel2.hitGetReelCommentsApi(
+                        "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                            requireContext(),
+                            LOGIN_DATA
+                        )?.payload?.authToken, postId, page.toString(), limit.toString()
+                    )
+                }
+
+                onBottomSheetDismissed = {
+                    updateActiveVideo()
+                }
+            }
+            commentsBottomSheetFragment.show(
+                fm,
+                "RoundedBottomSheet"
+            )
+        } catch (e: Exception) {
+            Log.e("TAG", "openCommentsBottomSheet error", e)
+        }
+    }
+
+    fun openPostImagePicker() {
+        if (Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.isCreator == 1
+        ) {
+            RTVariable.SELECT_OPTION = false
+            selectedBottomSheetType = "post"
+
+            val bottomSheet = NewPostPickerBottomsheet()
+
+            isUploadBottomSheetOpen = true
+
+            bottomSheet.setOnDismissListener {
+                isUploadBottomSheetOpen = false
+
+                if (!isOpeningMediaEditor) {
+                    if (!isAdded || _binding == null) return@setOnDismissListener
+
+                    binding.rvPost.post {
+                        if (!isAdded || _binding == null) return@post
+
+                        updateActiveVideo()
+
+                        binding.rvPost.doOnNextLayout {
+                            if (!isAdded || _binding == null) return@doOnNextLayout
+
+                            updateActiveVideo()
+                        }
+                    }
+                }
+            }
+            bottomSheet.setOnVideoPickedListener { uri, headline ->
+                isOpeningMediaEditor = true
+                activeVideoHolder?.pauseVideo()
+
+                RTVariable.HEADLINE_CAPTION = headline
+                UserPreference.seletedUri = uri
+                UserPreference.selectedMediaList = mutableListOf(uri)
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                UserPreference.selectedMediaType = "V"
+                // Default ratio for video
+                UserPreference.selectedCropRatio = 1
+
+                UserPreference.mediaUploadSource = "home"
+
+                findNavController().navigate(R.id.addReelFragment)
+
+            }
+
+            bottomSheet.setOnMediaSelectedListener { uri, type, ratio ->
+                val resultUri = uri.toUri()
+                if (resultUri.scheme == null || resultUri.path == null) {
+                    Toast.makeText(requireContext(), "Invalid image", Toast.LENGTH_SHORT).show()
+                    return@setOnMediaSelectedListener
+                }
+                UserPreference.seletedUri = resultUri
+                UserPreference.selectedMediaList = mutableListOf(resultUri)
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                UserPreference.selectedCropRatio = ratio
+                UserPreference.selectedMediaType = "I"
+                UserPreference.mediaUploadSource = "home"
+
+                findNavController().navigate(R.id.addReelFragment)
+            }
+            bottomSheet.setOnMultiMediaSelectedListener { uris ->
+                UserPreference.selectedMediaList = uris.toMutableList()
+                UserPreference.seletedUri = uris.first()
+                UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                UserPreference.selectedCropRatio = 1
+                UserPreference.selectedMediaType = "I"
+                UserPreference.mediaUploadSource = "home"
+
+                findNavController().navigate(R.id.addReelFragment)
+            }
+            bottomSheet.show(parentFragmentManager, "ImageFilePickerBottomSheet")
+        } else {
+            Utils.showCustom_Snackbar(
+                requireActivity().findViewById(android.R.id.content),
+                "You are not a creator"
+            )
+        }
+    }
+
+    fun openVideoPicker() {
+        isUploadBottomSheetOpen = true
+
+        if (Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.isCreator == 1
+        ) {
+            RTVariable.SELECT_OPTION = false
+            selectedBottomSheetType = "reel"
+
+            val bottomSheet = VideoFilePickerBottomsheet()
+
+            bottomSheet.setOnDismissListener {
+                isUploadBottomSheetOpen = false
+                updateActiveVideo()
+            }
+
+            bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+                val mediaType = type
+                val contentUri = Uri.parse(uri)
+                RTVariable.HEADLINE_CAPTION = headline
+                Handler(Looper.getMainLooper()).post {
+                    val file = getCacheFileFromContentUri(contentUri)
+                    val typeCode = if (mediaType == "video") "V" else "I"
+                    file?.let { uploadImage(it, typeCode, "reel") }
+                }
+            }
+            bottomSheet.show(parentFragmentManager, "VideoFilePickerBottomSheet")
+        } else {
+            Utils.showCustom_Snackbar(
+                requireActivity().findViewById(android.R.id.content),
+                "You are not a creator"
+            )
+        }
+    }
+
+    fun getSelectedTheStory(option: Int, value: StoryUser, position: Int, itemView: View) {
+        if (option == 2) {
+            val imageView: View = if (position == 0) {
+                itemView.findViewById<View>(R.id.myStoryImageView)
+            } else {
+                itemView.findViewById<View>(R.id.otherStoryImageview)
+            }
+            val location = IntArray(2)
+            imageView.getLocationOnScreen(location)
+
+            val centerX = location[0] + imageView.width / 2
+            val centerY = location[1] + imageView.height / 2
+
+            val intent = Intent(requireContext(), PlayStatusActivity::class.java).apply {
+                putExtra("play_position", position)
+                putExtra("story_list", Gson().toJson(RTVariable.statusListGlobal))
+                putExtra("is_play_single", false)
+                putExtra("user_id", "")
+
+                putExtra("start_x", centerX)
+                putExtra("start_y", centerY)
+                putExtra("start_width", imageView.width)
+                putExtra("start_height", imageView.height)
+            }
+            startActivity(intent)
+            requireActivity().overridePendingTransition(R.anim.slide_up, 0)
+        }
+        if (option == 3) {
+            activeVideoHolder?.pauseVideo()
+            ReusablePopup(
+                context = requireContext(),
+                anchorView = itemView,
+                onOption1Click = {
+                    // Post
+                    openPostImagePicker()
+                },
+                onOption2Click = {
+                    isUploadBottomSheetOpen = true
+                    // Story
+                    if (Preferences.getCustomModelPreference<LoginResponse>(
+                            requireContext(),
+                            LOGIN_DATA
+                        )?.payload?.isCreator == 1
+                    ) {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val canUploadStory = isStoryLimitReached()
+
+                            if (canUploadStory) {
+                                RTVariable.SELECT_OPTION = true
+                                selectedBottomSheetType = "status"
+
+                                val bottomSheet = FilePickerBottomsheet()
+
+//                                isUploadBottomSheetOpen = true
+
+                                bottomSheet.setOnDismissListener {
+                                    isUploadBottomSheetOpen = false
+                                    updateActiveVideo()
+                                }
+
+                                bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+                                    val mediaType = type
+                                    val contentUri = Uri.parse(uri)
+                                    RTVariable.HEADLINE_CAPTION = headline
+                                    Handler(Looper.getMainLooper()).post {
+                                        val file = getCacheFileFromContentUri(contentUri)
+                                        val typeCode = if (mediaType == "video") "V" else "I"
+                                        file?.let { uploadImage(it, typeCode, "status") }
+                                    }
+                                }
+                                bottomSheet.show(parentFragmentManager, "FilePickerBottomSheet")
+                            } else {
+                                isUploadBottomSheetOpen = false
+
+                                Utils.showCustom_Snackbar(
+                                    requireActivity().findViewById(android.R.id.content),
+                                    "You can upload 4 stories in 24 hours"
+                                )
+                            }
+                        }
+                    } else {
+                        isUploadBottomSheetOpen = false
+                        Utils.showCustom_Snackbar(
+                            requireActivity().findViewById(android.R.id.content),
+                            "You are not a creator"
+                        )
+                    }
+                },
+                onOption3Click = {
+                    // Video
+                    openVideoPicker()
+                },
+
+                option1Text = "Post",
+                option2Text = "Story",
+                option3Text = "Video",
+
+                option1ImageRes = R.drawable.profile_gallery_icon,
+                option2ImageRes = R.drawable.btn_status_icon,
+                option3ImageRes = R.drawable.reel_icon_unselected,
+
+                onDismiss = {
+                    updateActiveVideo()
+                }
+
+            ).show()
+        }
+    }
+
+    private suspend fun isStoryLimitReached(): Boolean {
+        return try {
+
+            val response = RetrofitBuilder.apiService.getStoryUploadStatus(
+                token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                    requireContext(),
+                    LOGIN_DATA
+                )?.payload?.authToken
+            )
+
+            if (response.status == 1 && response.code == 200) {
+
+                val remainingStories = response.payload?.remainingStories ?: 0
+
+                RTVariable.STORY_UPLOAD_LIMIT = remainingStories
+
+                Log.e("STORY LIMIT", "STORY LIMIT >>> $remainingStories")
+
+                // true when user can upload more stories
+                remainingStories > 0
+
+            } else {
+                false
+            }
+
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    private fun getCacheFileFromContentUri(contentUri: Uri): File? {
+        return try {
+            val cursor = requireContext().contentResolver.query(contentUri, null, null, null, null)
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val dataColumn = it.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    if (dataColumn != -1) {
+                        val filePath = it.getString(dataColumn)
+                        return File(filePath)
+                    }
+                }
+            }
+            val cacheDir = requireContext().cacheDir
+            // Fallback: copy to a temporary file (if DATA column not available)
+            val tempFile = File(
+                cacheDir,
+                "temp_${System.currentTimeMillis()}.${
+                    contentUri.lastPathSegment?.substringAfterLast(
+                        '.'
+                    ) ?: "file"
+                }"
+            )
+            requireContext().contentResolver.openInputStream(contentUri)?.use { input ->
+                tempFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            tempFile
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (RTVariable.SELECT_OPTION) {
+            RTVariable.SELECT_OPTION = false
+            if (resultCode == RESULT_OK) {
+                when (requestCode) {
+                    REQUEST_CODE_CROP_VIDEO -> {
+                        val file = File(UserPreference.seletedUri.path)
+                        uploadImage(file, "V")
+                    }
+
+                    UCrop.REQUEST_CROP -> {
+                        val resultUri = UCrop.getOutput(data!!)
+                        Log.i("TAG", "onActivityResult: " + resultUri)
+                        val file = MediaUtils.uriToFile(resultUri ?: Uri.EMPTY, requireActivity())
+                        uploadImage(file, "I")
+                    }
+                }
+            } else {
+                Log.w("HomeFragment", " cropping was cancelled or failed with code: $resultCode")
+            }
+        } else {
+            if (resultCode == RESULT_OK) {
+                if (requestCode == REQUEST_CODE_CROP_VIDEO) {
+                    UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                    findNavController().navigate(R.id.action_homeNewFragment_to_addReelFragment)
+
+                } else if (requestCode == UCrop.REQUEST_CROP) {
+                    val resultUri = UCrop.getOutput(data!!)
+                    if (resultUri != null) {
+                        // get cropped image info
+                        val extras = data.extras
+                        val width = extras?.getInt(UCrop.EXTRA_OUTPUT_IMAGE_WIDTH, -1) ?: -1
+                        val height = extras?.getInt(UCrop.EXTRA_OUTPUT_IMAGE_HEIGHT, -1) ?: -1
+
+                        var selectedRatio = 0 // default (unknown)
+
+                        if (width > 0 && height > 0) {
+                            val ratio = width.toFloat() / height.toFloat()
+
+                            selectedRatio = when {
+                                isCloseTo(ratio, 1f) -> 2   // 1:1
+                                isCloseTo(ratio, 9f / 16f) -> 1   // 9:16
+                                isCloseTo(ratio, 16f / 9f) -> 3   // 16:9
+                                else -> 0 // unknown
+                            }
+                        }
+
+                        UserPreference.seletedUri = resultUri
+                        UserPreference.selectedMediaToUpload = selectedBottomSheetType
+                        UserPreference.selectedCropRatio = selectedRatio
+                        Log.i("TAG", "postratio: ${UserPreference.selectedCropRatio}")
+
+                        findNavController().navigate(R.id.action_homeNewFragment_to_addReelFragment)
+                    }
+                }
+            } else {
+                Log.w("ProfileFragment", "cropping was cancelled or failed with code: $resultCode")
+            }
+        }
+    }
+
+    private fun isCloseTo(value: Float, target: Float, tolerance: Float = 0.05f): Boolean {
+        return kotlin.math.abs(value - target) <= tolerance
+    }
+
+
+    private fun uploadImage(
+        imageFile: File,
+        assetType: String,
+        uploadType: String = selectedBottomSheetType
+    ) {
+        val caption = RTVariable.HEADLINE_CAPTION
+        RTVariable.HEADLINE_CAPTION = ""
+        val authToken = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+            requireContext(), LOGIN_DATA
+        )?.payload?.authToken
+
+        fun proceedUpload(thumbnailUrl: String?, coverFile: File) {
+            showProgressPercentage(true)
+            UploaderFactory.create(requireContext()).upload(
+                file = imageFile,
+                assetType = assetType,
+                uploadType = uploadType,
+                onProgress = { pct ->
+                    activity?.runOnUiThread {
+                        progressPercentageDialog?.uploadPercentageChange(pct)
+                    }
+                },
+                onSuccess = { mediaUrl ->
+                    activity?.runOnUiThread {
+                        showProgressPercentage(false)
+                        if (assetType == "V" && !thumbnailUrl.isNullOrEmpty()) {
+                            com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                                requireContext(),
+                                mediaUrl,
+                                thumbnailUrl
+                            )
+                        }
+                        val postRequest = AddPostRequest(
+                            assetUrl = mediaUrl,
+                            assetType = assetType,
+                            caption = caption,
+                            postHeightSize = 1,
+                            thumbnail = thumbnailUrl
+                        ).apply {
+                            setAllThumbnailFields(thumbnailUrl)
+                        }
+
+                        Log.e(
+                            "Upload>>",
+                            "name=${imageFile.name} mime=${MultipartUtils.getMimeType(imageFile)}" +
+                                    " size=${imageFile.length()}"
+                        )
+                        when (uploadType) {
+                            "reel" -> uploadReel(listOf(imageFile), caption, coverFile)
+                            "post" -> uploadPost(listOf(imageFile), caption, coverFile)
+                            else -> uploadStory(listOf(imageFile), caption)
+                        }
+                    }
+                },
+                onError = { ex ->
+                    activity?.runOnUiThread {
+                        showProgressPercentage(false)
+                        Log.e("HomeNewFragment", "Upload error", ex)
+                        Toast.makeText(
+                            requireContext(),
+                            "Upload failed: ${ex.message}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            )
+        }
+
+        // Video: thumbnail as before. Image: thumbnail only for reel / post (not story).
+        val needsImageThumb = assetType == "I" && (uploadType == "reel" || uploadType == "post")
+        if (assetType == "V" || needsImageThumb) {
+            val coverFile = if (assetType == "I") {
+                // Image: build a small JPEG thumbnail from the image itself
+                ImageThumbnailUtils.createImageThumbnail(requireContext(), imageFile)
+            } else {
+                // Video: unchanged (user-picked cover, else frame extracted from video)
+                val coverPath = RTVariable.COVER_PHOTO_PATH
+                if (coverPath.isNotEmpty() && File(coverPath).exists()) {
+                    File(coverPath)
+                } else {
+                    MediaUtils.extractVideoThumbnail(requireContext(), imageFile)
+                }
+            }
+
+            if (coverFile != null && coverFile.exists()) {
+                val savedCoverPath = coverFile.absolutePath
+                showProgressPercentage(true)
+                UploaderFactory.create(requireContext()).upload(
+                    file = coverFile,
+                    assetType = "I",
+                    uploadType = uploadType,
+                    onProgress = {},
+                    onSuccess = { thumbUrl ->
+                        RTVariable.COVER_PHOTO_PATH = ""
+                        com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                            requireContext(),
+                            imageFile.absolutePath,
+                            thumbUrl,
+                            savedCoverPath
+                        )
+                        proceedUpload(thumbUrl, coverFile)
+                    },
+                    onError = {
+                        proceedUpload(null, File(""))
+                    }
+                )
+                return
+            }
+        }
+
+        proceedUpload(null, File(""))
+    }
+
+    // uploadStory(listOf(imageFile), caption)
+    private fun uploadStory(mediaFiles: List<File>, caption: String) {
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+        viewModel.hitAddStoryDataApiMultiPart(
+            token = authToken,
+            assetType = assetType,
+            caption = caption,
+            mediaFiles = mediaFiles
+        )
+
+    }
+
+    //uploadReel(listOf(imageFile), caption)
+    private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File) {
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+        addReelViewModel.hitAddReelApiMultipart(
+            token = authToken,
+            assetType = assetType,
+            caption = caption,
+            thumbnail = thumbnail,
+            mediaFiles = mediaFiles
+        )
+
+    }
+
+    private fun uploadPost(mediaFiles: List<File>, caption: String, thumbnail: File = File("")) {
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+
+        val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+
+        addReelViewModel.hitAddPostApiMultipart(
+            token = authToken,
+            assetType = assetType,
+            caption = caption,
+            postHeightSize = UserPreference.selectedCropRatio,
+            thumbnailUrl = thumbnail,
+            mediaFiles = mediaFiles
+        )
+    }
+}

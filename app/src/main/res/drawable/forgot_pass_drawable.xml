@@ -1,0 +1,42 @@
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="18dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+
+    <!-- Lock Shackle -->
+    <path
+        android:strokeColor="@color/textDescColor"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,43 V34 A30,30 0,0 1,94 34 V43" />
+
+    <!-- Lock Body -->
+    <path
+        android:strokeColor="@color/textDescColor"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M17,43 H111 A10,10 0,0 1,121 53 V117 A10,10 0,0 1,111 127 H17 A10,10 0,0 1,7 117 V53 A10,10 0,0 1,17 43 Z" />
+
+    <!-- Centered Question Mark -->
+    <path
+        android:strokeColor="@color/textDescColor"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M45,77 C45,66 53,60 64,60 C75,60 82,67 82,78 C82,87 75,94 64,98 V105" />
+
+    <!-- Centered Dot -->
+    <path
+        android:strokeColor="@color/textDescColor"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M64,114 V114" />
+
+</vector>

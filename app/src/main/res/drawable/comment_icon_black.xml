@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom circular speech bubble comment icon — black stroke on transparent background -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:pathData="M256,52 C140,52 46,138 46,244 C46,295 66,341 100,376 L68,458 L168,422 C196,432 225,438 256,438 C372,438 466,352 466,244 C466,138 372,52 256,52 Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="36"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+</vector>

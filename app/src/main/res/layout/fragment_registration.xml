@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+        <variable
+            name="viewModel"
+            type="com.app.hihlo.ui.signUpToHome.SignUpToHomeViewModel" />
+    </data>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        tools:context=".ui.signUpToHome.RegistrationFragment">
+
+        <!-- Back arrow -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:src="@drawable/back_button_pink"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- "Create account" title -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tv_create_an_account"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/manrope_bold"
+            android:text="Create account"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Top right Next button -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/btnTopNext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/background_10dp_corner_round"
+            android:backgroundTint="@color/theme"
+            android:fontFamily="@font/manrope_semibold"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="7dp"
+            android:text="Next"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            app:layout_constraintBottom_toBottomOf="@+id/tv_create_an_account"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/tv_create_an_account" />
+
+        <!-- "Step X of 5" subtitle -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvStepIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/manrope_regular"
+            android:text="Step 1 of 5"
+            android:textColor="#999999"
+            android:textSize="13sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tv_create_an_account" />
+
+        <!-- Scrollable container for step contents -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:fillViewport="true"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            android:overScrollMode="always"
+            app:layout_constraintTop_toBottomOf="@+id/tvStepIndicator"
+            app:layout_constraintBottom_toTopOf="@+id/btnContinue">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="24dp">
+
+                <!-- Step 1: Name -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/stepName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="visible"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvNameTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="28dp"
+                        android:fontFamily="@font/manrope_bold"
+                        android:text="What's your name?"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_name"
+                        style="@style/editTextStyle"
+                        android:digits="@string/name_digit"
+                        android:hint="@string/enter_your_name"
+                        android:imeOptions="actionNext"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@={viewModel.mNameLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvNameTitle"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="12dp" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Step 2: Username -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/stepUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvUsernameTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="28dp"
+                        android:fontFamily="@font/manrope_bold"
+                        android:text="Pick a username"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_user_name"
+                        style="@style/editTextStyle"
+                        android:hint="@string/enter_your_user_name"
+                        android:imeOptions="actionNext"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:paddingStart="@dimen/dp_12"
+                        android:paddingEnd="@dimen/dp_60"
+                        android:text="@={viewModel.mUserNameLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvUsernameTitle"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="12dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/iv_user_name_check"
+                        android:layout_width="@dimen/dp_20"
+                        android:layout_height="@dimen/dp_20"
+                        android:layout_marginEnd="@dimen/dp_36"
+                        android:elevation="@dimen/dp_4"
+                        app:layout_constraintBottom_toBottomOf="@+id/et_user_name"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@+id/et_user_name" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Step 3: Email -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/stepEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvEmailTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="28dp"
+                        android:fontFamily="@font/manrope_bold"
+                        android:text="What's your email?"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_email"
+                        style="@style/editTextStyle"
+                        android:digits="@string/email_digit"
+                        android:hint="@string/enter_email"
+                        android:imeOptions="actionNext"
+                        android:inputType="textEmailAddress"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@={viewModel.mEmailIdLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvEmailTitle"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="12dp" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Step 4: Mobile -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/stepMobile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvMobileTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="28dp"
+                        android:fontFamily="@font/manrope_bold"
+                        android:text="What's your mobile number?"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_mobile_number"
+                        style="@style/editTextStyle"
+                        android:digits="@string/mobile_digit"
+                        android:hint="Mobile number"
+                        android:imeOptions="actionNext"
+                        android:inputType="phone"
+                        android:maxLength="10"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@={viewModel.mMobileNumberLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvMobileTitle"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="12dp" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Step 5: Password -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/stepPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvPasswordTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="28dp"
+                        android:fontFamily="@font/manrope_bold"
+                        android:text="Set a password"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_password"
+                        style="@style/editTextStyle"
+                        android:hint="@string/enter_your_password"
+                        android:imeOptions="actionNext"
+                        android:nextFocusDown="@+id/et_confirm_password"
+                        android:inputType="textPassword"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@={viewModel.mPasswordLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvPasswordTitle"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="12dp"/>
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/iv_password_toggle"
+                        android:layout_width="@dimen/dp_40"
+                        android:layout_height="@dimen/dp_40"
+                        android:layout_marginEnd="@dimen/dp_32"
+                        android:elevation="@dimen/dp_2"
+                        android:padding="@dimen/dp_8"
+                        android:src="@drawable/close_eye_2"
+                        android:tint="@color/white"
+                        app:layout_constraintBottom_toBottomOf="@id/et_password"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@id/et_password" />
+
+                    <!-- Password hint -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvPasswordHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginStart="24dp"
+                        android:fontFamily="@font/manrope_regular"
+                        android:text="Your password should be at least 8 characters long."
+                        android:textColor="#AAAAAA"
+                        android:textSize="12sp"
+                        app:layout_constraintTop_toBottomOf="@+id/et_password"
+                        app:layout_constraintStart_toStartOf="parent" />
+
+                    <!-- Confirm Password label -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvConfirmPasswordLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="20dp"
+                        android:fontFamily="@font/manrope_semibold"
+                        android:text="Confirm Password"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvPasswordHint" />
+
+                    <!-- Confirm Password field -->
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_confirm_password"
+                        style="@style/editTextStyle"
+                        android:hint="Confirm Your Password"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPassword"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@={viewModel.mConfirmPasswordLiveData}"
+                        android:textColor="@color/white"
+                        android:textColorHint="#AAAAAA"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="8dp"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvConfirmPasswordLabel" />
+
+                    <!-- Confirm Password eye toggle -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/iv_confirm_password_toggle"
+                        android:layout_width="@dimen/dp_40"
+                        android:layout_height="@dimen/dp_40"
+                        android:layout_marginEnd="@dimen/dp_32"
+                        android:elevation="@dimen/dp_2"
+                        android:padding="@dimen/dp_8"
+                        android:src="@drawable/close_eye_2"
+                        android:tint="@color/white"
+                        app:layout_constraintBottom_toBottomOf="@id/et_confirm_password"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@id/et_confirm_password" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Continue / Sign Up button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnContinue"
+            style="@style/buttonStyle"
+            android:layout_width="match_parent"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginBottom="32dp"
+            android:text="Continue"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+        <!-- Hidden Google login (kept for compatibility, triggered from final step) -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/cl_google_login"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <!-- Hidden Sign Up button (kept for code compat) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sign_up"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <!-- Hidden "already have account" (kept for code compat) -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tv_already_have_an_account"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tv_or_with"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tv_create_an_account_desc"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

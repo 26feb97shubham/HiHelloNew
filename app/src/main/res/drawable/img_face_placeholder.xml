@@ -1,0 +1,4 @@
+<!-- Placeholder — replace with your actual reference face illustration/photo asset. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#D99A4E" />
+</shape>

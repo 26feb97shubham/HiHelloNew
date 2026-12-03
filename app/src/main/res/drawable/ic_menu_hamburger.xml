@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hamburger: 3 rounded bars, left-aligned, decreasing width, WHITE -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Top bar — full width (22 units) -->
+    <path
+        android:pathData="M2,5.5 C2,4.67 2.67,4 3.5,4 L20.5,4 C21.33,4 22,4.67 22,5.5 C22,6.33 21.33,7 20.5,7 L3.5,7 C2.67,7 2,6.33 2,5.5 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Middle bar — medium width (16 units) -->
+    <path
+        android:pathData="M2,12 C2,11.17 2.67,10.5 3.5,10.5 L16.5,10.5 C17.33,10.5 18,11.17 18,12 C18,12.83 17.33,13.5 16.5,13.5 L3.5,13.5 C2.67,13.5 2,12.83 2,12 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Bottom bar — short width (10 units) -->
+    <path
+        android:pathData="M2,18.5 C2,17.67 2.67,17 3.5,17 L10.5,17 C11.33,17 12,17.67 12,18.5 C12,19.33 11.33,20 10.5,20 L3.5,20 C2.67,20 2,19.33 2,18.5 Z"
+        android:fillColor="#FFFFFF" />
+
+</vector>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp">
+
+    <!-- Swatch container centered in cell -->
+    <FrameLayout
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_gravity="center">
+
+        <!-- Outer Selection Ring -->
+        <View
+            android:id="@+id/colorBorder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/circle_border_shape"
+            android:visibility="gone" />
+
+        <!-- Inner Color Circle -->
+        <View
+            android:id="@+id/colorView"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="center"
+            android:background="@drawable/circle_shape" />
+    </FrameLayout>
+</FrameLayout>

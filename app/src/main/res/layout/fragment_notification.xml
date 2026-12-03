@@ -111,12 +111,13 @@
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                     android:orientation="vertical" />
 
-                <ProgressBar
+                <com.app.hihlo.utils.PullRefreshSpinnerView
                     android:id="@+id/paginationProgressBar"
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="14dp"
                     android:visibility="gone" />
 
             </LinearLayout>

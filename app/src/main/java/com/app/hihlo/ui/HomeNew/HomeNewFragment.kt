@@ -70,6 +70,8 @@ import com.app.hihlo.ui.reels.view_model.AddReelViewModel
 import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.upload.UploaderFactory
+import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.utils.BlockReportUserDialog
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.ImageThumbnailUtils
@@ -1119,6 +1121,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     private fun setObserver() {
+        // Instagram-style background upload: ring on the "My Story" avatar.
+        BackgroundUploadManager.state.observe(viewLifecycleOwner) { state ->
+            val percent = (state as? BackgroundUploadManager.State.Uploading)?.percent
+            storiesHeaderAdapter.setUploadProgress(percent)
+        }
+
         viewModel.getHomeLiveData().observe(viewLifecycleOwner) {
             binding.swipeRefresh.finishRefresh()
             when (it.status) {
@@ -2189,75 +2197,27 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     ) {
         val caption = RTVariable.HEADLINE_CAPTION
         RTVariable.HEADLINE_CAPTION = ""
-        val authToken = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-            requireContext(), LOGIN_DATA
-        )?.payload?.authToken
 
-        fun proceedUpload(thumbnailUrl: String?, coverFile: File) {
-            showProgressPercentage(true)
-            UploaderFactory.create(requireContext()).upload(
-                file = imageFile,
-                assetType = assetType,
-                uploadType = uploadType,
-                onProgress = { pct ->
-                    activity?.runOnUiThread {
-                        progressPercentageDialog?.uploadPercentageChange(pct)
-                    }
-                },
-                onSuccess = { mediaUrl ->
-                    activity?.runOnUiThread {
-                        showProgressPercentage(false)
-                        if (assetType == "V" && !thumbnailUrl.isNullOrEmpty()) {
-                            com.app.hihlo.utils.CoverPhotoCache.saveCover(
-                                requireContext(),
-                                mediaUrl,
-                                thumbnailUrl
-                            )
-                        }
-                        val postRequest = AddPostRequest(
-                            assetUrl = mediaUrl,
-                            assetType = assetType,
-                            caption = caption,
-                            postHeightSize = 1,
-                            thumbnail = thumbnailUrl
-                        ).apply {
-                            setAllThumbnailFields(thumbnailUrl)
-                        }
-
-                        Log.e(
-                            "Upload>>",
-                            "name=${imageFile.name} mime=${MultipartUtils.getMimeType(imageFile)}" +
-                                    " size=${imageFile.length()}"
-                        )
-                        when (uploadType) {
-                            "reel" -> uploadReel(listOf(imageFile), caption, coverFile)
-                            "post" -> uploadPost(listOf(imageFile), caption, coverFile)
-                            else -> uploadStory(listOf(imageFile), caption)
-                        }
-                    }
-                },
-                onError = { ex ->
-                    activity?.runOnUiThread {
-                        showProgressPercentage(false)
-                        Log.e("HomeNewFragment", "Upload error", ex)
-                        Toast.makeText(
-                            requireContext(),
-                            "Upload failed: ${ex.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            )
+        if (BackgroundUploadManager.isUploading) {
+            Toast.makeText(
+                requireContext(),
+                "Please wait, your previous upload is still in progress",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
         }
 
+        // The media and its cover go straight to the multipart API, once.
+        // (They used to be uploaded to S3/Bunny first, and that URL was unused.)
         // Video: thumbnail as before. Image: thumbnail only for reel / post (not story).
         val needsImageThumb = assetType == "I" && (uploadType == "reel" || uploadType == "post")
+        var thumbnail = File("")
         if (assetType == "V" || needsImageThumb) {
             val coverFile = if (assetType == "I") {
                 // Image: build a small JPEG thumbnail from the image itself
                 ImageThumbnailUtils.createImageThumbnail(requireContext(), imageFile)
             } else {
-                // Video: unchanged (user-picked cover, else frame extracted from video)
+                // Video: user-picked cover, else frame extracted from video
                 val coverPath = RTVariable.COVER_PHOTO_PATH
                 if (coverPath.isNotEmpty() && File(coverPath).exists()) {
                     File(coverPath)
@@ -2267,32 +2227,27 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             }
 
             if (coverFile != null && coverFile.exists()) {
-                val savedCoverPath = coverFile.absolutePath
-                showProgressPercentage(true)
-                UploaderFactory.create(requireContext()).upload(
-                    file = coverFile,
-                    assetType = "I",
-                    uploadType = uploadType,
-                    onProgress = {},
-                    onSuccess = { thumbUrl ->
-                        RTVariable.COVER_PHOTO_PATH = ""
-                        com.app.hihlo.utils.CoverPhotoCache.saveCover(
-                            requireContext(),
-                            imageFile.absolutePath,
-                            thumbUrl,
-                            savedCoverPath
-                        )
-                        proceedUpload(thumbUrl, coverFile)
-                    },
-                    onError = {
-                        proceedUpload(null, File(""))
-                    }
+                RTVariable.COVER_PHOTO_PATH = ""
+                com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                    requireContext(),
+                    imageFile.absolutePath,
+                    null,
+                    coverFile.absolutePath
                 )
-                return
+                thumbnail = coverFile
             }
         }
 
-        proceedUpload(null, File(""))
+        Log.e(
+            "Upload>>",
+            "name=${imageFile.name} mime=${MultipartUtils.getMimeType(imageFile)}" +
+                    " size=${imageFile.length()}"
+        )
+        when (uploadType) {
+            "reel" -> uploadReel(listOf(imageFile), caption, thumbnail)
+            "post" -> uploadPost(listOf(imageFile), caption, thumbnail)
+            else -> uploadStory(listOf(imageFile), caption)
+        }
     }
 
     // uploadStory(listOf(imageFile), caption)
@@ -2301,29 +2256,40 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        viewModel.hitAddStoryDataApiMultiPart(
-            token = authToken,
-            assetType = assetType,
-            caption = caption,
-            mediaFiles = mediaFiles
-        )
-
+        startBackgroundUpload("status") { onProgress ->
+            val response = ApiRepository().addStoryApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
+        }
     }
 
-    //uploadReel(listOf(imageFile), caption)
     private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File) {
         val authToken = "Bearer " + Preferences
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        addReelViewModel.hitAddReelApiMultipart(
-            token = authToken,
-            assetType = assetType,
-            caption = caption,
-            thumbnail = thumbnail,
-            mediaFiles = mediaFiles
-        )
-
+        startBackgroundUpload("reel") { onProgress ->
+            val response = ApiRepository().addReelApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                thumbnail,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
+        }
     }
 
     private fun uploadPost(mediaFiles: List<File>, caption: String, thumbnail: File = File("")) {
@@ -2332,14 +2298,40 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             ?.payload?.authToken
 
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-
-        addReelViewModel.hitAddPostApiMultipart(
-            token = authToken,
-            assetType = assetType,
-            caption = caption,
-            postHeightSize = UserPreference.selectedCropRatio,
-            thumbnailUrl = thumbnail,
-            mediaFiles = mediaFiles
-        )
+        val postHeightSize = UserPreference.selectedCropRatio
+        startBackgroundUpload("post") { onProgress ->
+            val response = ApiRepository().addPostApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                postHeightSize,
+                thumbnail,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
+        }
     }
+
+    /** Runs the upload in the background; progress shows on the My Story avatar. */
+    private fun startBackgroundUpload(
+        uploadType: String,
+        call: suspend (onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
+    ) {
+        val started = BackgroundUploadManager.start(requireContext(), uploadType, call)
+        if (!started) {
+            Toast.makeText(
+                requireContext(),
+                "Please wait, your previous upload is still in progress",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        // Show the ring at once, scrolled to the top like Instagram.
+        (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
+    }
+
 }

@@ -56,6 +56,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.app.hihlo.upload.UploaderFactory
+import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.network_call.repository.ApiRepository
 import androidx.media3.common.MediaItem
 import android.graphics.drawable.GradientDrawable
 import androidx.media3.common.Player
@@ -113,6 +115,10 @@ class AddReelFragment : Fragment() {
     private var mediaRecorder: MediaRecorder? = null
     private var renderThread: HandlerThread? = null
     private var isRecording = false
+
+    // True from tapping Upload until the upload is handed to
+    // BackgroundUploadManager (a post video is re-rendered first).
+    private var isPreparingUpload = false
 
     // Creative editing state
     private var activeColorFilter: ColorMatrixColorFilter? = null
@@ -230,6 +236,10 @@ class AddReelFragment : Fragment() {
             viewLifecycleOwner,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    // The post video render uses this screen's player; leaving
+                    // now would break it.
+                    if (isPreparingUpload) return
+
                     val isKeyboardUp = isKeyboardOpen ||
                             binding.btnOk.visibility == View.VISIBLE ||
                             binding.caption.hasFocus()
@@ -500,6 +510,8 @@ class AddReelFragment : Fragment() {
     private fun onClick() {
         binding.apply {
             backButton.setOnClickListener {
+                if (isPreparingUpload) return@setOnClickListener
+
                 val isKeyboardUp = isKeyboardOpen ||
                         btnOk.visibility == View.VISIBLE ||
                         caption.hasFocus()
@@ -822,6 +834,20 @@ class AddReelFragment : Fragment() {
             }
 
             uploadButton.setOnClickListener {
+                if (isPreparingUpload) return@setOnClickListener
+                if (BackgroundUploadManager.isUploading) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Please wait, your previous upload is still in progress",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
+                // Instagram-style: no progress pop-up here. The button says
+                // "Uploading..." until the upload moves to the background and
+                // the app returns to Home, where the My Story ring shows it.
+                setPreparingUpload(true)
+
                 val mediaList = UserPreference.selectedMediaList
                 if (mediaList.size <= 1) {
                     // Single upload (Image or Video)
@@ -918,12 +944,12 @@ class AddReelFragment : Fragment() {
                     if (croppedFiles.size == mediaList.size) {
                         uploadedUrls.clear()
                         totalToUpload = croppedFiles.size
-                        showProgressPercentage(true)
                         uploadImageToS3ForMulti(croppedFiles)
                         /*croppedFiles.forEachIndexed { index, file ->
                             uploadImageToS3ForMulti(requireContext(), file, index)
                         }*/
                     } else {
+                        setPreparingUpload(false)
                         Toast.makeText(
                             requireContext(),
                             "Error preparing images",
@@ -1144,8 +1170,6 @@ class AddReelFragment : Fragment() {
 //        val height = (binding.pagerContainer.height / 2) * 2
 
         val durationMs = getVideoDuration(sourceUri)
-        showProgressPercentage(true)
-        progressPercentageDialog?.showStatus("Preparing video…")
 
         // Final uploaded video resolution.
         // Keep a fixed width and calculate height from the selected ratio.
@@ -2663,8 +2687,6 @@ class AddReelFragment : Fragment() {
         } else {
             File("")
         }
-        showProgressPercentage(true)
-        progressPercentageDialog?.uploadPercentageChange(0)
         uploadPost(mediaFiles, thumbnail)
     }
     // Multi-image upload: uploads each file, collects URLs, then calls API when all done
@@ -2838,9 +2860,6 @@ class AddReelFragment : Fragment() {
                     " size=${imageFile.length()}"
         )
 
-        showProgressPercentage(true)
-        progressPercentageDialog?.uploadPercentageChange(0)
-
         if (UserPreference.selectedMediaToUpload == "reel") {
             uploadReel(listOf(imageFile), caption, thumbnail)
         } else {
@@ -2848,10 +2867,38 @@ class AddReelFragment : Fragment() {
         }
     }
 
-    /** Forwards multipart upload progress (OkHttp thread) to the dialog. */
-    private val uploadProgressCallback: (Int) -> Unit = { pct ->
-        activity?.runOnUiThread {
-            progressPercentageDialog?.uploadPercentageChange(pct)
+    private fun setPreparingUpload(preparing: Boolean) {
+        isPreparingUpload = preparing
+        if (!::binding.isInitialized || view == null) return
+        // Kept enabled so it isn't greyed out; isPreparingUpload blocks taps.
+        binding.uploadButton.text = if (preparing) "Uploading..." else "Upload"
+    }
+
+    /**
+     * Hands the upload to [BackgroundUploadManager] and goes back to where the
+     * user started (Home or Profile) right away, like Instagram.
+     */
+    private fun startBackgroundUpload(
+        uploadType: String,
+        call: suspend (onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
+    ) {
+        val started = BackgroundUploadManager.start(requireContext(), uploadType, call)
+        if (!started) {
+            setPreparingUpload(false)
+            Toast.makeText(
+                requireContext(),
+                "Please wait, your previous upload is still in progress",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        isPreparingUpload = false
+        showProgressPercentage(false)
+        if (UserPreference.mediaUploadSource == "profile") {
+            findNavController().popBackStack(R.id.profileFragment, false)
+        } else {
+            (requireActivity() as? HomeActivity)?.popBackToHome()
         }
     }
 
@@ -2860,15 +2907,20 @@ class AddReelFragment : Fragment() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        viewModel.hitAddReelApiMultipart(
-            token = authToken,
-            assetType = assetType,
-            caption = caption,
-            thumbnail = thumbnail,
-            mediaFiles = mediaFiles,
-            onProgress = uploadProgressCallback
-        )
-
+        startBackgroundUpload("reel") { onProgress ->
+            val response = ApiRepository().addReelApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                thumbnail,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
+        }
     }
 
     private fun uploadPost(mediaFiles: List<File>, thumbnail: File) {
@@ -2876,18 +2928,23 @@ class AddReelFragment : Fragment() {
         val authToken = "Bearer " + Preferences
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
+        val postHeightSize = UserPreference.selectedCropRatio
 
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
-        viewModel.hitAddPostApiMultipart(
-            token = authToken,
-            assetType = assetType,
-            caption = caption,
-            postHeightSize = UserPreference.selectedCropRatio,
-            thumbnailUrl = thumbnail,
-            mediaFiles = mediaFiles,
-            onProgress = uploadProgressCallback
-        )
-
-
+        startBackgroundUpload("post") { onProgress ->
+            val response = ApiRepository().addPostApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                postHeightSize,
+                thumbnail,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
+        }
     }
 }

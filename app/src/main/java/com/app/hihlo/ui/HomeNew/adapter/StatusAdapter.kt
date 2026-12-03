@@ -26,6 +26,47 @@ class StatusAdapter(
     inner class ViewHolder(val binding: AdapterStoriesRecyclerBinding) :
         RecyclerView.ViewHolder(binding.root)
 
+    /** Background upload percentage shown on "My Story"; null = no upload. */
+    private var uploadPercent: Int? = null
+
+    fun setUploadProgress(percent: Int?) {
+        if (uploadPercent == percent) return
+        uploadPercent = percent
+        if (list.isNotEmpty()) {
+            notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
+        }
+    }
+
+    /** Ring around the avatar, "+" hidden and "Uploading..." while uploading. */
+    private fun bindUploadState(holder: ViewHolder) {
+        val b = holder.binding
+        val percent = uploadPercent
+        if (percent != null) {
+            b.plusBottomRight.isVisible = false
+            b.myStoryUploadProgress.isVisible = true
+            b.myStoryUploadProgress.setProgressCompat(percent, true)
+            b.tvUploadLabel.text = "Uploading..."
+            b.ivUploadIcon.isVisible = false
+        } else {
+            b.plusBottomRight.isVisible = true
+            b.myStoryUploadProgress.isVisible = false
+            b.tvUploadLabel.text = "Upload"
+            b.ivUploadIcon.isVisible = true
+        }
+    }
+
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        if (position == 0 && payloads.contains(PAYLOAD_UPLOAD_PROGRESS)) {
+            bindUploadState(holder)
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
 
         val binding = AdapterStoriesRecyclerBinding.inflate(
@@ -49,8 +90,8 @@ class StatusAdapter(
         // =========================================================
         if (position == 0) {
 
-            holder.binding.plusBottomRight.isVisible = true
             holder.binding.uploadLayout.isVisible = true
+            bindUploadState(holder)
 
             holder.binding.otherStoryCardview.isVisible = false
 
@@ -90,6 +131,7 @@ class StatusAdapter(
 
             holder.binding.plusBottomRight.isVisible = false
             holder.binding.uploadLayout.isVisible = false
+            holder.binding.myStoryUploadProgress.isVisible = false
 
             holder.binding.otherStoryCardview.isVisible = true
 
@@ -195,6 +237,7 @@ class StatusAdapter(
         // UPLOAD LAYOUT CLICK
         // =========================================================
         holder.binding.uploadLayout.setOnClickListener {
+            if (position == 0 && uploadPercent != null) return@setOnClickListener
             getSelectedTheStory(
                 3,
                 item,
@@ -219,5 +262,9 @@ class StatusAdapter(
         list.addAll(storiesList)
 
         notifyDataSetChanged()
+    }
+
+    companion object {
+        private const val PAYLOAD_UPLOAD_PROGRESS = "upload_progress"
     }
 }

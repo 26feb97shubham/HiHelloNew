@@ -182,13 +182,18 @@ class ApiRepository {
         token: String,
         assetType: String,
         caption: String,
-        mediaFiles: List<File>
+        mediaFiles: List<File>,
+        onProgress: ((Int) -> Unit)? = null
     ): AddStoryResponse {
         return service.addStory(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
-            media = mediaFiles.map { MultipartUtils.mediaPart(it) }
+            media = if (onProgress != null) {
+                MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
+            } else {
+                mediaFiles.map { MultipartUtils.mediaPart(it) }
+            }
         )
     }
 

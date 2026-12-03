@@ -81,6 +81,22 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 
+        <!-- Background upload progress ring around "My Story" (Instagram-style) -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/myStoryUploadProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:max="100"
+            android:visibility="gone"
+            app:indicatorColor="@color/theme"
+            app:indicatorSize="84dp"
+            app:trackColor="@color/gray_646464"
+            app:trackThickness="3dp"
+            app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
+            app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
+            app:layout_constraintStart_toStartOf="@id/myStoryGradient"
+            app:layout_constraintTop_toTopOf="@id/myStoryGradient" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/plusBottomRight"
             android:layout_width="25dp"
@@ -145,6 +161,7 @@
             app:layout_constraintStart_toStartOf="parent">
 
             <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvUploadLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="1dp"
@@ -154,6 +171,7 @@
                 android:textSize="12sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivUploadIcon"
                 android:layout_width="15dp"
                 android:layout_height="15dp"
                 android:layout_marginStart="1dp"

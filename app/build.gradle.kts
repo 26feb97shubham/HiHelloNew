@@ -210,6 +210,8 @@ dependencies {
 
     //ExoPlayer
     implementation(libs.bundles.exoplayer.all)
+    // Effects (crop, filter, text overlay) for background video export.
+    implementation(libs.media3.effect)
 
     //Play Service Auth
     implementation(libs.play.services.auth)

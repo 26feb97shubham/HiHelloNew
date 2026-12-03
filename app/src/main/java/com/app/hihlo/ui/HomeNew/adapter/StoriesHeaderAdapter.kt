@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.model.story_response.StoryUser
+import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.utils.RTVariable
 
 class StoriesHeaderAdapter(
@@ -15,18 +16,18 @@ class StoriesHeaderAdapter(
     var statusAdapter: StatusAdapter? = null
     private var rvStoriesRef: RecyclerView? = null
 
-    /** Background upload percentage for the "My Story" ring; null = none. */
-    private var uploadPercent: Int? = null
+    /** Background convert / upload for the "My Story" avatar; null = none. */
+    private var uploadState: BackgroundUploadManager.State.Active? = null
 
-    fun setUploadProgress(percent: Int?) {
-        uploadPercent = percent
-        statusAdapter?.setUploadProgress(percent)
+    fun setUploadState(state: BackgroundUploadManager.State.Active?) {
+        uploadState = state
+        statusAdapter?.setUploadState(state)
     }
 
     fun updateStories(stories: List<StoryUser>) {
         if (statusAdapter == null) {
             statusAdapter = StatusAdapter(stories.toMutableList(), onStoryClick)
-            statusAdapter?.setUploadProgress(uploadPercent)
+            statusAdapter?.setUploadState(uploadState)
             rvStoriesRef?.adapter = statusAdapter
         } else {
             statusAdapter?.updateStories(stories)
@@ -55,7 +56,7 @@ class StoriesHeaderAdapter(
                     RTVariable.statusListGlobal.toMutableList(),
                     onStoryClick
                 )
-                statusAdapter?.setUploadProgress(uploadPercent)
+                statusAdapter?.setUploadState(uploadState)
             }
             rvStories.adapter = statusAdapter
             rvStories.itemAnimator = null

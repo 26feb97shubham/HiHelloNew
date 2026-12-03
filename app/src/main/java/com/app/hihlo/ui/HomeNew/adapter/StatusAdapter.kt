@@ -2,6 +2,11 @@ package com.app.hihlo.ui.HomeNew.adapter
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
+import android.widget.ImageView
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterStoriesRecyclerBinding
 import com.app.hihlo.model.story_response.StoryUser
+import com.app.hihlo.upload.BackgroundUploadManager
 import com.bumptech.glide.Glide
 
 class StatusAdapter(
@@ -26,32 +32,58 @@ class StatusAdapter(
     inner class ViewHolder(val binding: AdapterStoriesRecyclerBinding) :
         RecyclerView.ViewHolder(binding.root)
 
-    /** Background upload percentage shown on "My Story"; null = no upload. */
-    private var uploadPercent: Int? = null
+    /** Background convert / upload shown on "My Story"; null = nothing running. */
+    private var uploadState: BackgroundUploadManager.State.Active? = null
 
-    fun setUploadProgress(percent: Int?) {
-        if (uploadPercent == percent) return
-        uploadPercent = percent
+    fun setUploadState(state: BackgroundUploadManager.State.Active?) {
+        if (uploadState == state) return
+        uploadState = state
         if (list.isNotEmpty()) {
             notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
         }
     }
 
-    /** Ring around the avatar, "+" hidden and "Uploading..." while uploading. */
+    /**
+     * While converting / uploading: DP blurred, percentage in the middle,
+     * ring filling, "+" hidden and the pill says "Converting..." or
+     * "Uploading...". Back to normal when nothing is running.
+     */
     private fun bindUploadState(holder: ViewHolder) {
         val b = holder.binding
-        val percent = uploadPercent
-        if (percent != null) {
+        val state = uploadState
+        if (state != null) {
+            val percent = state.percent.coerceIn(0, 100)
             b.plusBottomRight.isVisible = false
             b.myStoryUploadProgress.isVisible = true
             b.myStoryUploadProgress.setProgressCompat(percent, true)
-            b.tvUploadLabel.text = "Uploading..."
+            b.tvMyStoryUploadPercent.isVisible = true
+            b.tvMyStoryUploadPercent.text = "$percent%"
+            b.tvUploadLabel.text =
+                if (state.phase == BackgroundUploadManager.Phase.CONVERTING) "Converting..." else "Uploading..."
             b.ivUploadIcon.isVisible = false
+            setDpBlurred(b.myStoryImageView, true)
         } else {
             b.plusBottomRight.isVisible = true
             b.myStoryUploadProgress.isVisible = false
+            b.tvMyStoryUploadPercent.isVisible = false
             b.tvUploadLabel.text = "Upload"
             b.ivUploadIcon.isVisible = true
+            setDpBlurred(b.myStoryImageView, false)
+        }
+    }
+
+    private fun setDpBlurred(view: ImageView, blurred: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            view.setRenderEffect(
+                if (blurred) RenderEffect.createBlurEffect(12f, 12f, Shader.TileMode.CLAMP) else null
+            )
+        }
+        // Darken too, so the white percentage stays readable (and as the
+        // fallback on Android 10-11, which have no blur).
+        if (blurred) {
+            view.setColorFilter(0x66000000, PorterDuff.Mode.SRC_ATOP)
+        } else {
+            view.clearColorFilter()
         }
     }
 
@@ -132,6 +164,7 @@ class StatusAdapter(
             holder.binding.plusBottomRight.isVisible = false
             holder.binding.uploadLayout.isVisible = false
             holder.binding.myStoryUploadProgress.isVisible = false
+            holder.binding.tvMyStoryUploadPercent.isVisible = false
 
             holder.binding.otherStoryCardview.isVisible = true
 
@@ -237,7 +270,7 @@ class StatusAdapter(
         // UPLOAD LAYOUT CLICK
         // =========================================================
         holder.binding.uploadLayout.setOnClickListener {
-            if (position == 0 && uploadPercent != null) return@setOnClickListener
+            if (position == 0 && uploadState != null) return@setOnClickListener
             getSelectedTheStory(
                 3,
                 item,

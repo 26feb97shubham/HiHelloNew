@@ -41,6 +41,9 @@ import com.google.android.material.shape.ShapeAppearanceModel
 
 class FilePickerBottomsheet : BottomSheetDialogFragment() {
 
+    /** When true, the editor hands video rendering to BackgroundUploadManager (Home only). */
+    var backgroundConvert = false
+
     private var _binding: FilePickerForStatusBinding? = null
     private val binding get() = _binding!!
 
@@ -452,6 +455,7 @@ class FilePickerBottomsheet : BottomSheetDialogFragment() {
                 val intent = Intent(requireContext(), ImageVideoConverter::class.java).apply {
                     putExtra("uri", item.uri.toString())
                     putExtra("isVideo", isVideo)
+                    putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter.EXTRA_BACKGROUND_CONVERT, backgroundConvert)
                 }
                 converterLauncher.launch(intent)
             }

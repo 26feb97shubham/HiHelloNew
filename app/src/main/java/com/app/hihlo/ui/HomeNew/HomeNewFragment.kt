@@ -71,6 +71,8 @@ import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.upload.UploaderFactory
 import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.upload.VideoExportSpec
+import com.app.hihlo.upload.VideoExporter
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.utils.BlockReportUserDialog
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
@@ -1123,8 +1125,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun setObserver() {
         // Instagram-style background upload: ring on the "My Story" avatar.
         BackgroundUploadManager.state.observe(viewLifecycleOwner) { state ->
-            val percent = (state as? BackgroundUploadManager.State.Uploading)?.percent
-            storiesHeaderAdapter.setUploadProgress(percent)
+            storiesHeaderAdapter.setUploadState(state as? BackgroundUploadManager.State.Active)
         }
 
         viewModel.getHomeLiveData().observe(viewLifecycleOwner) {
@@ -1924,6 +1925,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             selectedBottomSheetType = "reel"
 
             val bottomSheet = VideoFilePickerBottomsheet()
+            bottomSheet.backgroundConvert = true
 
             bottomSheet.setOnDismissListener {
                 isUploadBottomSheetOpen = false
@@ -1934,6 +1936,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 val mediaType = type
                 val contentUri = Uri.parse(uri)
                 RTVariable.HEADLINE_CAPTION = headline
+                val pendingExport = BackgroundUploadManager.takePendingExport()
+                if (pendingExport != null) {
+                    // Edited video: convert + upload in the background.
+                    uploadExportedVideo(pendingExport, "reel")
+                    return@setOnMediaSelectedListener
+                }
                 Handler(Looper.getMainLooper()).post {
                     val file = getCacheFileFromContentUri(contentUri)
                     val typeCode = if (mediaType == "video") "V" else "I"
@@ -2001,6 +2009,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                 selectedBottomSheetType = "status"
 
                                 val bottomSheet = FilePickerBottomsheet()
+                                bottomSheet.backgroundConvert = true
 
 //                                isUploadBottomSheetOpen = true
 
@@ -2013,6 +2022,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     val mediaType = type
                                     val contentUri = Uri.parse(uri)
                                     RTVariable.HEADLINE_CAPTION = headline
+                                    val pendingExport = BackgroundUploadManager.takePendingExport()
+                                    if (pendingExport != null) {
+                                        // Edited video: convert + upload in the background.
+                                        uploadExportedVideo(pendingExport, "status")
+                                        return@setOnMediaSelectedListener
+                                    }
                                     Handler(Looper.getMainLooper()).post {
                                         val file = getCacheFileFromContentUri(contentUri)
                                         val typeCode = if (mediaType == "video") "V" else "I"
@@ -2314,6 +2329,83 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 message = response.message
             )
         }
+    }
+
+    /**
+     * Story / Video picked and edited in ImageVideoConverter: render the edit
+     * (Converting...) and then upload it (Uploading...) in the background,
+     * using the same API calls and thumbnail rules as [uploadImage].
+     */
+    private fun uploadExportedVideo(spec: VideoExportSpec, uploadType: String) {
+        val caption = RTVariable.HEADLINE_CAPTION
+        RTVariable.HEADLINE_CAPTION = ""
+        if (BackgroundUploadManager.isUploading) {
+            Toast.makeText(
+                requireContext(),
+                "Please wait, your previous upload is still in progress",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        val userCoverPath = RTVariable.COVER_PHOTO_PATH
+        RTVariable.COVER_PHOTO_PATH = ""
+        val postHeightSize = UserPreference.selectedCropRatio
+        val appContext = requireContext().applicationContext
+
+        val started = BackgroundUploadManager.start(
+            requireContext(),
+            uploadType,
+            { onProgress -> VideoExporter.export(appContext, spec, onProgress) },
+            { converted, onProgress ->
+                val videoFile = converted ?: throw IllegalStateException("No converted video")
+                val files = listOf(videoFile)
+                val outcome: BackgroundUploadManager.Outcome = when (uploadType) {
+                    "status" -> {
+                        val response = ApiRepository().addStoryApiMultiPart(
+                            authToken, "V", caption, files, onProgress
+                        )
+                        BackgroundUploadManager.Outcome(
+                            success = response.status == 1 && response.code == 200,
+                            message = response.message
+                        )
+                    }
+                    else -> {
+                        val thumbnail = if (userCoverPath.isNotEmpty() && File(userCoverPath).exists()) {
+                            File(userCoverPath)
+                        } else {
+                            MediaUtils.extractVideoThumbnail(appContext, videoFile) ?: File("")
+                        }
+                        val response = if (uploadType == "reel") {
+                            ApiRepository().addReelApiMultiPart(
+                                authToken, "V", caption, thumbnail, files, onProgress
+                            )
+                        } else {
+                            ApiRepository().addPostApiMultiPart(
+                                authToken, "V", caption, postHeightSize, thumbnail, files, onProgress
+                            )
+                        }
+                        BackgroundUploadManager.Outcome(
+                            success = response.status == 1 && response.code == 200,
+                            message = response.message
+                        )
+                    }
+                }
+                outcome
+            }
+        )
+        if (!started) {
+            Toast.makeText(
+                requireContext(),
+                "Please wait, your previous upload is still in progress",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
     }
 
     /** Runs the upload in the background; progress shows on the My Story avatar. */

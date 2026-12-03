@@ -44,6 +44,9 @@ import androidx.core.net.toUri
 
 class VideoFilePickerBottomsheet : BottomSheetDialogFragment() {
 
+    /** When true, the editor hands video rendering to BackgroundUploadManager (Home only). */
+    var backgroundConvert = false
+
     private var _binding: FilePickerForStatusBinding? = null
     private val binding get() = _binding!!
 
@@ -352,6 +355,7 @@ class VideoFilePickerBottomsheet : BottomSheetDialogFragment() {
                 val intent = Intent(requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter::class.java).apply {
                     putExtra("uri", uri.toString())
                     putExtra("isVideo", true)
+                    putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter.EXTRA_BACKGROUND_CONVERT, backgroundConvert)
                 }
                 converterLauncher.launch(intent)
             }

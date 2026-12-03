@@ -57,6 +57,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.app.hihlo.upload.UploaderFactory
 import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.upload.VideoExportSpec
+import com.app.hihlo.upload.VideoExporter
+import androidx.media3.effect.Presentation
 import com.app.hihlo.network_call.repository.ApiRepository
 import androidx.media3.common.MediaItem
 import android.graphics.drawable.GradientDrawable
@@ -898,7 +901,9 @@ class AddReelFragment : Fragment() {
                         if (UserPreference.selectedMediaToUpload == "post") {
                             // Post Video must always be rendered so the selected
                             // ratio is physically applied to the uploaded MP4.
-                            renderVideoWithOverlaysAndUpload(UserPreference.seletedUri)
+                            // This now happens in the background (Converting... on
+                            // the Home avatar) instead of replaying it on screen.
+                            exportPostVideoInBackground(UserPreference.seletedUri)
                         } else {
                             // Keep existing Reel behavior unchanged.
                             val hasTransformations =
@@ -2867,6 +2872,103 @@ class AddReelFragment : Fragment() {
         }
     }
 
+    /**
+     * Captures the post video edit (ratio crop, filter, text/stickers) and
+     * renders + uploads it in the background, then returns to Home at once.
+     * Same output as [renderVideoWithOverlaysAndUpload], without having to
+     * play the whole clip on this screen first.
+     */
+    private fun exportPostVideoInBackground(sourceUri: Uri) {
+        val outWidth = 1080
+        val ratio = when (selectedRatioIndex) {
+            1 -> 1f        // 1:1
+            2 -> 0.8f      // 4:5
+            3 -> 0.75f     // 3:4
+            4 -> 4f / 3f   // 4:3
+            else -> 1f
+        }
+        val outHeight = ((outWidth / ratio).toInt() / 2) * 2
+
+        val playerView = binding.videoPlayerView
+        // View translation is in screen pixels; scale it to the output frame.
+        val k = if (playerView.width > 0) outWidth.toFloat() / playerView.width else 1f
+
+        val colorMatrix = activeColorFilter?.let { filter ->
+            ColorMatrix().also { filter.getColorMatrix(it) }
+        }
+
+        val overlayBitmap = captureOverlay(binding.overlayContainer, outWidth, outHeight)
+
+        val spec = VideoExportSpec(
+            sourceUri = sourceUri,
+            outWidth = outWidth,
+            outHeight = outHeight,
+            // On screen the post video uses RESIZE_MODE_ZOOM (centre crop).
+            layout = Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
+            scale = playerView.scaleX,
+            rotationDegrees = playerView.rotation,
+            translateX = playerView.translationX * k,
+            translateY = playerView.translationY * k,
+            colorMatrix = colorMatrix,
+            overlayBitmap = overlayBitmap
+        )
+
+        val caption = binding.caption.text.toString()
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        val postHeightSize = UserPreference.selectedCropRatio
+        val userCoverPath = RTVariable.COVER_PHOTO_PATH
+        RTVariable.COVER_PHOTO_PATH = ""
+        val appContext = requireContext().applicationContext
+
+        startBackgroundJob(
+            uploadType = "post",
+            convert = { onProgress -> VideoExporter.export(appContext, spec, onProgress) },
+            upload = { converted, onProgress ->
+                val videoFile = converted ?: throw IllegalStateException("No converted video")
+                val thumbnail = if (userCoverPath.isNotEmpty() && File(userCoverPath).exists()) {
+                    File(userCoverPath)
+                } else {
+                    MediaUtils.extractVideoThumbnail(appContext, videoFile) ?: File("")
+                }
+                val response = ApiRepository().addPostApiMultiPart(
+                    authToken,
+                    "V",
+                    caption,
+                    postHeightSize,
+                    thumbnail,
+                    listOf(videoFile),
+                    onProgress
+                )
+                BackgroundUploadManager.Outcome(
+                    success = response.status == 1 && response.code == 200,
+                    message = response.message
+                )
+            }
+        )
+    }
+
+    /** Draws [container] (text / stickers) scaled to [outW] x [outH], or null if empty. */
+    private fun captureOverlay(container: ViewGroup, outW: Int, outH: Int): Bitmap? {
+        if (container.childCount == 0 || container.width <= 0 || container.height <= 0) {
+            return null
+        }
+        return try {
+            val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.scale(
+                outW.toFloat() / container.width,
+                outH.toFloat() / container.height
+            )
+            container.draw(canvas)
+            bmp
+        } catch (e: Exception) {
+            Log.e("AddReelFragment", "Overlay capture failed", e)
+            null
+        }
+    }
+
     private fun setPreparingUpload(preparing: Boolean) {
         isPreparingUpload = preparing
         if (!::binding.isInitialized || view == null) return
@@ -2882,7 +2984,15 @@ class AddReelFragment : Fragment() {
         uploadType: String,
         call: suspend (onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
     ) {
-        val started = BackgroundUploadManager.start(requireContext(), uploadType, call)
+        startBackgroundJob(uploadType, null) { _, onProgress -> call(onProgress) }
+    }
+
+    private fun startBackgroundJob(
+        uploadType: String,
+        convert: (suspend (onProgress: (Int) -> Unit) -> File)?,
+        upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> BackgroundUploadManager.Outcome
+    ) {
+        val started = BackgroundUploadManager.start(requireContext(), uploadType, convert, upload)
         if (!started) {
             setPreparingUpload(false)
             Toast.makeText(

@@ -97,6 +97,23 @@
             app:layout_constraintStart_toStartOf="@id/myStoryGradient"
             app:layout_constraintTop_toTopOf="@id/myStoryGradient" />
 
+        <!-- Converting / uploading percentage in the middle of the blurred DP -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvMyStoryUploadPercent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:elevation="3dp"
+            android:fontFamily="@font/manrope_bold"
+            android:shadowColor="#99000000"
+            android:shadowRadius="4"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
+            app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
+            app:layout_constraintStart_toStartOf="@id/myStoryGradient"
+            app:layout_constraintTop_toTopOf="@id/myStoryGradient" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/plusBottomRight"
             android:layout_width="25dp"

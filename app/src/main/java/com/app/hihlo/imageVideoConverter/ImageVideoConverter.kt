@@ -1,5 +1,8 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.upload.VideoExportSpec
+import androidx.media3.effect.Presentation
 import kotlin.coroutines.resume
 
 import android.annotation.SuppressLint
@@ -90,8 +93,17 @@ import android.graphics.drawable.GradientDrawable
 import androidx.palette.graphics.Palette
 
 class ImageVideoConverter : AppCompatActivity() {
+
+    companion object {
+        /** Boolean extra: hand video rendering to BackgroundUploadManager. */
+        const val EXTRA_BACKGROUND_CONVERT = "background_convert"
+    }
     private var customMusicUrl: String? = null
     private var customMusicLocalFile: java.io.File? = null
+
+    // Set by Home: render the edited video in the background (Converting... on
+    // the Home avatar) instead of replaying it on this screen.
+    private var backgroundConvert = false
 
 
     // Views
@@ -243,6 +255,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val uri = intent.getStringExtra("uri") ?: ""
         originalVideoUri = uri.toUri()
         isVideoMedia = intent.getBooleanExtra("isVideo", false)
+        backgroundConvert = intent.getBooleanExtra(EXTRA_BACKGROUND_CONVERT, false)
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -380,6 +393,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private fun onNextFromCropAndEdit() {
         player?.pause()
+        if (tryFinishWithBackgroundExport()) return
         if (customMusicUrl != null && customMusicLocalFile == null) {
             downloadCustomMusicAndProcess()
         } else {
@@ -1258,6 +1272,7 @@ class ImageVideoConverter : AppCompatActivity() {
             rotationTooltip.visibility = View.GONE
             rotationClose.visibility = View.GONE
             if (isVideoMedia) {
+                if (tryFinishWithBackgroundExport()) return@setOnClickListener
                 if (!isRecording && !recordingTriggered) startRecordingWithTrimRange()
             } else {
                 saveFinalImage()
@@ -2276,6 +2291,96 @@ class ImageVideoConverter : AppCompatActivity() {
             extractor?.release()
             try { muxer?.release() } catch (_: Exception) {}
         }
+    }
+
+    /**
+     * Background mode (Home's Story / Video upload): if the video needs to be
+     * re-rendered, capture the edit as a [VideoExportSpec], hand it to
+     * [BackgroundUploadManager] and close this screen right away. Home then
+     * converts and uploads it while showing progress on the My Story avatar.
+     * Returns false when nothing was handed over (normal flow continues).
+     */
+    private fun tryFinishWithBackgroundExport(): Boolean {
+        if (!backgroundConvert || !isVideoMedia || isRecording || recordingTriggered) return false
+        val sourceUri = originalVideoUri ?: return false
+
+        val hasTextOrStickers = overlayContainer.childCount > 0
+        val hasFilter = filterOverlay.colorFilter != null
+        val hasCustomMusic = customMusicLocalFile != null || customMusicUrl != null
+        val isTrimmed = trimStartMs > 0L || (trimEndMs > 0L && trimEndMs < originalVideoDurationMs && (originalVideoDurationMs - trimEndMs) > 1000L)
+        val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f
+        if (!hasTextOrStickers && !hasFilter && !hasVideoZoom && !isTrimmed && !hasCustomMusic) {
+            // Nothing to render: the existing flow just returns the file.
+            return false
+        }
+
+        // Same crop frame as the on-screen recorder: mediaContainer inset by 16dp.
+        val insetPx = (16f * resources.displayMetrics.density).toInt()
+        val cropW = (mediaContainer.width - 2 * insetPx)
+        val cropH = (mediaContainer.height - 2 * insetPx)
+        if (cropW <= 0 || cropH <= 0) return false
+
+        val outW = 1080
+        val k = outW.toFloat() / cropW
+        val outH = (((cropH * k).toInt()) / 2) * 2
+
+        // Displayed (RESIZE_MODE_FIT) size of the video inside the PlayerView.
+        val surface = playerView.videoSurfaceView
+        val contentW = if (videoContentW > 1f) videoContentW else (surface?.width ?: 0).toFloat()
+        val contentH = if (videoContentH > 1f) videoContentH else (surface?.height ?: 0).toFloat()
+        if (contentW <= 0f || contentH <= 0f) return false
+
+        // Media3 first fits the video into the output frame; scale that up to
+        // the on-screen size (content size x pinch zoom, in output pixels).
+        val videoAspect = contentW / contentH
+        val outAspect = outW.toFloat() / outH
+        val fittedW = if (videoAspect > outAspect) outW.toFloat() else outH * videoAspect
+        val scale = (contentW * currentVideoScale * k) / fittedW
+
+        val colorMatrix = (filterOverlay.colorFilter as? android.graphics.ColorMatrixColorFilter)
+            ?.let { filter -> android.graphics.ColorMatrix().also { filter.getColorMatrix(it) } }
+
+        val overlayBitmap: Bitmap? = if (hasTextOrStickers) {
+            try {
+                Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888).also { bmp ->
+                    val canvas = Canvas(bmp)
+                    canvas.scale(k, k)
+                    // Overlay positions are in mediaContainer coordinates.
+                    canvas.translate(-insetPx.toFloat(), -insetPx.toFloat())
+                    overlayContainer.draw(canvas)
+                }
+            } catch (e: Exception) {
+                Log.e("ImageVideoConverter", "Overlay capture failed", e)
+                null
+            }
+        } else {
+            null
+        }
+
+        val clipEnd = if (trimEndMs > trimStartMs && trimEndMs < originalVideoDurationMs) trimEndMs else 0L
+
+        val spec = VideoExportSpec(
+            sourceUri = sourceUri,
+            outWidth = outW,
+            outHeight = outH,
+            layout = Presentation.LAYOUT_SCALE_TO_FIT,
+            scale = scale,
+            translateX = videoTransX * k,
+            translateY = videoTransY * k,
+            colorMatrix = colorMatrix,
+            overlayBitmap = overlayBitmap,
+            clipStartMs = trimStartMs.coerceAtLeast(0L),
+            clipEndMs = clipEnd,
+            musicFile = customMusicLocalFile,
+            musicUrl = customMusicUrl
+        )
+
+        BackgroundUploadManager.setPendingExport(spec)
+        player?.pause()
+        savedUri = sourceUri
+        mediaType = "video"
+        finalizeData()
+        return true
     }
 
     private fun startRecordingWithTrimRange() {

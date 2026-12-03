@@ -34,6 +34,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.annotation.OptIn
@@ -241,6 +242,8 @@ class PlayStatusActivity : AppCompatActivity() {
             }
         }
 
+        setupOwnStoryBar()
+
         binding.deleteButton.setOnClickListener {
             pauseStory()
             CommonUtils.showCustomDialogWithBinding(
@@ -305,6 +308,209 @@ class PlayStatusActivity : AppCompatActivity() {
             }
             insets
         }
+    }
+
+    // =========================================================================
+    // Own story actions (Instagram style): Activity, Share to, Share on...,
+    // Boost, Mention, More — white icons in gray circles with labels.
+    // =========================================================================
+
+    private fun setupOwnStoryBar() {
+        val bar = binding.ownStoryBar
+        bar.removeAllViews()
+        addOwnStoryAction(bar, R.drawable.ic_story_activity, "Activity") { showStoryActivity() }
+        addOwnStoryAction(bar, R.drawable.ic_story_share_to, "Share to") { shareStory(null) }
+        addOwnStoryAction(bar, R.drawable.ic_story_share_on, "Share on...") { shareStory("com.whatsapp") }
+        addOwnStoryAction(bar, R.drawable.ic_story_boost, "Boost") { comingSoon("Boost") }
+        addOwnStoryAction(bar, R.drawable.ic_story_mention, "Mention") { comingSoon("Mention") }
+        addOwnStoryAction(bar, R.drawable.ic_story_more, "More") { showOwnStoryMoreSheet() }
+    }
+
+    private fun addOwnStoryAction(
+        bar: LinearLayout,
+        iconRes: Int,
+        label: String,
+        onClick: () -> Unit
+    ) {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+        val circle = FrameLayout(this).apply {
+            setBackgroundResource(R.drawable.bg_story_action_circle)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(44), dpToPx(44))
+        }
+        circle.addView(ImageView(this).apply {
+            setImageResource(iconRes)
+            layoutParams = FrameLayout.LayoutParams(dpToPx(22), dpToPx(22), android.view.Gravity.CENTER)
+        })
+        item.addView(circle)
+        item.addView(TextView(this).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            textSize = 11f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_medium)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(5) }
+        })
+        bar.addView(item)
+    }
+
+    private fun comingSoon(feature: String) {
+        Toast.makeText(this, "$feature is coming soon", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun storyUrl(): String {
+        val raw = getCurrentStory().asset_url
+        return if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+    }
+
+    /** Activity: who has seen this story (count from the server). */
+    private fun showStoryActivity() {
+        pauseStory()
+        val count = getCurrentStory().seen_count ?: 0
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_story_more_sheet)
+            setPadding(dpToPx(20), dpToPx(14), dpToPx(20), dpToPx(28))
+        }
+        content.addView(View(this).apply {
+            setBackgroundColor(0x66FFFFFF)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(36), dpToPx(4)).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = dpToPx(16)
+            }
+        })
+        content.addView(TextView(this).apply {
+            text = "Activity"
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
+        })
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dpToPx(14), 0, 0)
+        }
+        row.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_story_activity)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(22), dpToPx(22))
+        })
+        row.addView(TextView(this).apply {
+            text = if (count == 1) "1 view" else "$count views"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setPadding(dpToPx(10), 0, 0, 0)
+        })
+        content.addView(row)
+        sheet.setContentView(content)
+        (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.setOnDismissListener { resumeStory() }
+        sheet.show()
+    }
+
+    /** Share to / Share on...: system share sheet, or straight to [targetPackage] if installed. */
+    private var resumeStoryOnReturn = false
+
+    private fun shareStory(targetPackage: String?) {
+        pauseStory()
+        resumeStoryOnReturn = true
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, storyUrl())
+        }
+        val direct = targetPackage?.let { pkg ->
+            Intent(send).setPackage(pkg).takeIf { it.resolveActivity(packageManager) != null }
+        }
+        try {
+            startActivity(direct ?: Intent.createChooser(send, "Share story"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "No app found to share", Toast.LENGTH_SHORT).show()
+            resumeStoryOnReturn = false
+            resumeStory()
+        }
+    }
+
+    /** Saves the story photo / video to the phone (Downloads). */
+    private fun saveStoryToPhone() {
+        val story = getCurrentStory()
+        val isVideo = story.asset_type == "V"
+        val url = storyUrl()
+        if (url.contains(".m3u8", ignoreCase = true)) {
+            Toast.makeText(this, "This story can't be saved yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val name = "HiHlo_story_${story.id}" + if (isVideo) ".mp4" else ".jpg"
+            val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setTitle(name)
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name)
+            (getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(request)
+            Toast.makeText(this, if (isVideo) "Saving video…" else "Saving photo…", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Couldn't save the story", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** "More" sheet, same options as Instagram's own-story menu. */
+    private fun showOwnStoryMoreSheet() {
+        pauseStory()
+        val isVideo = getCurrentStory().asset_type == "V"
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        var keepPaused = false
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_story_more_sheet)
+            setPadding(0, dpToPx(12), 0, dpToPx(24))
+        }
+        content.addView(View(this).apply {
+            setBackgroundColor(0x66FFFFFF)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(36), dpToPx(4)).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = dpToPx(10)
+            }
+        })
+        fun option(label: String, color: Int = Color.WHITE, action: () -> Unit) {
+            content.addView(TextView(this).apply {
+                text = label
+                setTextColor(color)
+                textSize = 16f
+                setPadding(dpToPx(22), dpToPx(14), dpToPx(22), dpToPx(14))
+                isClickable = true
+                isFocusable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener {
+                    action()
+                    sheet.dismiss()
+                }
+            })
+        }
+        option("Delete", Color.parseColor("#FF3B5C")) {
+            keepPaused = true
+            CommonUtils.showCustomDialogWithBinding(
+                this, "Delete Story",
+                onYes = { getDelete(getCurrentStory().id) },
+                onNo = { resumeStory() }
+            )
+        }
+        option(if (isVideo) "Save video" else "Save photo") { saveStoryToPhone() }
+        option("Send to...") { keepPaused = true; shareStory(null) }
+        option("Highlight") { comingSoon("Highlight") }
+        option("Share") { keepPaused = true; shareStory(null) }
+        option("Go to story settings") { comingSoon("Story settings") }
+        sheet.setContentView(content)
+        (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.setOnDismissListener { if (!keepPaused) resumeStory() }
+        sheet.show()
     }
 
     private fun getCurrentUser() = userStoryList[currentUserIndex]
@@ -620,14 +826,18 @@ class PlayStatusActivity : AppCompatActivity() {
         val isMyStory = loginUserId != null && loginUserId == user.user_id
 
         if (isMyStory) {
-            binding.seenLayout.visibility = View.VISIBLE
+            // Own story: Instagram's action row replaces the old eye + delete row
+            // (Delete is now under "More").
+            binding.seenLayout.visibility = View.GONE
             binding.seenCount.text = (story.seen_count ?: 0).toString()
-            binding.deleteButton.visibility = View.VISIBLE
+            binding.ownStoryBar.visibility = View.VISIBLE
+            binding.deleteButton.visibility = View.GONE
             binding.sendButton.visibility = View.GONE
             binding.sendEditText.visibility = View.GONE
             binding.ivMenu.visibility = View.GONE
         } else {
             binding.seenLayout.visibility = View.GONE
+            binding.ownStoryBar.visibility = View.GONE
             binding.deleteButton.visibility = View.GONE
             binding.sendButton.visibility = View.VISIBLE
             binding.sendEditText.visibility = View.VISIBLE
@@ -1367,7 +1577,13 @@ class PlayStatusActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        player?.play()
+        if (resumeStoryOnReturn) {
+            // Back from the share sheet opened by an own-story action.
+            resumeStoryOnReturn = false
+            resumeStory()
+        } else {
+            player?.play()
+        }
     }
 
     override fun onDestroy() {

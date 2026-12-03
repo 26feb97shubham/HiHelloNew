@@ -314,6 +314,16 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
+            <!-- Own story: Instagram-style action row (gray circles + labels),
+                 filled in PlayStatusActivity.setupOwnStoryBar() -->
+            <LinearLayout
+                android:id="@+id/ownStoryBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/seenLayout"
                 android:layout_width="match_parent"

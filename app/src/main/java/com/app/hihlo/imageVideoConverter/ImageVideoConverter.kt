@@ -499,7 +499,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 // Trim bar and Next in one row at the bottom, as in the editor.
                 videoTrimmerView.visibility = View.VISIBLE
                 placeTrimBar()
-                tvTime.visibility = View.VISIBLE
+                // Total / Selected / Max are drawn by the trimmer itself now.
+                tvTime.visibility = View.GONE
                 btnNextVideo.visibility = View.GONE
                 btnNextEdit.visibility = View.VISIBLE
                 btnNext.visibility = View.GONE
@@ -1444,23 +1445,28 @@ class ImageVideoConverter : AppCompatActivity() {
         }
     }
 
-    /** Every video (post, reel, story): trim bar on the left of Next, in one row. */
     private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
 
+    /**
+     * Every video (post, reel, story): the trimmer (Total / Selected / Max row,
+     * time bubbles and the frame strip) runs full width right above Next, as in
+     * the design. It is anchored to Next, which already sits above the
+     * navigation bar, so it is on screen from the first open.
+     */
     private fun placeTrimBar() {
         val d = resources.displayMetrics.density
         val unset = ConstraintLayout.LayoutParams.UNSET
         (videoTrimmerView.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
             lp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-            lp.marginStart = (16 * d).toInt()
-            lp.endToEnd = unset
-            lp.bottomToTop = unset
+            lp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.marginStart = (20 * d).toInt()
+            lp.marginEnd = (20 * d).toInt()
+            lp.endToStart = unset
+            lp.topToTop = unset
             lp.topToBottom = unset
-            lp.endToStart = R.id.btnNextEdit
-            lp.marginEnd = (10 * d).toInt()
-            lp.topToTop = R.id.btnNextEdit
-            lp.bottomToBottom = R.id.btnNextEdit
-            lp.bottomMargin = 0
+            lp.bottomToBottom = unset
+            lp.bottomToTop = R.id.btnNextEdit
+            lp.bottomMargin = (18 * d).toInt()
             videoTrimmerView.layoutParams = lp
         }
     }

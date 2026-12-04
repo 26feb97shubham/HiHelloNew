@@ -144,7 +144,8 @@ class ImageVideoConverter1 : AppCompatActivity() {
     private fun showTrimUI() {
 
         videoTrimmerView.visibility = View.VISIBLE
-        tvTime.visibility = View.VISIBLE
+        // Total / Selected / Max are drawn by the trimmer itself now.
+        tvTime.visibility = View.GONE
         btnNextVideo.visibility = View.VISIBLE
 
         btnPlayPause.visibility = View.GONE
@@ -202,8 +203,10 @@ class ImageVideoConverter1 : AppCompatActivity() {
         originalVideoDurationMs = getVideoDuration(uri)
 
         trimStartMs = 0L
-        trimEndMs = originalVideoDurationMs
+        // Posts and reels keep at most 2:30.
+        trimEndMs = minOf(originalVideoDurationMs, 150_000L)
 
+        videoTrimmerView.setMaxTrimDurationMs(150_000L)
         videoTrimmerView.setVideoUri(
             uri.toUri(),
             originalVideoDurationMs

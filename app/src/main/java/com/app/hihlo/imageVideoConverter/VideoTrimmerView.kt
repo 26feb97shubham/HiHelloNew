@@ -2,22 +2,60 @@ package com.app.hihlo.imageVideoConverter
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.*
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.util.Log
+import android.util.LruCache
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewOutlineProvider
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.toColorInt
 import com.app.hihlo.R
+import java.util.Collections
+import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 
+/**
+ * Instagram-style video trimmer.
+ *
+ * Layout, top to bottom (see the design Ajay shared):
+ *  - "Total 2:30"   [Selected 0:50]   "Max 1:00"
+ *  - time bubbles above the two handles (start / end of the selection)
+ *  - a frame strip with a white selection window; outside it is dimmed and
+ *    the selected length is written inside it.
+ *
+ * Works for any length of video (hours too):
+ *  - the strip shows at most [maxTrimDurationMs] x 2.5 at a time and scrolls
+ *    for longer videos, so the window never gets too thin to grab;
+ *  - frames are loaded lazily, only for the part of the strip on screen, at
+ *    thumbnail size (getScaledFrameAtTime), into a memory-bounded cache.
+ *    The old code decoded one full-size frame for every 50dp of the whole
+ *    video up front (1000+ frames for a 3 hour video), which ran out of memory.
+ *
+ * Touch:
+ *  - drag a handle: trim that side (the other side follows if the max is hit);
+ *  - drag inside the window: move the whole selection anywhere;
+ *  - drag outside the window: scroll the strip, the selection moves with it;
+ *  - tap inside the window: seek; long press + drag: scrub.
+ */
 @SuppressLint("ViewConstructor")
 class VideoTrimmerView @JvmOverloads constructor(
     context: Context,
@@ -26,159 +64,146 @@ class VideoTrimmerView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = context.resources.displayMetrics.density
-    private val cornerRadius = 6f * density
-    private val handleWidth = 14f * density
-    private val borderH = 3f * density
-    private val textPadding = 10f * density
-    private val meterHeight = 24f * density
+    private fun dp(v: Float) = v * density
+
+    // ── Geometry (dp) ──────────────────────────────────────────────────────
+    private val headerH = dp(32f)
+    private val bubbleH = dp(24f)
+    private val pointerH = dp(5f)
+    private val bubbleTop = headerH + dp(12f)
+    private val stripTopY = bubbleTop + bubbleH + pointerH + dp(4f)
+    private val frameExtra = dp(3f)          // window frame sticks out above/below the strip
+    private val handleW = dp(12f)
+    private val frameCorner = dp(8f)
+    private val stripCorner = dp(8f)
+    private val slotWidthPx = dp(40f)
+    private val edgeScrollZone = dp(28f)
+
     private val minDurationMs = 1000L
     private var maxTrimDurationMs = 150_000L  // 2:30 minutes
 
-    init {
-        // Hardware-accelerated rounded clipping for smooth corners
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
-            }
-        }
-        clipToOutline = true
-    }
-
+    // ── Time state (the source of truth; pixels are derived from it) ────────
     private var videoDurationMs = 0L
     private var startMs = 0L
     private var endMs = 0L
+    private var scrollMs = 0L                // time at the strip's left edge
+    private var progressMs = 0L
 
-    private var totalVideoWidth = 0f
-    private var scrollOffset = 0f
+    // ── Touch state ────────────────────────────────────────────────────────
+    private enum class Drag { NONE, LEFT, RIGHT, WINDOW, STRIP, PROGRESS }
 
-    private var leftX = 0f
-    private var rightX = 0f
-    private var progressX = 0f
-
-    private var draggingLeft = false
-    private var draggingRight = false
-    private var draggingProgress = false
-    private var draggingFrames = false
-    private var lastTouchX = 0f
+    private var drag = Drag.NONE
+    private var pendingTap = false
     private var downX = 0f
     private var downY = 0f
-
-    private var isPendingLongPress = false
+    private var lastTouchX = 0f
+    private var grabOffsetMs = 0L
 
     private val longPressHandler = Handler(Looper.getMainLooper())
     private val longPressRunnable = Runnable {
-        if (!draggingLeft && !draggingRight && !draggingFrames) {
-            isPendingLongPress = false
-            draggingProgress = true
-            showMeter = true
-            moveProgress(lastTouchX)
+        if (pendingTap) {
+            pendingTap = false
+            drag = Drag.PROGRESS
+            scrubTo(lastTouchX)
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             invalidate()
         }
     }
 
-    private var showMeter = false
-    private var meterText = "00:00"
-
-    private val thumbnails = mutableListOf<Bitmap>()
+    private var autoScrollDir = 0
+    private val autoScrollRunnable = object : Runnable {
+        override fun run() {
+            if (autoScrollDir == 0 || drag == Drag.NONE) return
+            val stepMs = (dp(6f) / pxPerMs()).toLong().coerceAtLeast(1L)
+            val old = scrollMs
+            scrollMs = (scrollMs + autoScrollDir * stepMs).safeIn(0L, maxScrollMs())
+            if (scrollMs == old) {
+                autoScrollDir = 0
+                return
+            }
+            applyDrag(lastTouchX)
+            invalidate()
+            postOnAnimation(this)
+        }
+    }
 
     private var trimListener: ((Long, Long) -> Unit)? = null
     private var scrubListener: ((Long) -> Unit)? = null
 
-    private var isAutoScrolling = false
-    private var autoScrollSpeed = 0f
-    private val autoScrollRunnable = object : Runnable {
-        override fun run() {
-            if (isAutoScrolling && autoScrollSpeed != 0f) {
-                val oldOffset = scrollOffset
-                val maxScroll = max(0f, totalVideoWidth - width)
-                scrollOffset = (scrollOffset + autoScrollSpeed).safeIn(0f, maxScroll)
+    // ── Paints ─────────────────────────────────────────────────────────────
+    private val semibold: Typeface? = try {
+        ResourcesCompat.getFont(context, R.font.manrope_semibold)
+    } catch (e: Exception) { null }
+    private val bold: Typeface? = try {
+        ResourcesCompat.getFont(context, R.font.manrope_bold)
+    } catch (e: Exception) { null }
 
-                if (scrollOffset != oldOffset) {
-                    if (draggingLeft) {
-                        moveLeft(lastTouchX)
-                    } else if (draggingRight) {
-                        moveRight(lastTouchX)
-                    }
-                    invalidate()
-                    postOnAnimation(this)
-                } else {
-                    isAutoScrolling = false
-                    autoScrollSpeed = 0f
-                }
-            }
-        }
-    }
-
-    private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val accent = Color.parseColor("#FF4FA3")
+    private val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
+        textSize = dp(14f)
+        typeface = semibold
     }
-    private val progressPipeWidth = 5.5f * density
-    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        strokeWidth = progressPipeWidth
+    private val headerAccentPaint = Paint(headerPaint).apply { color = accent }
+    private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#5A0A33") }
+    private val placeholderPaint = Paint().apply { color = Color.parseColor("#262626") }
+    private val dimPaint = Paint().apply { color = Color.parseColor("#8C000000") }
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val gripPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#555555")
+        strokeWidth = dp(2.5f)
         strokeCap = Paint.Cap.ROUND
     }
-    private val meterBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        textSize = dp(12f)
+        typeface = semibold
+    }
+    private val centerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
+        textSize = dp(14f)
+        typeface = bold
+        setShadowLayer(dp(3f), 0f, dp(1f), Color.parseColor("#AA000000"))
     }
-    private val meterTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = "#000000".toColorInt()
-        textSize = 12f * density
-        typeface = ResourcesCompat.getFont(context, R.font.manrope_semibold)
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        strokeWidth = dp(3f)
+        strokeCap = Paint.Cap.ROUND
+        setShadowLayer(dp(2f), 0f, 0f, Color.parseColor("#88000000"))
     }
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    // Reused objects (no allocations while drawing)
+    private val stripRect = RectF()
+    private val stripClip = Path()
+    private val framePath = Path()
+    private val tmpRect = RectF()
+    private val srcRect = Rect()
+    private val bubbleL = RectF()
+    private val bubbleR = RectF()
+    private val pointerPath = Path()
 
     fun setMaxTrimDurationMs(durationMs: Long) {
-        maxTrimDurationMs = durationMs
+        maxTrimDurationMs = durationMs.coerceAtLeast(minDurationMs)
+        if (videoDurationMs > 0) {
+            if (endMs - startMs > allowedTrimDuration()) endMs = startMs + allowedTrimDuration()
+            onGeometryChanged()
+        }
     }
-
-    /** Frames wait for the first real width (see [setVideoUri]). */
-    private var pendingFramesUri: Uri? = null
 
     fun setVideoUri(uri: Uri, durationMs: Long) {
-        videoDurationMs = durationMs
+        videoDurationMs = durationMs.coerceAtLeast(0L)
         startMs = 0L
-        endMs = minOf(durationMs, maxTrimDurationMs)
-        meterText = formatMs(endMs - startMs)
-        post {
-            // Not laid out yet (e.g. still hidden): onSizeChanged sets the
-            // handles once the bar has a width. Frames are loaded either way.
-            if (width <= 0) {
-                totalVideoWidth = 0f
-                trimListener?.invoke(startMs, endMs)
-                pendingFramesUri = uri
-                return@post
-            }
-            calculateTotalVideoWidth()
-            scrollOffset = 0f
-            leftX = 0f
-            rightX = timeToScreenX(endMs).safeIn(minGapPx(), width.toFloat())
-            progressX = leftX + handleWidth
-            invalidate()
-            trimListener?.invoke(startMs, endMs)
-            generateFrames(uri)
-        }
-    }
-
-    private fun calculateTotalVideoWidth() {
-        if (width <= 0 || videoDurationMs <= 0) return
-        totalVideoWidth = if (videoDurationMs > maxTrimDurationMs) {
-            width * (videoDurationMs.toFloat() / maxTrimDurationMs)
-        } else {
-            width.toFloat()
-        }
-    }
-
-    private fun timeToScreenX(timeMs: Long): Float {
-        if (videoDurationMs == 0L || totalVideoWidth == 0f) return 0f
-        val absX = (timeMs.toFloat() / videoDurationMs) * totalVideoWidth
-        return (absX - scrollOffset).safeIn(0f, width.toFloat())
-    }
-
-    private fun screenXToTime(x: Float): Long {
-        if (totalVideoWidth == 0f || videoDurationMs == 0L) return 0L
-        val absX = (x + scrollOffset).safeIn(0f, totalVideoWidth)
-        return ((absX / totalVideoWidth) * videoDurationMs).toLong().safeIn(0L, videoDurationMs)
+        endMs = allowedTrimDuration()
+        scrollMs = 0L
+        progressMs = 0L
+        frameUri = uri
+        retrieverFailed = false
+        onGeometryChanged()
+        // Not laid out yet is fine: everything is time based and frames load
+        // from onDraw once the strip has a size.
+        post { trimListener?.invoke(startMs, endMs) }
     }
 
     fun setOnTrimChangedListener(listener: (Long, Long) -> Unit) {
@@ -193,176 +218,259 @@ class VideoTrimmerView @JvmOverloads constructor(
     fun getTrimEndMs(): Long = endMs
 
     fun updateProgress(currentMs: Long) {
-        if (videoDurationMs <= 0 || width == 0 || draggingProgress) return
+        if (videoDurationMs <= 0 || drag == Drag.PROGRESS) return
         val safe = currentMs.safeIn(startMs, endMs)
-        progressX = timeToProgressX(safe)
+        if (safe == progressMs) return
+        progressMs = safe
         invalidate()
     }
 
-    private fun timeToProgressX(timeMs: Long): Float {
-        val minX = leftX + handleWidth
-        val maxX = rightX - handleWidth
-        val range = endMs - startMs
-        if (range <= 0L || maxX <= minX) return minX
-        val ratio = (timeMs - startMs).toFloat() / range.toFloat()
-        return minX + ratio * (maxX - minX)
+    // ── Time <-> pixels ────────────────────────────────────────────────────
+
+    private fun stripLeft() = handleW
+    private fun stripRight() = max(stripLeft() + 1f, width - handleW)
+    private fun stripW() = stripRight() - stripLeft()
+    private fun stripBottomY() = max(stripTopY + dp(24f), height - frameExtra)
+
+    /** How much video the strip shows at once. */
+    private fun spanMs(): Long {
+        if (videoDurationMs <= 0) return 1L
+        return min(videoDurationMs, maxTrimDurationMs * 5 / 2).coerceAtLeast(1L)
     }
 
-    private fun safeCoerceProgressX(x: Float): Float {
-        val minX = leftX + handleWidth
-        val maxX = maxOf(minX, rightX - handleWidth)
-        return x.safeIn(minX, maxX)
-    }
+    private fun maxScrollMs() = max(0L, videoDurationMs - spanMs())
+    private fun pxPerMs(): Float = stripW() / spanMs().toFloat()
+    private fun timeToX(t: Long): Float = stripLeft() + (t - scrollMs) * pxPerMs()
+    private fun xToTime(x: Float): Long =
+        (scrollMs + ((x - stripLeft()) / pxPerMs()).toLong()).safeIn(0L, videoDurationMs)
+
+    private fun minSelectionMs(): Long =
+        min(videoDurationMs, max(minDurationMs, (dp(6f) / pxPerMs()).toLong()))
+
+    private fun allowedTrimDuration(): Long = min(videoDurationMs, maxTrimDurationMs)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        // Re-measure whenever the bar gets a (new) width, not only the first time:
-        // it can be laid out at one width and then moved into the Next row.
-        if (w > 0 && w != oldw && videoDurationMs > 0) {
-            calculateTotalVideoWidth()
-            // Keep the selected range in view.
-            scrollOffset = ((startMs.toFloat() / videoDurationMs) * totalVideoWidth)
-                .safeIn(0f, max(0f, totalVideoWidth - width))
-            leftX = timeToScreenX(startMs).safeIn(0f, width.toFloat())
-            rightX = timeToScreenX(endMs).safeIn(leftX + minGapPx(), width.toFloat())
-            progressX = leftX + handleWidth
-            pendingFramesUri?.let { pending ->
-                pendingFramesUri = null
-                generateFrames(pending)
-            }
-            invalidate()
-        }
+        onGeometryChanged()
     }
+
+    /** Width, duration or max changed: keep the selection on screen, reload frames. */
+    private fun onGeometryChanged() {
+        if (videoDurationMs > 0) {
+            if (startMs < scrollMs || endMs > scrollMs + spanMs()) {
+                // Centre the selection in the strip.
+                val sel = endMs - startMs
+                scrollMs = (startMs - (spanMs() - sel) / 2).safeIn(0L, maxScrollMs())
+            } else {
+                scrollMs = scrollMs.safeIn(0L, maxScrollMs())
+            }
+        }
+        resetFrames()
+        invalidate()
+    }
+
+    // ── Drawing ────────────────────────────────────────────────────────────
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (width == 0 || height == 0) return
+        if (width == 0 || height == 0 || videoDurationMs <= 0) return
 
-        if (thumbnails.isNotEmpty() && videoDurationMs > 0 && totalVideoWidth > 0f) {
-            val frameWidth = totalVideoWidth / thumbnails.size
-            for (i in thumbnails.indices) {
-                val left = i * frameWidth - scrollOffset
-                val right = left + frameWidth
-                if (right > 0 && left < width) {
-                    canvas.drawBitmap(thumbnails[i], null, RectF(left, 0f, right, height.toFloat()), null)
-                }
-            }
+        val sTop = stripTopY
+        val sBottom = stripBottomY()
+        stripRect.set(stripLeft(), sTop, stripRight(), sBottom)
+
+        drawHeader(canvas)
+
+        // Strip (rounded), frames, dim outside the window
+        canvas.save()
+        stripClip.reset()
+        stripClip.addRoundRect(stripRect, stripCorner, stripCorner, Path.Direction.CW)
+        canvas.clipPath(stripClip)
+        canvas.drawRect(stripRect, placeholderPaint)
+        drawFrames(canvas, sTop, sBottom)
+        val wl = timeToX(startMs)
+        val wr = timeToX(endMs)
+        if (wl > stripRect.left) canvas.drawRect(stripRect.left, sTop, wl, sBottom, dimPaint)
+        if (wr < stripRect.right) canvas.drawRect(wr, sTop, stripRect.right, sBottom, dimPaint)
+        canvas.restore()
+
+        drawWindow(canvas, wl, wr, sTop, sBottom)
+        drawProgress(canvas, wl, wr, sTop, sBottom)
+        drawCenterLabel(canvas, wl, wr, sBottom)
+        drawBubbles(canvas, wl, wr)
+    }
+
+    private fun drawHeader(canvas: Canvas) {
+        val baseline = headerH / 2f - (headerPaint.descent() + headerPaint.ascent()) / 2f
+
+        // Total (left)
+        val totalLabel = "Total "
+        val totalValue = formatMs(videoDurationMs)
+        canvas.drawText(totalLabel, 0f, baseline, headerPaint)
+        canvas.drawText(totalValue, headerPaint.measureText(totalLabel), baseline, headerPaint)
+
+        // Max (right)
+        val maxText = "Max " + formatMs(maxTrimDurationMs)
+        canvas.drawText(maxText, width - headerPaint.measureText(maxText), baseline, headerPaint)
+
+        // Selected pill (centre)
+        val selLabel = "Selected "
+        val selValue = formatMs(endMs - startMs)
+        val textW = headerPaint.measureText(selLabel) + headerAccentPaint.measureText(selValue)
+        val padH = dp(14f)
+        val pillW = textW + padH * 2
+        val left = (width - pillW) / 2f
+        tmpRect.set(left, 0f, left + pillW, headerH)
+        canvas.drawRoundRect(tmpRect, headerH / 2f, headerH / 2f, pillPaint)
+        canvas.drawText(selLabel, left + padH, baseline, headerPaint)
+        canvas.drawText(selValue, left + padH + headerPaint.measureText(selLabel), baseline, headerAccentPaint)
+    }
+
+    private fun drawFrames(canvas: Canvas, top: Float, bottom: Float) {
+        val slotMs = currentSlotMs()
+        if (slotMs <= 0L) return
+        val first = floor(scrollMs.toDouble() / slotMs).toInt().coerceAtLeast(0)
+        val last = ceil((scrollMs + spanMs()).toDouble() / slotMs).toInt()
+            .coerceAtMost(slotCount() - 1)
+        val slotH = bottom - top
+        for (i in first..last) {
+            val l = timeToX(i * slotMs)
+            val r = timeToX((i + 1) * slotMs)
+            val bmp = frameCache.get(i) ?: continue
+            tmpRect.set(l, top, r, bottom)
+            centerCropSrc(bmp, (r - l) / slotH)
+            canvas.drawBitmap(bmp, srcRect, tmpRect, bitmapPaint)
         }
+        // Ask for the visible frames first, plus a few either side.
+        requestFrames(max(0, first - 4), min(slotCount() - 1, last + 4))
+    }
 
-        drawOverlay(canvas)
-        drawHandles(canvas)
-        drawProgress(canvas)
-
-        if (showMeter) {
-            drawDurationMeter(canvas)
+    private fun centerCropSrc(bmp: Bitmap, destAspect: Float) {
+        val bw = bmp.width
+        val bh = bmp.height
+        if (bw <= 0 || bh <= 0 || destAspect <= 0f) {
+            srcRect.set(0, 0, bw, bh)
+            return
+        }
+        if (bw.toFloat() / bh > destAspect) {
+            val w = (bh * destAspect).toInt().coerceIn(1, bw)
+            val l = (bw - w) / 2
+            srcRect.set(l, 0, l + w, bh)
+        } else {
+            val h = (bw / destAspect).toInt().coerceIn(1, bh)
+            val t = (bh - h) / 2
+            srcRect.set(0, t, bw, t + h)
         }
     }
 
-    private fun drawOverlay(canvas: Canvas) {
-        val h = height.toFloat()
-        val w = width.toFloat()
+    private fun drawWindow(canvas: Canvas, wl: Float, wr: Float, sTop: Float, sBottom: Float) {
+        val outerL = wl - handleW
+        val outerR = wr + handleW
+        val outerT = sTop - frameExtra
+        val outerB = sBottom + frameExtra
+        framePath.reset()
+        framePath.fillType = Path.FillType.EVEN_ODD
+        tmpRect.set(outerL, outerT, outerR, outerB)
+        framePath.addRoundRect(tmpRect, frameCorner, frameCorner, Path.Direction.CW)
+        if (wr - wl > 1f) {
+            tmpRect.set(wl, sTop, wr, sBottom)
+            framePath.addRoundRect(tmpRect, dp(3f), dp(3f), Path.Direction.CW)
+        }
+        canvas.drawPath(framePath, framePaint)
 
-        // Dimmed area outside the selection
-        val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#99000000")
-        }
-        if (leftX > 0f) {
-            canvas.drawRect(0f, 0f, leftX, h, overlayPaint)
-        }
-        if (rightX < w) {
-            canvas.drawRect(rightX, 0f, w, h, overlayPaint)
-        }
-
-        // White top & bottom borders spanning seamlessly between leftX and rightX
-        val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-        }
-        canvas.drawRect(leftX, 0f, rightX, borderH, barPaint)
-        canvas.drawRect(leftX, h - borderH, rightX, h, barPaint)
+        // Grips
+        val cy = (sTop + sBottom) / 2f
+        val gl = dp(8f)
+        val lx = wl - handleW / 2f
+        val rx = wr + handleW / 2f
+        canvas.drawLine(lx, cy - gl, lx, cy + gl, gripPaint)
+        canvas.drawLine(rx, cy - gl, rx, cy + gl, gripPaint)
     }
 
-    private fun drawHandles(canvas: Canvas) {
-        val hw = handleWidth
-        val h = height.toFloat()
-        val cr = cornerRadius
-
-        // Left handle: solid rounded pill on left edge (outer corners rounded), flat inner edge
-        val leftPath = Path().apply {
-            val leftRadii = floatArrayOf(
-                cr, cr,   // top-left
-                0f, 0f,   // top-right (inner)
-                0f, 0f,   // bottom-right (inner)
-                cr, cr    // bottom-left
-            )
-            addRoundRect(RectF(leftX, 0f, leftX + hw, h), leftRadii, Path.Direction.CW)
-        }
-        canvas.drawPath(leftPath, handlePaint)
-
-        // Right handle: solid rounded pill on right edge (outer corners rounded), flat inner edge
-        val rightPath = Path().apply {
-            val rightRadii = floatArrayOf(
-                0f, 0f,   // top-left (inner)
-                cr, cr,   // top-right
-                cr, cr,   // bottom-right
-                0f, 0f    // bottom-left (inner)
-            )
-            addRoundRect(RectF(rightX - hw, 0f, rightX, h), rightRadii, Path.Direction.CW)
-        }
-        canvas.drawPath(rightPath, handlePaint)
-
-        // Grip: A single sleek vertical pill line in the center of each handle
-        val gripPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#77000000")
-            strokeWidth = 2.5f * density
-            strokeCap = Paint.Cap.ROUND
-        }
-        val gripLen = 14f * density
-        val cy = h / 2f
-        val leftGripX = leftX + hw / 2f
-        val rightGripX = rightX - hw / 2f
-
-        canvas.drawLine(leftGripX, cy - gripLen / 2f, leftGripX, cy + gripLen / 2f, gripPaint)
-        canvas.drawLine(rightGripX, cy - gripLen / 2f, rightGripX, cy + gripLen / 2f, gripPaint)
+    private fun drawProgress(canvas: Canvas, wl: Float, wr: Float, sTop: Float, sBottom: Float) {
+        if (wr - wl < dp(4f)) return
+        val pad = dp(2f)
+        val x = timeToX(progressMs).safeIn(wl + pad, wr - pad)
+        canvas.drawLine(x, sTop + pad, x, sBottom - pad, progressPaint)
     }
 
-    private fun drawProgress(canvas: Canvas) {
-        val pX = safeCoerceProgressX(progressX)
-
-        // Subtle shadow line
-        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#44000000")
-            strokeWidth = progressPipeWidth + 2.5f * density
-            strokeCap = Paint.Cap.ROUND
-        }
-        canvas.drawLine(pX, 0f, pX, height.toFloat(), shadowPaint)
-
-        // Clean white progress line
-        canvas.drawLine(pX, 0f, pX, height.toFloat(), progressPaint)
+    private fun drawCenterLabel(canvas: Canvas, wl: Float, wr: Float, sBottom: Float) {
+        val text = formatMs(endMs - startMs)
+        val tw = centerTextPaint.measureText(text)
+        if (wr - wl < tw + dp(10f)) return
+        val cx = ((wl + wr) / 2f).safeIn(stripLeft() + tw / 2f, stripRight() - tw / 2f)
+        canvas.drawText(text, cx - tw / 2f, sBottom - dp(8f), centerTextPaint)
     }
 
-    private fun drawDurationMeter(canvas: Canvas) {
-        val text = meterText
-        val textWidth = meterTextPaint.measureText(text)
-        val boxW = textWidth + textPadding * 2f
-        val pX = safeCoerceProgressX(progressX)
-        val centerX = if (draggingProgress) pX else (leftX + rightX) / 2f
-        val left = (centerX - boxW / 2f).safeIn(0f, width.toFloat() - boxW)
-        val rect = RectF(left, 4f * density, left + boxW, 4f * density + meterHeight)
-        canvas.drawRoundRect(rect, meterHeight / 2f, meterHeight / 2f, meterBgPaint)
-        val textY = rect.centerY() - (meterTextPaint.descent() + meterTextPaint.ascent()) / 2f
-        canvas.drawText(text, rect.left + textPadding, textY, meterTextPaint)
+    private fun drawBubbles(canvas: Canvas, wl: Float, wr: Float) {
+        if (drag == Drag.PROGRESS) {
+            val x = timeToX(progressMs).safeIn(wl, wr)
+            layoutBubble(bubbleL, formatMs(progressMs), x)
+            clampBubble(bubbleL)
+            drawBubble(canvas, bubbleL, formatMs(progressMs), x)
+            return
+        }
+        val lx = wl - handleW / 2f
+        val rx = wr + handleW / 2f
+        val lText = formatMs(startMs)
+        val rText = formatMs(endMs)
+        layoutBubble(bubbleL, lText, lx)
+        layoutBubble(bubbleR, rText, rx)
+        // Keep the two bubbles from overlapping.
+        val gap = dp(4f)
+        if (bubbleL.right + gap > bubbleR.left) {
+            val mid = (lx + rx) / 2f
+            bubbleL.offset(mid - gap / 2f - bubbleL.right, 0f)
+            bubbleR.offset(mid + gap / 2f - bubbleR.left, 0f)
+        }
+        clampBubble(bubbleL)
+        clampBubble(bubbleR)
+        if (bubbleL.right + gap > bubbleR.left) {
+            // Clamped into each other at an edge: push the other one back.
+            if (bubbleL.left <= 0.5f) bubbleR.offsetTo(bubbleL.right + gap, bubbleR.top)
+            else bubbleL.offsetTo(bubbleR.left - gap - bubbleL.width(), bubbleL.top)
+        }
+        drawBubble(canvas, bubbleL, lText, lx)
+        drawBubble(canvas, bubbleR, rText, rx)
+    }
+
+    private fun layoutBubble(out: RectF, text: String, centerX: Float) {
+        val w = bubbleTextPaint.measureText(text) + dp(20f)
+        out.set(centerX - w / 2f, bubbleTop, centerX + w / 2f, bubbleTop + bubbleH)
+    }
+
+    private fun clampBubble(r: RectF) {
+        if (r.left < 0f) r.offset(-r.left, 0f)
+        if (r.right > width) r.offset(width - r.right, 0f)
+    }
+
+    private fun drawBubble(canvas: Canvas, r: RectF, text: String, pointerX: Float) {
+        canvas.drawRoundRect(r, bubbleH / 2f, bubbleH / 2f, bubblePaint)
+        val px = pointerX.safeIn(r.left + dp(8f), r.right - dp(8f))
+        pointerPath.reset()
+        pointerPath.moveTo(px - dp(5f), r.bottom - 1f)
+        pointerPath.lineTo(px + dp(5f), r.bottom - 1f)
+        pointerPath.lineTo(px, r.bottom + pointerH)
+        pointerPath.close()
+        canvas.drawPath(pointerPath, bubblePaint)
+        val baseline = r.centerY() - (bubbleTextPaint.descent() + bubbleTextPaint.ascent()) / 2f
+        canvas.drawText(text, r.centerX() - bubbleTextPaint.measureText(text) / 2f, baseline, bubbleTextPaint)
     }
 
     private fun formatMs(ms: Long): String {
-        val sec = ms / 1000
-        val min = sec / 60
-        val rem = sec % 60
-        return String.format("%02d:%02d", min, rem)
+        val totalSec = (ms.coerceAtLeast(0L) + 500L) / 1000L
+        val h = totalSec / 3600
+        val m = (totalSec % 3600) / 60
+        val s = totalSec % 60
+        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+        else String.format(Locale.US, "%d:%02d", m, s)
     }
+
+    // ── Touch ──────────────────────────────────────────────────────────────
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (videoDurationMs <= 0) return false
         val x = event.x
         val y = event.y
         when (event.actionMasked) {
@@ -370,109 +478,53 @@ class VideoTrimmerView @JvmOverloads constructor(
                 downX = x
                 downY = y
                 lastTouchX = x
+                pendingTap = false
+                longPressHandler.removeCallbacks(longPressRunnable)
 
-                val nearLeft = isNearLeft(x)
-                val nearRight = !nearLeft && isNearRight(x)
-                val nearProgress = !nearLeft && !nearRight && isNearProgress(x)
-
-                if (nearLeft) {
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    isPendingLongPress = false
-                    draggingLeft = true
-                    draggingRight = false
-                    draggingProgress = false
-                    draggingFrames = false
-                    showMeter = true
-                    meterText = formatMs(endMs - startMs)
-                } else if (nearRight) {
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    isPendingLongPress = false
-                    draggingLeft = false
-                    draggingRight = true
-                    draggingProgress = false
-                    draggingFrames = false
-                    showMeter = true
-                    meterText = formatMs(endMs - startMs)
-                } else if (nearProgress) {
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    isPendingLongPress = false
-                    draggingLeft = false
-                    draggingRight = false
-                    draggingProgress = true
-                    draggingFrames = false
-                    showMeter = true
-                    moveProgress(x)
-                } else if (x < leftX || x > rightX) {
-                    // Dimmed area outside handles -> immediately drag frames
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    isPendingLongPress = false
-                    draggingLeft = false
-                    draggingRight = false
-                    draggingProgress = false
-                    draggingFrames = true
-                    showMeter = false
-                } else {
-                    // Inside selection [leftX..rightX] -> schedule long press to grab progress pipe
-                    draggingLeft = false
-                    draggingRight = false
-                    draggingProgress = false
-                    draggingFrames = false
-                    showMeter = false
-                    isPendingLongPress = true
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    longPressHandler.postDelayed(longPressRunnable, 180L)
+                val wl = timeToX(startMs)
+                val wr = timeToX(endMs)
+                val reach = dp(14f)
+                val dl = abs(x - (wl - handleW / 2f))
+                val dr = abs(x - (wr + handleW / 2f))
+                val inLeftZone = x >= wl - handleW - reach && x <= wl + reach
+                val inRightZone = x >= wr - reach && x <= wr + handleW + reach
+                drag = when {
+                    inLeftZone && (!inRightZone || dl <= dr) -> Drag.LEFT
+                    inRightZone -> Drag.RIGHT
+                    x > wl && x < wr -> {
+                        // Inside the window: drag moves it, tap seeks, long press scrubs.
+                        grabOffsetMs = xToTime(x) - startMs
+                        pendingTap = true
+                        longPressHandler.postDelayed(longPressRunnable, 250L)
+                        Drag.NONE
+                    }
+                    else -> Drag.STRIP
                 }
-
                 invalidate()
                 parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (isPendingLongPress) {
-                    val dist = Math.hypot((x - downX).toDouble(), (y - downY).toDouble()).toFloat()
-                    if (dist > 18f * density) {
-                        // User swiped quickly before long press -> cancel long press and start dragging frames
-                        longPressHandler.removeCallbacks(longPressRunnable)
-                        isPendingLongPress = false
-                        draggingFrames = true
-                    }
+                if (pendingTap && Math.hypot((x - downX).toDouble(), (y - downY).toDouble()) > dp(8f)) {
+                    longPressHandler.removeCallbacks(longPressRunnable)
+                    pendingTap = false
+                    drag = Drag.WINDOW
                 }
-
-                when {
-                    draggingLeft     -> moveLeft(x)
-                    draggingRight    -> moveRight(x)
-                    draggingProgress -> moveProgress(x)
-                    draggingFrames   -> moveFrames(x)
+                if (drag == Drag.STRIP) {
+                    scrollStrip(x - lastTouchX)
+                } else if (drag != Drag.NONE) {
+                    applyDrag(x)
+                    updateAutoScroll(x)
                 }
                 lastTouchX = x
-                showMeter = draggingLeft || draggingRight || draggingProgress
                 invalidate()
                 return true
             }
-            MotionEvent.ACTION_UP -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 longPressHandler.removeCallbacks(longPressRunnable)
-                if (isPendingLongPress && !draggingLeft && !draggingRight && !draggingFrames) {
-                    // Tap inside the trimmer selection window -> seek progress pipe to tap position
-                    moveProgress(x)
-                }
-                isPendingLongPress = false
-                draggingLeft = false
-                draggingRight = false
-                draggingProgress = false
-                draggingFrames = false
-                showMeter = false
-                stopAutoScroll()
-                invalidate()
-                return true
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                longPressHandler.removeCallbacks(longPressRunnable)
-                isPendingLongPress = false
-                draggingLeft = false
-                draggingRight = false
-                draggingProgress = false
-                draggingFrames = false
-                showMeter = false
+                if (event.actionMasked == MotionEvent.ACTION_UP && pendingTap) scrubTo(x)
+                pendingTap = false
+                drag = Drag.NONE
                 stopAutoScroll()
                 invalidate()
                 return true
@@ -481,206 +533,252 @@ class VideoTrimmerView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    private fun checkAutoScroll(x: Float) {
-        val edgeThreshold = 30f * density
-        if (x > width - edgeThreshold) {
-            autoScrollSpeed = 12f * density
-            startAutoScroll()
-        } else if (x < edgeThreshold) {
-            autoScrollSpeed = -12f * density
-            startAutoScroll()
-        } else {
-            stopAutoScroll()
+    /** Re-applies the current drag at [x] (also used while auto-scrolling). */
+    private fun applyDrag(x: Float) {
+        val cx = x.safeIn(stripLeft(), stripRight())
+        val minSel = minSelectionMs()
+        val maxSel = allowedTrimDuration()
+        when (drag) {
+            Drag.LEFT -> {
+                startMs = xToTime(cx).safeIn(0L, endMs - minSel)
+                if (endMs - startMs > maxSel) endMs = startMs + maxSel
+                notifyTrim()
+            }
+            Drag.RIGHT -> {
+                endMs = xToTime(cx).safeIn(startMs + minSel, videoDurationMs)
+                if (endMs - startMs > maxSel) startMs = endMs - maxSel
+                notifyTrim()
+            }
+            Drag.WINDOW -> {
+                val sel = endMs - startMs
+                val newStart = (xToTime(cx) - grabOffsetMs).safeIn(0L, videoDurationMs - sel)
+                if (newStart != startMs) {
+                    startMs = newStart
+                    endMs = newStart + sel
+                    notifyTrim()
+                }
+            }
+            Drag.PROGRESS -> scrubTo(x)
+            else -> Unit
         }
     }
 
-    private fun startAutoScroll() {
-        if (!isAutoScrolling) {
-            isAutoScrolling = true
+    /** Finger dragged outside the window: scroll the strip; the window keeps its place on screen. */
+    private fun scrollStrip(dx: Float) {
+        if (dx == 0f) return
+        val deltaMs = (-dx / pxPerMs()).toLong()
+        val newScroll = (scrollMs + deltaMs).safeIn(0L, maxScrollMs())
+        val applied = newScroll - scrollMs
+        if (applied == 0L) return
+        val sel = endMs - startMs
+        scrollMs = newScroll
+        startMs = (startMs + applied).safeIn(0L, videoDurationMs - sel)
+        endMs = startMs + sel
+        notifyTrim()
+    }
+
+    private fun scrubTo(x: Float) {
+        progressMs = xToTime(x.safeIn(stripLeft(), stripRight())).safeIn(startMs, endMs)
+        scrubListener?.invoke(progressMs)
+    }
+
+    private fun notifyTrim() {
+        progressMs = progressMs.safeIn(startMs, endMs)
+        trimListener?.invoke(startMs, endMs)
+    }
+
+    private fun updateAutoScroll(x: Float) {
+        if (drag == Drag.PROGRESS) {
+            stopAutoScroll()
+            return
+        }
+        val dir = when {
+            x > width - edgeScrollZone -> 1
+            x < edgeScrollZone -> -1
+            else -> 0
+        }
+        if (dir == 0) {
+            stopAutoScroll()
+        } else if (autoScrollDir != dir) {
+            removeCallbacks(autoScrollRunnable)
+            autoScrollDir = dir
             postOnAnimation(autoScrollRunnable)
         }
     }
 
     private fun stopAutoScroll() {
-        isAutoScrolling = false
-        autoScrollSpeed = 0f
+        autoScrollDir = 0
         removeCallbacks(autoScrollRunnable)
     }
 
-    private fun moveLeft(x: Float) {
-        val minGap = minGapPx()
-        leftX = x.safeIn(0f, rightX - minGap)
-        checkAutoScroll(x)
+    // ── Lazy, bounded frame loading ──────────────────────────────────────────
 
-        startMs = screenXToTime(leftX)
-        val maxAllowed = allowedTrimDuration()
-        if (endMs - startMs > maxAllowed) {
-            endMs = startMs + maxAllowed
-            rightX = timeToScreenX(endMs).safeIn(leftX + minGap, width.toFloat())
-        }
-        if (progressX < leftX + handleWidth) progressX = leftX + handleWidth
-        meterText = formatMs(endMs - startMs)
-        trimListener?.invoke(startMs, endMs)
+    private var frameUri: Uri? = null
+    @Volatile private var generation = 0
+    @Volatile private var wantFirst = 0
+    @Volatile private var wantLast = -1
+    @Volatile private var loadSlotMs = 0L
+    @Volatile private var loadDurationMs = 0L
+    @Volatile private var thumbBound = 0
+    @Volatile private var retrieverFailed = false
+    private val failedSlots: MutableSet<Int> = Collections.synchronizedSet(HashSet())
+
+    /**
+     * One background thread with its own retriever. A new loader is made after
+     * the view is detached and attached again, so an old thread that is still
+     * finishing a frame grab never shares (or releases) the new one's retriever.
+     */
+    private class FrameLoader {
+        val executor: ExecutorService = Executors.newSingleThreadExecutor()
+        val busy = AtomicBoolean(false)
+        @Volatile var closed = false
+        var retriever: MediaMetadataRetriever? = null   // loader thread only
+        var retrieverUri: Uri? = null                   // loader thread only
     }
 
-    private fun moveRight(x: Float) {
-        val minGap = minGapPx()
-        rightX = x.safeIn(leftX + minGap, width.toFloat())
-        checkAutoScroll(x)
+    private var loader: FrameLoader? = null
 
-        endMs = screenXToTime(rightX)
-        val maxAllowed = allowedTrimDuration()
-        if (endMs - startMs > maxAllowed) {
-            startMs = endMs - maxAllowed
-            leftX = timeToScreenX(startMs).safeIn(0f, rightX - minGap)
-        }
-        if (progressX > rightX - handleWidth) progressX = rightX - handleWidth
-        meterText = formatMs(endMs - startMs)
-        trimListener?.invoke(startMs, endMs)
+    /** At most 1/16 of the heap and never more than 32 MB of thumbnails. */
+    private val frameCache = object : LruCache<Int, Bitmap>(
+        min(32L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 16).toInt()
+    ) {
+        override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount
     }
 
-    private fun moveFrames(x: Float) {
-        val shift = x - lastTouchX
-        if (shift == 0f) return
+    private fun currentSlotMs(): Long =
+        if (width <= 0 || videoDurationMs <= 0) 0L
+        else (slotWidthPx / pxPerMs()).toLong().coerceAtLeast(1L)
 
-        val maxScroll = max(0f, totalVideoWidth - width)
-        val cropperWidth = rightX - leftX
-
-        if (maxScroll > 0f) {
-            var newScroll = scrollOffset - shift
-            val overflow: Float
-            if (newScroll < 0f) {
-                overflow = newScroll
-                newScroll = 0f
-            } else if (newScroll > maxScroll) {
-                overflow = newScroll - maxScroll
-                newScroll = maxScroll
-            } else {
-                overflow = 0f
-            }
-            scrollOffset = newScroll
-
-            var newLeftX = (leftX - overflow).safeIn(0f, width.toFloat() - cropperWidth)
-            var newRightX = newLeftX + cropperWidth
-            if (newRightX > width.toFloat()) {
-                newRightX = width.toFloat()
-                newLeftX = newRightX - cropperWidth
-            }
-            val actualShift = newLeftX - leftX
-            leftX = newLeftX
-            rightX = newRightX
-            progressX = safeCoerceProgressX(progressX + actualShift)
-        } else {
-            var newLeftX = (leftX + shift).safeIn(0f, width.toFloat() - cropperWidth)
-            var newRightX = newLeftX + cropperWidth
-            if (newRightX > width.toFloat()) {
-                newRightX = width.toFloat()
-                newLeftX = newRightX - cropperWidth
-            }
-            val actualShift = newLeftX - leftX
-            leftX = newLeftX
-            rightX = newRightX
-            progressX = safeCoerceProgressX(progressX + actualShift)
-        }
-
-        startMs = screenXToTime(leftX)
-        endMs = screenXToTime(rightX)
-
-        meterText = formatMs(endMs - startMs)
-        trimListener?.invoke(startMs, endMs)
+    private fun slotCount(): Int {
+        val slotMs = currentSlotMs()
+        if (slotMs <= 0L) return 0
+        return ceil(videoDurationMs.toDouble() / slotMs).toInt().coerceAtLeast(1)
     }
 
-    private fun isNearLeft(x: Float): Boolean {
-        val touchMargin = handleWidth + 12f * density
-        val distLeft = Math.abs(x - leftX)
-        val distRight = Math.abs(x - rightX)
-        val pX = safeCoerceProgressX(progressX)
-        val distProgress = Math.abs(x - pX)
-        return distLeft <= touchMargin && distLeft <= distRight && distLeft <= distProgress
+    private fun resetFrames() {
+        generation++
+        frameCache.evictAll()
+        failedSlots.clear()
+        loadSlotMs = currentSlotMs()
+        loadDurationMs = videoDurationMs
+        val stripH = (stripBottomY() - stripTopY).coerceAtLeast(1f)
+        // A square bound: the frame keeps its aspect and is centre-cropped when drawn.
+        thumbBound = (max(slotWidthPx, stripH) * 1.5f).toInt().coerceAtLeast(64)
+        wantFirst = 0
+        wantLast = -1
     }
 
-    private fun isNearRight(x: Float): Boolean {
-        val touchMargin = handleWidth + 12f * density
-        val distLeft = Math.abs(x - leftX)
-        val distRight = Math.abs(x - rightX)
-        val pX = safeCoerceProgressX(progressX)
-        val distProgress = Math.abs(x - pX)
-        return distRight <= touchMargin && distRight < distLeft && distRight <= distProgress
-    }
-
-    private fun isNearProgress(x: Float): Boolean {
-        val pX = safeCoerceProgressX(progressX)
-        val distProgress = Math.abs(x - pX)
-        val distLeft = Math.abs(x - leftX)
-        val distRight = Math.abs(x - rightX)
-        return distProgress <= 28f * density && distProgress < distLeft && distProgress < distRight
-    }
-
-    private fun progressXToTime(x: Float): Long {
-        val minX = leftX + handleWidth
-        val maxX = maxOf(minX + 1f, rightX - handleWidth)
-        val clampedX = x.safeIn(minX, maxX)
-        val range = endMs - startMs
-        if (range <= 0L || maxX <= minX) return startMs
-        val ratio = (clampedX - minX) / (maxX - minX)
-        return (startMs + ratio * range).toLong().safeIn(startMs, endMs)
-    }
-
-    private fun moveProgress(x: Float) {
-        progressX = safeCoerceProgressX(x)
-        val ms = progressXToTime(progressX)
-        meterText = formatMs(ms)
-        scrubListener?.invoke(ms)
-    }
-
-    private fun minGapPx(): Float {
-        if (videoDurationMs <= 0) return handleWidth * 2
-        val minWidthFromDuration = (minDurationMs.toFloat() / videoDurationMs) * totalVideoWidth
-        return maxOf(handleWidth * 2, minWidthFromDuration)
-    }
-
-    @SuppressLint("UseKtx")
-    private fun generateFrames(uri: Uri) {
-        Thread {
-            val retriever = MediaMetadataRetriever()
+    private fun requestFrames(first: Int, last: Int) {
+        if (frameUri == null || retrieverFailed || !isAttachedToWindow || last < first) return
+        wantFirst = first
+        wantLast = last
+        if (nextMissingSlot() == null) return
+        val l = loader ?: FrameLoader().also { loader = it }
+        if (l.busy.compareAndSet(false, true)) {
             try {
-                retriever.setDataSource(context, uri)
-                val list = mutableListOf<Bitmap>()
-                val count = max(15, (totalVideoWidth / (50f * density)).toInt())
-                val each = videoDurationMs / count
-                for (i in 0 until count) {
-                    val bmp = retriever.getFrameAtTime(
-                        i * each * 1000L,
-                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-                    )
-                    if (bmp != null) {
-                        list.add(Bitmap.createScaledBitmap(bmp, 160, max(1, height), true))
-                    }
-                }
-                Handler(Looper.getMainLooper()).post {
-                    thumbnails.clear()
-                    thumbnails.addAll(list)
-                    invalidate()
-                }
+                l.executor.execute { runLoader(l) }
             } catch (e: Exception) {
-                Log.e("VideoTrimmerView", "frame error", e)
-            } finally {
-                retriever.release()
+                l.busy.set(false)
             }
-        }.start()
+        }
+    }
+
+    /** Visible slots first, from the middle outwards. */
+    private fun nextMissingSlot(): Int? {
+        val f = wantFirst
+        val l = wantLast
+        if (l < f) return null
+        val mid = (f + l) / 2
+        for (d in 0..(l - f)) {
+            val a = mid - d
+            val b = mid + d + 1
+            if (a >= f && frameCache.get(a) == null && !failedSlots.contains(a)) return a
+            if (b <= l && frameCache.get(b) == null && !failedSlots.contains(b)) return b
+        }
+        return null
+    }
+
+    /** Runs on the loader's own thread. */
+    private fun runLoader(l: FrameLoader) {
+        try {
+            while (!l.closed) {
+                val r = ensureRetriever(l) ?: break
+                val slot = nextMissingSlot() ?: break
+                val gen = generation
+                val slotMs = loadSlotMs
+                val bound = thumbBound
+                if (slotMs <= 0L) break
+                val timeMs = min(slot * slotMs + slotMs / 2, max(0L, loadDurationMs - 1))
+                val bmp = try {
+                    r.getScaledFrameAtTime(
+                        timeMs * 1000L,
+                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                        bound,
+                        bound
+                    )
+                } catch (e: Throwable) {
+                    Log.w("VideoTrimmerView", "frame $slot failed", e)
+                    null
+                }
+                if (gen != generation || l.closed) continue
+                if (bmp == null) {
+                    failedSlots.add(slot)
+                } else {
+                    frameCache.put(slot, bmp)
+                    postInvalidateOnAnimation()
+                }
+            }
+        } finally {
+            l.busy.set(false)
+        }
+        // A request that came in while we were finishing would otherwise be lost.
+        if (!l.closed && nextMissingSlot() != null) postInvalidateOnAnimation()
+    }
+
+    private fun ensureRetriever(l: FrameLoader): MediaMetadataRetriever? {
+        val uri = frameUri ?: return null
+        l.retriever?.let { if (l.retrieverUri == uri) return it }
+        try {
+            l.retriever?.release()
+        } catch (_: Exception) {
+        }
+        l.retriever = null
+        return try {
+            MediaMetadataRetriever().also {
+                it.setDataSource(context, uri)
+                l.retriever = it
+                l.retrieverUri = uri
+            }
+        } catch (e: Exception) {
+            Log.e("VideoTrimmerView", "cannot open video for frames", e)
+            retrieverFailed = true
+            null
+        }
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         stopAutoScroll()
-        thumbnails.forEach {
-            if (!it.isRecycled) it.recycle()
+        longPressHandler.removeCallbacks(longPressRunnable)
+        generation++
+        loader?.let { l ->
+            l.closed = true
+            // Release on the loader thread so it never races a running frame grab.
+            try {
+                l.executor.execute {
+                    try {
+                        l.retriever?.release()
+                    } catch (_: Exception) {
+                    }
+                    l.retriever = null
+                }
+            } catch (_: Exception) {
+            }
+            l.executor.shutdown()
         }
-        thumbnails.clear()
-    }
-
-    private fun allowedTrimDuration(): Long {
-        return minOf(videoDurationMs, maxTrimDurationMs)
+        loader = null
+        // Bitmaps are not recycled by hand: one may still be drawn this frame.
+        frameCache.evictAll()
     }
 }
 

@@ -187,16 +187,15 @@
     <com.app.hihlo.imageVideoConverter.VideoTrimmerView
         android:id="@+id/videoTrimmerView"
         android:layout_width="0dp"
-        android:layout_height="52dp"
-        android:layout_gravity="bottom"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="10dp"
+        android:layout_height="134dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="18dp"
         android:elevation="25dp"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/btnNextEdit"
-        app:layout_constraintTop_toTopOf="@id/btnNextEdit"
-        app:layout_constraintBottom_toBottomOf="@id/btnNextEdit" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/btnNextEdit" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFilters"

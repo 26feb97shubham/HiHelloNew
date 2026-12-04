@@ -270,12 +270,12 @@ class PlayStatusActivity : AppCompatActivity() {
                 isUserMuteStory = false
                 player?.volume = 1f
                 wasMutedBeforeBackground = false
-                binding.btnMuteUnmute.setImageResource(R.drawable.volume_mute)
+                binding.btnMuteUnmute.setImageResource(R.drawable.un_mute_icon)
             } else {
                 isUserMuteStory = true
                 player?.volume = 0f
                 wasMutedBeforeBackground = true
-                binding.btnMuteUnmute.setImageResource(R.drawable.volume_unmute)
+                binding.btnMuteUnmute.setImageResource(R.drawable.mute_icon)
             }
         }
 
@@ -796,11 +796,11 @@ class PlayStatusActivity : AppCompatActivity() {
             if (isUserMuteStory) {
                 player?.volume = 0f
                 wasMutedBeforeBackground = true
-                binding.btnMuteUnmute.setImageResource(R.drawable.volume_unmute)
+                binding.btnMuteUnmute.setImageResource(R.drawable.mute_icon)
             } else {
                 player?.volume = 1f
                 wasMutedBeforeBackground = false
-                binding.btnMuteUnmute.setImageResource(R.drawable.volume_mute)
+                binding.btnMuteUnmute.setImageResource(R.drawable.un_mute_icon)
             }
 
             if (isActivityResumed) {

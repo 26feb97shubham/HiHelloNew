@@ -92,7 +92,7 @@ class VideoTrimmerView @JvmOverloads constructor(
             if (isAutoScrolling && autoScrollSpeed != 0f) {
                 val oldOffset = scrollOffset
                 val maxScroll = max(0f, totalVideoWidth - width)
-                scrollOffset = (scrollOffset + autoScrollSpeed).coerceIn(0f, maxScroll)
+                scrollOffset = (scrollOffset + autoScrollSpeed).safeIn(0f, maxScroll)
 
                 if (scrollOffset != oldOffset) {
                     if (draggingLeft) {
@@ -132,16 +132,27 @@ class VideoTrimmerView @JvmOverloads constructor(
         maxTrimDurationMs = durationMs
     }
 
+    /** Frames wait for the first real width (see [setVideoUri]). */
+    private var pendingFramesUri: Uri? = null
+
     fun setVideoUri(uri: Uri, durationMs: Long) {
         videoDurationMs = durationMs
         startMs = 0L
         endMs = minOf(durationMs, maxTrimDurationMs)
         meterText = formatMs(endMs - startMs)
         post {
+            // Not laid out yet (e.g. still hidden): onSizeChanged sets the
+            // handles once the bar has a width. Frames are loaded either way.
+            if (width <= 0) {
+                totalVideoWidth = 0f
+                trimListener?.invoke(startMs, endMs)
+                pendingFramesUri = uri
+                return@post
+            }
             calculateTotalVideoWidth()
             scrollOffset = 0f
             leftX = 0f
-            rightX = timeToScreenX(endMs).coerceIn(minGapPx(), width.toFloat())
+            rightX = timeToScreenX(endMs).safeIn(minGapPx(), width.toFloat())
             progressX = leftX + handleWidth
             invalidate()
             trimListener?.invoke(startMs, endMs)
@@ -161,13 +172,13 @@ class VideoTrimmerView @JvmOverloads constructor(
     private fun timeToScreenX(timeMs: Long): Float {
         if (videoDurationMs == 0L || totalVideoWidth == 0f) return 0f
         val absX = (timeMs.toFloat() / videoDurationMs) * totalVideoWidth
-        return (absX - scrollOffset).coerceIn(0f, width.toFloat())
+        return (absX - scrollOffset).safeIn(0f, width.toFloat())
     }
 
     private fun screenXToTime(x: Float): Long {
         if (totalVideoWidth == 0f || videoDurationMs == 0L) return 0L
-        val absX = (x + scrollOffset).coerceIn(0f, totalVideoWidth)
-        return ((absX / totalVideoWidth) * videoDurationMs).toLong().coerceIn(0L, videoDurationMs)
+        val absX = (x + scrollOffset).safeIn(0f, totalVideoWidth)
+        return ((absX / totalVideoWidth) * videoDurationMs).toLong().safeIn(0L, videoDurationMs)
     }
 
     fun setOnTrimChangedListener(listener: (Long, Long) -> Unit) {
@@ -183,7 +194,7 @@ class VideoTrimmerView @JvmOverloads constructor(
 
     fun updateProgress(currentMs: Long) {
         if (videoDurationMs <= 0 || width == 0 || draggingProgress) return
-        val safe = currentMs.coerceIn(startMs, endMs)
+        val safe = currentMs.safeIn(startMs, endMs)
         progressX = timeToProgressX(safe)
         invalidate()
     }
@@ -200,7 +211,7 @@ class VideoTrimmerView @JvmOverloads constructor(
     private fun safeCoerceProgressX(x: Float): Float {
         val minX = leftX + handleWidth
         val maxX = maxOf(minX, rightX - handleWidth)
-        return x.coerceIn(minX, maxX)
+        return x.safeIn(minX, maxX)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -208,8 +219,13 @@ class VideoTrimmerView @JvmOverloads constructor(
         if (w > 0 && totalVideoWidth == 0f && videoDurationMs > 0) {
             calculateTotalVideoWidth()
             leftX = 0f
-            rightX = timeToScreenX(endMs).coerceIn(minGapPx(), width.toFloat())
+            rightX = timeToScreenX(endMs).safeIn(minGapPx(), width.toFloat())
             progressX = leftX + handleWidth
+            pendingFramesUri?.let { pending ->
+                pendingFramesUri = null
+                generateFrames(pending)
+            }
+            invalidate()
         }
     }
 
@@ -326,7 +342,7 @@ class VideoTrimmerView @JvmOverloads constructor(
         val boxW = textWidth + textPadding * 2f
         val pX = safeCoerceProgressX(progressX)
         val centerX = if (draggingProgress) pX else (leftX + rightX) / 2f
-        val left = (centerX - boxW / 2f).coerceIn(0f, width.toFloat() - boxW)
+        val left = (centerX - boxW / 2f).safeIn(0f, width.toFloat() - boxW)
         val rect = RectF(left, 4f * density, left + boxW, 4f * density + meterHeight)
         canvas.drawRoundRect(rect, meterHeight / 2f, meterHeight / 2f, meterBgPaint)
         val textY = rect.centerY() - (meterTextPaint.descent() + meterTextPaint.ascent()) / 2f
@@ -488,14 +504,14 @@ class VideoTrimmerView @JvmOverloads constructor(
 
     private fun moveLeft(x: Float) {
         val minGap = minGapPx()
-        leftX = x.coerceIn(0f, rightX - minGap)
+        leftX = x.safeIn(0f, rightX - minGap)
         checkAutoScroll(x)
 
         startMs = screenXToTime(leftX)
         val maxAllowed = allowedTrimDuration()
         if (endMs - startMs > maxAllowed) {
             endMs = startMs + maxAllowed
-            rightX = timeToScreenX(endMs).coerceIn(leftX + minGap, width.toFloat())
+            rightX = timeToScreenX(endMs).safeIn(leftX + minGap, width.toFloat())
         }
         if (progressX < leftX + handleWidth) progressX = leftX + handleWidth
         meterText = formatMs(endMs - startMs)
@@ -504,14 +520,14 @@ class VideoTrimmerView @JvmOverloads constructor(
 
     private fun moveRight(x: Float) {
         val minGap = minGapPx()
-        rightX = x.coerceIn(leftX + minGap, width.toFloat())
+        rightX = x.safeIn(leftX + minGap, width.toFloat())
         checkAutoScroll(x)
 
         endMs = screenXToTime(rightX)
         val maxAllowed = allowedTrimDuration()
         if (endMs - startMs > maxAllowed) {
             startMs = endMs - maxAllowed
-            leftX = timeToScreenX(startMs).coerceIn(0f, rightX - minGap)
+            leftX = timeToScreenX(startMs).safeIn(0f, rightX - minGap)
         }
         if (progressX > rightX - handleWidth) progressX = rightX - handleWidth
         meterText = formatMs(endMs - startMs)
@@ -539,7 +555,7 @@ class VideoTrimmerView @JvmOverloads constructor(
             }
             scrollOffset = newScroll
 
-            var newLeftX = (leftX - overflow).coerceIn(0f, width.toFloat() - cropperWidth)
+            var newLeftX = (leftX - overflow).safeIn(0f, width.toFloat() - cropperWidth)
             var newRightX = newLeftX + cropperWidth
             if (newRightX > width.toFloat()) {
                 newRightX = width.toFloat()
@@ -550,7 +566,7 @@ class VideoTrimmerView @JvmOverloads constructor(
             rightX = newRightX
             progressX = safeCoerceProgressX(progressX + actualShift)
         } else {
-            var newLeftX = (leftX + shift).coerceIn(0f, width.toFloat() - cropperWidth)
+            var newLeftX = (leftX + shift).safeIn(0f, width.toFloat() - cropperWidth)
             var newRightX = newLeftX + cropperWidth
             if (newRightX > width.toFloat()) {
                 newRightX = width.toFloat()
@@ -598,11 +614,11 @@ class VideoTrimmerView @JvmOverloads constructor(
     private fun progressXToTime(x: Float): Long {
         val minX = leftX + handleWidth
         val maxX = maxOf(minX + 1f, rightX - handleWidth)
-        val clampedX = x.coerceIn(minX, maxX)
+        val clampedX = x.safeIn(minX, maxX)
         val range = endMs - startMs
         if (range <= 0L || maxX <= minX) return startMs
         val ratio = (clampedX - minX) / (maxX - minX)
-        return (startMs + ratio * range).toLong().coerceIn(startMs, endMs)
+        return (startMs + ratio * range).toLong().safeIn(startMs, endMs)
     }
 
     private fun moveProgress(x: Float) {
@@ -662,3 +678,11 @@ class VideoTrimmerView @JvmOverloads constructor(
         return minOf(videoDurationMs, maxTrimDurationMs)
     }
 }
+
+/**
+ * coerceIn that never throws: when the range is empty (for example the bar
+ * has no width yet) it returns the lower bound instead of crashing.
+ */
+private fun Float.safeIn(min: Float, max: Float): Float = if (max < min) min else coerceIn(min, max)
+
+private fun Long.safeIn(min: Long, max: Long): Long = if (max < min) min else coerceIn(min, max)

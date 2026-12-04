@@ -20,8 +20,9 @@ object CarouselTouchLock {
         if (inner.getTag(TAG_KEY) != null) return
         inner.setTag(TAG_KEY, true)
 
-        // Overscroll glow on every swipe at the ends looks like a vertical "bounce" in the feed.
-        inner.overScrollMode = RecyclerView.OVER_SCROLL_NEVER
+        // No glow at the ends (it looked like a vertical "bounce" in the feed); instead the
+        // first/last photo stretches sideways and springs back, like Instagram.
+        CarouselBounceEffect.attach(inner)
         // The carousel must not take part in the feed's nested vertical scrolling.
         inner.isNestedScrollingEnabled = false
 

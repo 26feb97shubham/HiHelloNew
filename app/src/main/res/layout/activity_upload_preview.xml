@@ -16,11 +16,12 @@
         android:layout_height="24dp"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Story progress line (full, like the design) -->
+    <!-- Top story line: hidden on the upload screen (only the header shows). -->
     <View
         android:id="@+id/storyBar"
         android:layout_width="0dp"
         android:layout_height="2.5dp"
+        android:visibility="gone"
         android:layout_marginStart="10dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="10dp"

@@ -795,6 +795,8 @@ class PostsAdapter(
                         postDotIndicator.visibility = View.VISIBLE
 
                         CarouselTouchLock.attach(postViewPager)
+                        // A recycled carousel must not keep a half-finished edge bounce.
+                        postViewPager.getChildAt(0)?.let { it.animate().cancel(); it.translationX = 0f }
 
                         val oldCallback = postViewPager.getTag(com.app.hihlo.R.id.postViewPager) as? androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
                         if (oldCallback != null) postViewPager.unregisterOnPageChangeCallback(oldCallback)

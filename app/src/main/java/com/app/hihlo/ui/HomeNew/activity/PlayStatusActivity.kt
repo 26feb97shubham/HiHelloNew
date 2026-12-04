@@ -104,6 +104,10 @@ class PlayStatusActivity : AppCompatActivity() {
     private var currentStoryIndex = 0
 
     private var isPaused = false
+    /** True only between onResume and onPause; nothing may play while the app is in the background. */
+    private var isActivityResumed = false
+    /** The story was paused because the app went to the background (not by the user). */
+    private var pausedByLifecycle = false
     private var isSinglePlayMode = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -733,7 +737,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 })
 
             imageRemaining = imageDuration
-            startImageProgress()
+            if (isActivityResumed) startImageProgress() else holdUntilResumed()
         } else {
             binding.storyBackground.visibility = View.VISIBLE
             binding.storyImage.visibility = View.GONE
@@ -766,9 +770,24 @@ class PlayStatusActivity : AppCompatActivity() {
                 binding.btnMuteUnmute.setImageResource(R.drawable.volume_mute)
             }
 
-            player?.play()
-            startVideoProgress()
+            if (isActivityResumed) {
+                player?.play()
+                startVideoProgress()
+            } else {
+                // Moved on to this story while in the background (e.g. a timer fired
+                // just before onPause): load it but don't play until the user is back.
+                player?.playWhenReady = false
+                holdUntilResumed()
+            }
         }
+    }
+
+    /** Keeps the current story paused until [onResume] starts it. */
+    private fun holdUntilResumed() {
+        isPaused = true
+        pausedByLifecycle = true
+        handler.removeCallbacks(imageRunnable)
+        progressHandler.removeCallbacksAndMessages(null)
     }
 
     /** The viewer's single, reused player; streams in chunks through the shared cache. */
@@ -822,8 +841,12 @@ class PlayStatusActivity : AppCompatActivity() {
     private fun updateUIForStory(story: Story) {
         val user = getCurrentUser()
         binding.tvUserName.text = user.userDetail.name
-        val location = "${user.userDetail.city ?: ""}, ${user.userDetail.country ?: "India"}"
+        // "City, Country" without a stray comma when the city is missing.
+        val location = listOf(user.userDetail.city, user.userDetail.country ?: "India")
+            .mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .joinToString(", ")
         binding.tvUserLocation.text = location
+        binding.llUserLocation.visibility = if (location.isEmpty()) View.GONE else View.VISIBLE
         Glide.with(this).load(user.userDetail.profile_image)
             .placeholder(R.drawable.profile_placeholder).into(binding.ivUserPic)
 
@@ -1220,7 +1243,8 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     private fun startImageProgress() {
-        imageStartTime = System.currentTimeMillis()
+        // Continue from where the photo story was paused instead of restarting it.
+        imageStartTime = System.currentTimeMillis() - (imageDuration - imageRemaining).coerceAtLeast(0)
         progressHandler.post(object : Runnable {
             override fun run() {
                 if (isPaused) return
@@ -1274,8 +1298,7 @@ class PlayStatusActivity : AppCompatActivity() {
         player?.pause()
         if (getCurrentStory().asset_type == "I") {
             val elapsed = System.currentTimeMillis() - imageStartTime
-            imageRemaining -= elapsed
-            if (imageRemaining < 0) imageRemaining = 0
+            imageRemaining = (imageDuration - elapsed).coerceAtLeast(0)
         }
         handler.removeCallbacks(imageRunnable)
         progressHandler.removeCallbacksAndMessages(null)
@@ -1284,6 +1307,11 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private fun resumeStory() {
         if (!isPaused) return
+        // e.g. a bottom sheet dismissed while the app is in the background.
+        if (!isActivityResumed) {
+            pausedByLifecycle = true
+            return
+        }
         isPaused = false
         if (getCurrentStory().asset_type == "I") {
             startImageProgress()
@@ -1588,18 +1616,33 @@ class PlayStatusActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        player?.pause()
+        isActivityResumed = false
         wasMutedBeforeBackground = player?.volume == 0f
+        // Pause everything (video, audio, photo timer, progress bar), not only the player:
+        // a photo story's timer used to keep running in the background and start the next
+        // video story there, so its sound played with the app closed.
+        if (!isPaused) {
+            pausedByLifecycle = true
+            pauseStory()
+            binding.blurBackground.isVisible = false
+        }
+        player?.pause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Some devices skip straight to stop (or resume a player in between); make sure.
+        player?.pause()
     }
 
     override fun onResume() {
         super.onResume()
-        if (resumeStoryOnReturn) {
-            // Back from the share sheet opened by an own-story action.
+        isActivityResumed = true
+        if (resumeStoryOnReturn || pausedByLifecycle) {
+            // Back from the background, or from the share sheet opened by an own-story action.
             resumeStoryOnReturn = false
+            pausedByLifecycle = false
             resumeStory()
-        } else {
-            player?.play()
         }
     }
 

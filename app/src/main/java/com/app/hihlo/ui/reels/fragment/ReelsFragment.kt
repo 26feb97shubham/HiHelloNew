@@ -1393,6 +1393,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             } else {
                 exoPlayer.playWhenReady = true
             }
+            // A reel that finishes loading after the app went to the background must not
+            // start playing there; onResume starts it when the user is back.
+            if (!isResumed) exoPlayer.playWhenReady = false
             val isMuted = UserDataManager.isReelMute(requireContext())
             exoPlayer.volume = if (isMuted) 0f else 1f
             adapter.currentViewHolder?.updateMuteIcon()

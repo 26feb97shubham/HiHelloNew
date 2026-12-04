@@ -99,7 +99,9 @@ class UploadPreviewActivity : AppCompatActivity() {
 
         val payload = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
         findViewById<TextView>(R.id.tvName).text =
-            payload?.username ?: payload?.userName ?: payload?.name ?: ""
+            // Display name next to the profile picture; username only if there is no name.
+            payload?.name?.takeIf { it.isNotBlank() }
+                ?: payload?.username ?: payload?.userName ?: ""
         Glide.with(this)
             .load(payload?.profileImage)
             .placeholder(R.drawable.profile_placeholder)

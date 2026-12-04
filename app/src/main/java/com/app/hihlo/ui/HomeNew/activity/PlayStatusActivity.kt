@@ -165,6 +165,13 @@ class PlayStatusActivity : AppCompatActivity() {
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
         // Rounded 9:16 story card; the media is clipped to its corners.
+        // Explicit rounded outline (all four corners), so the curve stays even if the
+        // card's background is changed for a story; photos and videos are clipped to it.
+        binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(20).toFloat())
+            }
+        }
         binding.storyFrame.clipToOutline = true
         binding.root.setBackgroundColor(Color.BLACK)
 

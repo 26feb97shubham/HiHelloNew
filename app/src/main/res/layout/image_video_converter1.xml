@@ -107,7 +107,7 @@
     <com.app.hihlo.imageVideoConverter.VideoTrimmerView
         android:id="@+id/videoTrimmerView"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="134dp"
         android:layout_marginHorizontal="20dp"
         android:layout_marginBottom="140dp"
         android:elevation="25dp"

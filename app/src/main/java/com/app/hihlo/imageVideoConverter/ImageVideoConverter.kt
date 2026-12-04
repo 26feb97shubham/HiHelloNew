@@ -114,6 +114,13 @@ class ImageVideoConverter : AppCompatActivity() {
     // Story editor (Instagram style): extra tools on the right rail and the
     // "Your story / Close friends / ->" bar at the bottom.
     private var isStory = false
+
+    /**
+     * A video from Home's "Post": already trimmed on the page before, so the
+     * editor shows it like the feed will (its own shape, closest feed ratio),
+     * not in the tall 9:16 reel/story card, and has no second trim bar.
+     */
+    private var isPostVideo = false
     private var drawView: StoryDrawView? = null
     private var moreToolsOpen = false
 
@@ -278,9 +285,12 @@ class ImageVideoConverter : AppCompatActivity() {
         backgroundConvert = intent.getBooleanExtra(EXTRA_BACKGROUND_CONVERT, false)
         isStory = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
             .let { it == "status" || it == "story" }
+        isPostVideo = isVideoMedia && !isStory &&
+            com.app.hihlo.preferences.UserPreference.selectedMediaToUpload == "post"
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
+            if (isPostVideo) applyPostVideoFrame(uri)
             setupVideo(uri)
             // Story video: 3 steps (1 trim, 2 edit, 3 caption). Reels / posts keep the
             // trim bar inside the editor. Photos: edit, then caption.
@@ -532,7 +542,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 // ── Step 2: Cropping & Editing ──
                 // Video trims right here, in one row with Next (post, reel). A story
                 // video was already trimmed in step 1, so only Next shows here.
-                val trimHere = isVideoMedia && !isStory
+                val trimHere = isVideoMedia && !isStory && !isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
                 if (trimHere) placeTrimBar()
                 tvTime.visibility = View.GONE
@@ -1448,6 +1458,51 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
 
     /**
+     * Post video: the card takes the feed ratio closest to the video's own
+     * shape (1:1, 4:5, 3:4 or 4:3 landscape) instead of 9:16, and the post is
+     * saved with that ratio so the feed shows it the same way.
+     */
+    private fun applyPostVideoFrame(uri: String) {
+        val retriever = MediaMetadataRetriever()
+        val aspect = try {
+            retriever.setDataSource(this, uri.toUri())
+            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 0f
+            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 0f
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (w <= 0f || h <= 0f) 0f
+            else if (rotation == 90 || rotation == 270) h / w else w / h
+        } catch (e: Exception) {
+            0f
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+        // (feed ratio code, width:height) as PostsAdapter.mediaHeightFor draws them.
+        val options = listOf(4 to (4f / 3f), 1 to 1f, 2 to (4f / 5f), 3 to (3f / 4f))
+        val (ratioCode, ratio) = if (aspect <= 0f) {
+            3 to (3f / 4f)
+        } else {
+            options.minByOrNull { kotlin.math.abs(kotlin.math.ln(aspect / it.second)) }!!
+        }
+        com.app.hihlo.preferences.UserPreference.selectedCropRatio = ratioCode
+        val ratioText = when (ratioCode) {
+            4 -> "4:3"
+            1 -> "1:1"
+            2 -> "4:5"
+            else -> "3:4"
+        }
+        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.dimensionRatio = ratioText
+            // A shorter card sits higher up, under the top bar, like Instagram.
+            lp.verticalBias = if (ratio >= 1f) 0.2f else 0f
+            mediaContainer.layoutParams = lp
+        }
+        Log.d("ImageVideoConverter", "Post video aspect $aspect -> ratio $ratioText ($ratioCode)")
+    }
+
+    /**
      * Every video (post, reel, story): the trimmer (Total / Selected / Max row,
      * time bubbles and the frame strip) runs full width right above Next, as in
      * the design. It is anchored to Next, which already sits above the
@@ -1783,7 +1838,7 @@ class ImageVideoConverter : AppCompatActivity() {
         findViewById<View>(R.id.drawControls)?.isVisible = false
         ivBack.visibility = View.VISIBLE
         // A story video trims only on step 1, not in the editor.
-        if (isVideoMedia && !isStory) videoTrimmerView.visibility = View.VISIBLE
+        if (isVideoMedia && !isStory && !isPostVideo) videoTrimmerView.visibility = View.VISIBLE
         llTopTools.isVisible = true
         llTopTools.bringToFront()
         btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE

@@ -931,6 +931,7 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.sendButton.visibility = View.GONE
             binding.sendEditText.visibility = View.GONE
             binding.replyBar.visibility = View.GONE
+            binding.replyScrim.visibility = View.GONE
             binding.reactionBar.visibility = View.GONE
             binding.ivMenu.visibility = View.GONE
         } else {
@@ -940,6 +941,7 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.sendButton.visibility = View.VISIBLE
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
+            binding.replyScrim.visibility = View.VISIBLE
             binding.reactionBar.visibility = View.VISIBLE
             binding.ivMenu.visibility = View.VISIBLE
         }

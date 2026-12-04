@@ -56,6 +56,18 @@
 
         </FrameLayout>
 
+        <!-- Someone else's story: dark fade on the photo bottom behind the
+             caption and Message box (shown with the reply bar). -->
+        <View
+            android:id="@+id/replyScrim"
+            android:layout_width="0dp"
+            android:layout_height="170dp"
+            android:background="@drawable/bg_story_reply_scrim"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/storyFrame"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame" />
+
         <!-- Status bar background / spacer (Solid Black) -->
         <View
             android:id="@+id/view"

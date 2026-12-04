@@ -475,37 +475,37 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji1"
                     style="@style/StoryQuickEmoji"
-                    android:text="👍" />
+                    android:text="&#x1F44D;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji2"
                     style="@style/StoryQuickEmoji"
-                    android:text="❤️" />
+                    android:text="&#x2764;&#xFE0F;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji3"
                     style="@style/StoryQuickEmoji"
-                    android:text="😂" />
+                    android:text="&#x1F602;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji4"
                     style="@style/StoryQuickEmoji"
-                    android:text="😮" />
+                    android:text="&#x1F62E;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji5"
                     style="@style/StoryQuickEmoji"
-                    android:text="😢" />
+                    android:text="&#x1F622;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji6"
                     style="@style/StoryQuickEmoji"
-                    android:text="😍" />
+                    android:text="&#x1F60D;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/storyEmoji7"
                     style="@style/StoryQuickEmoji"
-                    android:text="👏" />
+                    android:text="&#x1F44F;" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/storyEmojiMore"

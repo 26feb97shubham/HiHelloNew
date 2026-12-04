@@ -70,7 +70,7 @@
                         android:textSize="12sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:text="@creator • 2d" />
+                        android:text="@creator &#x2022; 2d" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView

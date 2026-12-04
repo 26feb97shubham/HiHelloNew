@@ -127,10 +127,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="4dp"
                     android:fontFamily="@font/manrope_regular"
-                    android:text="•"
+                    android:text="&#x2022;"
                     android:textColor="#8E8E93"
                     android:textSize="10sp"
-                    tools:text="•" />
+                    tools:text="&#x2022;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvTime"

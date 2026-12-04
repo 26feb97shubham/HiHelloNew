@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:drawablePadding="4dp"
                 android:fontFamily="@font/manrope_regular"
-                android:text="Sharing options ▾"
+                android:text="Sharing options &#x25BE;"
                 android:textColor="#A6FFFFFF"
                 android:textSize="14sp" />
         </LinearLayout>

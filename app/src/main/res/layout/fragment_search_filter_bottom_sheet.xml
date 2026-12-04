@@ -5,8 +5,8 @@
 
     <!--
         Root is a LinearLayout (vertical) so we can:
-          • keep the header + Apply button fixed (never scroll off-screen)
-          • let the filter options scroll when the device is small or the nav bar is tall
+          &#x2022; keep the header + Apply button fixed (never scroll off-screen)
+          &#x2022; let the filter options scroll when the device is small or the nav bar is tall
     -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
         android:paddingTop="20dp"
         android:paddingHorizontal="20dp">
 
-        <!-- ── Header (always visible, never scrolls) ──────────────── -->
+        <!-- &#x2500;&#x2500; Header (always visible, never scrolls) &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -47,7 +47,7 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- ── Scrollable filter options ───────────────────────────── -->
+        <!-- &#x2500;&#x2500; Scrollable filter options &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -360,7 +360,7 @@
 
         </androidx.core.widget.NestedScrollView>
 
-        <!-- ── Apply button (always visible, never scrolls) ────────── -->
+        <!-- &#x2500;&#x2500; Apply button (always visible, never scrolls) &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; -->
         <!--
             android:id="@+id/btnApply" kept identical so the fragment
             binding reference still compiles without any code changes.

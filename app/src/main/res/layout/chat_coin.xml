@@ -90,7 +90,7 @@
                 android:layout_height="wrap_content"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/innerLayout"
-                android:text="🥰"
+                android:text="&#x1F970;"
                 android:layout_marginTop="-7dp"
                 android:layout_marginStart="10dp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>

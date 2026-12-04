@@ -23,7 +23,7 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <!--
-            Video frame — fills ~62% of screen height.
+            Video frame &#x2014; fills ~62% of screen height.
             PlayerView inside uses resize_mode="fit" so any non-9:16 video
             is automatically letterboxed with black borders. The black
             background of this frame IS the border area.

@@ -39,9 +39,9 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
-        <!-- ── Sticky bottom comment bar (shown only when coming from profile) ──
-             • Other profile  → editable rounded input + send button
-             • Own profile    → tap to view comments (read-only label)
+        <!-- &#x2500;&#x2500; Sticky bottom comment bar (shown only when coming from profile) &#x2500;&#x2500;
+             &#x2022; Other profile  &#x2192; editable rounded input + send button
+             &#x2022; Own profile    &#x2192; tap to view comments (read-only label)
              Hidden when opened from home feed.  -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/bottomCommentBar"
@@ -56,7 +56,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- ── Other-user mode: rounded EditText + send ── -->
+            <!-- &#x2500;&#x2500; Other-user mode: rounded EditText + send &#x2500;&#x2500; -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/commentInputContainer"
                 android:layout_width="0dp"
@@ -76,7 +76,7 @@
                     android:layout_height="wrap_content"
                     android:background="@null"
                     android:fontFamily="@font/manrope_regular"
-                    android:hint="Add a comment…"
+                    android:hint="Add a comment&#x2026;"
                     android:textColorHint="#66FFFFFF"
                     android:textColor="@color/white"
                     android:textSize="13sp"
@@ -102,7 +102,7 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <!-- ── Own-profile mode: view-comments label ── -->
+            <!-- &#x2500;&#x2500; Own-profile mode: view-comments label &#x2500;&#x2500; -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/viewCommentsContainer"
                 android:layout_width="match_parent"
@@ -156,7 +156,7 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Transparent back button overlay — shown only when coming from profile -->
+        <!-- Transparent back button overlay &#x2014; shown only when coming from profile -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/backButton"
             android:layout_width="48dp"

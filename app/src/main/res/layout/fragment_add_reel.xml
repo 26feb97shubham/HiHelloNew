@@ -74,9 +74,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <!-- ═══ STEP 1 — EDIT SECTION ═════════════════════════════════ -->
+                <!-- &#x2550;&#x2550;&#x2550; STEP 1 &#x2014; EDIT SECTION &#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550; -->
 
-                <!-- Ratio selector and Next button row — only visible in edit step -->
+                <!-- Ratio selector and Next button row &#x2014; only visible in edit step -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/ratioContainerRow"
                     android:layout_width="match_parent"
@@ -162,7 +162,7 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-                <!-- Image pager — fixed large height so it fills most of the screen -->
+                <!-- Image pager &#x2014; fixed large height so it fills most of the screen -->
                 <FrameLayout
                     android:id="@+id/pagerContainer"
                     android:layout_width="match_parent"
@@ -172,7 +172,7 @@
                     android:clipChildren="true"
                     app:layout_constraintTop_toBottomOf="@id/ratioContainerRow">
 
-                    <!-- Background fill: same image, centerCrop, blurred — fills black letterbox areas -->
+                    <!-- Background fill: same image, centerCrop, blurred &#x2014; fills black letterbox areas -->
                     <ImageView
                         android:id="@+id/bgFillImage"
                         android:layout_width="match_parent"
@@ -267,7 +267,7 @@
 
                 </FrameLayout>
 
-                <!-- ─── Below-photo tools row: Rotate toggle + Degree indicator ─── -->
+                <!-- &#x2500;&#x2500;&#x2500; Below-photo tools row: Rotate toggle + Degree indicator &#x2500;&#x2500;&#x2500; -->
                 <LinearLayout
                     android:id="@+id/belowPhotoToolsRow"
                     android:layout_width="match_parent"
@@ -336,7 +336,7 @@
                             android:gravity="center"
                             android:paddingHorizontal="16dp"
                             android:paddingVertical="6dp"
-                            android:text="0°"
+                            android:text="0&#xB0;"
                             android:textColor="@color/black"
                             android:textSize="15sp" />
 
@@ -349,14 +349,14 @@
                             android:gravity="center"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="6dp"
-                            android:text="✕"
+                            android:text="&#x2715;"
                             android:textColor="#FF5555"
                             android:textSize="18sp" />
 
                     </LinearLayout>
 
 
-                    <!-- Angle indicator (degree pill + X reset) — shown while rotating -->
+                    <!-- Angle indicator (degree pill + X reset) &#x2014; shown while rotating -->
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnNext"
                         android:layout_width="wrap_content"
@@ -568,7 +568,7 @@
                         android:fontFamily="@font/manrope_semibold"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        tools:text="🎵 Track Title" />
+                        tools:text="&#x1F3B5; Track Title" />
 
                     <ImageView
                         android:id="@+id/btnRemoveMusic"
@@ -606,7 +606,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/dotIndicator" />
 
-                <!-- ═══ STEP 2 — CAPTION SECTION (hidden until Next is tapped) ══ -->
+                <!-- &#x2550;&#x2550;&#x2550; STEP 2 &#x2014; CAPTION SECTION (hidden until Next is tapped) &#x2550;&#x2550; -->
 
                 <!-- Divider -->
                 <View
@@ -672,7 +672,7 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Upload button — hidden until step 2 -->
+                <!-- Upload button &#x2014; hidden until step 2 -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/uploadButton"
                     style="@style/MyButtonStyle"

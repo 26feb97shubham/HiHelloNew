@@ -18,7 +18,7 @@
             android:paddingTop="26dp"
             android:paddingBottom="22dp">
 
-            <!-- Title — pink, bold (matches "Block or Report" heading) -->
+            <!-- Title &#x2014; pink, bold (matches "Block or Report" heading) -->
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/dialogTitle"
                 android:layout_width="match_parent"

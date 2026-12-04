@@ -349,7 +349,7 @@
 <!--                    android:layout_height="wrap_content"-->
 <!--                    android:layout_gravity="center_horizontal"-->
 <!--                    android:layout_marginTop="52dp"-->
-<!--                    android:text="Just a moment…"-->
+<!--                    android:text="Just a moment&#x2026;"-->
 <!--                    android:textColor="#FFF5FA"-->
 <!--                    android:textSize="10sp"-->
 <!--                    android:fontFamily="sans"-->
@@ -399,7 +399,7 @@
             <!-- Dot indicators overlay (bottom center) -->
 
 
-            <!-- X-style like burst animation — transparent overlay, draws at tap position -->
+            <!-- X-style like burst animation &#x2014; transparent overlay, draws at tap position -->
             <com.app.hihlo.utils.LikeAnimationView
                 android:id="@+id/likeAnimationView"
                 android:layout_width="match_parent"
@@ -430,7 +430,7 @@
 
 
 
-        <!-- Like, Comment, Share row — overlaid at bottom of image -->
+        <!-- Like, Comment, Share row &#x2014; overlaid at bottom of image -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/likeLayout"
             android:layout_width="match_parent"

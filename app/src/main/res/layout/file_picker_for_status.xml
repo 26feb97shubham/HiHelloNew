@@ -114,7 +114,7 @@
             android:background="#33FF4081"
             android:fontFamily="@font/manrope_semibold"
             android:gravity="center"
-            android:text="✕  Tap to cancel multi-select"
+            android:text="&#x2715;  Tap to cancel multi-select"
             android:textColor="#FF4081"
             android:textSize="13sp"
             android:visibility="gone"

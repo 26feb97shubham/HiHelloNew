@@ -41,7 +41,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- View count — dark pill badge matching Search interest/online style -->
+        <!-- View count &#x2014; dark pill badge matching Search interest/online style -->
         <LinearLayout
             android:id="@+id/viewCountContainer"
             android:layout_width="wrap_content"

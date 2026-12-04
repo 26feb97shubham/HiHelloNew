@@ -313,7 +313,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="•• •••• •••• •••• 4327"
+                            android:text="&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; 4327"
                             android:textColor="#8E93A6"
                             android:textSize="13sp"
                             android:fontFamily="@font/manrope_medium" />

@@ -14,6 +14,8 @@
             android:id="@+id/storyFrame"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="72dp"
             android:background="@drawable/bg_story_frame"
             app:layout_constraintDimensionRatio="9:16"
             app:layout_constraintTop_toBottomOf="@id/view"
@@ -67,7 +69,7 @@
             android:id="@+id/storyProgressContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
+            android:layout_marginTop="4dp"
             android:layout_marginStart="0dp"
             android:layout_marginEnd="0dp"
             android:orientation="horizontal"
@@ -79,7 +81,7 @@
             android:id="@+id/userDetailsLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="20dp"
             app:layout_constraintTop_toBottomOf="@+id/storyProgressContainer">
 
             <androidx.cardview.widget.CardView
@@ -384,48 +386,142 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:layout_constraintBottom_toBottomOf="parent">
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <androidx.appcompat.widget.AppCompatEditText
-                    android:id="@+id/sendEditText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:background="@drawable/story_view_edittext_background"
-                    android:fontFamily="@font/manrope_regular"
-                    android:hint="Message"
-                    android:inputType="textMultiLine"
-                    android:maxLines="7"
-                    android:minHeight="48dp"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="12dp"
-                    android:textColor="@color/white"
-                    android:textColorHint="@color/white"
-                    android:textSize="14sp"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@id/sendButton"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    tools:text="Captain" />
+
+        <!-- Someone else's story: Message box on the bottom of the photo. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/replyBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            app:layout_constraintBottom_toBottomOf="@id/storyFrame"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame">
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/sendEditText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_story_reply_input"
+                android:fontFamily="@font/manrope_medium"
+                android:hint="Message"
+                android:inputType="textMultiLine"
+                android:maxLines="5"
+                android:minHeight="48dp"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="12dp"
+                android:textColor="@color/white"
+                android:textColorHint="@color/white"
+                android:textSize="15sp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/sendButton"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                tools:text="Captain" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/sendButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_story_reply_send"
+                android:contentDescription="Send"
+                android:focusable="true"
+                android:padding="12dp"
+                android:src="@drawable/fluent_send_filled"
+                app:layout_constraintBottom_toBottomOf="@+id/sendEditText"
+                app:layout_constraintEnd_toEndOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Someone else's story: quick emoji reactions, + for more, and gift. -->
+        <LinearLayout
+            android:id="@+id/reactionBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/storyFrame">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_story_reaction_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji1"
+                    style="@style/StoryQuickEmoji"
+                    android:text="👍" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji2"
+                    style="@style/StoryQuickEmoji"
+                    android:text="❤️" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji3"
+                    style="@style/StoryQuickEmoji"
+                    android:text="😂" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji4"
+                    style="@style/StoryQuickEmoji"
+                    android:text="😮" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji5"
+                    style="@style/StoryQuickEmoji"
+                    android:text="😢" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji6"
+                    style="@style/StoryQuickEmoji"
+                    android:text="😍" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/storyEmoji7"
+                    style="@style/StoryQuickEmoji"
+                    android:text="👏" />
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/sendButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/story_view_edittext_background"
-                    android:focusable="true"
-                    android:paddingVertical="10dp"
-                    android:paddingEnd="-5dp"
-                    android:src="@drawable/fluent_send_filled"
-                    app:layout_constraintBottom_toBottomOf="@+id/sendEditText"
-                    app:layout_constraintEnd_toEndOf="parent" />
+                    android:id="@+id/storyEmojiMore"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="More emojis"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_story_emoji_more" />
+            </LinearLayout>
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+            <View
+                android:layout_width="1.5dp"
+                android:layout_height="30dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:background="#99FFFFFF" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/storyGiftButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_story_gift_button"
+                android:contentDescription="Send gift"
+                android:padding="11dp"
+                android:src="@drawable/ic_gift_thick_white" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

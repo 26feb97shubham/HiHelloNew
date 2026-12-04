@@ -87,8 +87,21 @@ class UploadService : Service() {
             }
         }
 
+        @Volatile
+        private var lastShown: Pair<Int, BackgroundUploadManager.Phase>? = null
+
+        @Volatile
+        private var lastShownAt = 0L
+
         fun update(context: Context, active: BackgroundUploadManager.State.Active) {
             if (!started) return
+            // Android drops notification updates sent too often; only post
+            // when the number changes, at most a few times a second.
+            val key = active.percent to active.phase
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (key == lastShown || (now - lastShownAt < 300 && active.percent in 1..98)) return
+            lastShown = key
+            lastShownAt = now
             try {
                 NotificationManagerCompat.from(context)
                     .notify(NOTIFICATION_ID, buildProgressNotification(context, active))
@@ -100,6 +113,9 @@ class UploadService : Service() {
         fun stop(context: Context) {
             if (!started) return
             started = false
+            lastShown = null
+            thumbPath = null
+            thumb = null
             context.stopService(Intent(context, UploadService::class.java))
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         }
@@ -133,11 +149,13 @@ class UploadService : Service() {
             active: BackgroundUploadManager.State.Active
         ): android.app.Notification {
             ensureChannel(context)
-            val what = label(active.uploadType)
-            val title = if (active.phase == BackgroundUploadManager.Phase.CONVERTING) {
-                "Preparing your ${what.lowercase()}…"
-            } else {
-                "Uploading your ${what.lowercase()}…"
+            // Instagram style: "Sharing to your story…", the media thumbnail
+            // and a progress bar; tapping it opens the uploading page.
+            val title = when {
+                active.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing your ${label(active.uploadType).lowercase()}…"
+                active.uploadType == "status" -> "Sharing to your story…"
+                active.uploadType == "reel" -> "Sharing your video…"
+                else -> "Sharing your post…"
             }
             val text = buildString {
                 append("${active.percent}%")
@@ -145,15 +163,90 @@ class UploadService : Service() {
             }
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_push_notification_bell)
+                .setColor(0xFFF013B8.toInt())
                 .setContentTitle(title)
                 .setContentText(text)
-                .setProgress(100, active.percent, false)
+                .setLargeIcon(thumbnailFor(context, active.preview))
+                .setProgress(100, active.percent, active.percent <= 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
-                .setContentIntent(launchIntent(context))
+                .setShowWhen(false)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setContentIntent(uploadPageIntent(context))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .build()
+        }
+
+        @Volatile
+        private var thumbPath: String? = null
+
+        @Volatile
+        private var thumb: android.graphics.Bitmap? = null
+
+        /**
+         * Small thumbnail of the media being uploaded. Made once per file on
+         * a background thread; the notification is refreshed when it's ready.
+         */
+        private fun thumbnailFor(
+            context: Context,
+            preview: BackgroundUploadManager.Preview?
+        ): android.graphics.Bitmap? {
+            val path = preview?.path ?: return null
+            if (path == thumbPath) return thumb
+            thumbPath = path
+            thumb = null
+            val appContext = context.applicationContext
+            Thread {
+                val bmp = try {
+                    makeThumb(path, preview.isVideo)
+                } catch (e: Exception) {
+                    null
+                }
+                if (thumbPath == path && bmp != null) {
+                    thumb = bmp
+                    lastShown = null
+                    BackgroundUploadManager.currentState?.let { update(appContext, it) }
+                }
+            }.start()
+            return null
+        }
+
+        private fun makeThumb(path: String, isVideo: Boolean): android.graphics.Bitmap? {
+            val size = 192
+            val full = if (isVideo) {
+                val r = android.media.MediaMetadataRetriever()
+                try {
+                    r.setDataSource(path)
+                    r.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                } finally {
+                    try { r.release() } catch (_: Exception) {}
+                }
+            } else {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(path, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= size && bounds.outHeight / (sample * 2) >= size) sample *= 2
+                android.graphics.BitmapFactory.decodeFile(
+                    path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                )
+            } ?: return null
+            return android.media.ThumbnailUtils.extractThumbnail(
+                full, size, size, android.media.ThumbnailUtils.OPTIONS_RECYCLE_INPUT
+            )
+        }
+
+        /** Opens the "Adding to Story" page on top of the app. */
+        private fun uploadPageIntent(context: Context): PendingIntent {
+            val intent = Intent(context, UploadPreviewActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(UploadPreviewActivity.EXTRA_FROM_NOTIFICATION, true)
+            }
+            return PendingIntent.getActivity(
+                context, 1, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         private fun launchIntent(context: Context): PendingIntent? {

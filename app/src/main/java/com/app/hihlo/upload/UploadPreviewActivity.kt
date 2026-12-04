@@ -1,5 +1,6 @@
 package com.app.hihlo.upload
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Shader
@@ -28,6 +29,11 @@ import java.util.Locale
  * gradient pill. Closes by itself a moment after the upload finishes.
  */
 class UploadPreviewActivity : AppCompatActivity() {
+
+    companion object {
+        /** Opened from the upload notification, maybe with no app screen under it. */
+        const val EXTRA_FROM_NOTIFICATION = "from_notification"
+    }
 
     private lateinit var ring: GradientRingProgressView
     private lateinit var tvTitle: TextView
@@ -108,6 +114,22 @@ class UploadPreviewActivity : AppCompatActivity() {
             }
         }
         handler.post(clockTick)
+
+        // Opened from the notification after the upload already ended.
+        if (BackgroundUploadManager.currentState == null && savedInstanceState == null) {
+            showFinished()
+        }
+    }
+
+    override fun finish() {
+        // From the notification with the app closed: land on the app, not the launcher.
+        if (isTaskRoot && intent.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false)) {
+            packageManager.getLaunchIntentForPackage(packageName)?.let {
+                it.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                startActivity(it)
+            }
+        }
+        super.finish()
     }
 
     private fun formatPercent(value: Float): String =

@@ -3021,11 +3021,9 @@ class AddReelFragment : Fragment() {
 
         isPreparingUpload = false
         showProgressPercentage(false)
-        if (UserPreference.mediaUploadSource == "profile") {
-            findNavController().popBackStack(R.id.profileFragment, false)
-        } else {
-            (requireActivity() as? HomeActivity)?.popBackToHome()
-        }
+        // Instagram: Share always lands on Home, where the progress ring
+        // shows on your profile picture (also when started from Profile).
+        (requireActivity() as? HomeActivity)?.popBackToHome()
     }
 
     private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File) {

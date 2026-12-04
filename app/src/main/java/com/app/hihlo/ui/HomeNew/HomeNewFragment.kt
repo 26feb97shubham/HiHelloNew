@@ -99,6 +99,9 @@ import java.io.File
 import java.io.FileOutputStream
 import com.app.hihlo.model.reel.response.Payload as ReelPayload
 
+/** Upload notification permission is asked at most once per app run. */
+private var askedUploadNotificationPermission = false
+
 class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private var lastRefreshTime = 0L
     private var isMediaUploaded: Int = -1
@@ -1134,6 +1137,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         // Instagram-style background upload: ring on the "My Story" avatar.
         BackgroundUploadManager.state.observe(viewLifecycleOwner) { state ->
             storiesHeaderAdapter.setUploadState(state as? BackgroundUploadManager.State.Active)
+            if (state is BackgroundUploadManager.State.Active) askUploadNotificationPermission()
         }
 
         viewModel.getHomeLiveData().observe(viewLifecycleOwner) {
@@ -2396,73 +2400,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     /**
      * Story / Video picked and edited in ImageVideoConverter: render the edit
-     * (Converting...) and then upload it (Uploading...) in the background,
-     * using the same API calls and thumbnail rules as [uploadImage].
+     * (Converting...) and then upload it (Uploading...) in the background.
      */
     private fun uploadExportedVideo(spec: VideoExportSpec, uploadType: String) {
-        val caption = RTVariable.HEADLINE_CAPTION
-        RTVariable.HEADLINE_CAPTION = ""
-        // A new upload while another runs is queued by BackgroundUploadManager
-        // (it used to be refused here, and the user's post was lost).
-
-        val authToken = "Bearer " + Preferences
-            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
-            ?.payload?.authToken
-        val userCoverPath = RTVariable.COVER_PHOTO_PATH
-        RTVariable.COVER_PHOTO_PATH = ""
-        val postHeightSize = UserPreference.selectedCropRatio
-        val appContext = requireContext().applicationContext
-
-        val started = BackgroundUploadManager.start(
-            requireContext(),
-            uploadType,
-            { onProgress -> VideoExporter.export(appContext, spec, onProgress) },
-            null,
-            { converted, onProgress ->
-                val videoFile = converted ?: throw IllegalStateException("No converted video")
-                val files = listOf(videoFile)
-                val outcome: BackgroundUploadManager.Outcome = when (uploadType) {
-                    "status" -> {
-                        val response = ApiRepository().addStoryApiMultiPart(
-                            authToken, "V", caption, files, onProgress
-                        )
-                        BackgroundUploadManager.Outcome(
-                            success = response.status == 1 && response.code == 200,
-                            message = response.message
-                        )
-                    }
-                    else -> {
-                        val thumbnail = if (userCoverPath.isNotEmpty() && File(userCoverPath).exists()) {
-                            File(userCoverPath)
-                        } else {
-                            MediaUtils.extractVideoThumbnail(appContext, videoFile) ?: File("")
-                        }
-                        val response = if (uploadType == "reel") {
-                            ApiRepository().addReelApiMultiPart(
-                                authToken, "V", caption, thumbnail, files, onProgress
-                            )
-                        } else {
-                            ApiRepository().addPostApiMultiPart(
-                                authToken, "V", caption, postHeightSize, thumbnail, files, onProgress
-                            )
-                        }
-                        BackgroundUploadManager.Outcome(
-                            success = response.status == 1 && response.code == 200,
-                            message = response.message
-                        )
-                    }
-                }
-                outcome
-            }
-        )
-        if (!started) {
-            Toast.makeText(
-                requireContext(),
-                "Please wait, your previous upload is still in progress",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
+        com.app.hihlo.upload.ExportedVideoUpload.start(requireContext(), spec, uploadType)
         (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
     }
 
@@ -2470,6 +2411,30 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         files.firstOrNull()?.let {
             BackgroundUploadManager.Preview(it.absolutePath, MultipartUtils.isVideo(it))
         }
+
+    private val uploadNotificationPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { /* Upload runs either way; this only lets the progress show in the notification. */ }
+
+    /**
+     * Android 13+: the upload progress notification (seen when the app is in
+     * the background, like Instagram) needs the notification permission.
+     * Asked once per app run, when an upload starts.
+     */
+    private fun askUploadNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        if (askedUploadNotificationPermission) return
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            requireContext(), android.Manifest.permission.POST_NOTIFICATIONS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        askedUploadNotificationPermission = true
+        try {
+            uploadNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } catch (e: Exception) {
+            Log.w("HomeNewFragment", "notification permission request failed", e)
+        }
+    }
 
     /** Runs the upload in the background; progress shows on the My Story avatar. */
     private fun startBackgroundUpload(

@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -22,11 +23,11 @@ import com.bumptech.glide.Glide
 import java.util.Locale
 
 /**
- * Instagram-style "Adding to Story" screen (per the design screenshot):
- * opened by tapping your own avatar while a story, post or video uploads.
- * Dark full-screen page with the story header, a big gradient ring with a
- * glowing head, "Adding to Story" and the percentage (one decimal) in a
- * gradient pill. Closes by itself a moment after the upload finishes.
+ * Uploading screen (per Ajay's design): opened by tapping your own avatar while
+ * a clip, post or story uploads. Header (DP, name, time, X), a big gradient ring
+ * with "Uploading Clip/Post/Story", the % pill and a status line, a Clip / Post /
+ * Story selector showing the current kind, and a step checklist (selected,
+ * preparing, uploading, processing, finalizing). Closes a moment after it finishes.
  */
 class UploadPreviewActivity : AppCompatActivity() {
 
@@ -36,12 +37,17 @@ class UploadPreviewActivity : AppCompatActivity() {
 
         /** The user already has stories: tap / swipe goes on to them (Instagram). */
         const val EXTRA_HAS_OLD_STORIES = "has_old_stories"
+
+        private const val STEP_COUNT = 5
     }
 
     private lateinit var ring: GradientRingProgressView
     private lateinit var tvTitle: TextView
     private lateinit var tvPercent: TextView
     private lateinit var tvWhen: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var stepsList: android.widget.LinearLayout
+    private var isVideoUpload = true
 
     private var lastType: String = "status"
     private var finished = false
@@ -69,6 +75,8 @@ class UploadPreviewActivity : AppCompatActivity() {
         tvTitle = findViewById(R.id.tvTitle)
         tvPercent = findViewById(R.id.tvPercent)
         tvWhen = findViewById(R.id.tvWhen)
+        tvStatus = findViewById(R.id.tvStatus)
+        stepsList = findViewById(R.id.stepsList)
         findViewById<View>(R.id.ivClose).setOnClickListener { finish() }
         setupStoryGestures()
 
@@ -202,17 +210,29 @@ class UploadPreviewActivity : AppCompatActivity() {
     private fun formatPercent(value: Float): String =
         String.format(Locale.US, "%.1f%%", value.coerceIn(0f, 100f))
 
+    /** "reel" -> Clip, "post" -> Post, "status" -> Story. */
+    private fun typeLabel(type: String): String = when (type) {
+        "reel" -> "Clip"
+        "status" -> "Story"
+        else -> "Post"
+    }
+
     private fun showActive(state: BackgroundUploadManager.State.Active) {
         finished = false
         lastType = state.uploadType
+        val converting = state.phase == BackgroundUploadManager.Phase.CONVERTING
+        isVideoUpload = converting || state.preview?.isVideo ?: (state.uploadType == "reel")
         ring.glowing = false
-        tvTitle.text = when {
-            state.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing Video"
-            state.uploadType == "status" -> "Adding to Story"
-            state.uploadType == "reel" -> "Sharing Video"
-            else -> "Sharing Post"
-        }
+        tvTitle.text = "Uploading ${typeLabel(state.uploadType)}"
         ring.setProgress(state.percent)
+        highlightType(state.uploadType)
+        // Steps: 0 selected, 1 preparing, 2 uploading, 3 processing, 4 finalizing.
+        val active = when {
+            converting -> 1
+            state.percent >= 99 -> 3
+            else -> 2
+        }
+        renderSteps(active, state.percent)
     }
 
     private fun showFinished() {
@@ -222,10 +242,102 @@ class UploadPreviewActivity : AppCompatActivity() {
         ring.glowing = true
         tvTitle.text = when (lastType) {
             "status" -> "Added to Story"
-            "reel" -> "Video Shared"
+            "reel" -> "Clip Shared"
             else -> "Post Shared"
         }
+        highlightType(lastType)
+        renderSteps(4, null)
+        handler.postDelayed({ if (!isFinishing) renderSteps(STEP_COUNT, null) }, 500)
         handler.postDelayed({ if (!isFinishing) finish() }, 1300)
+    }
+
+    private fun stepLabels(): List<String> {
+        val media = if (isVideoUpload) "video" else "photo"
+        return listOf(
+            if (isVideoUpload) "Video selected" else "Photo selected",
+            "Preparing $media…",
+            "Uploading to server",
+            "Processing & optimization",
+            "Finalizing…"
+        )
+    }
+
+    /** Clip / Post / Story: the current kind gets the pink outline, icon and label. */
+    private fun highlightType(type: String) {
+        val pink = Color.parseColor("#F013B8")
+        listOf(
+            Triple(R.id.segClip, R.id.ivSegClip, R.id.tvSegClip) to "reel",
+            Triple(R.id.segPost, R.id.ivSegPost, R.id.tvSegPost) to "post",
+            Triple(R.id.segStory, R.id.ivSegStory, R.id.tvSegStory) to "status",
+        ).forEach { (ids, segType) ->
+            val selected = segType == type || (segType == "post" && type !in setOf("reel", "status"))
+            findViewById<View>(ids.first).setBackgroundResource(
+                if (selected) R.drawable.bg_upload_type_selected else 0
+            )
+            findViewById<android.widget.ImageView>(ids.second).imageTintList =
+                android.content.res.ColorStateList.valueOf(if (selected) pink else Color.WHITE)
+            findViewById<TextView>(ids.third).setTextColor(if (selected) pink else Color.WHITE)
+        }
+    }
+
+    /**
+     * Steps before [active] are done (green), [active] is highlighted with its %
+     * (preparing / uploading only), later ones are pending.
+     */
+    private fun renderSteps(active: Int, percent: Int?) {
+        val labels = stepLabels()
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val font = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.manrope_medium)
+        stepsList.removeAllViews()
+        labels.forEachIndexed { i, label ->
+            val done = i < active
+            val isActive = i == active
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                if (isActive) setBackgroundResource(R.drawable.bg_upload_step_active)
+            }
+            row.addView(android.widget.ImageView(this).apply {
+                setImageResource(
+                    when {
+                        done -> R.drawable.ic_upload_step_done
+                        isActive -> R.drawable.ic_upload_step_active
+                        else -> R.drawable.ic_upload_step_pending
+                    }
+                )
+            }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)))
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 15f
+                typeface = font
+                setTextColor(if (done || isActive) Color.WHITE else Color.parseColor("#D9D9E3"))
+                maxLines = 1
+            }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(16)
+            })
+            when {
+                done -> row.addView(android.widget.ImageView(this).apply {
+                    setImageResource(R.drawable.ic_upload_tick)
+                }, android.widget.LinearLayout.LayoutParams(dp(20), dp(20)))
+                isActive && percent != null && i in 1..2 -> row.addView(TextView(this).apply {
+                    text = formatPercent(percent.toFloat())
+                    textSize = 15f
+                    typeface = font
+                    setTextColor(Color.parseColor("#F013B8"))
+                })
+            }
+            stepsList.addView(row, android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = if (i == 0) 0 else dp(2) })
+        }
+        tvStatus.text = when {
+            active >= labels.size -> "Done"
+            active == 2 -> "Uploading to server…"
+            active == 3 -> "Processing & optimization…"
+            else -> labels[active]
+        }
     }
 
     override fun onDestroy() {

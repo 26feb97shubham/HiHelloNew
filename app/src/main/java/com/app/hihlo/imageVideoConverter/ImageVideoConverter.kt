@@ -1366,9 +1366,6 @@ class ImageVideoConverter : AppCompatActivity() {
         // Keep the speaker button (bottom right of a video) and the rail in sync.
         btnMuteUnmute.setOnClickListener { toggleMute() }
 
-        // Story video: Next (right of the trim bar) opens the Share sheet.
-        if (isStory) btnNextEdit.setOnClickListener { showShareSheet() }
-
         // Bottom share bar (stories only).
         findViewById<View>(R.id.btnYourStory).setOnClickListener { shareStoryNow() }
         findViewById<View>(R.id.btnStoryArrow).setOnClickListener { showShareSheet() }
@@ -1448,21 +1445,14 @@ class ImageVideoConverter : AppCompatActivity() {
         }
     }
 
-    /** Shows the Instagram story share bar on the editing step of a story. */
+    /**
+     * Stories use only Next (like posts): Next opens the caption page, then
+     * Upload. The Your story / Close Friends bar and the in-card caption are
+     * kept hidden.
+     */
     private fun updateStoryShareBar() {
-        val bar = findViewById<View>(R.id.storyShareBar) ?: return
-        val drawing = findViewById<View>(R.id.drawControls)?.isVisible == true
-        val editing = isStory && currentStep == MediaStep.TEXT_OVERLAY && !drawing
-        findViewById<View>(R.id.etStoryCaption)?.isVisible = editing
-        // Photo story: Your story / Close Friends / arrow. Video story: the
-        // trim bar + Next row (Next opens the Share sheet).
-        val show = editing && !isVideoMedia
-        bar.isVisible = show
-        if (show) {
-            btnNext.visibility = View.GONE
-            btnNextEdit.visibility = View.GONE
-            bar.bringToFront()
-        }
+        findViewById<View>(R.id.storyShareBar)?.isVisible = false
+        findViewById<View>(R.id.etStoryCaption)?.isVisible = false
     }
 
     private fun storyCaption(): String =

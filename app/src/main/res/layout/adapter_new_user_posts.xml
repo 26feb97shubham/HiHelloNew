@@ -360,12 +360,13 @@
 
             <ImageView
                 android:id="@+id/videoMuteButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:layout_gravity="bottom|end"
                 android:layout_marginEnd="12dp"
                 android:layout_marginBottom="12dp"
-                android:padding="8dp"
+                android:background="@drawable/bg_feed_mute_circle"
+                android:padding="7dp"
                 android:src="@drawable/un_mute_icon"
                 app:tint="@color/white"
                 android:visibility="gone"

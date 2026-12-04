@@ -95,12 +95,21 @@ class ReelAdapter(
             applyCornerRadiusToViewHolder(this)
         }
 
-        fun showLoader() {
+        // Like Instagram (and the Home feed), short buffering is covered by the reel's
+        // thumbnail; the spinner only appears if a reel is still stuck after a while.
+        private val showLoaderRunnable = Runnable {
             loader.indeterminateDrawable = loader.context.createPinkProgressDrawable(42f)
             loader.visibility = View.VISIBLE
         }
 
+        fun showLoader() {
+            if (loader.visibility == View.VISIBLE) return
+            loader.removeCallbacks(showLoaderRunnable)
+            loader.postDelayed(showLoaderRunnable, LOADER_DELAY_MS)
+        }
+
         fun hideLoader() {
+            loader.removeCallbacks(showLoaderRunnable)
             loader.visibility = View.GONE
         }
 //        private val title = binding.title
@@ -1174,6 +1183,9 @@ class ReelAdapter(
     }
 
     companion object {
+        /** Buffering shorter than this shows only the thumbnail, no spinner. */
+        private const val LOADER_DELAY_MS = 800L
+
         fun applyFixedWidth(imageView: ImageView) {
             imageView.post {
                 val d = imageView.drawable ?: return@post

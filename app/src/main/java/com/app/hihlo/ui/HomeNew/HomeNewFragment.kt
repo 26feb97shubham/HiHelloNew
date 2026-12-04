@@ -2018,7 +2018,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         if (option == com.app.hihlo.ui.HomeNew.adapter.StatusAdapter.OPEN_UPLOAD_PREVIEW) {
             // Tapped own avatar while uploading: "Adding to story • x%" screen.
             activeVideoHolder?.pauseVideo()
-            startActivity(Intent(requireContext(), com.app.hihlo.upload.UploadPreviewActivity::class.java))
+            startActivity(
+                Intent(requireContext(), com.app.hihlo.upload.UploadPreviewActivity::class.java)
+                    .putExtra(com.app.hihlo.upload.UploadPreviewActivity.EXTRA_HAS_OLD_STORIES, value.isStoriesUploaded)
+            )
             requireActivity().overridePendingTransition(R.anim.slide_up, 0)
             return
         }

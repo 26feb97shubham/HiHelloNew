@@ -65,6 +65,8 @@ data class VideoExportSpec(
     /** Music that replaces the video's own sound, as a local file or a URL. */
     val musicFile: File? = null,
     val musicUrl: String? = null,
+    /** "Mute volume" in the editor: the upload has no sound. */
+    val muteAudio: Boolean = false,
 )
 
 object VideoExporter {
@@ -133,7 +135,7 @@ object VideoExporter {
                         .build()
                     transformer = built
 
-                    val videoItem = buildVideoItem(spec, removeAudio = music != null)
+                    val videoItem = buildVideoItem(spec, removeAudio = music != null || spec.muteAudio)
                     if (music != null) {
                         val durationMs = if (spec.clipEndMs > spec.clipStartMs) {
                             spec.clipEndMs - spec.clipStartMs

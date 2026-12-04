@@ -111,13 +111,17 @@ class ImageVideoConverter : AppCompatActivity() {
     private var drawView: StoryDrawView? = null
     private var moreToolsOpen = false
 
+    // Instagram "Mute volume" and "Label AI" tools.
+    private var audioMuted = false
+    private var aiLabelOn = false
+
     /**
-     * Gap between the media card and the crop frame. Reels/posts keep the
-     * 16dp white crop frame; a story uses the whole 9:16 card as its frame
-     * from the start, like Instagram (no separate crop border).
+     * Gap between the media card and the crop frame. Like Instagram, every
+     * upload (story, post, reel) uses the whole rounded 9:16 card as its
+     * frame from the start: no separate trim page, no white crop border.
      */
     private val cropInsetPx: Float
-        get() = if (isStory) 0f else 16f * resources.displayMetrics.density
+        get() = 0f
 
 
     // Views
@@ -278,7 +282,7 @@ class ImageVideoConverter : AppCompatActivity() {
             setupVideo(uri)
             // Instagram: a story video opens straight in the 9:16 story editor,
             // with the trim bar inside it, not on a separate trim page first.
-            goToStep(if (isStory) MediaStep.TEXT_OVERLAY else MediaStep.TRIM)
+            goToStep(MediaStep.TEXT_OVERLAY)
         } else {
             setupImage(uri)
             goToStep(MediaStep.TEXT_OVERLAY)
@@ -463,11 +467,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         goToStep(MediaStep.TEXT_OVERLAY)
                     }
                     MediaStep.TEXT_OVERLAY -> {
-                        if (isVideoMedia && !isStory) {
-                            goToStep(MediaStep.TRIM)
-                        } else {
-                            finish()
-                        }
+                        // Editing is the first page now (Instagram): back closes it.
+                        finish()
                     }
                     MediaStep.TRIM -> finish()
                 }
@@ -514,9 +515,9 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.TEXT_OVERLAY -> {
                 // ── Step 2: Cropping & Editing ──
-                // A story video trims right here (timeline above the share bar).
-                videoTrimmerView.visibility =
-                    if (isStory && isVideoMedia) View.VISIBLE else View.GONE
+                // Video trims right here, in one row with Next (post, reel, story).
+                videoTrimmerView.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
+                placeTrimBar()
                 tvTime.visibility = View.GONE
                 btnNextVideo.visibility = View.GONE
                 btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
@@ -529,18 +530,11 @@ class ImageVideoConverter : AppCompatActivity() {
                 btnDone.visibility = View.GONE
                 tvShare.visibility = View.GONE
                 btnOk.visibility = View.GONE
-                if (isStory) {
-                    // Instagram story editor: round X at the top left.
-                    val pClose = (10 * resources.displayMetrics.density).toInt()
-                    ivBack.setPadding(pClose, pClose, pClose, pClose)
-                    ivBack.setImageResource(R.drawable.ic_close)
-                    ivBack.setBackgroundResource(R.drawable.bg_close_button)
-                } else {
-                    val pBack = (2 * resources.displayMetrics.density).toInt()
-                    ivBack.setPadding(pBack, pBack, pBack, pBack)
-                    ivBack.setImageResource(R.drawable.back_button_pink)
-                    ivBack.background = null
-                }
+                // Instagram: round back arrow at the top left of the card.
+                val pBack = (10 * resources.displayMetrics.density).toInt()
+                ivBack.setPadding(pBack, pBack, pBack, pBack)
+                ivBack.setImageResource(R.drawable.ic_story_back_arrow)
+                ivBack.setBackgroundResource(R.drawable.bg_close_button)
                 showPlayPauseButton()
                 if (isVideoMedia) {
                     val viewW = playerView.width.toFloat()
@@ -971,7 +965,9 @@ class ImageVideoConverter : AppCompatActivity() {
                     if (cw <= 0f || ch <= 0f) return
                     // Story: the rounded 9:16 card itself is the frame. The
                     // overlay only takes the pinch / drag gestures.
-                    if (isStory) return
+                    // The rounded 9:16 card itself is the frame (Instagram);
+                    // this overlay only takes the pinch / drag gestures.
+                    if (cropInsetPx == 0f) return
 
                     // Crop frame: equal 16dp dim strips on all 4 sides
                     // RESIZE_MODE_ZOOM fills the view → dim areas show real video content,
@@ -1342,45 +1338,39 @@ class ImageVideoConverter : AppCompatActivity() {
     // ───────────── Instagram-style story tools ─────────────
 
     private fun setupStoryTools() {
-        val toolEffects = findViewById<View>(R.id.toolEffects)
-        val toolMore = findViewById<View>(R.id.toolMore)
-        val toolDraw = findViewById<View>(R.id.toolDraw)
-        val toolMention = findViewById<View>(R.id.toolMention)
-        val toolSave = findViewById<View>(R.id.toolSave)
-
         // Effects: Instagram's effects tray. Here it opens the colour filters.
-        toolEffects.setOnClickListener {
+        findViewById<View>(R.id.toolEffects).setOnClickListener {
             rvFilters.isVisible = !rvFilters.isVisible
             if (rvFilters.isVisible) rvFilters.bringToFront()
         }
+        findViewById<View>(R.id.toolLabelAi).setOnClickListener { toggleAiLabel() }
+        findViewById<View>(R.id.toolMute).setOnClickListener { toggleMute() }
+        findViewById<View>(R.id.toolMention).setOnClickListener { showMentionDialog() }
+        findViewById<View>(R.id.toolDraw).setOnClickListener { startDrawing() }
+        findViewById<View>(R.id.toolSave).setOnClickListener { saveStoryToGallery() }
+        findViewById<View>(R.id.toolMoreMenu).setOnClickListener { showMoreToolsMenu() }
 
-        // More (chevron): shows / hides the extra tools, like Instagram.
+        // Chevron: collapsed = icons only; expanded = labels + extra tools.
         setMoreToolsOpen(false)
-        toolMore.setOnClickListener { setMoreToolsOpen(!moreToolsOpen) }
+        findViewById<View>(R.id.toolMore).setOnClickListener { setMoreToolsOpen(!moreToolsOpen) }
 
-        toolDraw.setOnClickListener { startDrawing() }
-        toolMention.setOnClickListener { showMentionDialog() }
-        toolSave.setOnClickListener { saveStoryToGallery() }
+        // Keep the speaker button (bottom right of a video) and the rail in sync.
+        btnMuteUnmute.setOnClickListener { toggleMute() }
+
+        // Story video: Next (right of the trim bar) opens the Share sheet.
+        if (isStory) btnNextEdit.setOnClickListener { showShareSheet() }
 
         // Bottom share bar (stories only).
-        val share: (View) -> Unit = { shareStoryNow() }
-        findViewById<View>(R.id.btnYourStory).setOnClickListener(share)
-        findViewById<View>(R.id.btnStoryArrow).setOnClickListener(share)
-        findViewById<View>(R.id.btnCloseFriends).setOnClickListener {
-            Toast.makeText(this, "Close friends is coming soon", Toast.LENGTH_SHORT).show()
-        }
-        try {
-            val payload = com.app.hihlo.preferences.Preferences
-                .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(
-                    this, com.app.hihlo.preferences.LOGIN_DATA
-                )?.payload
-            Glide.with(this)
-                .load(payload?.profileImage)
-                .placeholder(R.drawable.profile_placeholder)
-                .error(R.drawable.profile_placeholder)
-                .into(findViewById<ImageView>(R.id.ivYourStoryAvatar))
-        } catch (e: Exception) {
-            Log.w("ImageVideoConverter", "avatar load failed", e)
+        findViewById<View>(R.id.btnYourStory).setOnClickListener { shareStoryNow() }
+        findViewById<View>(R.id.btnStoryArrow).setOnClickListener { showShareSheet() }
+        findViewById<View>(R.id.btnCloseFriends).setOnClickListener { closeFriendsNotReady() }
+        loadMyAvatar(findViewById(R.id.ivYourStoryAvatar))
+
+        // Caption: "Done" on the keyboard just closes it.
+        findViewById<EditText>(R.id.etStoryCaption).setOnEditorActionListener { v, _, _ ->
+            v.clearFocus()
+            hideKeyboard(v)
+            true
         }
 
         // Draw controls
@@ -1389,22 +1379,75 @@ class ImageVideoConverter : AppCompatActivity() {
         buildDrawColors()
     }
 
+    private val railTools = intArrayOf(
+        R.id.toolText, R.id.toolSticker, R.id.toolMusic, R.id.toolEffects, R.id.toolLabelAi,
+        R.id.toolMute, R.id.toolMention, R.id.toolDraw, R.id.toolSave, R.id.toolMoreMenu
+    )
+    private val railLabels = intArrayOf(
+        R.id.toolTextLabel, R.id.toolStickerLabel, R.id.toolMusicLabel, R.id.toolEffectsLabel,
+        R.id.toolLabelAiLabel, R.id.toolMuteLabel, R.id.toolMentionLabel, R.id.toolDrawLabel,
+        R.id.toolSaveLabel, R.id.toolMoreMenuLabel
+    )
+    /** Tools shown only when the rail is expanded (Instagram). */
+    private val extraTools = intArrayOf(
+        R.id.toolMute, R.id.toolMention, R.id.toolDraw, R.id.toolSave, R.id.toolMoreMenu
+    )
+
     private fun setMoreToolsOpen(open: Boolean) {
         moreToolsOpen = open
-        findViewById<View>(R.id.toolDraw).isVisible = open
-        findViewById<View>(R.id.toolMention).isVisible = open
-        findViewById<View>(R.id.toolSave).isVisible = open
+        railLabels.forEach { findViewById<View>(it)?.isVisible = open }
+        extraTools.forEach { findViewById<View>(it)?.isVisible = open }
         findViewById<ImageView>(R.id.toolMoreIcon).setImageResource(
             if (open) R.drawable.ic_tool_more_up else R.drawable.ic_tool_more_down
         )
-        findViewById<TextView>(R.id.toolMoreLabel).text = if (open) "Less" else "More"
+    }
+
+    private fun loadMyAvatar(into: ImageView?, circle: Boolean = false) {
+        into ?: return
+        try {
+            val payload = com.app.hihlo.preferences.Preferences
+                .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(
+                    this, com.app.hihlo.preferences.LOGIN_DATA
+                )?.payload
+            var req = Glide.with(this)
+                .load(payload?.profileImage)
+                .placeholder(R.drawable.profile_placeholder)
+                .error(R.drawable.profile_placeholder)
+            if (circle) req = req.circleCrop()
+            req.into(into)
+        } catch (e: Exception) {
+            Log.w("ImageVideoConverter", "avatar load failed", e)
+        }
+    }
+
+    /** Every video (post, reel, story): trim bar on the left of Next, in one row. */
+    private fun placeTrimBar() {
+        val d = resources.displayMetrics.density
+        val unset = ConstraintLayout.LayoutParams.UNSET
+        (videoTrimmerView.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.marginStart = (16 * d).toInt()
+            lp.endToEnd = unset
+            lp.bottomToTop = unset
+            lp.topToBottom = unset
+            lp.endToStart = R.id.btnNextEdit
+            lp.marginEnd = (10 * d).toInt()
+            lp.topToTop = R.id.btnNextEdit
+            lp.bottomToBottom = R.id.btnNextEdit
+            lp.bottomMargin = 0
+            videoTrimmerView.layoutParams = lp
+        }
     }
 
     /** Shows the Instagram story share bar on the editing step of a story. */
     private fun updateStoryShareBar() {
         val bar = findViewById<View>(R.id.storyShareBar) ?: return
-        val show = isStory && currentStep == MediaStep.TEXT_OVERLAY &&
-                findViewById<View>(R.id.drawControls)?.isVisible != true
+        val drawing = findViewById<View>(R.id.drawControls)?.isVisible == true
+        val editing = isStory && currentStep == MediaStep.TEXT_OVERLAY && !drawing
+        findViewById<View>(R.id.etStoryCaption)?.isVisible = editing
+        // Photo story: Your story / Close Friends / arrow. Video story: the
+        // trim bar + Next row (Next opens the Share sheet).
+        val show = editing && !isVideoMedia
         bar.isVisible = show
         if (show) {
             btnNext.visibility = View.GONE
@@ -1413,17 +1456,225 @@ class ImageVideoConverter : AppCompatActivity() {
         }
     }
 
-    /** "Your story" / arrow: share straight away, like Instagram (no caption page). */
+    private fun storyCaption(): String =
+        findViewById<EditText>(R.id.etStoryCaption)?.text?.toString()?.trim().orEmpty()
+
+    /** "Your story" / Share: share straight away, like Instagram (no caption page). */
     private fun shareStoryNow() {
         if (isRecording || recordingTriggered) return
         rotationTooltip.visibility = View.GONE
         rotationClose.visibility = View.GONE
         if (drawView?.drawingEnabled == true) stopDrawing()
+        findViewById<View>(R.id.etStoryCaption)?.let { hideKeyboard(it) }
         cropVideoScale = currentVideoScale
         cropVideoTransX = videoTransX
         cropVideoTransY = videoTransY
-        headlineCaption = ""
+        headlineCaption = storyCaption()
         if (isVideoMedia) onNextFromCropAndEdit() else saveFinalImage()
+    }
+
+    private fun closeFriendsNotReady() {
+        Toast.makeText(
+            this,
+            "Close Friends needs a server update first. Your story will go to everyone.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    /** Instagram "Share" sheet (the arrow): Your story, Close Friends, Message, Custom list. */
+    private fun showShareSheet() {
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val v = layoutInflater.inflate(R.layout.dialog_story_share, null)
+        sheet.setContentView(v)
+        sheet.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        v.findViewById<ImageView>(R.id.ivSharePreview).setImageBitmap(storyPreviewBitmap())
+        loadMyAvatar(v.findViewById(R.id.rowYourStoryIcon), circle = true)
+        v.findViewById<RadioButton>(R.id.rbYourStory).isChecked = true
+        v.findViewById<RadioButton>(R.id.rbCloseFriends).isChecked = false
+
+        v.findViewById<View>(R.id.rowYourStory).setOnClickListener {
+            v.findViewById<RadioButton>(R.id.rbYourStory).isChecked = true
+        }
+        v.findViewById<View>(R.id.tvSharingOptions).setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Sharing options")
+                .setMessage(
+                    "Your story is visible to everyone who can see your profile for 24 hours.\n\n" +
+                        "Hiding it from people and allowing replies or reshares need a server update first."
+                )
+                .setPositiveButton("OK", null)
+                .show()
+        }
+        v.findViewById<View>(R.id.rowCloseFriends).setOnClickListener { closeFriendsNotReady() }
+        v.findViewById<View>(R.id.rowMessage).setOnClickListener {
+            sheet.dismiss()
+            sendStoryAsMessage()
+        }
+        v.findViewById<View>(R.id.rowCustomList).setOnClickListener {
+            Toast.makeText(
+                this,
+                "Custom lists and highlights need a server update first.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        v.findViewById<View>(R.id.btnShareStory).setOnClickListener {
+            sheet.dismiss()
+            shareStoryNow()
+        }
+        sheet.show()
+    }
+
+    /** Small picture of the story (media + text + stickers) for the share sheet. */
+    private fun storyPreviewBitmap(): Bitmap? = try {
+        val w = mediaContainer.width
+        val h = mediaContainer.height
+        if (w <= 0 || h <= 0) null else {
+            val scale = 0.4f
+            val bmp = Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            c.scale(scale, scale)
+            c.drawColor(Color.BLACK)
+            if (isVideoMedia) {
+                (playerView.videoSurfaceView as? TextureView)?.bitmap?.let { frame ->
+                    c.save()
+                    c.translate(playerView.translationX + (1 - playerView.scaleX) * w / 2f,
+                        playerView.translationY + (1 - playerView.scaleY) * h / 2f)
+                    c.scale(playerView.scaleX, playerView.scaleY)
+                    val tv = playerView.videoSurfaceView!!
+                    c.drawBitmap(frame, null, android.graphics.RectF(
+                        tv.left.toFloat(), tv.top.toFloat(), tv.right.toFloat(), tv.bottom.toFloat()), null)
+                    c.restore()
+                }
+            } else {
+                findViewById<View>(R.id.bgView)?.draw(c)
+            }
+            overlayContainer.draw(c)
+            bmp
+        }
+    } catch (e: Exception) {
+        Log.w("ImageVideoConverter", "preview failed", e)
+        null
+    }
+
+    /**
+     * "Message": the app's chat has no API for sending a story yet, so this
+     * hands the photo / video to Android's share sheet (WhatsApp etc.).
+     */
+    private fun sendStoryAsMessage() {
+        lifecycleScope.launch {
+            try {
+                val file: File = if (isVideoMedia) {
+                    val src = originalVideoUri ?: return@launch
+                    withContext(Dispatchers.IO) { MediaUtils.uriToFile(src, this@ImageVideoConverter) }
+                } else {
+                    val bmp = captureStoryCard() ?: return@launch
+                    withContext(Dispatchers.IO) {
+                        File(cacheDir, "HiHlo_share_${System.currentTimeMillis()}.jpg").also { f ->
+                            FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                            bmp.recycle()
+                        }
+                    }
+                }
+                val uri = FileProvider.getUriForFile(
+                    this@ImageVideoConverter, "$packageName.provider", file
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = if (isVideoMedia) "video/*" else "image/*"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    storyCaption().takeIf { it.isNotEmpty() }?.let { putExtra(Intent.EXTRA_TEXT, it) }
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(send, "Send to"))
+            } catch (e: Exception) {
+                Log.e("ImageVideoConverter", "send failed", e)
+                Toast.makeText(this@ImageVideoConverter, "Couldn't open sharing", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Mute volume: silences the video's sound (and music) here and in the upload. */
+    private fun toggleMute() {
+        audioMuted = !audioMuted
+        player?.volume = if (audioMuted) 0f else 1f
+        statusMediaPlayer?.setVolume(if (audioMuted) 0f else 1f, if (audioMuted) 0f else 1f)
+        wasMutedBeforeBackground = audioMuted
+        btnMuteUnmute.setImageResource(if (audioMuted) R.drawable.volume_unmute else R.drawable.volume_mute)
+        findViewById<ImageView>(R.id.toolMuteIcon)?.setImageResource(
+            if (audioMuted) R.drawable.ic_tool_volume_off else R.drawable.ic_tool_volume_on
+        )
+        findViewById<TextView>(R.id.toolMuteLabel)?.text = if (audioMuted) "Unmute volume" else "Mute volume"
+        if (!isVideoMedia && customMusicUrl == null) {
+            Toast.makeText(this, if (audioMuted) "Muted" else "Unmuted", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Label AI: marks the story as made with AI by putting Instagram's
+     * "AI info" label on it. (Saving the flag on the post needs a server field.)
+     */
+    private fun toggleAiLabel() {
+        aiLabelOn = !aiLabelOn
+        val existing = overlayContainer.findViewWithTag<View>("ai_label")
+        if (aiLabelOn && existing == null) {
+            val chip = TextView(this).apply {
+                tag = "ai_label"
+                text = "✦ AI info"
+                setTextColor(Color.WHITE)
+                textSize = 12f
+                typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
+                setBackgroundResource(R.drawable.bg_ai_label_chip)
+                setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))
+            }
+            overlayContainer.addView(chip, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                leftMargin = dpToPx(16)
+                topMargin = dpToPx(72)
+            })
+        } else if (!aiLabelOn && existing != null) {
+            overlayContainer.removeView(existing)
+        }
+        findViewById<ImageView>(R.id.toolLabelAiIcon)?.backgroundTintList =
+            ColorStateList.valueOf(if (aiLabelOn) ContextCompat.getColor(this, R.color.theme) else "#55000000".toColorInt())
+        Toast.makeText(this, if (aiLabelOn) "AI label added" else "AI label removed", Toast.LENGTH_SHORT).show()
+    }
+
+    /** More (…): the remaining editor actions. */
+    private fun showMoreToolsMenu() {
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+        fun add(label: String, action: () -> Unit) {
+            labels.add(label)
+            actions.add(action)
+        }
+        add("Filters") {
+            rvFilters.isVisible = true
+            rvFilters.bringToFront()
+        }
+        if (drawView?.hasStrokes == true) add("Undo last drawing") { drawView?.undo() }
+        add("Remove all text and stickers") {
+            for (i in overlayContainer.childCount - 1 downTo 0) {
+                val child = overlayContainer.getChildAt(i)
+                if (child.tag != "main_image" && child !is StoryDrawView) overlayContainer.removeView(child)
+            }
+            aiLabelOn = false
+            findViewById<ImageView>(R.id.toolLabelAiIcon)?.backgroundTintList =
+                ColorStateList.valueOf("#55000000".toColorInt())
+        }
+        if (isVideoMedia) add("Reset zoom") {
+            currentVideoScale = 0f
+            videoTransX = 0f
+            videoTransY = 0f
+            clampVideoTranslation()
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setItems(labels.toTypedArray()) { _, which -> actions[which]() }
+            .show()
     }
 
     private val drawPalette = intArrayOf(
@@ -1485,6 +1736,7 @@ class ImageVideoConverter : AppCompatActivity() {
         llTopTools.isVisible = false
         videoTrimmerView.visibility = View.GONE
         findViewById<View>(R.id.storyShareBar)?.isVisible = false
+        findViewById<View>(R.id.etStoryCaption)?.isVisible = false
         btnNext.visibility = View.GONE
         btnNextEdit.visibility = View.GONE
         ivBack.visibility = View.INVISIBLE
@@ -1505,7 +1757,7 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         findViewById<View>(R.id.drawControls)?.isVisible = false
         ivBack.visibility = View.VISIBLE
-        if (isStory && isVideoMedia) videoTrimmerView.visibility = View.VISIBLE
+        if (isVideoMedia) videoTrimmerView.visibility = View.VISIBLE
         llTopTools.isVisible = true
         llTopTools.bringToFront()
         btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
@@ -1588,7 +1840,7 @@ class ImageVideoConverter : AppCompatActivity() {
         btnPlayPause, tvTime, videoTrimmerView,
         findViewById(R.id.statusBarBackground), findViewById(R.id.bottomBarBackground),
         findViewById(R.id.topActionBarBg), findViewById(R.id.storyShareBar),
-        findViewById(R.id.drawControls)
+        findViewById(R.id.drawControls), findViewById(R.id.etStoryCaption), btnMuteUnmute
     )
 
     private fun saveBitmapToGallery(bmp: Bitmap) {
@@ -2671,7 +2923,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val hasCustomMusic = customMusicLocalFile != null || customMusicUrl != null
         val isTrimmed = trimStartMs > 0L || (trimEndMs > 0L && trimEndMs < originalVideoDurationMs && (originalVideoDurationMs - trimEndMs) > 1000L)
         val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f
-        if (!hasTextOrStickers && !hasFilter && !hasVideoZoom && !isTrimmed && !hasCustomMusic) {
+        if (!hasTextOrStickers && !hasFilter && !hasVideoZoom && !isTrimmed && !hasCustomMusic && !audioMuted) {
             // Nothing to render: the existing flow just returns the file.
             return false
         }
@@ -2733,8 +2985,9 @@ class ImageVideoConverter : AppCompatActivity() {
             overlayBitmap = overlayBitmap,
             clipStartMs = trimStartMs.coerceAtLeast(0L),
             clipEndMs = clipEnd,
-            musicFile = customMusicLocalFile,
-            musicUrl = customMusicUrl
+            musicFile = if (audioMuted) null else customMusicLocalFile,
+            musicUrl = if (audioMuted) null else customMusicUrl,
+            muteAudio = audioMuted
         )
 
         BackgroundUploadManager.setPendingExport(spec)
@@ -3158,7 +3411,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         tvShare, btnNext, ivBack, rvFilters, btnOk, btnDone, btnPlayPause, tvTime, videoTrimmerView,
                         findViewById(R.id.statusBarBackground), findViewById(R.id.bottomBarBackground),
                         findViewById(R.id.topActionBarBg), findViewById(R.id.storyShareBar),
-                        findViewById(R.id.drawControls), btnNextEdit, btnNextVideo
+                        findViewById(R.id.drawControls), btnNextEdit, btnNextVideo,
+                        findViewById(R.id.etStoryCaption), btnMuteUnmute
                     )
                     val originalVisibilities = chromViews.map { it.visibility }
                     chromViews.forEach { it.visibility = View.INVISIBLE }

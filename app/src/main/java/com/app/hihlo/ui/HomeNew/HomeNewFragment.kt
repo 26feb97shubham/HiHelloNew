@@ -1887,13 +1887,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 UserPreference.selectedMediaList = mutableListOf(uri)
                 UserPreference.selectedMediaToUpload = selectedBottomSheetType
                 UserPreference.selectedMediaType = "V"
-                // Default ratio for video
-                UserPreference.selectedCropRatio = 1
-
                 UserPreference.mediaUploadSource = "home"
-
-                findNavController().navigate(R.id.addReelFragment)
-
+                // Same Instagram editor as stories and reels (9:16 card, tools, trim + Next).
+                openPostEditor(uri, isVideo = true)
             }
 
             bottomSheet.setOnMediaSelectedListener { uri, type, ratio ->
@@ -1905,11 +1901,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 UserPreference.seletedUri = resultUri
                 UserPreference.selectedMediaList = mutableListOf(resultUri)
                 UserPreference.selectedMediaToUpload = selectedBottomSheetType
-                UserPreference.selectedCropRatio = ratio
                 UserPreference.selectedMediaType = "I"
                 UserPreference.mediaUploadSource = "home"
-
-                findNavController().navigate(R.id.addReelFragment)
+                isOpeningMediaEditor = true
+                activeVideoHolder?.pauseVideo()
+                openPostEditor(resultUri, isVideo = false)
             }
             bottomSheet.setOnMultiMediaSelectedListener { uris ->
                 UserPreference.selectedMediaList = uris.toMutableList()
@@ -2411,6 +2407,48 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         files.firstOrNull()?.let {
             BackgroundUploadManager.Preview(it.absolutePath, MultipartUtils.isVideo(it))
         }
+
+    /**
+     * Single photo / video post: opens the same Instagram-style editor as
+     * stories and reels. The result comes back to [postEditorLauncher].
+     */
+    private fun openPostEditor(uri: Uri, isVideo: Boolean) {
+        UserPreference.selectedMediaToUpload = "post"
+        // Posts made in the 9:16 editor are tall: use the tallest feed size (3:4).
+        UserPreference.selectedCropRatio = 3
+        val intent = Intent(requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter::class.java).apply {
+            putExtra("uri", uri.toString())
+            putExtra("isVideo", isVideo)
+            putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter.EXTRA_BACKGROUND_CONVERT, true)
+        }
+        postEditorLauncher.launch(intent)
+    }
+
+    private val postEditorLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        isOpeningMediaEditor = false
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data
+        val uriString = data?.getStringExtra(com.app.hihlo.ui.profile.fragment.ProfileFragment.EXTRA_CROPPED_URI)
+            ?: data?.getStringExtra("uri")
+        val type = data?.getStringExtra("type") ?: ""
+        val headline = data?.getStringExtra("headline_caption") ?: ""
+        data?.getStringExtra("cover_path")?.takeIf { it.isNotEmpty() }?.let { RTVariable.COVER_PHOTO_PATH = it }
+        data?.getStringExtra("cover_uri")?.takeIf { it.isNotEmpty() }?.let { RTVariable.COVER_PHOTO_URI = it }
+        RTVariable.HEADLINE_CAPTION = headline
+        val pendingExport = BackgroundUploadManager.takePendingExport()
+        if (pendingExport != null) {
+            uploadExportedVideo(pendingExport, "post")
+            return@registerForActivityResult
+        }
+        if (uriString.isNullOrEmpty()) return@registerForActivityResult
+        Handler(Looper.getMainLooper()).post {
+            val file = getCacheFileFromContentUri(uriString.toUri())
+            val typeCode = if (type == "video") "V" else "I"
+            file?.let { uploadImage(it, typeCode, "post") }
+        }
+    }
 
     private val uploadNotificationPermission = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()

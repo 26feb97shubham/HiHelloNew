@@ -360,6 +360,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
 
     private fun updateActiveVideo() {
+        // A scroll/layout callback that lands after onPause must not start a feed video
+        // in the background.
+        if (!isResumed) {
+            activeVideoHolder?.pauseVideo()
+            return
+        }
         val homeActivity = activity as? HomeActivity
 
         if (homeActivity?.isDrawerOpen() == true) {

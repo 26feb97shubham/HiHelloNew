@@ -319,52 +319,64 @@ class PlayStatusActivity : AppCompatActivity() {
     // Boost, Mention, More — white icons in gray circles with labels.
     // =========================================================================
 
+    /** Views count under the eye button; updated for every story. */
+    private var ownStoryViewsLabel: TextView? = null
+
     private fun setupOwnStoryBar() {
         val bar = binding.ownStoryBar
         bar.removeAllViews()
-        addOwnStoryAction(bar, R.drawable.ic_story_activity, "Activity") { showStoryActivity() }
-        addOwnStoryAction(bar, R.drawable.ic_story_share_to, "Share to") { shareStory(null) }
-        addOwnStoryAction(bar, R.drawable.ic_story_share_on, "Share on...") { shareStory("com.whatsapp") }
-        addOwnStoryAction(bar, R.drawable.ic_story_boost, "Boost") { comingSoon("Boost") }
-        addOwnStoryAction(bar, R.drawable.ic_story_mention, "Mention") { comingSoon("Mention") }
-        addOwnStoryAction(bar, R.drawable.ic_story_more, "More") { showOwnStoryMoreSheet() }
+        bar.setPadding(dpToPx(18), 0, dpToPx(18), 0)
+        bar.gravity = android.view.Gravity.TOP
+        // Only two buttons: views (eye + count) on the left, 3 dots on the right.
+        ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0") { showStoryActivity() }
+        bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        addOwnStoryAction(bar, R.drawable.ic_story_more, null) { showOwnStoryMoreSheet() }
+    }
+
+    private fun updateOwnStoryViews(story: Story) {
+        ownStoryViewsLabel?.text = RTVariable.formatCount(story.seen_count ?: 0)
     }
 
     private fun addOwnStoryAction(
         bar: LinearLayout,
         iconRes: Int,
-        label: String,
+        label: String?,
         onClick: () -> Unit
-    ) {
+    ): TextView? {
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
         }
         val circle = FrameLayout(this).apply {
             setBackgroundResource(R.drawable.bg_story_action_circle)
-            layoutParams = LinearLayout.LayoutParams(dpToPx(44), dpToPx(44))
+            layoutParams = LinearLayout.LayoutParams(dpToPx(48), dpToPx(48))
         }
         circle.addView(ImageView(this).apply {
             setImageResource(iconRes)
             layoutParams = FrameLayout.LayoutParams(dpToPx(22), dpToPx(22), android.view.Gravity.CENTER)
         })
         item.addView(circle)
-        item.addView(TextView(this).apply {
-            text = label
-            setTextColor(Color.WHITE)
-            textSize = 11f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_medium)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dpToPx(5) }
-        })
+        val labelView = label?.let {
+            TextView(this).apply {
+                text = it
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                maxLines = 1
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dpToPx(5) }
+            }
+        }
+        labelView?.let { item.addView(it) }
         bar.addView(item)
+        return labelView
     }
 
     private fun comingSoon(feature: String) {
@@ -500,21 +512,42 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         option("Delete", Color.parseColor("#FF3B5C")) {
             keepPaused = true
-            CommonUtils.showCustomDialogWithBinding(
-                this, "Delete Story",
-                onYes = { getDelete(getCurrentStory().id) },
-                onNo = { resumeStory() }
-            )
+            showDeleteStoryDialog()
         }
-        option(if (isVideo) "Save video" else "Save photo") { saveStoryToPhone() }
-        option("Send to...") { keepPaused = true; shareStory(null) }
-        option("Highlight") { comingSoon("Highlight") }
+        option(if (isVideo) "Save Video" else "Save Image") { saveStoryToPhone() }
         option("Share") { keepPaused = true; shareStory(null) }
-        option("Go to story settings") { comingSoon("Story settings") }
         sheet.setContentView(content)
         (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         sheet.setOnDismissListener { if (!keepPaused) resumeStory() }
         sheet.show()
+    }
+
+    /** Custom "Delete Story?" popup; the story stays paused while it is open. */
+    private fun showDeleteStoryDialog() {
+        pauseStory()
+        val storyId = getCurrentStory().id
+        val view = layoutInflater.inflate(R.layout.dialog_delete_story, null)
+        val dialog = android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dialog.setContentView(view)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(
+                (resources.displayMetrics.widthPixels * 0.86f).toInt(),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setDimAmount(0.55f)
+        }
+        var deleting = false
+        view.findViewById<View>(R.id.ivDeleteClose).setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnDeleteNo).setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnDeleteYes).setOnClickListener {
+            deleting = true
+            dialog.dismiss()
+            getDelete(storyId)
+        }
+        dialog.setOnDismissListener { if (!deleting) resumeStory() }
+        dialog.show()
     }
 
     private fun getCurrentUser() = userStoryList[currentUserIndex]
@@ -870,6 +903,7 @@ class PlayStatusActivity : AppCompatActivity() {
             // (Delete is now under "More").
             binding.seenLayout.visibility = View.GONE
             binding.seenCount.text = (story.seen_count ?: 0).toString()
+            updateOwnStoryViews(story)
             binding.ownStoryBar.visibility = View.VISIBLE
             binding.deleteButton.visibility = View.GONE
             binding.sendButton.visibility = View.GONE
@@ -1531,6 +1565,7 @@ class PlayStatusActivity : AppCompatActivity() {
                             // agar sare users khatam
                             if (userStoryList.isEmpty()) {
                                 finish()
+                                return@launch
                             }
 
                             // last user delete hua ho to previous valid index
@@ -1539,11 +1574,19 @@ class PlayStatusActivity : AppCompatActivity() {
                             }
                             currentStoryIndex = 0
                         }
+                        // The story was paused for the popup; the next one plays normally.
+                        isPaused = false
+                        binding.blurBackground.isVisible = false
                         setStory()
                     }
+                } else {
+                    Toast.makeText(this@PlayStatusActivity, response.message.ifBlank { "Couldn't delete the story" }, Toast.LENGTH_SHORT).show()
+                    resumeStory()
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+                Toast.makeText(this@PlayStatusActivity, "Couldn't delete the story", Toast.LENGTH_SHORT).show()
+                resumeStory()
             }
         }
     }

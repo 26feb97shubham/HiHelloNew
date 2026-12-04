@@ -33,6 +33,9 @@ class UploadPreviewActivity : AppCompatActivity() {
     companion object {
         /** Opened from the upload notification, maybe with no app screen under it. */
         const val EXTRA_FROM_NOTIFICATION = "from_notification"
+
+        /** The user already has stories: tap / swipe goes on to them (Instagram). */
+        const val EXTRA_HAS_OLD_STORIES = "has_old_stories"
     }
 
     private lateinit var ring: GradientRingProgressView
@@ -67,6 +70,7 @@ class UploadPreviewActivity : AppCompatActivity() {
         tvPercent = findViewById(R.id.tvPercent)
         tvWhen = findViewById(R.id.tvWhen)
         findViewById<View>(R.id.ivClose).setOnClickListener { finish() }
+        setupStoryGestures()
 
         ring.setStrokeWidthDp(7f)
         ring.setTrackColor(Color.parseColor("#594F7A"))
@@ -129,6 +133,67 @@ class UploadPreviewActivity : AppCompatActivity() {
                 startActivity(it)
             }
         }
+        super.finish()
+    }
+
+    /**
+     * Like Instagram's story viewer: the uploading story comes first; a tap
+     * on the right side or a swipe left goes on to the stories you already
+     * have. Swipe down closes.
+     */
+    private fun setupStoryGestures() {
+        val detector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: android.view.MotionEvent): Boolean = true
+
+            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                val w = findViewById<View>(R.id.root).width
+                if (w > 0 && e.x > w / 3f) openOldStories()
+                return true
+            }
+
+            override fun onFling(
+                e1: android.view.MotionEvent?,
+                e2: android.view.MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                val dx = e2.x - (e1?.x ?: e2.x)
+                val dy = e2.y - (e1?.y ?: e2.y)
+                if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+                    if (dx < -60 * resources.displayMetrics.density) openOldStories()
+                } else if (dy > 80 * resources.displayMetrics.density) {
+                    finish()
+                }
+                return true
+            }
+        })
+        findViewById<View>(R.id.root).setOnTouchListener { v, event ->
+            val handled = detector.onTouchEvent(event)
+            if (event.action == android.view.MotionEvent.ACTION_UP) v.performClick()
+            handled
+        }
+    }
+
+    private var openedOldStories = false
+
+    private fun openOldStories() {
+        if (openedOldStories) return
+        val stories = com.app.hihlo.utils.RTVariable.statusListGlobal
+        val mine = stories.firstOrNull()
+        if (!intent.getBooleanExtra(EXTRA_HAS_OLD_STORIES, false) || mine == null || !mine.isStoriesUploaded) {
+            return
+        }
+        openedOldStories = true
+        startActivity(
+            Intent(this, com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity::class.java)
+                .putExtra("play_position", 0)
+                .putExtra("story_list", com.google.gson.Gson().toJson(stories))
+                .putExtra("is_play_single", false)
+                .putExtra("user_id", "")
+        )
+        overridePendingTransition(0, 0)
+        // The upload keeps going; tapping the avatar again shows this screen.
+        handler.removeCallbacksAndMessages(null)
         super.finish()
     }
 

@@ -2007,7 +2007,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
         dialog.findViewById<android.widget.TextView>(R.id.tvMessage).text =
             "Your $what has been uploaded"
-        dialog.findViewById<View>(R.id.ivClose).setOnClickListener { dialog.dismiss() }
         dialog.setOnDismissListener { if (uploadDoneDialog === dialog) uploadDoneDialog = null }
         uploadDoneDialog = dialog
         dialog.show()

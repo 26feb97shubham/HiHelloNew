@@ -216,10 +216,15 @@ class VideoTrimmerView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (w > 0 && totalVideoWidth == 0f && videoDurationMs > 0) {
+        // Re-measure whenever the bar gets a (new) width, not only the first time:
+        // it can be laid out at one width and then moved into the Next row.
+        if (w > 0 && w != oldw && videoDurationMs > 0) {
             calculateTotalVideoWidth()
-            leftX = 0f
-            rightX = timeToScreenX(endMs).safeIn(minGapPx(), width.toFloat())
+            // Keep the selected range in view.
+            scrollOffset = ((startMs.toFloat() / videoDurationMs) * totalVideoWidth)
+                .safeIn(0f, max(0f, totalVideoWidth - width))
+            leftX = timeToScreenX(startMs).safeIn(0f, width.toFloat())
+            rightX = timeToScreenX(endMs).safeIn(leftX + minGapPx(), width.toFloat())
             progressX = leftX + handleWidth
             pendingFramesUri?.let { pending ->
                 pendingFramesUri = null

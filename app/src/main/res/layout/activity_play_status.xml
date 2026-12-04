@@ -124,7 +124,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:shadowColor="#000000"
@@ -132,7 +132,7 @@
                     android:shadowDy="0"
                     android:shadowRadius="4"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     tools:text="Mayank Kumar" />
@@ -166,23 +166,41 @@
                     app:layout_constraintTop_toTopOf="@id/tv_user_name"
                     tools:text="Just Time" />
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/tv_user_location"
+                <!-- City, Country with the same pin icon as the post header. -->
+                <LinearLayout
+                    android:id="@+id/ll_user_location"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/manrope_regular"
-                    android:maxLines="1"
-                    android:shadowColor="#000000"
-                    android:shadowDx="0"
-                    android:shadowDy="0"
-                    android:shadowRadius="4"
-                    android:textColor="@color/white"
-                    android:textSize="10sp"
-                    tools:text="Noida U.P."
+                    android:layout_marginTop="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/tv_user_name" />
+                    app:layout_constraintTop_toBottomOf="@id/tv_user_name">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:src="@drawable/ic_location_pin"
+                        app:tint="#CCCCCC" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tv_user_location"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/manrope_semibold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:shadowColor="#000000"
+                        android:shadowDx="0"
+                        android:shadowDy="0"
+                        android:shadowRadius="4"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        tools:text="Noida, India" />
+                </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

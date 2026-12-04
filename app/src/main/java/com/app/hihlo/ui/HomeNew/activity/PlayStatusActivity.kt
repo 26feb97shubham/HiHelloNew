@@ -165,6 +165,13 @@ class PlayStatusActivity : AppCompatActivity() {
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
         // Rounded 9:16 story card; the media is clipped to its corners.
+        // Explicit rounded outline (all four corners), so the curve stays even if the
+        // card's background is changed for a story; photos and videos are clipped to it.
+        binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(20).toFloat())
+            }
+        }
         binding.storyFrame.clipToOutline = true
         binding.root.setBackgroundColor(Color.BLACK)
 
@@ -247,6 +254,7 @@ class PlayStatusActivity : AppCompatActivity() {
         }
 
         setupOwnStoryBar()
+        setupStoryReactions()
 
         binding.deleteButton.setOnClickListener {
             pauseStory()
@@ -305,10 +313,15 @@ class PlayStatusActivity : AppCompatActivity() {
                 isKeyboardVisible = true
                 pauseStory()
                 binding.bottomLayout.translationY = -(imeHeight - navHeight).toFloat()
+                // Lift the Message box (on the photo) just above the keyboard.
+                val below = binding.root.height - binding.replyBar.bottom
+                binding.replyBar.translationY =
+                    -(imeHeight - below + dpToPx(8)).coerceAtLeast(0).toFloat()
             } else {
                 isKeyboardVisible = false
                 resumeStory()
                 binding.bottomLayout.translationY = 0f
+                binding.replyBar.translationY = 0f
             }
             insets
         }
@@ -551,6 +564,22 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     private fun getCurrentUser() = userStoryList[currentUserIndex]
+
+    companion object {
+        private val ALL_REACTION_EMOJIS = listOf(
+            "👍", "❤️", "😂", "😮", "😢", "😍", "👏", "🔥",
+            "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😊",
+            "😇", "🙂", "😉", "😌", "😘", "😗", "😙", "😚",
+            "😋", "😛", "😜", "🤪", "😝", "🤗", "🤭", "🤫",
+            "🤔", "😐", "😑", "😶", "😏", "😒", "🙄", "😬",
+            "😴", "😷", "🤒", "🤕", "🤢", "🤮", "🥵", "🥶",
+            "😎", "🤓", "🥳", "🥺", "😭", "😤", "😡", "🤯",
+            "😳", "😱", "😨", "😰", "😥", "😓", "🙏", "👌",
+            "✌️", "🤞", "🤟", "🤘", "👊", "✊", "🙌", "💪",
+            "💖", "💕", "💞", "💓", "💗", "💘", "💯", "✨",
+            "⭐", "🌹", "🌸", "🎉", "🎊", "🎁", "🎂", "💐"
+        )
+    }
     private fun getCurrentStory() = getCurrentUser().stories[currentStoryIndex]
 
     @SuppressLint("ClickableViewAccessibility")
@@ -908,6 +937,9 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.deleteButton.visibility = View.GONE
             binding.sendButton.visibility = View.GONE
             binding.sendEditText.visibility = View.GONE
+            binding.replyBar.visibility = View.GONE
+            binding.replyScrim.visibility = View.GONE
+            binding.reactionBar.visibility = View.GONE
             binding.ivMenu.visibility = View.GONE
         } else {
             binding.seenLayout.visibility = View.GONE
@@ -915,7 +947,19 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.deleteButton.visibility = View.GONE
             binding.sendButton.visibility = View.VISIBLE
             binding.sendEditText.visibility = View.VISIBLE
+            binding.replyBar.visibility = View.VISIBLE
+            binding.replyScrim.visibility = View.VISIBLE
+            binding.reactionBar.visibility = View.VISIBLE
             binding.ivMenu.visibility = View.VISIBLE
+        }
+        // Caption sits just above the Message box on someone else's story, and above
+        // the bottom bar on your own.
+        (binding.captionContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            val anchor = if (isMyStory) binding.bottomLayout.id else binding.replyBar.id
+            if (lp.bottomToTop != anchor) {
+                lp.bottomToTop = anchor
+                binding.captionContainer.layoutParams = lp
+            }
         }
         setupCaption(story.caption)
     }
@@ -1626,6 +1670,134 @@ class PlayStatusActivity : AppCompatActivity() {
                 resumeStory()
             }
         )
+    }
+
+    // =========================================================================
+    // Someone else's story: quick emoji reactions, full emoji picker and gift.
+    // =========================================================================
+
+    private val giftViewModel: com.app.hihlo.ui.reels.view_model.ReelsViewModel by viewModels()
+    private var availableCoins: Int? = null
+
+    private fun authToken(): String = "Bearer " + (Preferences.getCustomModelPreference<LoginResponse>(
+        this, LOGIN_DATA
+    )?.payload?.authToken ?: "")
+
+    private fun setupStoryReactions() {
+        listOf(
+            binding.storyEmoji1, binding.storyEmoji2, binding.storyEmoji3, binding.storyEmoji4,
+            binding.storyEmoji5, binding.storyEmoji6, binding.storyEmoji7
+        ).forEach { tv ->
+            tv.setOnClickListener { sendStoryReaction(tv.text.toString(), tv) }
+        }
+        binding.storyEmojiMore.setOnClickListener { showEmojiPicker() }
+        binding.storyGiftButton.setOnClickListener { openStoryGift() }
+
+        giftViewModel.getCoinDetailsLiveData().observe(this) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1) {
+                availableCoins = it.data.payload.coins
+            }
+        }
+        giftViewModel.getSendGiftLiveData().observe(this) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    if (it.data?.status == 1) {
+                        CommonUtils.showCustomDialogWithBinding(
+                            this, "Send Successfully!",
+                            onYes = {}, onNo = {},
+                            showButtons = false,
+                            autoDismissInMillis = 1000
+                        )
+                        giftViewModel.hitCoinDetailsApi(authToken())
+                    } else {
+                        Toast.makeText(this, it.data?.message ?: "Couldn't send the gift", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                Status.ERROR -> Toast.makeText(this, "Couldn't send the gift", Toast.LENGTH_SHORT).show()
+                else -> {}
+            }
+        }
+        giftViewModel.hitCoinDetailsApi(authToken())
+    }
+
+    /** An emoji reaction goes to the story owner as a chat message (no reaction API yet). */
+    private fun sendStoryReaction(emoji: String, source: View? = null) {
+        if (userStoryList.isEmpty()) return
+        sendMessage(getCurrentStory(), emoji)
+        source?.animate()?.scaleX(1.4f)?.scaleY(1.4f)?.setDuration(120)?.withEndAction {
+            source.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+        }?.start()
+        Toast.makeText(this, "Reaction sent", Toast.LENGTH_SHORT).show()
+    }
+
+    /** "+": full emoji grid in a bottom sheet; tapping one sends it as a reaction. */
+    private fun showEmojiPicker() {
+        pauseStory()
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 8
+            setPadding(dpToPx(10), dpToPx(16), dpToPx(10), dpToPx(24))
+        }
+        val cell = (resources.displayMetrics.widthPixels - dpToPx(20)) / 8
+        ALL_REACTION_EMOJIS.forEach { emoji ->
+            grid.addView(TextView(this).apply {
+                text = emoji
+                textSize = 26f
+                gravity = android.view.Gravity.CENTER
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener {
+                    sheet.dismiss()
+                    sendStoryReaction(emoji)
+                }
+            }, android.widget.GridLayout.LayoutParams().apply {
+                width = cell
+                height = cell
+            })
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            setBackgroundResource(R.drawable.bg_story_more_sheet)
+            addView(grid)
+        }
+        sheet.setContentView(scroll)
+        (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.setOnDismissListener { resumeStory() }
+        sheet.show()
+    }
+
+    /** Gift: same coins sheet and confirm dialog as the Home feed, sent to the story owner. */
+    private fun openStoryGift() {
+        if (userStoryList.isEmpty()) return
+        pauseStory()
+        val user = getCurrentUser()
+        val recipientId = user.user_id
+        val name = user.userDetail.name.ifBlank { user.userDetail.username }
+        var confirming = false
+        val sheet = com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment(availableCoins).apply {
+            onCoinsSelected = { data ->
+                confirming = true
+                dismiss()
+                CommonUtils.showCustomDialogWithBinding(
+                    this@PlayStatusActivity, "Do you want to send ${data.coins} coins to $name",
+                    onYes = {
+                        giftViewModel.hitSendGiftApi(
+                            authToken(),
+                            com.app.hihlo.model.send_gift.SendGiftRequest(
+                                coins = data.coins.toString(),
+                                recipientId = recipientId.toString(),
+                                recipient_id = recipientId.toString(),
+                                // Stories have no gift type on the server yet: a story
+                                // gift goes to the user like a chat gift.
+                                type = "chat"
+                            )
+                        )
+                        resumeStory()
+                    },
+                    onNo = { resumeStory() }
+                )
+            }
+            onBottomSheetDismissed = { if (!confirming) resumeStory() }
+        }
+        sheet.show(supportFragmentManager, "story_gift")
     }
 
     private fun sendMessage(other: Story, message: String) {

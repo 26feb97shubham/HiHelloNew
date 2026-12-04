@@ -106,10 +106,17 @@ class UploadPreviewActivity : AppCompatActivity() {
         }
 
         val payload = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
-        findViewById<TextView>(R.id.tvName).text =
-            // Display name next to the profile picture; username only if there is no name.
-            payload?.name?.takeIf { it.isNotBlank() }
-                ?: payload?.username ?: payload?.userName ?: ""
+        // Display name next to the profile picture, like the story viewer header. The
+        // home story list has the fresh name from the server; the saved login data can
+        // be stale or hold only the username. Username is the last resort.
+        val ownStoryName = com.app.hihlo.utils.RTVariable.statusListGlobal
+            .firstOrNull { it.user_id == payload?.userId }
+            ?.userDetail?.name
+        findViewById<TextView>(R.id.tvName).text = listOf(
+            ownStoryName, payload?.name, payload?.fullName,
+            payload?.username, payload?.userName
+        ).firstOrNull { !it.isNullOrBlank() && !it.trim().startsWith("@") }
+            ?: (payload?.username ?: payload?.userName ?: "")
         Glide.with(this)
             .load(payload?.profileImage)
             .placeholder(R.drawable.profile_placeholder)
@@ -332,6 +339,9 @@ class UploadPreviewActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = if (i == 0) 0 else dp(2) })
         }
+        // The current step is already highlighted in the list below, so the ring
+        // doesn't repeat it (tvStatus stays hidden).
+        tvStatus.visibility = View.GONE
         tvStatus.text = when {
             active >= labels.size -> "Done"
             active == 2 -> "Uploading to server…"

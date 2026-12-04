@@ -248,14 +248,10 @@ class ImageVideoConverter : AppCompatActivity() {
                 bar.requestLayout()
             }
 
-            // Push videoTrimmerView above hardware/gesture navigation buttons
-            val trimmerBaseMarginPx = dpToPx(92)
-            findViewById<View>(R.id.videoTrimmerView)?.let { trimmer ->
-                (trimmer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-                    lp.bottomMargin = trimmerBaseMarginPx + navBarInset
-                    trimmer.requestLayout()
-                }
-            }
+            // The trim bar sits in one row with Next (see placeTrimBar), so it follows
+            // Next above the navigation bar. It used to get its own 92dp bottom margin
+            // here, which landed after the first placeTrimBar() and pushed the bar out
+            // of its row, so it was missing on the first page until you came back to it.
 
             val nextBottomMargin = dpToPx(48) + navBarInset
             listOf(
@@ -1780,7 +1776,8 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         findViewById<View>(R.id.drawControls)?.isVisible = false
         ivBack.visibility = View.VISIBLE
-        if (isVideoMedia) videoTrimmerView.visibility = View.VISIBLE
+        // A story video trims only on step 1, not in the editor.
+        if (isVideoMedia && !isStory) videoTrimmerView.visibility = View.VISIBLE
         llTopTools.isVisible = true
         llTopTools.bringToFront()
         btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE

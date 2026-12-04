@@ -607,6 +607,15 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun clampVideoTranslation() {
+        // Video size not known yet (set in onVideoSizeChanged): don't zoom to
+        // a placeholder size, which made the player thousands of times bigger.
+        if (videoContentW <= 1f || videoContentH <= 1f) {
+            if (currentVideoScale <= 0f || currentVideoScale > 50f) currentVideoScale = 1f
+            videoTransX = 0f
+            videoTransY = 0f
+            applyVideoTransform()
+            return
+        }
         val inset = cropInsetPx
         val viewW = if (playerView.width > 0) playerView.width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
         val viewH = if (playerView.height > 0) playerView.height.toFloat() else resources.displayMetrics.heightPixels.toFloat()
@@ -620,7 +629,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val minScale = if (currentStep == MediaStep.TEXT_OVERLAY) fitWidthScale else 1f
         val maxScale = maxOf(fillScale * 2.5f, 4f)
 
-        currentVideoScale = currentVideoScale.coerceIn(minScale, maxScale)
+        currentVideoScale = if (maxScale >= minScale) currentVideoScale.coerceIn(minScale, maxScale) else minScale
         val maxTransX = maxOf(0f, (videoContentW * currentVideoScale - frameW) / 2f)
         val maxTransY = maxOf(0f, (videoContentH * currentVideoScale - frameH) / 2f)
         if (currentVideoScale <= minScale + 0.005f) {

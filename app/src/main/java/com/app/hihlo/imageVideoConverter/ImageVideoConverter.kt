@@ -280,9 +280,15 @@ class ImageVideoConverter : AppCompatActivity() {
         setupRotationClose()
         if (isVideoMedia) {
             setupVideo(uri)
-            // Instagram: a story video opens straight in the 9:16 story editor,
-            // with the trim bar inside it, not on a separate trim page first.
-            goToStep(MediaStep.TEXT_OVERLAY)
+            // Story video: 3 steps (1 trim, 2 edit, 3 caption). Reels / posts keep the
+            // trim bar inside the editor. Photos: edit, then caption.
+            if (isStory) {
+                // Fresh start on step 1: no edit-step crop state to save yet.
+                currentStep = MediaStep.TRIM
+                goToStep(MediaStep.TRIM)
+            } else {
+                goToStep(MediaStep.TEXT_OVERLAY)
+            }
         } else {
             setupImage(uri)
             goToStep(MediaStep.TEXT_OVERLAY)
@@ -467,8 +473,9 @@ class ImageVideoConverter : AppCompatActivity() {
                         goToStep(MediaStep.TEXT_OVERLAY)
                     }
                     MediaStep.TEXT_OVERLAY -> {
-                        // Editing is the first page now (Instagram): back closes it.
-                        finish()
+                        // Story video: back to step 1 (trim). Otherwise editing is
+                        // the first page (Instagram): back closes it.
+                        if (isStory && isVideoMedia) goToStep(MediaStep.TRIM) else finish()
                     }
                     MediaStep.TRIM -> finish()
                 }
@@ -487,10 +494,12 @@ class ImageVideoConverter : AppCompatActivity() {
                     cropVideoTransY = videoTransY
                 }
                 // ── Step 1: Video Trimming Only ──
+                // Trim bar and Next in one row at the bottom, as in the editor.
                 videoTrimmerView.visibility = View.VISIBLE
+                placeTrimBar()
                 tvTime.visibility = View.VISIBLE
-                btnNextVideo.visibility = View.VISIBLE
-                btnNextEdit.visibility = View.GONE
+                btnNextVideo.visibility = View.GONE
+                btnNextEdit.visibility = View.VISIBLE
                 btnNext.visibility = View.GONE
                 // Hide editing tools and 9:16 crop frame on first page
                 llTopTools.isVisible = false
@@ -505,9 +514,12 @@ class ImageVideoConverter : AppCompatActivity() {
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
                 showPlayPauseButton()
                 if (isVideoMedia) {
-                    currentVideoScale = 1f
-                    videoTransX = 0f
-                    videoTransY = 0f
+                    // A story keeps the same 9:16 framing it has in step 2.
+                    if (!isStory) {
+                        currentVideoScale = 1f
+                        videoTransX = 0f
+                        videoTransY = 0f
+                    }
                     clampVideoTranslation()
                     player?.play()
                 }
@@ -515,9 +527,11 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.TEXT_OVERLAY -> {
                 // ── Step 2: Cropping & Editing ──
-                // Video trims right here, in one row with Next (post, reel, story).
-                videoTrimmerView.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
-                placeTrimBar()
+                // Video trims right here, in one row with Next (post, reel). A story
+                // video was already trimmed in step 1, so only Next shows here.
+                val trimHere = isVideoMedia && !isStory
+                videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
+                if (trimHere) placeTrimBar()
                 tvTime.visibility = View.GONE
                 btnNextVideo.visibility = View.GONE
                 btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
@@ -626,7 +640,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
         // When in Step 2: zoom out stops at the white border side lines (fitWidthScale)
-        val minScale = if (currentStep == MediaStep.TEXT_OVERLAY) fitWidthScale else 1f
+        val minScale = if (currentStep == MediaStep.TEXT_OVERLAY || isStory) fitWidthScale else 1f
         val maxScale = maxOf(fillScale * 2.5f, 4f)
 
         currentVideoScale = if (maxScale >= minScale) currentVideoScale.coerceIn(minScale, maxScale) else minScale
@@ -1111,7 +1125,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
                     minVideoScale = fillScale
-                    currentVideoScale = if (currentStep == MediaStep.TEXT_OVERLAY) fitWidthScale else 1f
+                    currentVideoScale = if (currentStep == MediaStep.TEXT_OVERLAY || isStory) fitWidthScale else 1f
                     videoTransX = 0f
                     videoTransY = 0f
                     clampVideoTranslation()

@@ -111,6 +111,14 @@ class ImageVideoConverter : AppCompatActivity() {
     private var drawView: StoryDrawView? = null
     private var moreToolsOpen = false
 
+    /**
+     * Gap between the media card and the crop frame. Reels/posts keep the
+     * 16dp white crop frame; a story uses the whole 9:16 card as its frame
+     * from the start, like Instagram (no separate crop border).
+     */
+    private val cropInsetPx: Float
+        get() = if (isStory) 0f else 16f * resources.displayMetrics.density
+
 
     // Views
     private lateinit var mediaContainer: FrameLayout
@@ -268,7 +276,9 @@ class ImageVideoConverter : AppCompatActivity() {
         setupRotationClose()
         if (isVideoMedia) {
             setupVideo(uri)
-            goToStep(MediaStep.TRIM)
+            // Instagram: a story video opens straight in the 9:16 story editor,
+            // with the trim bar inside it, not on a separate trim page first.
+            goToStep(if (isStory) MediaStep.TEXT_OVERLAY else MediaStep.TRIM)
         } else {
             setupImage(uri)
             goToStep(MediaStep.TEXT_OVERLAY)
@@ -453,7 +463,7 @@ class ImageVideoConverter : AppCompatActivity() {
                         goToStep(MediaStep.TEXT_OVERLAY)
                     }
                     MediaStep.TEXT_OVERLAY -> {
-                        if (isVideoMedia) {
+                        if (isVideoMedia && !isStory) {
                             goToStep(MediaStep.TRIM)
                         } else {
                             finish()
@@ -504,7 +514,9 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.TEXT_OVERLAY -> {
                 // ── Step 2: Cropping & Editing ──
-                videoTrimmerView.visibility = View.GONE
+                // A story video trims right here (timeline above the share bar).
+                videoTrimmerView.visibility =
+                    if (isStory && isVideoMedia) View.VISIBLE else View.GONE
                 tvTime.visibility = View.GONE
                 btnNextVideo.visibility = View.GONE
                 btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
@@ -517,16 +529,24 @@ class ImageVideoConverter : AppCompatActivity() {
                 btnDone.visibility = View.GONE
                 tvShare.visibility = View.GONE
                 btnOk.visibility = View.GONE
-                val pBack = (2 * resources.displayMetrics.density).toInt()
-                ivBack.setPadding(pBack, pBack, pBack, pBack)
-                ivBack.setImageResource(R.drawable.back_button_pink)
-                ivBack.background = null
+                if (isStory) {
+                    // Instagram story editor: round X at the top left.
+                    val pClose = (10 * resources.displayMetrics.density).toInt()
+                    ivBack.setPadding(pClose, pClose, pClose, pClose)
+                    ivBack.setImageResource(R.drawable.ic_close)
+                    ivBack.setBackgroundResource(R.drawable.bg_close_button)
+                } else {
+                    val pBack = (2 * resources.displayMetrics.density).toInt()
+                    ivBack.setPadding(pBack, pBack, pBack, pBack)
+                    ivBack.setImageResource(R.drawable.back_button_pink)
+                    ivBack.background = null
+                }
                 showPlayPauseButton()
                 if (isVideoMedia) {
                     val viewW = playerView.width.toFloat()
                     val viewH = playerView.height.toFloat()
                     if (viewW > 0f && viewH > 0f && videoContentW > 0f && videoContentH > 0f) {
-                        val inset = 16f * resources.displayMetrics.density
+                        val inset = cropInsetPx
                         val frameW = (viewW - 2 * inset).coerceAtLeast(1f)
                         val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                         val fitWidthScale = frameW / videoContentW
@@ -593,7 +613,7 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun clampVideoTranslation() {
-        val inset = 16f * resources.displayMetrics.density
+        val inset = cropInsetPx
         val viewW = if (playerView.width > 0) playerView.width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
         val viewH = if (playerView.height > 0) playerView.height.toFloat() else resources.displayMetrics.heightPixels.toFloat()
         val frameW = (viewW - 2 * inset).coerceAtLeast(1f)
@@ -793,7 +813,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     if (java.lang.Float.isNaN(factor) || java.lang.Float.isInfinite(factor)) return false
                     if (Math.abs(factor - 1.0f) < 0.001f) return true
 
-                    val inset = 16f * resources.displayMetrics.density
+                    val inset = cropInsetPx
                     val overlayView = videoFrameOverlay ?: playerView
                     val viewW = if (overlayView.width > 0) overlayView.width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
                     val viewH = if (overlayView.height > 0) overlayView.height.toFloat() else resources.displayMetrics.heightPixels.toFloat()
@@ -949,11 +969,14 @@ class ImageVideoConverter : AppCompatActivity() {
                     val cw = width.toFloat()
                     val ch = height.toFloat()
                     if (cw <= 0f || ch <= 0f) return
+                    // Story: the rounded 9:16 card itself is the frame. The
+                    // overlay only takes the pinch / drag gestures.
+                    if (isStory) return
 
                     // Crop frame: equal 16dp dim strips on all 4 sides
                     // RESIZE_MODE_ZOOM fills the view → dim areas show real video content,
                     // making it clear what portion is inside vs outside the crop.
-                    val inset = 16f * resources.displayMetrics.density
+                    val inset = cropInsetPx
                     frameR.set(inset, inset, cw - inset, ch - inset)
 
                     // Dim the strips outside the frame (all 4 sides)
@@ -1076,7 +1099,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     }
 
                     // Compute scale so the video fits inside the white borders
-                    val inset = 16f * resources.displayMetrics.density
+                    val inset = cropInsetPx
                     val frameW = (viewW - 2 * inset).coerceAtLeast(1f)
                     val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                     val fitWidthScale = if (videoContentW > 0f) frameW / videoContentW else 1f
@@ -1154,6 +1177,12 @@ class ImageVideoConverter : AppCompatActivity() {
                     } else bitmap
 
                     applyGradientBackground(softwareBitmap)
+                    // Size the photo against the real 9:16 card, never the full
+                    // screen, so it sits in the card from the first frame.
+                    if (overlayContainer.width == 0 || overlayContainer.height == 0) {
+                        overlayContainer.post { onResourceReady(bitmap, transition) }
+                        return
+                    }
 
                     // --- Build draggable image view in overlay ---
                     // Use FULL bitmap dimensions + FIT_CENTER so nothing is ever cropped during
@@ -1454,6 +1483,7 @@ class ImageVideoConverter : AppCompatActivity() {
         view.bringToFront()
         rvFilters.isVisible = false
         llTopTools.isVisible = false
+        videoTrimmerView.visibility = View.GONE
         findViewById<View>(R.id.storyShareBar)?.isVisible = false
         btnNext.visibility = View.GONE
         btnNextEdit.visibility = View.GONE
@@ -1475,6 +1505,7 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         findViewById<View>(R.id.drawControls)?.isVisible = false
         ivBack.visibility = View.VISIBLE
+        if (isStory && isVideoMedia) videoTrimmerView.visibility = View.VISIBLE
         llTopTools.isVisible = true
         llTopTools.bringToFront()
         btnNextEdit.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
@@ -2646,7 +2677,7 @@ class ImageVideoConverter : AppCompatActivity() {
         }
 
         // Same crop frame as the on-screen recorder: mediaContainer inset by 16dp.
-        val insetPx = (16f * resources.displayMetrics.density).toInt()
+        val insetPx = cropInsetPx.toInt()
         val cropW = (mediaContainer.width - 2 * insetPx)
         val cropH = (mediaContainer.height - 2 * insetPx)
         if (cropW <= 0 || cropH <= 0) return false
@@ -2797,7 +2828,7 @@ class ImageVideoConverter : AppCompatActivity() {
         showVideoConvertingPercentage(true)
         // Record only the inner crop frame (16dp inset from each side of mediaContainer).
         // This ensures the exported video matches exactly what the white frame shows.
-        val insetPx = (16f * resources.displayMetrics.density).toInt()
+        val insetPx = cropInsetPx.toInt()
         val cropW = (mediaContainer.width - 2 * insetPx).coerceAtLeast(4)
         val cropH = (mediaContainer.height - 2 * insetPx).coerceAtLeast(4)
         val width = (cropW / 2) * 2   // must be even for H.264 encoding

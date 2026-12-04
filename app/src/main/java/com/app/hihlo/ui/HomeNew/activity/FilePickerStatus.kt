@@ -276,6 +276,8 @@ class FilePickerStatus : AppCompatActivity() {
                 Log.d("MEDIA_DATA", "duration = ${item.duration}")
 
                 val isVideo = item.mediaType == "video"
+                // Opens the editor in story mode (9:16 card from the start).
+                com.app.hihlo.preferences.UserPreference.selectedMediaToUpload = "status"
 
                 val intent = Intent(holder.itemView.context, ImageVideoConverter::class.java).apply {
                     putExtra("uri", item.uri.toString())

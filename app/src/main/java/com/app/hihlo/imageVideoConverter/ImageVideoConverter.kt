@@ -97,6 +97,12 @@ class ImageVideoConverter : AppCompatActivity() {
     companion object {
         /** Boolean extra: hand video rendering to BackgroundUploadManager. */
         const val EXTRA_BACKGROUND_CONVERT = "background_convert"
+
+        /** Longest story video that can be kept after trimming (1:00). */
+        private const val STORY_MAX_CLIP_MS = 60_000L
+
+        /** Longest post / reel video that can be kept after trimming (2:30). */
+        private const val POST_MAX_CLIP_MS = 150_000L
     }
     private var customMusicUrl: String? = null
     private var customMusicLocalFile: java.io.File? = null
@@ -1068,9 +1074,11 @@ class ImageVideoConverter : AppCompatActivity() {
         player?.play()
         originalVideoDurationMs = getVideoDuration(uri)
 
+        // Longest clip that can be kept: 1 min for a story, 2:30 for posts and reels.
+        videoTrimmerView.setMaxTrimDurationMs(maxClipMs())
         videoTrimmerView.setVideoUri(uri.toUri(), originalVideoDurationMs)
         trimStartMs = 0L
-        trimEndMs = originalVideoDurationMs
+        trimEndMs = minOf(originalVideoDurationMs, maxClipMs())
 
         videoTrimmerView.setOnScrubChangedListener { ms ->
             player?.seekTo(ms)
@@ -1441,6 +1449,8 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     /** Every video (post, reel, story): trim bar on the left of Next, in one row. */
+    private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
+
     private fun placeTrimBar() {
         val d = resources.displayMetrics.density
         val unset = ConstraintLayout.LayoutParams.UNSET
@@ -3064,8 +3074,8 @@ class ImageVideoConverter : AppCompatActivity() {
             if (originalVideoDurationMs <= 0L) {
                 originalVideoDurationMs = player?.duration?.takeIf { it > 0 } ?: 5000L
             }
-            trimEndMs = originalVideoDurationMs
-            segmentDurationMs = originalVideoDurationMs
+            trimEndMs = minOf(originalVideoDurationMs, maxClipMs())
+            segmentDurationMs = trimEndMs
         }
         player?.repeatMode = Player.REPEAT_MODE_OFF
         player?.volume = 0f

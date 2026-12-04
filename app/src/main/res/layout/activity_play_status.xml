@@ -246,14 +246,15 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnMuteUnmute"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="8dp"
-            android:background="@drawable/circle_background"
+            android:background="@drawable/bg_feed_mute_circle"
             android:contentDescription="Mute/Unmute"
-            android:padding="10dp"
-            android:src="@drawable/volume_mute"
+            android:padding="7dp"
+            android:src="@drawable/un_mute_icon"
+            app:tint="@color/white"
             app:layout_constraintBottom_toTopOf="@id/captionContainer"
             app:layout_constraintEnd_toEndOf="parent" />
 

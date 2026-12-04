@@ -1516,6 +1516,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 }
             }
         }
+        // Instagram: after Share you land on Home, where the progress ring
+        // shows on your profile picture (tap it for the uploading page).
+        (activity as? HomeActivity)?.popBackToHome()
     }
 
     /** Refreshes this profile when a background upload finishes. */

@@ -99,6 +99,9 @@ import java.io.File
 import java.io.FileOutputStream
 import com.app.hihlo.model.reel.response.Payload as ReelPayload
 
+/** Upload notification permission is asked at most once per app run. */
+private var askedUploadNotificationPermission = false
+
 class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private var lastRefreshTime = 0L
     private var isMediaUploaded: Int = -1
@@ -1134,6 +1137,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         // Instagram-style background upload: ring on the "My Story" avatar.
         BackgroundUploadManager.state.observe(viewLifecycleOwner) { state ->
             storiesHeaderAdapter.setUploadState(state as? BackgroundUploadManager.State.Active)
+            if (state is BackgroundUploadManager.State.Active) askUploadNotificationPermission()
         }
 
         viewModel.getHomeLiveData().observe(viewLifecycleOwner) {
@@ -2470,6 +2474,30 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         files.firstOrNull()?.let {
             BackgroundUploadManager.Preview(it.absolutePath, MultipartUtils.isVideo(it))
         }
+
+    private val uploadNotificationPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { /* Upload runs either way; this only lets the progress show in the notification. */ }
+
+    /**
+     * Android 13+: the upload progress notification (seen when the app is in
+     * the background, like Instagram) needs the notification permission.
+     * Asked once per app run, when an upload starts.
+     */
+    private fun askUploadNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        if (askedUploadNotificationPermission) return
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            requireContext(), android.Manifest.permission.POST_NOTIFICATIONS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        askedUploadNotificationPermission = true
+        try {
+            uploadNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } catch (e: Exception) {
+            Log.w("HomeNewFragment", "notification permission request failed", e)
+        }
+    }
 
     /** Runs the upload in the background; progress shows on the My Story avatar. */
     private fun startBackgroundUpload(

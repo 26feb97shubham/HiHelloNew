@@ -17,6 +17,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -24,6 +25,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -75,6 +77,41 @@ object VideoExporter {
     private const val PROGRESS_POLL_MS = 250L
 
     /**
+     * Video bitrate of every export, like Instagram's stories and reels
+     * (~3.5 Mbps). 1:00 is about 27 MB and 2:30 about 66 MB. Phone cameras
+     * record at 15-50 Mbps, and a file that big was refused by the server
+     * (HTTP 413: "This file is too large...").
+     */
+    const val TARGET_VIDEO_BITRATE = 3_500_000
+
+    /** Above this the picked video is re-encoded even with no edits. */
+    private const val MAX_UPLOAD_BITRATE = 4_500_000
+
+    /** True when the picked video is so heavy that it must be compressed before upload. */
+    fun needsCompression(context: Context, uri: Uri): Boolean {
+        val bitrate = sourceBitrate(context, uri)
+        // Unknown bitrate: compress to be safe.
+        return bitrate <= 0 || bitrate > MAX_UPLOAD_BITRATE
+    }
+
+    /** Total bitrate (bits/s) from the file's metadata, or 0 if unknown. */
+    private fun sourceBitrate(context: Context, uri: Uri): Int {
+        val retriever = android.media.MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                ?.toIntOrNull() ?: 0
+        } catch (e: Exception) {
+            0
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
      * Renders [spec] to a new MP4 in the cache folder and returns it.
      * [onProgress] gets 0-100 on the main thread. Throws on failure.
      */
@@ -91,6 +128,12 @@ object VideoExporter {
             }
 
         val output = File(appContext.cacheDir, "HiHlo_Export_${System.currentTimeMillis()}.mp4")
+
+        // Never above the target, and never above the source (no point making
+        // a light video heavier).
+        val srcBitrate = withContext(Dispatchers.IO) { sourceBitrate(appContext, spec.sourceUri) }
+        val videoBitrate = if (srcBitrate in 500_000 until TARGET_VIDEO_BITRATE) srcBitrate
+        else TARGET_VIDEO_BITRATE
 
         // Transformer must be created and used on a thread with a Looper.
         return withContext(Dispatchers.Main) {
@@ -110,7 +153,15 @@ object VideoExporter {
                 }
 
                 try {
+                    val encoderFactory = DefaultEncoderFactory.Builder(appContext)
+                        .setRequestedVideoEncoderSettings(
+                            VideoEncoderSettings.Builder()
+                                .setBitrate(videoBitrate)
+                                .build()
+                        )
+                        .build()
                     val built = Transformer.Builder(appContext)
+                        .setEncoderFactory(encoderFactory)
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(
                                 composition: Composition,

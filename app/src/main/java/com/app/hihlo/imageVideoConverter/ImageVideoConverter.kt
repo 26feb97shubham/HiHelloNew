@@ -2949,7 +2949,13 @@ class ImageVideoConverter : AppCompatActivity() {
         val hasCustomMusic = customMusicLocalFile != null || customMusicUrl != null
         val isTrimmed = trimStartMs > 0L || (trimEndMs > 0L && trimEndMs < originalVideoDurationMs && (originalVideoDurationMs - trimEndMs) > 1000L)
         val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f
-        if (!hasTextOrStickers && !hasFilter && !hasVideoZoom && !isTrimmed && !hasCustomMusic && !audioMuted) {
+        // A phone camera video (15-50 Mbps) is far too big to upload as it is,
+        // even with no edits: the server answered 413 "file too large" for a
+        // 1:00 story. Re-encode it at ~3.5 Mbps like Instagram.
+        val needsCompression = com.app.hihlo.upload.VideoExporter.needsCompression(this, sourceUri)
+        if (!hasTextOrStickers && !hasFilter && !hasVideoZoom && !isTrimmed && !hasCustomMusic && !audioMuted &&
+            !needsCompression
+        ) {
             // Nothing to render: the existing flow just returns the file.
             return false
         }
@@ -3129,7 +3135,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 setVideoEncoder(MediaRecorder.VideoEncoder.H264)
                 setVideoSize(width, height)
                 setVideoFrameRate(30)
-                setVideoEncodingBitRate(8000000)
+                setVideoEncodingBitRate(com.app.hihlo.upload.VideoExporter.TARGET_VIDEO_BITRATE)
                 setOutputFile(videoFile.absolutePath)
                 prepare()
                 start()

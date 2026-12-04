@@ -50,11 +50,12 @@ object MediaStreaming {
     /** How much of an upcoming video we fetch ahead of time (~2-4 s of a 720p clip). */
     const val PREFETCH_BYTES = 1L * 1024 * 1024
 
-    // Buffer window: start after 1 s, keep 5-15 s ahead, never the whole file.
-    private const val MIN_BUFFER_MS = 5_000
-    private const val MAX_BUFFER_MS = 15_000
-    private const val START_BUFFER_MS = 1_000
-    private const val REBUFFER_MS = 2_000
+    // Same window as the Home feed player: start after 0.5 s of video, keep 3-10 s
+    // ahead, never the whole file. Starts fast and keeps scrolling light.
+    private const val MIN_BUFFER_MS = 3_000
+    private const val MAX_BUFFER_MS = 10_000
+    private const val START_BUFFER_MS = 500
+    private const val REBUFFER_MS = 1_000
 
     private const val MAX_PARALLEL_PREFETCH = 2
 

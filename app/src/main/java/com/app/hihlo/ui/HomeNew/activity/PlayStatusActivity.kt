@@ -681,7 +681,13 @@ class PlayStatusActivity : AppCompatActivity() {
 
         updateUIForStory(story)
         prefetchUpcomingStories()
-        releasePlayer()
+        // Keep one player for the whole viewer (like the Home feed) instead of building a
+        // new ExoPlayer for every story: the next video starts on a warm decoder and cache.
+        player?.let {
+            it.playWhenReady = false
+            it.stop()
+            it.clearMediaItems()
+        }
         handler.removeCallbacks(imageRunnable)
         progressHandler.removeCallbacksAndMessages(null)
 
@@ -734,12 +740,9 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.playerView.visibility = View.VISIBLE
             // Stream the story in chunks through the shared disk cache instead of a plain
             // full download; only a few seconds are buffered ahead of the playhead.
-            player = ExoPlayer.Builder(this)
-                .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
-                .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(this))
-                .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(this))
-                .build()
-            binding.playerView.player = player
+            val player = storyPlayer()
+            this.player = player
+            if (binding.playerView.player !== player) binding.playerView.player = player
             // Fill the 9:16 card; anything outside it is cropped.
             binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             val rawUrl = story.asset_url ?: ""
@@ -765,12 +768,26 @@ class PlayStatusActivity : AppCompatActivity() {
 
             player?.play()
             startVideoProgress()
-            player?.addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(state: Int) {
-                    if (state == Player.STATE_ENDED) playNext()
-                }
-            })
         }
+    }
+
+    /** The viewer's single, reused player; streams in chunks through the shared cache. */
+    @OptIn(UnstableApi::class)
+    private fun storyPlayer(): ExoPlayer {
+        player?.let { return it }
+        return ExoPlayer.Builder(this)
+            .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(this))
+            .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(this))
+            .build()
+            .also { p ->
+                p.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_ENDED) playNext()
+                    }
+                })
+                player = p
+            }
     }
 
     /**

@@ -139,6 +139,8 @@ class PlayStatusActivity : AppCompatActivity() {
     private val HOLD_MOVE_THRESHOLD_DP = 50f
     private var isHoldPause = false
     private var isDismissing = false
+    /** Set once the viewer starts closing; nothing may advance or touch the story list after it. */
+    private var isClosing = false
     private var wasMutedBeforeBackground = false
     private var isUserMuteStory = false
 
@@ -581,6 +583,9 @@ class PlayStatusActivity : AppCompatActivity() {
         )
     }
     private fun getCurrentStory() = getCurrentUser().stories[currentStoryIndex]
+
+    private fun currentStoryOrNull(): Story? =
+        userStoryList.getOrNull(currentUserIndex)?.stories?.getOrNull(currentStoryIndex)
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupSwipeToDismiss() {
@@ -1170,12 +1175,21 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     private fun moveToNextUser() {
+        if (currentUserIndex + 1 >= userStoryList.size) {
+            // Last story of the last person: close without moving the indexes past the end.
+            // They used to point one past the list, so onPause -> pauseStory() during the
+            // close animation read userStoryList[size] and crashed the app.
+            currentStoryIndex = (getCurrentUser().stories.size - 1).coerceAtLeast(0)
+            finish()
+            return
+        }
         currentUserIndex++
         currentStoryIndex = 0
-        if (currentUserIndex >= userStoryList.size) finish() else playCurrentStory()
+        playCurrentStory()
     }
 
     private fun playNext() {
+        if (isClosing || currentUserIndex !in userStoryList.indices) return
         currentStoryIndex++
         val user = getCurrentUser()
         if (currentStoryIndex >= user.stories.size) {
@@ -1374,7 +1388,7 @@ class PlayStatusActivity : AppCompatActivity() {
         if (isPaused) return
         isPaused = true
         player?.pause()
-        if (getCurrentStory().asset_type == "I") {
+        if (currentStoryOrNull()?.asset_type == "I") {
             val elapsed = System.currentTimeMillis() - imageStartTime
             imageRemaining = (imageDuration - elapsed).coerceAtLeast(0)
         }
@@ -1390,8 +1404,10 @@ class PlayStatusActivity : AppCompatActivity() {
             pausedByLifecycle = true
             return
         }
+        if (isClosing) return
+        val story = currentStoryOrNull() ?: return
         isPaused = false
-        if (getCurrentStory().asset_type == "I") {
+        if (story.asset_type == "I") {
             startImageProgress()
         } else {
             player?.play()
@@ -1869,6 +1885,13 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     override fun finish() {
+        if (isClosing) return
+        isClosing = true
+        // Stop the photo timer, progress bar and video now so nothing fires during the close animation.
+        isPaused = true
+        handler.removeCallbacksAndMessages(null)
+        progressHandler.removeCallbacksAndMessages(null)
+        player?.pause()
         val root = binding.root
         if (RTVariable.IS_STATUS_PROFILE_CLICKED) {
             RTVariable.IS_STATUS_VIEWER_FINISHED = true

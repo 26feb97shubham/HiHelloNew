@@ -515,8 +515,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.TEXT_OVERLAY -> {
                 // ── Step 2: Cropping & Editing ──
-                // Video trims right here: in one row with Next (post / reel),
-                // or at the bottom of the card for a story.
+                // Video trims right here, in one row with Next (post, reel, story).
                 videoTrimmerView.visibility = if (isVideoMedia) View.VISIBLE else View.GONE
                 placeTrimBar()
                 tvTime.visibility = View.GONE
@@ -1358,6 +1357,9 @@ class ImageVideoConverter : AppCompatActivity() {
         // Keep the speaker button (bottom right of a video) and the rail in sync.
         btnMuteUnmute.setOnClickListener { toggleMute() }
 
+        // Story video: Next (right of the trim bar) opens the Share sheet.
+        if (isStory) btnNextEdit.setOnClickListener { showShareSheet() }
+
         // Bottom share bar (stories only).
         findViewById<View>(R.id.btnYourStory).setOnClickListener { shareStoryNow() }
         findViewById<View>(R.id.btnStoryArrow).setOnClickListener { showShareSheet() }
@@ -1418,48 +1420,22 @@ class ImageVideoConverter : AppCompatActivity() {
         }
     }
 
-    /**
-     * Post / reel: trim bar on the left of Next, in one row.
-     * Story: trim bar at the bottom of the card, caption just above it.
-     */
+    /** Every video (post, reel, story): trim bar on the left of Next, in one row. */
     private fun placeTrimBar() {
         val d = resources.displayMetrics.density
         val unset = ConstraintLayout.LayoutParams.UNSET
-        val parent = ConstraintLayout.LayoutParams.PARENT_ID
         (videoTrimmerView.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.startToStart = parent
+            lp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
             lp.marginStart = (16 * d).toInt()
-            lp.topToTop = unset
-            lp.topToBottom = unset
-            lp.bottomToTop = unset
             lp.endToEnd = unset
-            lp.endToStart = unset
-            if (isStory) {
-                lp.endToEnd = parent
-                lp.marginEnd = (16 * d).toInt()
-                lp.bottomToBottom = R.id.mediaContainer
-                lp.bottomMargin = (12 * d).toInt()
-            } else {
-                lp.endToStart = R.id.btnNextEdit
-                lp.marginEnd = (10 * d).toInt()
-                lp.topToTop = R.id.btnNextEdit
-                lp.bottomToBottom = R.id.btnNextEdit
-                lp.bottomMargin = 0
-            }
+            lp.bottomToTop = unset
+            lp.topToBottom = unset
+            lp.endToStart = R.id.btnNextEdit
+            lp.marginEnd = (10 * d).toInt()
+            lp.topToTop = R.id.btnNextEdit
+            lp.bottomToBottom = R.id.btnNextEdit
+            lp.bottomMargin = 0
             videoTrimmerView.layoutParams = lp
-        }
-        val caption = findViewById<View>(R.id.etStoryCaption) ?: return
-        (caption.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (isStory && isVideoMedia) {
-                lp.bottomToBottom = unset
-                lp.bottomToTop = R.id.videoTrimmerView
-                lp.bottomMargin = (8 * d).toInt()
-            } else {
-                lp.bottomToTop = unset
-                lp.bottomToBottom = R.id.mediaContainer
-                lp.bottomMargin = (12 * d).toInt()
-            }
-            caption.layoutParams = lp
         }
     }
 
@@ -1467,9 +1443,12 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun updateStoryShareBar() {
         val bar = findViewById<View>(R.id.storyShareBar) ?: return
         val drawing = findViewById<View>(R.id.drawControls)?.isVisible == true
-        val show = isStory && currentStep == MediaStep.TEXT_OVERLAY && !drawing
+        val editing = isStory && currentStep == MediaStep.TEXT_OVERLAY && !drawing
+        findViewById<View>(R.id.etStoryCaption)?.isVisible = editing
+        // Photo story: Your story / Close Friends / arrow. Video story: the
+        // trim bar + Next row (Next opens the Share sheet).
+        val show = editing && !isVideoMedia
         bar.isVisible = show
-        findViewById<View>(R.id.etStoryCaption)?.isVisible = show
         if (show) {
             btnNext.visibility = View.GONE
             btnNextEdit.visibility = View.GONE

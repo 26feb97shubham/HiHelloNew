@@ -997,11 +997,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                         selectedBottomSheetType = "status"
                         //checkGalleryPermissionAndPick2()
                         val bottomSheet = FilePickerBottomsheet()
+                        bottomSheet.backgroundConvert = true
                         bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
                             // uri and type are already returned as strings, no Intent parsing needed
                             val mediaType = type          // "image" or "video"
                             val contentUri = Uri.parse(uri)
                             RTVariable.HEADLINE_CAPTION = headline
+                            if (startExportedUpload("status")) return@setOnMediaSelectedListener
                             Handler(Looper.getMainLooper()).post {
                                 // Ensure your fragment/activity is still attached if needed
                                 val file = getCacheFileFromContentUri(contentUri)
@@ -1179,10 +1181,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             selectedBottomSheetType = "reel"
 
             val bottomSheet = VideoFilePickerBottomsheet()
+            bottomSheet.backgroundConvert = true
             bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
                 val mediaType = type
                 val contentUri = Uri.parse(uri)
                 RTVariable.HEADLINE_CAPTION = headline
+                if (startExportedUpload("reel")) return@setOnMediaSelectedListener
                 Handler(Looper.getMainLooper()).post {
                     val file = getCacheFileFromContentUri(contentUri)
                     val typeCode = if (mediaType == "video") "V" else "I"
@@ -1253,6 +1257,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 if (headline.isNotEmpty()) {
                     RTVariable.HEADLINE_CAPTION = headline
                 }
+                if (startExportedUpload(selectedBottomSheetType)) return@registerForActivityResult
                 val contentUri = Uri.parse(savedUriString)
 
                 val file = getCacheFileFromContentUri(contentUri)
@@ -1323,6 +1328,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val intent = Intent(requireActivity(), ImageVideoConverter::class.java).apply {
             putExtra("uri", uri.toString())
             putExtra("isVideo", isVideo)
+            putExtra(ImageVideoConverter.EXTRA_BACKGROUND_CONVERT, true)
         }
         previewResultLauncher.launch(intent)
     }
@@ -1519,6 +1525,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         // Instagram: after Share you land on Home, where the progress ring
         // shows on your profile picture (tap it for the uploading page).
         (activity as? HomeActivity)?.popBackToHome()
+    }
+
+    /**
+     * An edited video handed over by the editor: render + upload it in the
+     * background and go to Home (Instagram), instead of converting on screen.
+     */
+    private fun startExportedUpload(uploadType: String): Boolean {
+        val spec = BackgroundUploadManager.takePendingExport() ?: return false
+        com.app.hihlo.upload.ExportedVideoUpload.start(requireContext(), spec, uploadType)
+        (activity as? HomeActivity)?.popBackToHome()
+        return true
     }
 
     /** Refreshes this profile when a background upload finishes. */

@@ -2400,73 +2400,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     /**
      * Story / Video picked and edited in ImageVideoConverter: render the edit
-     * (Converting...) and then upload it (Uploading...) in the background,
-     * using the same API calls and thumbnail rules as [uploadImage].
+     * (Converting...) and then upload it (Uploading...) in the background.
      */
     private fun uploadExportedVideo(spec: VideoExportSpec, uploadType: String) {
-        val caption = RTVariable.HEADLINE_CAPTION
-        RTVariable.HEADLINE_CAPTION = ""
-        // A new upload while another runs is queued by BackgroundUploadManager
-        // (it used to be refused here, and the user's post was lost).
-
-        val authToken = "Bearer " + Preferences
-            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
-            ?.payload?.authToken
-        val userCoverPath = RTVariable.COVER_PHOTO_PATH
-        RTVariable.COVER_PHOTO_PATH = ""
-        val postHeightSize = UserPreference.selectedCropRatio
-        val appContext = requireContext().applicationContext
-
-        val started = BackgroundUploadManager.start(
-            requireContext(),
-            uploadType,
-            { onProgress -> VideoExporter.export(appContext, spec, onProgress) },
-            null,
-            { converted, onProgress ->
-                val videoFile = converted ?: throw IllegalStateException("No converted video")
-                val files = listOf(videoFile)
-                val outcome: BackgroundUploadManager.Outcome = when (uploadType) {
-                    "status" -> {
-                        val response = ApiRepository().addStoryApiMultiPart(
-                            authToken, "V", caption, files, onProgress
-                        )
-                        BackgroundUploadManager.Outcome(
-                            success = response.status == 1 && response.code == 200,
-                            message = response.message
-                        )
-                    }
-                    else -> {
-                        val thumbnail = if (userCoverPath.isNotEmpty() && File(userCoverPath).exists()) {
-                            File(userCoverPath)
-                        } else {
-                            MediaUtils.extractVideoThumbnail(appContext, videoFile) ?: File("")
-                        }
-                        val response = if (uploadType == "reel") {
-                            ApiRepository().addReelApiMultiPart(
-                                authToken, "V", caption, thumbnail, files, onProgress
-                            )
-                        } else {
-                            ApiRepository().addPostApiMultiPart(
-                                authToken, "V", caption, postHeightSize, thumbnail, files, onProgress
-                            )
-                        }
-                        BackgroundUploadManager.Outcome(
-                            success = response.status == 1 && response.code == 200,
-                            message = response.message
-                        )
-                    }
-                }
-                outcome
-            }
-        )
-        if (!started) {
-            Toast.makeText(
-                requireContext(),
-                "Please wait, your previous upload is still in progress",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
+        com.app.hihlo.upload.ExportedVideoUpload.start(requireContext(), spec, uploadType)
         (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
     }
 

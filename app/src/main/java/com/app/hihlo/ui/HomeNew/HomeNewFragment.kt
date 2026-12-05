@@ -1864,6 +1864,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             val bottomSheet = NewPostPickerBottomsheet()
             bottomSheet.onTabSelected = { tab ->
                 when (tab) {
+                    "post" -> openPostImagePicker()
                     "story" -> openStoryPicker()
                     "reel" -> openVideoPicker()
                 }
@@ -1949,15 +1950,24 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             RTVariable.SELECT_OPTION = false
             selectedBottomSheetType = "reel"
 
-            val bottomSheet = VideoFilePickerBottomsheet()
+            // Same picker as Post, in Video mode (videos up to 10 min).
+            val bottomSheet = NewPostPickerBottomsheet()
+            bottomSheet.pickerMode = NewPostPickerBottomsheet.MODE_REEL
             bottomSheet.backgroundConvert = true
+            bottomSheet.onTabSelected = { tab ->
+                when (tab) {
+                    "post" -> openPostImagePicker()
+                    "story" -> openStoryPicker()
+                    "reel" -> openVideoPicker()
+                }
+            }
 
             bottomSheet.setOnDismissListener {
                 isUploadBottomSheetOpen = false
                 updateActiveVideo()
             }
 
-            bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+            bottomSheet.setOnEditedMediaListener { uri, type, headline ->
                 val mediaType = type
                 val contentUri = Uri.parse(uri)
                 RTVariable.HEADLINE_CAPTION = headline
@@ -1965,7 +1975,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 if (pendingExport != null) {
                     // Edited video: convert + upload in the background.
                     uploadExportedVideo(pendingExport, "reel")
-                    return@setOnMediaSelectedListener
+                    return@setOnEditedMediaListener
                 }
                 Handler(Looper.getMainLooper()).post {
                     val file = getCacheFileFromContentUri(contentUri)
@@ -1973,7 +1983,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     file?.let { uploadImage(it, typeCode, "reel") }
                 }
             }
-            bottomSheet.show(parentFragmentManager, "VideoFilePickerBottomSheet")
+            bottomSheet.show(parentFragmentManager, "VideoPickerBottomSheet")
         } else {
             Utils.showCustom_Snackbar(
                 requireActivity().findViewById(android.R.id.content),
@@ -2111,8 +2121,17 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     RTVariable.SELECT_OPTION = true
                     selectedBottomSheetType = "status"
 
-                    val bottomSheet = FilePickerBottomsheet()
+                    // Same picker as Post, in Story mode.
+                    val bottomSheet = NewPostPickerBottomsheet()
+                    bottomSheet.pickerMode = NewPostPickerBottomsheet.MODE_STATUS
                     bottomSheet.backgroundConvert = true
+                    bottomSheet.onTabSelected = { tab ->
+                        when (tab) {
+                            "post" -> openPostImagePicker()
+                            "story" -> openStoryPicker()
+                            "reel" -> openVideoPicker()
+                        }
+                    }
 
 //                                isUploadBottomSheetOpen = true
 
@@ -2121,7 +2140,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         updateActiveVideo()
                     }
 
-                    bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+                    bottomSheet.setOnEditedMediaListener { uri, type, headline ->
                         val mediaType = type
                         val contentUri = Uri.parse(uri)
                         RTVariable.HEADLINE_CAPTION = headline
@@ -2129,7 +2148,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         if (pendingExport != null) {
                             // Edited video: convert + upload in the background.
                             uploadExportedVideo(pendingExport, "status")
-                            return@setOnMediaSelectedListener
+                            return@setOnEditedMediaListener
                         }
                         Handler(Looper.getMainLooper()).post {
                             val file = getCacheFileFromContentUri(contentUri)

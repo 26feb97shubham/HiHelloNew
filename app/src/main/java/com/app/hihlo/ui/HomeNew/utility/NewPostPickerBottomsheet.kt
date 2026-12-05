@@ -18,6 +18,7 @@ import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -94,6 +95,33 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     var imagesOnly = false
 
     private var isMultiSelectMode = false
+
+    /**
+     * Which upload this picker is for: "post" (default), "status" (Story) or
+     * "reel" (shown as "Video" in the app). Story and Video open the same
+     * editor as before (ImageVideoConverter) and return through
+     * [setOnEditedMediaListener].
+     */
+    var pickerMode = MODE_POST
+
+    /** Story / Video: let the editor hand video rendering to BackgroundUploadManager (Home). */
+    var backgroundConvert = false
+
+    fun interface OnEditedMediaListener {
+        fun onEditedMedia(uri: String, type: String, headline: String)
+    }
+
+    private var editedListener: OnEditedMediaListener? = null
+
+    fun setOnEditedMediaListener(listener: OnEditedMediaListener) {
+        editedListener = listener
+    }
+
+    private val isPostMode get() = pickerMode == MODE_POST
+    private val videosOnly get() = pickerMode == MODE_REEL
+
+    /** The camera tile is only in the Post picker. */
+    private val cameraOffset get() = if (isPostMode && !imagesOnly) 1 else 0
 
     /** The item shown in the big preview (what Next uses in single mode). */
     private var previewItem: MediaModel? = null
@@ -172,6 +200,25 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
         }
 
+    /** Story / Video: result of the existing editor (ImageVideoConverter). */
+    private val editorLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            val data = result.data
+            val returnedUri = data?.getStringExtra(com.app.hihlo.ui.profile.fragment.ProfileFragment.EXTRA_CROPPED_URI)
+                ?: data?.getStringExtra("uri") ?: ""
+            val returnedType = data?.getStringExtra("type") ?: ""
+            val headline = data?.getStringExtra("headline_caption") ?: ""
+            val coverPath = data?.getStringExtra("cover_path") ?: ""
+            val coverUri = data?.getStringExtra("cover_uri") ?: ""
+            if (coverPath.isNotEmpty()) RTVariable.COVER_PHOTO_PATH = coverPath
+            if (coverUri.isNotEmpty()) RTVariable.COVER_PHOTO_URI = coverUri
+            if (returnedUri.isNotEmpty()) {
+                editedListener?.onEditedMedia(returnedUri, returnedType, headline)
+            }
+            dismissAllowingStateLoss()
+        }
+
     private val takePictureLauncher =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
             val uri = pendingCameraUri
@@ -218,7 +265,18 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         recyclerView.layoutManager = GridLayoutManager(requireContext(), GRID_COLUMNS)
         recyclerView.itemAnimator = null
 
-        binding.tvPickerTitle.text = if (imagesOnly) "Add photos" else "New Post"
+        binding.tvPickerTitle.text = when {
+            imagesOnly -> "Add photos"
+            pickerMode == MODE_STATUS -> "New Story"
+            pickerMode == MODE_REEL -> "New Video"
+            else -> "New Post"
+        }
+        // Story and Video pick one item, like before.
+        binding.btnSelectMulti.isVisible = isPostMode
+        if (videosOnly) {
+            currentFilter = MediaTypeFilter.VIDEOS
+            binding.titleTextView.text = "Videos"
+        }
         setupPreviewCarousel()
         binding.btnClose.setOnClickListener { dismiss() }
         binding.btnNext.setOnClickListener { onNextClicked() }
@@ -227,6 +285,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             if (isMultiSelectMode) exitMultiSelectMode() else enterMultiSelectMode(previewItem)
         }
         setupTabs()
+        setupFastScroller()
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -277,15 +336,78 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun setupTabs() {
         val callback = onTabSelected
         binding.tabsBar.isVisible = callback != null && !imagesOnly
-        binding.tabPost.setOnClickListener { /* already here */ }
-        binding.tabStory.setOnClickListener {
+        // Current one is the pink pill.
+        binding.tabPost.isSelected = pickerMode == MODE_POST
+        binding.tabStory.isSelected = pickerMode == MODE_STATUS
+        binding.tabReel.isSelected = pickerMode == MODE_REEL
+        fun go(mode: String) {
+            if (mode == pickerMode) return
             dismiss()
-            callback?.invoke("story")
+            callback?.invoke(if (mode == MODE_STATUS) "story" else if (mode == MODE_REEL) "reel" else "post")
         }
-        binding.tabReel.setOnClickListener {
-            dismiss()
-            callback?.invoke("reel")
+        binding.tabPost.setOnClickListener { go(MODE_POST) }
+        binding.tabStory.setOnClickListener { go(MODE_STATUS) }
+        binding.tabReel.setOnClickListener { go(MODE_REEL) }
+    }
+
+    // ---------------------------------------------------------
+    // Fast scroller (right edge, same as the Story / Video pickers)
+    // ---------------------------------------------------------
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupFastScroller() {
+        val handle = binding.ivFastScroller
+        var grabOffset = 0f
+        handle.setOnTouchListener { view, event ->
+            val rv = binding.recyclerView
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    grabOffset = view.y - event.rawY
+                    // Give the grid the room while scrubbing.
+                    binding.pickerAppBar.setExpanded(false, false)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val minY = rv.y
+                    val maxY = rv.y + rv.height - view.height
+                    if (maxY <= minY) return@setOnTouchListener true
+                    val y = (event.rawY + grabOffset).coerceIn(minY, maxY)
+                    view.y = y
+                    val proportion = (y - minY) / (maxY - minY)
+                    val range = rv.computeVerticalScrollRange() - rv.computeVerticalScrollExtent()
+                    rv.scrollBy(0, (proportion * range).toInt() - rv.computeVerticalScrollOffset())
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.performClick()
+                    true
+                }
+                else -> false
+            }
         }
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                updateFastScroller()
+            }
+        })
+        binding.pickerAppBar.addOnOffsetChangedListener { _, _ -> updateFastScroller() }
+    }
+
+    /** Puts the handle at the grid's scroll position; hidden when the grid can't scroll. */
+    private fun updateFastScroller() {
+        val b = _binding ?: return
+        val rv = b.recyclerView
+        val handle = b.ivFastScroller
+        val range = rv.computeVerticalScrollRange() - rv.computeVerticalScrollExtent()
+        if (range <= 0 || rv.height <= handle.height) {
+            handle.visibility = View.INVISIBLE
+            return
+        }
+        handle.visibility = View.VISIBLE
+        val proportion = rv.computeVerticalScrollOffset().toFloat() / range
+        val minY = rv.y
+        val maxY = rv.y + rv.height - handle.height
+        handle.y = minY + (maxY - minY) * proportion.coerceIn(0f, 1f)
     }
 
     // ---------------------------------------------------------
@@ -293,6 +415,21 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------
 
     private fun onNextClicked() {
+        if (!isPostMode) {
+            val item = previewItem ?: return
+            val isVideo = item.mediaType == "video"
+            UserPreference.selectedMediaToUpload = pickerMode
+            saveScrollPosition()
+            val intent = android.content.Intent(
+                requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter::class.java
+            ).apply {
+                putExtra("uri", item.uri.toString())
+                putExtra("isVideo", isVideo)
+                putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter.EXTRA_BACKGROUND_CONVERT, backgroundConvert)
+            }
+            editorLauncher.launch(intent)
+            return
+        }
         if (isMultiSelectMode && selectedUris.isNotEmpty()) {
             saveScrollPosition()
             multiListener?.onMultiMediaSelected(selectedUris.toList())
@@ -505,6 +642,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         )
         val selection = if (imagesOnly) {
             "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"
+        } else if (videosOnly) {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}"
         } else {
             "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
                     "${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}," +
@@ -587,6 +726,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             Album(null, "Favorites", null, 0, MediaTypeFilter.FAVORITES) to R.drawable.ic_picker_heart,
             Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS) to R.drawable.ic_picker_photos
         )
+        if (videosOnly) quick.removeAll { it.first.type == MediaTypeFilter.PHOTOS }
         if (!imagesOnly) quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
         val quickRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         quick.forEach { (album, icon) ->
@@ -744,9 +884,13 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         val image = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString()
         val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
         val typeCol = MediaStore.Files.FileColumns.MEDIA_TYPE
-        val filter = if (imagesOnly && currentFilter != MediaTypeFilter.PHOTOS && currentFilter != MediaTypeFilter.FAVORITES) {
-            MediaTypeFilter.PHOTOS
-        } else currentFilter
+        val filter = when {
+            imagesOnly && currentFilter != MediaTypeFilter.PHOTOS && currentFilter != MediaTypeFilter.FAVORITES ->
+                MediaTypeFilter.PHOTOS
+            // Video picker: only videos, from any album.
+            videosOnly && currentFilter != MediaTypeFilter.FAVORITES -> MediaTypeFilter.VIDEOS
+            else -> currentFilter
+        }
 
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
@@ -757,6 +901,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             MediaTypeFilter.FAVORITES -> {
                 if (imagesOnly) {
                     clauses.add("$typeCol=?"); args.add(image)
+                } else if (videosOnly) {
+                    clauses.add("$typeCol=?"); args.add(video)
                 } else {
                     clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
                 }
@@ -775,6 +921,11 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         currentBucketId?.let {
             clauses.add("${MediaStore.MediaColumns.BUCKET_ID}=?"); args.add(it)
         }
+        // Videos: only 1 s to 10 min. Longer ones don't show up at all.
+        clauses.add(
+            "($typeCol=$image OR (${MediaStore.MediaColumns.DURATION} > $MIN_VIDEO_MS " +
+                    "AND ${MediaStore.MediaColumns.DURATION} <= $MAX_VIDEO_MS))"
+        )
 
         val projection = arrayOf(
             MediaStore.Files.FileColumns._ID,
@@ -806,7 +957,9 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                     val size = it.getLong(sizeCol)
                     val duration = it.getLong(durationCol)
                     if (size <= 0L) continue
-                    if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO && duration in 0..1000) continue
+                    if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO &&
+                        (duration <= MIN_VIDEO_MS || duration > MAX_VIDEO_MS)
+                    ) continue
                     val isImage = type == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
                     val contentUri = ContentUris.withAppendedId(
                         if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -843,6 +996,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             updateSelectionUI()
         }
         restoreScrollPosition()
+        binding.recyclerView.post { updateFastScroller() }
     }
 
     private fun loadNextPage() {
@@ -858,7 +1012,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     private fun showDateBubble(adapterPosition: Int) {
         val b = _binding ?: return
-        val item = mediaList.getOrNull(adapterPosition - CAMERA_OFFSET) ?: return
+        val item = mediaList.getOrNull(adapterPosition - cameraOffset) ?: return
         if (item.dateAdded <= 0L) return
         val millis = item.dateAdded * 1000L
         b.tvDateBubble.text = when {
@@ -890,6 +1044,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             val txtDuration: TextView = view.findViewById(R.id.txtDuration)
             val selectionOverlay: View = view.findViewById(R.id.selectionOverlay)
             val selectionNumber: TextView = view.findViewById(R.id.selectionNumber)
+            val mediaType: ImageView = view.findViewById(R.id.ivMediaType)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -902,27 +1057,33 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             return ViewHolder(view)
         }
 
-        override fun getItemCount(): Int = list.size + CAMERA_OFFSET
+        override fun getItemCount(): Int = list.size + cameraOffset
 
         @SuppressLint("NotifyDataSetChanged")
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            if (position < CAMERA_OFFSET) {
+            if (position < cameraOffset) {
                 holder.imgCamera.isVisible = true
                 holder.imgThumb.setImageDrawable(null)
                 holder.txtDuration.isVisible = false
                 holder.selectionOverlay.isVisible = false
                 holder.selectionNumber.isVisible = false
+                holder.mediaType.isVisible = false
                 holder.itemView.setOnClickListener { openCamera() }
                 holder.itemView.setOnLongClickListener(null)
                 return
             }
             holder.imgCamera.isVisible = false
-            val item = list[position - CAMERA_OFFSET]
+            val item = list[position - cameraOffset]
 
             Glide.with(holder.imgThumb).load(item.uri).centerCrop().into(holder.imgThumb)
 
             val isVideo = item.mediaType == "video"
             holder.txtDuration.isVisible = isVideo
+            // Grey circle, top-left: play for videos, picture for photos.
+            holder.mediaType.isVisible = true
+            holder.mediaType.setImageResource(
+                if (isVideo) R.drawable.ic_picker_type_video else R.drawable.ic_picker_type_image
+            )
             if (isVideo) holder.txtDuration.text = formatDuration(item.duration)
             holder.itemView.alpha = if (imagesOnly && isVideo) 0.35f else 1f
 
@@ -962,7 +1123,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
 
             holder.itemView.setOnLongClickListener {
-                if (!isMultiSelectMode && !isVideo) {
+                if (isPostMode && !isMultiSelectMode && !isVideo) {
                     showPreview(item)
                     enterMultiSelectMode(item)
                 }
@@ -1018,8 +1179,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         _binding = null
     }
 
-    private companion object {
+    companion object {
         const val GRID_COLUMNS = 4
-        const val CAMERA_OFFSET = 1
+        const val MODE_POST = "post"
+        const val MODE_STATUS = "status"
+        const val MODE_REEL = "reel"
+        const val MIN_VIDEO_MS = 1_000L
+        const val MAX_VIDEO_MS = 10 * 60 * 1_000L
     }
 }

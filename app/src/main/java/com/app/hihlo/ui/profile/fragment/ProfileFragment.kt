@@ -996,14 +996,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                         RTVariable.SELECT_OPTION = true
                         selectedBottomSheetType = "status"
                         //checkGalleryPermissionAndPick2()
-                        val bottomSheet = FilePickerBottomsheet()
+                        // Same picker as Post, in Story mode.
+                        val bottomSheet = NewPostPickerBottomsheet()
+                        bottomSheet.pickerMode = NewPostPickerBottomsheet.MODE_STATUS
                         bottomSheet.backgroundConvert = true
-                        bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
-                            // uri and type are already returned as strings, no Intent parsing needed
+                        bottomSheet.setOnEditedMediaListener { uri, type, headline ->
                             val mediaType = type          // "image" or "video"
                             val contentUri = Uri.parse(uri)
                             RTVariable.HEADLINE_CAPTION = headline
-                            if (startExportedUpload("status")) return@setOnMediaSelectedListener
+                            if (startExportedUpload("status")) return@setOnEditedMediaListener
                             Handler(Looper.getMainLooper()).post {
                                 // Ensure your fragment/activity is still attached if needed
                                 val file = getCacheFileFromContentUri(contentUri)
@@ -1180,13 +1181,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             RTVariable.SELECT_OPTION = false
             selectedBottomSheetType = "reel"
 
-            val bottomSheet = VideoFilePickerBottomsheet()
+            // Same picker as Post, in Video mode (videos up to 10 min).
+            val bottomSheet = NewPostPickerBottomsheet()
+            bottomSheet.pickerMode = NewPostPickerBottomsheet.MODE_REEL
             bottomSheet.backgroundConvert = true
-            bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+            bottomSheet.setOnEditedMediaListener { uri, type, headline ->
                 val mediaType = type
                 val contentUri = Uri.parse(uri)
                 RTVariable.HEADLINE_CAPTION = headline
-                if (startExportedUpload("reel")) return@setOnMediaSelectedListener
+                if (startExportedUpload("reel")) return@setOnEditedMediaListener
                 Handler(Looper.getMainLooper()).post {
                     val file = getCacheFileFromContentUri(contentUri)
                     val typeCode = if (mediaType == "video") "V" else "I"

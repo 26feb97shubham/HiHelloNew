@@ -51,8 +51,17 @@ object BackgroundUploadManager {
     private const val TAG = "BackgroundUpload"
     private const val MAX_ATTEMPTS = 3
 
-    /** Result of the API call made by an upload. */
-    data class Outcome(val success: Boolean, val message: String?)
+    /**
+     * Result of the API call made by an upload. [maybeSaved]: the whole file
+     * reached the server but its answer was an error or never came, so the
+     * post may still show up (the server often keeps working after its
+     * gateway gives up on a long video).
+     */
+    data class Outcome(
+        val success: Boolean,
+        val message: String?,
+        val maybeSaved: Boolean = false
+    )
 
     enum class Phase { CONVERTING, UPLOADING }
 
@@ -209,9 +218,13 @@ object BackgroundUploadManager {
         scope.launch {
             val outcome = runJob(appContext, job)
             mainHandler.post {
-                if (outcome.success) {
+                if (outcome.success || outcome.maybeSaved) {
                     // Home polls this flag and reloads the feed and stories.
                     RTVariable.IS_MEDIA_UPLOADED = true
+                }
+                if (outcome.maybeSaved) {
+                    // Reload again once the server has had time to finish.
+                    mainHandler.postDelayed({ RTVariable.IS_MEDIA_UPLOADED = true }, 60_000L)
                 }
                 val text: String = if (outcome.success) {
                     when (job.uploadType) {
@@ -245,6 +258,9 @@ object BackgroundUploadManager {
     private suspend fun runJob(appContext: Context, job: Job): Outcome {
         var failedWhileConverting = false
         var preview = job.preview
+        // Set once the whole file of any attempt reached the server.
+        var bodyFullySent = false
+        var storiesBefore: StoryUploadVerifier.Snapshot? = null
         return try {
             val converted: File? = if (job.convert != null) {
                 failedWhileConverting = true
@@ -268,12 +284,23 @@ object BackgroundUploadManager {
                 null
             }
 
+            // Stories: remember what the server has now, to check later
+            // whether the story was saved if its answer is an error.
+            storiesBefore = if (job.uploadType == "status") {
+                StoryUploadVerifier.snapshot(appContext)
+            } else {
+                null
+            }
+
             var attempt = 1
             while (true) {
                 var bodySent = false
                 try {
                     return job.upload(converted) { percent ->
-                        if (percent >= 100) bodySent = true
+                        if (percent >= 100) {
+                            bodySent = true
+                            bodyFullySent = true
+                        }
                         // Keep the ring just short of full until the server answers.
                         publish(
                             appContext,
@@ -309,9 +336,59 @@ object BackgroundUploadManager {
                 ex.localizedMessage
             }
             Log.e(TAG, "Job failed (${job.uploadType}): $detail", ex)
-            Outcome(false, userMessage(ex, failedWhileConverting))
+            if (!failedWhileConverting && bodyFullySent && isUnclearAnswer(ex)) {
+                unclearOutcome(appContext, job, preview, storiesBefore, ex)
+            } else {
+                Outcome(false, userMessage(ex, failedWhileConverting))
+            }
         }
     }
+
+    /**
+     * The file reached the server but the answer was a 5xx or never came.
+     * add-story / add-post save the media before answering, and a long video
+     * takes longer than the server's gateway waits (it then sends 502/504),
+     * so the post is often saved anyway. Stories are checked with the server;
+     * posts and reels have no such API, so the feed is just reloaded later.
+     */
+    private fun isUnclearAnswer(ex: Exception): Boolean = when (ex) {
+        is retrofit2.HttpException -> ex.code() in 500..599
+        is IOException -> isNetworkError(ex)
+        else -> false
+    }
+
+    private suspend fun unclearOutcome(
+        appContext: Context,
+        job: Job,
+        preview: Preview?,
+        storiesBefore: StoryUploadVerifier.Snapshot?,
+        ex: Exception
+    ): Outcome {
+        if (job.uploadType == "status") {
+            publish(
+                appContext,
+                State.Active(job.uploadType, Phase.UPLOADING, 99, preview, queuedCount())
+            )
+            if (StoryUploadVerifier.waitForNewStory(appContext, storiesBefore)) {
+                Log.i(TAG, "Server answered ${describe(ex)} but the story was saved")
+                return Outcome(true, null)
+            }
+        }
+        val what = when (job.uploadType) {
+            "status" -> "story"
+            "reel" -> "video"
+            else -> "post"
+        }
+        return Outcome(
+            success = false,
+            message = "The server took too long to confirm your $what. " +
+                    "It may still appear in a minute; if not, please upload it again.",
+            maybeSaved = true
+        )
+    }
+
+    private fun describe(ex: Exception): String =
+        if (ex is retrofit2.HttpException) "HTTP ${ex.code()}" else ex.javaClass.simpleName
 
     // Read from a background thread; a slightly stale size is fine for display.
     private fun queuedCount(): Int = queue.size

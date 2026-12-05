@@ -1063,8 +1063,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     fun openDeletePostConfirmationDialog(postId: String) {
-        showCustomDialogWithBinding(
-            requireContext(), "Are you sure you want to delete this post?",
+        com.app.hihlo.utils.DeleteConfirmDialog.show(
+            requireContext(),
+            title = "Delete Post?",
+            message = "Are you sure you want to delete this post? This action cannot be undone.",
             onYes = {
                 viewModel2.hitDeletePostDataApi(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
@@ -1072,9 +1074,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         LOGIN_DATA
                     )?.payload?.authToken.toString(), postId = postId
                 )
-            },
-            onNo = {
-                //dismiss()
             }
         )
     }

@@ -28,7 +28,7 @@ object FeedUserOptionsSheet {
         onReportConfirmed: () -> Unit,
         onClosed: () -> Unit
     ) {
-        val sheet = BottomSheetDialog(context)
+        val sheet = BottomSheetDialog(context, R.style.UserOptionsSheetTheme)
         val content = LayoutInflater.from(context).inflate(R.layout.sheet_feed_user_options, null)
 
         val displayName = name?.trim().orEmpty().ifEmpty { handle?.trim().orEmpty() }
@@ -92,8 +92,21 @@ object FeedUserOptionsSheet {
         }
 
         sheet.setContentView(content)
-        (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
-        sheet.window?.setDimAmount(0.55f)
+        // Transparent behind the card: no grey dim, no grey/white sheet container
+        // (it showed at the rounded corners and under the card), and the
+        // navigation bar strip takes the card colour.
+        (content.parent as? View)?.apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            backgroundTintList = null
+        }
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0f)
+            navigationBarColor = Color.parseColor("#16161F")
+        }
         sheet.setOnDismissListener { if (!handedOff) onClosed() }
         sheet.show()
     }

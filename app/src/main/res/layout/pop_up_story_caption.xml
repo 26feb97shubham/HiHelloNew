@@ -143,6 +143,25 @@
                             android:src="@drawable/ic_story_caption_play"
                             android:visibility="gone" />
 
+                        <!-- Video upload only: pick the cover, like the old Video caption page -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/btnEditCover"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_cover_pill"
+                            android:drawableStart="@drawable/ic_set_cover"
+                            android:drawablePadding="6dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:gravity="center"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="7dp"
+                            android:text="Edit cover"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                     </androidx.cardview.widget.CardView>
                 </FrameLayout>
 

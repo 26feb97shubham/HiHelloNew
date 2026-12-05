@@ -608,7 +608,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.HEADLINE -> {
                 player?.pause()
-                if (isStory) showStoryCaptionPage() else showFullscreenCaptionDialog()
+                if (isStory || isPostVideo) showStoryCaptionPage() else showFullscreenCaptionDialog()
             }
         }
         btnNext.bringToFront()
@@ -2457,8 +2457,24 @@ class ImageVideoConverter : AppCompatActivity() {
         val captionBox = dialogView.findViewById<View>(R.id.captionBox)
         val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
 
-        tvTitle.text = "New Story"
+        tvTitle.text = if (isStory) "New Story" else "New Post"
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
+
+        // Post video: the card takes the post's ratio (from the editor frame) and
+        // is never taller than the story card.
+        if (!isStory) {
+            val fw = mediaContainer.width
+            val fh = mediaContainer.height
+            val previewBorder = dialogView.findViewById<View>(R.id.previewBorder)
+            if (fw > 0 && fh > 0) {
+                (previewBorder.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                    val ratio = fw.toFloat() / fh
+                    lp.dimensionRatio = "$fw:$fh"
+                    lp.matchConstraintPercentWidth = minOf(0.62f, 0.54f * 16f / 9f * ratio)
+                    previewBorder.layoutParams = lp
+                }
+            }
+        }
 
         fun renderCaption() {
             tvCaptionPreview.text = storyCaptionText

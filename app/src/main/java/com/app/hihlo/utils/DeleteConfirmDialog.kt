@@ -8,12 +8,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.ImageView
 import android.widget.TextView
 import com.app.hihlo.R
 
 /**
  * Delete confirmation popup with the same design as the "Delete Story?" popup
- * (dialog_delete_story.xml): dark card, pink border, trash icon, No / Yes, Delete.
+ * (dialog_delete_story.xml): dark card, pink border, icon in a pink box, No / Yes.
+ * Also used for Block / Report confirmations (pass iconRes and button texts).
  */
 object DeleteConfirmDialog {
 
@@ -23,6 +25,7 @@ object DeleteConfirmDialog {
         message: String,
         yesText: String = "Yes, Delete",
         noText: String = "No",
+        iconRes: Int = R.drawable.ic_story_trash,
         onDismissWithoutDelete: (() -> Unit)? = null,
         onYes: () -> Unit
     ): Dialog {
@@ -31,6 +34,7 @@ object DeleteConfirmDialog {
         view.findViewById<TextView>(R.id.tvDeleteMessage).text = message
         view.findViewById<TextView>(R.id.btnDeleteYes).text = yesText
         view.findViewById<TextView>(R.id.btnDeleteNo).text = noText
+        view.findViewById<ImageView>(R.id.ivDeleteIcon).setImageResource(iconRes)
 
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)

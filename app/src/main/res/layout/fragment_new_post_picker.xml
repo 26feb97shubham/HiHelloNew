@@ -284,10 +284,10 @@
 
                 <ImageView
                     android:id="@+id/tabPostIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_picker_tab_post" />
+                    android:src="@drawable/profile_gallery_icon" />
 
                 <TextView
                     android:id="@+id/tvTabPost"
@@ -314,10 +314,10 @@
 
                 <ImageView
                     android:id="@+id/tabStoryIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_picker_tab_story" />
+                    android:src="@drawable/btn_status_icon" />
 
                 <TextView
                     android:id="@+id/tvTabStory"
@@ -344,10 +344,10 @@
 
                 <ImageView
                     android:id="@+id/tabReelIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_picker_tab_video" />
+                    android:src="@drawable/reel_icon_unselected" />
 
                 <TextView
                     android:id="@+id/tvTabReel"

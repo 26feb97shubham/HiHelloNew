@@ -250,9 +250,9 @@
 
                     <LinearLayout
                         android:id="@+id/toolMusic"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Audio"
@@ -279,9 +279,9 @@
 
                     <LinearLayout
                         android:id="@+id/toolText"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Text"
@@ -312,9 +312,9 @@
 
                     <LinearLayout
                         android:id="@+id/toolSticker"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Overlay"
@@ -341,9 +341,9 @@
 
                     <LinearLayout
                         android:id="@+id/toolEffects"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Filter"
@@ -370,9 +370,9 @@
 
                     <LinearLayout
                         android:id="@+id/toolEdit"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Edit"
@@ -394,6 +394,37 @@
                             android:fontFamily="@font/manrope_semibold"
                             android:includeFontPadding="false"
                             android:text="Edit"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <!-- Instagram's Ratio tool: opens the Portrait / Square sheet -->
+                    <LinearLayout
+                        android:id="@+id/toolRatio"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Ratio"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_tool_ratio" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Ratio"
                             android:textColor="#FFFFFF"
                             android:textSize="10sp" />
                     </LinearLayout>

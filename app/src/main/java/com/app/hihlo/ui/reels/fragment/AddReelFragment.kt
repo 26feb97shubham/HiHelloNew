@@ -3176,6 +3176,7 @@ class AddReelFragment : Fragment() {
         b.ratioContainerRow.isVisible = true
         b.ratioScrollView.isVisible = true
         b.toolEdit.isVisible = true
+        b.toolRatio.isVisible = true
         b.btnAddPhoto.isVisible = false
         b.rvThumbnailStrip.isVisible = true
         b.btnNextPost.isVisible = true
@@ -3213,6 +3214,7 @@ class AddReelFragment : Fragment() {
             b.rvFilters.isVisible = false
             b.editPanel.isVisible = !b.editPanel.isVisible
         }
+        b.toolRatio.setOnClickListener { showPostRatioSheet() }
         setupPostEditPanel()
 
         // Instagram-like starting shape from the first photo (4:3, 4:5 or 1:1).
@@ -3254,6 +3256,110 @@ class AddReelFragment : Fragment() {
             binding.pagerContainer.invalidateOutline()
             if (resetCrops) photoAdapter?.resetCrops()
         }
+    }
+
+    /** Picks a frame ratio from a chip or the Ratio sheet. */
+    private fun selectPostRatio(code: Int) {
+        if (code == selectedRatioIndex) return
+        selectedRatioIndex = code
+        UserPreference.selectedCropRatio = code
+        highlightRatioButton(code)
+        applyPostPhotoFrame(code, resetCrops = true)
+    }
+
+    /**
+     * Instagram's Ratio sheet: Portrait (4:5) and Square (1:1), with
+     * Cancel / Ratio / Done. Tapping an option changes the photo right away;
+     * Cancel puts the old ratio back.
+     */
+    private fun showPostRatioSheet() {
+        val ctx = requireContext()
+        val dp = resources.displayMetrics.density
+        fun px(v: Int) = (v * dp).toInt()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val startCode = selectedRatioIndex
+        var done = false
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#17181C"))
+            setPadding(px(16), px(20), px(16), px(16))
+        }
+        val options = listOf(
+            Triple("Portrait", PostRatio.PORTRAIT_4_5, 4f / 5f),
+            Triple("Square", PostRatio.SQUARE, 1f)
+        )
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val cells = mutableListOf<Pair<View, Int>>()
+        fun refresh() = cells.forEach { (v, code) -> v.isSelected = code == selectedRatioIndex }
+        options.forEach { (label, code, aspect) ->
+            val cell = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(px(18), px(14), px(18), px(12))
+                setBackgroundResource(R.drawable.bg_post_ratio_option)
+                setOnClickListener {
+                    selectPostRatio(code)
+                    refresh()
+                }
+            }
+            // Outline box in the option's shape
+            val boxH = px(40)
+            cell.addView(View(ctx).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setStroke(px(2), Color.WHITE)
+                    cornerRadius = px(4).toFloat()
+                }
+            }, LinearLayout.LayoutParams((boxH * aspect).toInt(), boxH))
+            cell.addView(TextView(ctx).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(10) })
+            row.addView(cell, LinearLayout.LayoutParams(px(110), -2).apply {
+                marginStart = px(10); marginEnd = px(10)
+            })
+            cells.add(cell to code)
+        }
+        refresh()
+        root.addView(row, LinearLayout.LayoutParams(-1, -2))
+
+        val footer = FrameLayout(ctx)
+        footer.addView(TextView(ctx).apply {
+            text = "Cancel"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setPadding(px(4), px(12), px(4), px(12))
+            setOnClickListener { dialog.dismiss() }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+        footer.addView(TextView(ctx).apply {
+            text = "Ratio"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        footer.addView(TextView(ctx).apply {
+            text = "Done"
+            setTextColor(Color.parseColor("#4F7BFF"))
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(px(4), px(12), px(4), px(12))
+            setOnClickListener {
+                done = true
+                dialog.dismiss()
+            }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
+        root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(20) })
+
+        dialog.setContentView(root)
+        dialog.setOnDismissListener {
+            if (!done && isAdded && view != null) selectPostRatio(startCode)
+        }
+        dialog.show()
     }
 
     private fun onPostPhotoPageChanged(position: Int) {

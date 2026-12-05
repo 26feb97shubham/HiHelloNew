@@ -85,6 +85,14 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.preferences.UserPreference
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.reels.adapter.PostImagePagerAdapter
+import com.app.hihlo.ui.reels.adapter.PostPhotoPagerAdapter
+import com.app.hihlo.ui.reels.view.PostCropImageView
+import com.app.hihlo.ui.HomeNew.utility.NewPostPickerBottomsheet
+import com.app.hihlo.utils.PostRatio
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.app.hihlo.ui.reels.view_model.AddReelViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.CommonUtils
@@ -259,6 +267,11 @@ class AddReelFragment : Fragment() {
                                 binding.scrollContent.smoothScrollTo(0, 0)
                             }
                         }, 50)
+                        return
+                    }
+
+                    if (binding.clCaptain.visibility == View.VISIBLE && isPostPhotoMode) {
+                        exitPostPhotoCaptionStep()
                         return
                     }
 
@@ -531,6 +544,11 @@ class AddReelFragment : Fragment() {
                             scrollContent.smoothScrollTo(0, 0)
                         }
                     }, 50)
+                    return@setOnClickListener
+                }
+
+                if (clCaptain.visibility == View.VISIBLE && isPostPhotoMode) {
+                    exitPostPhotoCaptionStep()
                     return@setOnClickListener
                 }
 
@@ -839,6 +857,10 @@ class AddReelFragment : Fragment() {
 
             uploadButton.setOnClickListener {
                 if (isPreparingUpload) return@setOnClickListener
+                if (isPostPhotoMode) {
+                    uploadPostPhotos()
+                    return@setOnClickListener
+                }
                 // If another upload is running this one is queued after it.
                 // Instagram-style: no progress pop-up here. The button says
                 // "Uploading..." until the upload moves to the background and
@@ -1182,13 +1204,7 @@ class AddReelFragment : Fragment() {
 //            else -> 1f
 //        }
 
-        val ratio = when (selectedRatioIndex) {
-            1 -> 1f        // 1:1
-            2 -> 0.8f      // 4:5
-            3 -> 0.75f     // 3:4
-            4 -> 4f / 3f   // 4:3
-            else -> 1f
-        }
+        val ratio = com.app.hihlo.utils.PostRatio.aspect(selectedRatioIndex)
 
         val height = (width / ratio).toInt()
 
@@ -1628,6 +1644,10 @@ class AddReelFragment : Fragment() {
 
             // Music tool
             toolMusic.setOnClickListener {
+                if (isPostPhotoMode) {
+                    openPostMusicPicker()
+                    return@setOnClickListener
+                }
                 val musicSheet = MusicPickerBottomSheet()
                 musicSheet.onMusicSelected = { musicName, streamUrl ->
                     customMusicUrl = streamUrl
@@ -1680,6 +1700,7 @@ class AddReelFragment : Fragment() {
 
             // Filter / Effects tool
             toolEffects.setOnClickListener {
+                if (isPostPhotoMode) editPanel.visibility = View.GONE
                 rvFilters.visibility =
                     if (rvFilters.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             }
@@ -1729,6 +1750,10 @@ class AddReelFragment : Fragment() {
                 if (filter.colorMatrix != null) ColorMatrixColorFilter(filter.colorMatrix) else null
             binding.filterOverlay.colorFilter = activeColorFilter
             binding.selectedImageView.colorFilter = activeColorFilter
+            if (isPostPhotoMode) {
+                postFilterMatrix = filter.colorMatrix
+                applyPostColorFilter()
+            }
         }
         loadFilterThumbnail()
     }
@@ -2083,6 +2108,10 @@ class AddReelFragment : Fragment() {
             gravity = Gravity.CENTER
         }
         binding.overlayContainer.addView(container, params)
+        if (isPostPhotoMode) {
+            // Text and stickers belong to the photo they were added on.
+            container.setTag(R.id.tag_post_photo_page, binding.imageViewPager.currentItem)
+        }
         attachGesturesToView(container, isText = true)
     }
 
@@ -2215,25 +2244,31 @@ class AddReelFragment : Fragment() {
     }
 
     private fun ratioButtons() = listOf(
-        binding.btnRatio1x1 to 1,
-        binding.btnRatio4x5 to 2,
-        binding.btnRatio3x4 to 3,
-        binding.btnRatio4x3 to 4
+        binding.btnRatio16x9 to PostRatio.WIDE_16_9,
+        binding.btnRatio4x3 to PostRatio.LANDSCAPE_4_3,
+        binding.btnRatio1x1 to PostRatio.SQUARE,
+        binding.btnRatio4x5 to PostRatio.PORTRAIT_4_5,
+        binding.btnRatio3x4 to PostRatio.PORTRAIT_3_4,
+        binding.btnRatio5x7 to PostRatio.PORTRAIT_5_7
     )
 
     private fun highlightRatioButton(index: Int) {
-        ratioButtons().forEach { (b, i) ->
-            b.setBackgroundResource(if (i == index) R.drawable.bg_ratio_selected else R.drawable.bg_ratio_unselected)
-        }
+        // Selected chip turns pink (bg_post_ratio_chip uses the selected state).
+        ratioButtons().forEach { (b, i) -> b.isSelected = i == index }
     }
 
     private fun setupRatioButtons() {
         ratioButtons().forEach { (btn, index) ->
             btn.setOnClickListener {
+                if (index == selectedRatioIndex && isPostPhotoMode) return@setOnClickListener
                 selectedRatioIndex = index
                 UserPreference.selectedCropRatio = index
                 highlightRatioButton(index)
-                applyRatioPagerHeight(index)
+                if (isPostPhotoMode) {
+                    applyPostPhotoFrame(index, resetCrops = true)
+                } else {
+                    applyRatioPagerHeight(index)
+                }
             }
         }
     }
@@ -2269,13 +2304,7 @@ class AddReelFragment : Fragment() {
         binding.pagerContainer.post {
             val width = binding.pagerContainer.width
 
-            val height = when (ratioIndex) {
-                1 -> width          // 1:1
-                2 -> width * 5 / 4  // 4:5
-                3 -> width * 4 / 3  // 3:4
-                4 -> width * 3 / 4  // 4:3
-                else -> width
-            }
+            val height = PostRatio.heightFor(ratioIndex, width)
 
             val lp = binding.pagerContainer.layoutParams
             lp.height = height
@@ -2360,6 +2389,12 @@ class AddReelFragment : Fragment() {
                 ratioScrollView.isVisible = true
                 ratioContainerRow.isVisible = true
                 belowPhotoToolsRow.isVisible = true
+            }
+
+            // Photo posts (one or many photos) use the Instagram-style editor.
+            if (isPostPhotoMode) {
+                setupPostPhotoEditor()
+                return
             }
 
             val mediaList = UserPreference.selectedMediaList
@@ -2889,13 +2924,7 @@ class AddReelFragment : Fragment() {
      */
     private fun exportPostVideoInBackground(sourceUri: Uri) {
         val outWidth = 1080
-        val ratio = when (selectedRatioIndex) {
-            1 -> 1f        // 1:1
-            2 -> 0.8f      // 4:5
-            3 -> 0.75f     // 3:4
-            4 -> 4f / 3f   // 4:3
-            else -> 1f
-        }
+        val ratio = com.app.hihlo.utils.PostRatio.aspect(selectedRatioIndex)
         val outHeight = ((outWidth / ratio).toInt() / 2) * 2
 
         val playerView = binding.videoPlayerView
@@ -3070,5 +3099,535 @@ class AddReelFragment : Fragment() {
                 message = response.message
             )
         }
+    }
+
+    // =====================================================================
+    // Photo post editor (Instagram style)
+    //
+    // Used for every photo post, one photo or a carousel. Each photo is
+    // cropped by pinching and dragging it inside the ratio frame (no crop
+    // box, no rotate). Tools sit on a rail on the right of the photo, the 6
+    // ratio chips are under it, and the bottom bar has the thumbnails, "+"
+    // to add photos and Next. Filter and Edit apply to every photo; text and
+    // stickers belong to the photo they were added on.
+    // =====================================================================
+
+    private val isPostPhotoMode: Boolean
+        get() = UserPreference.selectedMediaToUpload == "post" &&
+                UserPreference.selectedMediaType == "I"
+
+    private var photoAdapter: PostPhotoPagerAdapter? = null
+    private var photoThumbAdapter: PostThumbAdapter? = null
+    private var postFilterMatrix: ColorMatrix? = null
+    private var postBrightness = 0
+    private var postContrast = 0
+    private var postSaturation = 0
+    private var postPreparedFiles: List<File> = emptyList()
+    private var isPreparingPostPhotos = false
+    private var postMusicName: String? = null
+
+    private fun setupPostPhotoEditor() {
+        val b = binding
+        val photos = UserPreference.selectedMediaList.ifEmpty {
+            mutableListOf(UserPreference.seletedUri)
+        }.filter { it != Uri.EMPTY && it.toString().isNotEmpty() }
+
+        // Header: song pill instead of the "New Post" title (no AI button).
+        b.title.isVisible = false
+        b.musicPill.isVisible = true
+        b.musicPill.setOnClickListener { openPostMusicPicker() }
+
+        // Only the photo pager is used; the old crop box, rotate row and
+        // single-image view stay hidden.
+        b.selectedImageView.isVisible = false
+        b.videoPlayerView.isVisible = false
+        b.cropOverlayView.isVisible = false
+        b.bgFillImage.isVisible = false
+        b.ratioFrameBorder.isVisible = false
+        b.tvImageCounter.isVisible = false
+        b.belowPhotoToolsRow.isVisible = false
+        b.selectedMusicBadge.isVisible = false
+        b.ratioContainerRow.isVisible = true
+        b.ratioScrollView.isVisible = true
+        b.toolEdit.isVisible = true
+        b.btnAddPhoto.isVisible = false
+        b.rvThumbnailStrip.isVisible = true
+        b.btnNextPost.isVisible = true
+
+        // Rounded photo frame like the design.
+        b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(16).toFloat())
+            }
+        }
+        b.pagerContainer.clipToOutline = true
+
+        val adapter = PostPhotoPagerAdapter(photos)
+        photoAdapter = adapter
+        b.imageViewPager.isVisible = true
+        b.imageViewPager.offscreenPageLimit = MAX_POST_PHOTOS
+        b.imageViewPager.adapter = adapter
+        b.imageViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                onPostPhotoPageChanged(position)
+            }
+        })
+
+        // Thumbnails with "+" at the end, then Next on the right.
+        photoThumbAdapter = PostThumbAdapter()
+        b.rvThumbnailStrip.layoutManager =
+            androidx.recyclerview.widget.LinearLayoutManager(
+                requireContext(), androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false
+            )
+        b.rvThumbnailStrip.adapter = photoThumbAdapter
+
+        b.btnRemovePhoto.setOnClickListener { removeCurrentPostPhoto() }
+        b.btnNextPost.setOnClickListener { onPostPhotoNext() }
+        b.toolEdit.setOnClickListener {
+            b.rvFilters.isVisible = false
+            b.editPanel.isVisible = !b.editPanel.isVisible
+        }
+        setupPostEditPanel()
+        setupPostCaptionRows()
+
+        // Instagram-like starting shape from the first photo (4:3, 4:5 or 1:1).
+        if (!multiRatioInitialised && photos.isNotEmpty()) {
+            multiRatioInitialised = true
+            selectedRatioIndex = PostImagePagerAdapter.defaultRatioIndexFor(requireContext(), photos.first())
+        }
+        UserPreference.selectedCropRatio = selectedRatioIndex
+        highlightRatioButton(selectedRatioIndex)
+        applyPostPhotoFrame(selectedRatioIndex, resetCrops = false)
+        refreshPostPhotoChrome()
+    }
+
+    /**
+     * Sizes the photo frame to the ratio: full width, unless the photo would
+     * be too tall to leave room for the chips and bottom bar, then narrower
+     * and centred.
+     */
+    private fun applyPostPhotoFrame(code: Int, resetCrops: Boolean) {
+        binding.scrollContent.post {
+            if (!isAdded || view == null) return@post
+            val parentW = (binding.pagerContainer.parent as? View)?.width
+                ?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val visibleH = binding.scrollContent.height.takeIf { it > 0 }
+                ?: (resources.displayMetrics.heightPixels - dpToPx(120))
+            // Room under the photo: dots, ratio chips, bottom bar and margins.
+            val maxH = (visibleH - dpToPx(190)).coerceAtLeast(dpToPx(280))
+            val aspect = PostRatio.aspect(code)
+            var w = parentW
+            var h = (w / aspect).toInt()
+            if (h > maxH) {
+                h = maxH
+                w = (h * aspect).toInt()
+            }
+            val lp = binding.pagerContainer.layoutParams
+            lp.width = w
+            lp.height = h
+            binding.pagerContainer.layoutParams = lp
+            binding.pagerContainer.invalidateOutline()
+            if (resetCrops) photoAdapter?.resetCrops()
+        }
+    }
+
+    private fun onPostPhotoPageChanged(position: Int) {
+        // Only this photo's text/stickers are shown.
+        val overlays = binding.overlayContainer
+        for (i in 0 until overlays.childCount) {
+            val child = overlays.getChildAt(i)
+            val page = child.getTag(R.id.tag_post_photo_page) as? Int
+            child.visibility = if (page == null || page == position) View.VISIBLE else View.GONE
+        }
+        refreshPostPhotoChrome()
+        binding.rvThumbnailStrip.smoothScrollToPosition(position)
+    }
+
+    /** Dots, thumbnails and the remove button for the current photo list. */
+    private fun refreshPostPhotoChrome() {
+        val count = photoAdapter?.itemCount ?: 0
+        val current = binding.imageViewPager.currentItem
+        val editing = binding.clCaptain.visibility != View.VISIBLE
+
+        binding.btnRemovePhoto.isVisible = editing && count > 1
+
+        val dots = binding.dotIndicator
+        dots.removeAllViews()
+        dots.isVisible = count > 1
+        if (count > 1) {
+            for (i in 0 until count) {
+                val dot = ImageView(requireContext())
+                dot.setBackgroundResource(R.drawable.tab_selector_dots)
+                dot.isSelected = i == current
+                val lp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                lp.setMargins(6, 0, 6, 0)
+                dots.addView(dot, lp)
+            }
+        }
+        photoThumbAdapter?.notifyDataSetChanged()
+    }
+
+    private fun removeCurrentPostPhoto() {
+        val adapter = photoAdapter ?: return
+        if (adapter.itemCount <= 1) return
+        val position = binding.imageViewPager.currentItem
+
+        // Drop that photo's text/stickers and move later photos' ones down.
+        val overlays = binding.overlayContainer
+        for (i in overlays.childCount - 1 downTo 0) {
+            val child = overlays.getChildAt(i)
+            val page = child.getTag(R.id.tag_post_photo_page) as? Int ?: continue
+            when {
+                page == position -> overlays.removeViewAt(i)
+                page > position -> child.setTag(R.id.tag_post_photo_page, page - 1)
+            }
+        }
+
+        adapter.removePhoto(position)
+        UserPreference.selectedMediaList = adapter.photos.map { it.uri }.toMutableList()
+        UserPreference.seletedUri = adapter.photos.first().uri
+        val newPos = position.coerceAtMost(adapter.itemCount - 1)
+        binding.imageViewPager.setCurrentItem(newPos, false)
+        onPostPhotoPageChanged(newPos)
+    }
+
+    private fun openAddMorePostPhotos() {
+        val adapter = photoAdapter ?: return
+        val room = MAX_POST_PHOTOS - adapter.itemCount
+        if (room <= 0) {
+            Toast.makeText(requireContext(), "You can add up to $MAX_POST_PHOTOS photos", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val picker = NewPostPickerBottomsheet()
+        picker.imagesOnly = true
+        picker.maxSelection = room
+        picker.setOnMultiMediaSelectedListener { uris ->
+            val fresh = uris.filter { uri -> adapter.photos.none { it.uri == uri } }.take(room)
+            if (fresh.isEmpty()) return@setOnMultiMediaSelectedListener
+            val firstNew = adapter.itemCount
+            adapter.addPhotos(fresh)
+            UserPreference.selectedMediaList = adapter.photos.map { it.uri }.toMutableList()
+            binding.imageViewPager.post {
+                binding.imageViewPager.setCurrentItem(firstNew, true)
+                onPostPhotoPageChanged(firstNew)
+            }
+        }
+        picker.show(childFragmentManager, "AddMorePostPhotos")
+    }
+
+    // ----- Audio (UI only: add-post has no music field yet) ---------------
+
+    private fun openPostMusicPicker() {
+        val musicSheet = MusicPickerBottomSheet()
+        musicSheet.onMusicSelected = { musicName, streamUrl ->
+            if (isAdded && view != null) setPostMusic(musicName, streamUrl)
+        }
+        musicSheet.show(childFragmentManager, "MusicPicker")
+    }
+
+    private fun setPostMusic(name: String, streamUrl: String) {
+        postMusicName = name
+        customMusicUrl = streamUrl
+        binding.tvMusicPillName.text = name
+        binding.tvMusicPillName.isSelected = true // marquee
+        binding.tvRowAudioValue.text = name
+        // Preview the song while editing, like Instagram.
+        try {
+            statusMediaPlayer?.release()
+            statusMediaPlayer = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setDataSource(streamUrl)
+                isLooping = true
+                setOnPreparedListener { it.start() }
+                setOnErrorListener { _, _, _ -> true }
+                prepareAsync()
+            }
+        } catch (e: Exception) {
+            Log.w("PostPhotoEditor", "music preview failed", e)
+        }
+    }
+
+    // ----- Edit: brightness / contrast / saturation -----------------------
+
+    private fun setupPostEditPanel() {
+        val b = binding
+        fun bind(bar: android.widget.SeekBar, value: TextView, onChange: (Int) -> Unit) {
+            bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    val v = progress - 100
+                    value.text = v.toString()
+                    onChange(v)
+                    applyPostColorFilter()
+                }
+
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            })
+        }
+        bind(b.sbBrightness, b.tvBrightnessValue) { postBrightness = it }
+        bind(b.sbContrast, b.tvContrastValue) { postContrast = it }
+        bind(b.sbSaturation, b.tvSaturationValue) { postSaturation = it }
+        b.btnEditDone.setOnClickListener { b.editPanel.isVisible = false }
+        b.btnEditReset.setOnClickListener {
+            b.sbBrightness.progress = 100
+            b.sbContrast.progress = 100
+            b.sbSaturation.progress = 100
+        }
+    }
+
+    /** Filter first, then saturation, contrast and brightness on top. */
+    private fun currentPostColorFilter(): ColorMatrixColorFilter? {
+        if (postFilterMatrix == null && postBrightness == 0 && postContrast == 0 && postSaturation == 0) {
+            return null
+        }
+        val m = ColorMatrix()
+        postFilterMatrix?.let { m.set(it) }
+        if (postSaturation != 0) {
+            m.postConcat(ColorMatrix().apply { setSaturation(1f + postSaturation / 100f) })
+        }
+        if (postContrast != 0) {
+            val c = 1f + postContrast / 100f
+            val t = 128f * (1f - c)
+            m.postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        c, 0f, 0f, 0f, t,
+                        0f, c, 0f, 0f, t,
+                        0f, 0f, c, 0f, t,
+                        0f, 0f, 0f, 1f, 0f
+                    )
+                )
+            )
+        }
+        if (postBrightness != 0) {
+            val o = postBrightness * 1.0f
+            m.postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        1f, 0f, 0f, 0f, o,
+                        0f, 1f, 0f, 0f, o,
+                        0f, 0f, 1f, 0f, o,
+                        0f, 0f, 0f, 1f, 0f
+                    )
+                )
+            )
+        }
+        return ColorMatrixColorFilter(m)
+    }
+
+    private fun applyPostColorFilter() {
+        val filter = currentPostColorFilter()
+        activeColorFilter = filter
+        photoAdapter?.colorFilter = filter
+        binding.filterOverlay.colorFilter = null
+    }
+
+    // ----- Caption step ---------------------------------------------------
+
+    private fun setupPostCaptionRows() {
+        // UI only for now: the add-post API has no audio / tag / location fields.
+        binding.rowAddAudio.setOnClickListener { openPostMusicPicker() }
+        binding.rowTagPeople.setOnClickListener {
+            Toast.makeText(requireContext(), "Tag people is coming soon", Toast.LENGTH_SHORT).show()
+        }
+        binding.rowAddLocation.setOnClickListener {
+            Toast.makeText(requireContext(), "Add location is coming soon", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Draws only [page]'s text/stickers at frame size, or null if it has none. */
+    private fun captureOverlayForPage(page: Int, w: Int, h: Int): Bitmap? {
+        val overlays = binding.overlayContainer
+        val children = (0 until overlays.childCount).map { overlays.getChildAt(it) }
+        if (children.none { (it.getTag(R.id.tag_post_photo_page) as? Int) == page }) return null
+        if (w <= 0 || h <= 0) return null
+        val saved = children.map { it.visibility }
+        children.forEach {
+            it.visibility = if ((it.getTag(R.id.tag_post_photo_page) as? Int) == page) View.VISIBLE else View.INVISIBLE
+        }
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val scaleX = w.toFloat() / overlays.width.coerceAtLeast(1)
+        val scaleY = h.toFloat() / overlays.height.coerceAtLeast(1)
+        val canvas = Canvas(bmp)
+        canvas.scale(scaleX, scaleY)
+        overlays.draw(canvas)
+        children.forEachIndexed { i, v -> v.visibility = saved[i] }
+        return bmp
+    }
+
+    private fun onPostPhotoNext() {
+        if (isPreparingPostPhotos) return
+        val adapter = photoAdapter ?: return
+        if (adapter.itemCount == 0) return
+        val frameW = binding.pagerContainer.width
+        val frameH = binding.pagerContainer.height
+        if (frameW <= 0 || frameH <= 0) return
+
+        isPreparingPostPhotos = true
+        binding.btnNextPost.alpha = 0.6f
+        binding.btnNextPost.text = "Wait..."
+
+        val filter = currentPostColorFilter()
+        val jobs = adapter.photos.mapIndexed { i, photo ->
+            Triple(
+                photo.uri,
+                PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy),
+                captureOverlayForPage(i, frameW, frameH)
+            )
+        }
+        val ctx = requireContext().applicationContext
+        val stamp = System.currentTimeMillis()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val files = withContext(Dispatchers.Default) {
+                jobs.mapIndexedNotNull { i, (uri, crop, overlay) ->
+                    try {
+                        PostPhotoPagerAdapter.renderPhoto(
+                            ctx, uri, crop, frameW, frameH, filter, overlay,
+                            File(ctx.cacheDir, "post_photo_${stamp}_$i.jpg")
+                        )
+                    } catch (e: Throwable) {
+                        Log.e("PostPhotoEditor", "render failed for $uri", e)
+                        null
+                    } finally {
+                        overlay?.recycle()
+                    }
+                }
+            }
+            isPreparingPostPhotos = false
+            if (!isAdded || view == null) return@launch
+            binding.btnNextPost.alpha = 1f
+            binding.btnNextPost.text = "Next"
+            if (files.size != jobs.size) {
+                Toast.makeText(requireContext(), "Error preparing images", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            postPreparedFiles = files
+            enterPostPhotoCaptionStep()
+        }
+    }
+
+    private fun enterPostPhotoCaptionStep() {
+        val b = binding
+        statusMediaPlayer?.pause()
+        b.ratioContainerRow.isVisible = false
+        b.llTopTools.isVisible = false
+        b.rvFilters.isVisible = false
+        b.editPanel.isVisible = false
+        b.photoBottomBar.isVisible = false
+        b.musicPill.isVisible = false
+        b.title.isVisible = true
+
+        b.view.isVisible = true
+        b.tvCaption.isVisible = true
+        b.clCaptain.isVisible = true
+        b.captionExtras.isVisible = true
+        b.uploadButton.isVisible = true
+
+        // The preview stays (swipe through the photos) but can't be edited.
+        isEditingEnabled = false
+        photoAdapter?.isEditingEnabled = false
+        refreshPostPhotoChrome()
+        b.scrollContent.post { if (isAdded) b.scrollContent.scrollTo(0, 0) }
+    }
+
+    private fun exitPostPhotoCaptionStep() {
+        val b = binding
+        if (isPreparingUpload) return
+        b.btnOk.isVisible = false
+        b.view.isVisible = false
+        b.tvCaption.isVisible = false
+        b.clCaptain.isVisible = false
+        b.captionExtras.isVisible = false
+        b.uploadButton.isVisible = false
+
+        b.ratioContainerRow.isVisible = true
+        b.llTopTools.isVisible = true
+        b.photoBottomBar.isVisible = true
+        b.musicPill.isVisible = true
+        b.title.isVisible = false
+
+        isEditingEnabled = true
+        photoAdapter?.isEditingEnabled = true
+        postPreparedFiles = emptyList()
+        refreshPostPhotoChrome()
+        statusMediaPlayer?.start()
+        b.scrollContent.post { if (isAdded) b.scrollContent.scrollTo(0, 0) }
+    }
+
+    private fun uploadPostPhotos() {
+        val files = postPreparedFiles
+        if (files.isEmpty()) {
+            Toast.makeText(requireContext(), "Error preparing images", Toast.LENGTH_SHORT).show()
+            return
+        }
+        setPreparingUpload(true)
+        statusMediaPlayer?.stop()
+        UserPreference.selectedCropRatio = selectedRatioIndex
+        if (files.size == 1) {
+            uploadImage(imageFile = files.first(), "I")
+        } else {
+            uploadedUrls.clear()
+            totalToUpload = files.size
+            uploadImageToS3ForMulti(files)
+        }
+    }
+
+    /** Bottom bar: one thumbnail per photo (current one outlined), then "+". */
+    private inner class PostThumbAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        override fun getItemCount(): Int = (photoAdapter?.itemCount ?: 0) + 1
+
+        override fun getItemViewType(position: Int): Int =
+            if (position == itemCount - 1) TYPE_ADD else TYPE_PHOTO
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            if (viewType == TYPE_ADD) {
+                val tile = FrameLayout(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(dpToPx(52), dpToPx(52))
+                    setBackgroundResource(R.drawable.bg_post_add_tile)
+                    contentDescription = "Add photos"
+                    addView(ImageView(parent.context).apply {
+                        setImageResource(R.drawable.ic_plus_white)
+                        layoutParams = FrameLayout.LayoutParams(dpToPx(24), dpToPx(24), Gravity.CENTER)
+                    })
+                }
+                return object : RecyclerView.ViewHolder(tile) {}
+            }
+            val v = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_post_editor_thumb, parent, false)
+            return object : RecyclerView.ViewHolder(v) {}
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (getItemViewType(position) == TYPE_ADD) {
+                holder.itemView.setOnClickListener { openAddMorePostPhotos() }
+                return
+            }
+            val photo = photoAdapter?.photos?.getOrNull(position) ?: return
+            val img = holder.itemView.findViewById<ImageView>(R.id.imgThumb)
+            val border = holder.itemView.findViewById<View>(R.id.thumbSelectedBorder)
+            Glide.with(img).load(photo.uri).centerCrop().into(img)
+            val active = binding.imageViewPager.currentItem == position
+            border.isVisible = active
+            holder.itemView.alpha = if (active) 1f else 0.7f
+            holder.itemView.setOnClickListener {
+                binding.imageViewPager.setCurrentItem(holder.bindingAdapterPosition, true)
+            }
+        }
+    }
+
+    private companion object {
+        const val MAX_POST_PHOTOS = 10
+        const val TYPE_PHOTO = 0
+        const val TYPE_ADD = 1
     }
 }

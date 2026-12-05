@@ -224,13 +224,8 @@ class PostsAdapter(
         }
     }
 
-    private fun mediaHeightFor(post: Post, width: Int): Int = when (post.post_height_size) {
-        1 -> width
-        2 -> width * 5 / 4
-        3 -> width * 4 / 3
-        4 -> width * 3 / 4
-        else -> width
-    }
+    private fun mediaHeightFor(post: Post, width: Int): Int =
+        com.app.hihlo.utils.PostRatio.heightFor(post.post_height_size, width)
 
     private fun singleImageRequest(context: Context, raw: String, width: Int, height: Int) =
         Glide.with(context)

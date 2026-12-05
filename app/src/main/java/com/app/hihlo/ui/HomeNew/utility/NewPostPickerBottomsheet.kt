@@ -75,7 +75,14 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     private val selectedUris = mutableListOf<Uri>()
 
-    private val MAX_SELECTION = 10
+    /** Max photos in one post (Instagram allows 10). Lowered when adding to a post. */
+    var maxSelection = 10
+
+    /**
+     * Opened from the photo editor's "+" to add more photos: videos can't be
+     * picked, and every pick goes to the multi-media listener.
+     */
+    var imagesOnly = false
 
     private var isMultiSelectMode = false
 
@@ -490,7 +497,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         if (count > 0) {
 
             binding.selectionCountBadge.text =
-                "$count/$MAX_SELECTION"
+                "$count/$maxSelection"
 
             binding.selectionCountBadge.isVisible =
                 true
@@ -1140,12 +1147,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
                         if (
                             selectedUris.size >=
-                            MAX_SELECTION
+                            maxSelection
                         ) {
 
                             Toast.makeText(
                                 requireContext(),
-                                "Max $MAX_SELECTION images",
+                                "Max $maxSelection images",
                                 Toast.LENGTH_SHORT
                             ).show()
 
@@ -1187,6 +1194,14 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                         )
 
                         dismiss()
+
+                    } else if (imagesOnly) {
+
+                        Toast.makeText(
+                            requireContext(),
+                            "Only photos can be added to this post",
+                            Toast.LENGTH_SHORT
+                        ).show()
 
                     } else {
 

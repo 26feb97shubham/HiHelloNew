@@ -99,7 +99,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private var previewItem: MediaModel? = null
 
     // Album filter: type filter + optional album (MediaStore bucket).
-    private enum class MediaTypeFilter { RECENTS, PHOTOS, VIDEOS }
+    private enum class MediaTypeFilter { RECENTS, FAVORITES, PHOTOS, VIDEOS }
 
     private var currentFilter = MediaTypeFilter.RECENTS
     private var currentBucketId: String? = null
@@ -329,6 +329,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         }
         Glide.with(b.ivPreview).load(item.uri).centerCrop().into(b.ivPreview)
         b.ivPreviewPlay.isVisible = item.mediaType == "video"
+        // Bring the preview back down if the grid had scrolled it away.
+        b.pickerAppBar.setExpanded(true, true)
     }
 
     // ---------------------------------------------------------
@@ -458,21 +460,32 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             recyclerView.scrollToPosition(0)
         }
 
-        // Quick filters, like Instagram's top row.
-        val quick = mutableListOf(Album(null, "Recents", null, 0, MediaTypeFilter.RECENTS))
-        quick.add(Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS))
-        if (!imagesOnly) quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS))
+        // Quick filters as round icons, like Instagram's top row.
+        val quick = mutableListOf(
+            Album(null, "Recents", null, 0, MediaTypeFilter.RECENTS) to R.drawable.ic_picker_recents,
+            Album(null, "Favorites", null, 0, MediaTypeFilter.FAVORITES) to R.drawable.ic_picker_heart,
+            Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS) to R.drawable.ic_picker_photos
+        )
+        if (!imagesOnly) quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
         val quickRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        quick.forEach { album ->
-            quickRow.addView(TextView(ctx).apply {
+        quick.forEach { (album, icon) ->
+            val cell = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setOnClickListener { choose(album) }
+            }
+            cell.addView(ImageView(ctx).apply {
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.CENTER
+                setBackgroundResource(R.drawable.bg_post_tool_circle)
+            }, LinearLayout.LayoutParams(dp(56), dp(56)))
+            cell.addView(TextView(ctx).apply {
                 text = album.name
                 setTextColor(Color.WHITE)
-                textSize = 14f
+                textSize = 12f
                 gravity = Gravity.CENTER
-                setPadding(dp(14), 0, dp(14), 0)
-                setBackgroundResource(R.drawable.bg_post_add_tile)
-                setOnClickListener { choose(album) }
-            }, LinearLayout.LayoutParams(-2, dp(38)).apply { marginEnd = dp(8) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
+            quickRow.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(quickRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
@@ -610,13 +623,26 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         val image = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString()
         val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
         val typeCol = MediaStore.Files.FileColumns.MEDIA_TYPE
-        val filter = if (imagesOnly && currentFilter != MediaTypeFilter.PHOTOS) MediaTypeFilter.PHOTOS else currentFilter
+        val filter = if (imagesOnly && currentFilter != MediaTypeFilter.PHOTOS && currentFilter != MediaTypeFilter.FAVORITES) {
+            MediaTypeFilter.PHOTOS
+        } else currentFilter
 
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         when (filter) {
             MediaTypeFilter.RECENTS -> {
                 clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
+            }
+            MediaTypeFilter.FAVORITES -> {
+                if (imagesOnly) {
+                    clauses.add("$typeCol=?"); args.add(image)
+                } else {
+                    clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
+                }
+                // IS_FAVORITE exists from Android 11; on Android 10 this simply shows everything.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    clauses.add("${MediaStore.MediaColumns.IS_FAVORITE}=1")
+                }
             }
             MediaTypeFilter.PHOTOS -> {
                 clauses.add("$typeCol=?"); args.add(image)

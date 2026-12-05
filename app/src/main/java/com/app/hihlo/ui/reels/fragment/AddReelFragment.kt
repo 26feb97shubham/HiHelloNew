@@ -87,6 +87,7 @@ import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.reels.adapter.PostImagePagerAdapter
 import com.app.hihlo.ui.reels.adapter.PostPhotoPagerAdapter
 import com.app.hihlo.ui.reels.view.PostCropImageView
+import com.app.hihlo.ui.reels.view.AudioClipWaveView
 import com.app.hihlo.ui.HomeNew.utility.NewPostPickerBottomsheet
 import com.app.hihlo.utils.PostRatio
 import androidx.lifecycle.lifecycleScope
@@ -440,6 +441,9 @@ class AddReelFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        postClipHandler.removeCallbacks(postClipLoop)
+        postClipTick = null
+        postClipOnPrepared = null
         statusMediaPlayer?.stop()
         statusMediaPlayer?.release()
         statusMediaPlayer = null
@@ -3011,7 +3015,11 @@ class AddReelFragment : Fragment() {
         isPreparingUpload = preparing
         if (!::binding.isInitialized || view == null) return
         // Kept enabled so it isn't greyed out; isPreparingUpload blocks taps.
-        binding.uploadButton.text = if (preparing) "Uploading..." else "Upload"
+        binding.uploadButton.text = when {
+            preparing -> "Uploading..."
+            isPostPhotoMode -> "Share"
+            else -> "Upload"
+        }
     }
 
     /**
@@ -3125,6 +3133,24 @@ class AddReelFragment : Fragment() {
     private var postPreparedFiles: List<File> = emptyList()
     private var isPreparingPostPhotos = false
     private var postMusicName: String? = null
+    /** Start of the 30 s part of the song chosen in the clip sheet (UI only, not uploaded yet). */
+    private var postMusicStartMs = 0L
+    private val postClipHandler = Handler(Looper.getMainLooper())
+    private var postClipTick: (() -> Unit)? = null
+    private val postClipLoop: Runnable = object : Runnable {
+        override fun run() {
+            val mp = statusMediaPlayer ?: return
+            try {
+                if (mp.isPlaying && mp.currentPosition >= postMusicStartMs + POST_CLIP_MS) {
+                    mp.seekTo(postMusicStartMs.toInt())
+                }
+            } catch (_: IllegalStateException) {
+                return
+            }
+            postClipTick?.invoke()
+            postClipHandler.postDelayed(this, 100)
+        }
+    }
 
     private fun setupPostPhotoEditor() {
         val b = binding
@@ -3323,7 +3349,11 @@ class AddReelFragment : Fragment() {
     private fun openPostMusicPicker() {
         val musicSheet = MusicPickerBottomSheet()
         musicSheet.onMusicSelected = { musicName, streamUrl ->
-            if (isAdded && view != null) setPostMusic(musicName, streamUrl)
+            if (isAdded && view != null) {
+                postMusicStartMs = 0L
+                setPostMusic(musicName, streamUrl)
+                showPostAudioClipSheet(musicName)
+            }
         }
         musicSheet.show(childFragmentManager, "MusicPicker")
     }
@@ -3346,13 +3376,180 @@ class AddReelFragment : Fragment() {
                 )
                 setDataSource(streamUrl)
                 isLooping = true
-                setOnPreparedListener { it.start() }
+                setOnPreparedListener {
+                    if (postMusicStartMs > 0) it.seekTo(postMusicStartMs.toInt())
+                    it.start()
+                    postClipOnPrepared?.invoke(it.duration.toLong())
+                }
                 setOnErrorListener { _, _, _ -> true }
                 prepareAsync()
             }
+            postClipHandler.removeCallbacks(postClipLoop)
+            postClipHandler.post(postClipLoop)
         } catch (e: Exception) {
             Log.w("PostPhotoEditor", "music preview failed", e)
         }
+    }
+
+    private var postClipOnPrepared: ((Long) -> Unit)? = null
+
+    private fun clearPostMusic() {
+        postClipHandler.removeCallbacks(postClipLoop)
+        try {
+            statusMediaPlayer?.stop()
+        } catch (_: IllegalStateException) {
+        }
+        statusMediaPlayer?.release()
+        statusMediaPlayer = null
+        postMusicName = null
+        customMusicUrl = null
+        postMusicStartMs = 0L
+        if (view == null) return
+        binding.tvMusicPillName.text = "Add audio"
+        binding.tvRowAudioValue.text = ""
+    }
+
+    /**
+     * Instagram's audio sheet after picking a song: song card, 30 s pill,
+     * play/stop and a strip to choose which 30 seconds play. UI only: the part
+     * is used for the preview here, the post upload has no audio field yet.
+     */
+    private fun showPostAudioClipSheet(name: String) {
+        val ctx = requireContext()
+        val dp = resources.displayMetrics.density
+        fun px(v: Int) = (v * dp).toInt()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        var done = false
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#17181C"))
+            setPadding(px(16), px(12), px(16), px(28))
+        }
+        val header = FrameLayout(ctx)
+        header.addView(TextView(ctx).apply {
+            text = "Cancel"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setOnClickListener { dialog.dismiss() }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+        header.addView(TextView(ctx).apply {
+            text = "Audio"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        header.addView(TextView(ctx).apply {
+            text = "Done"
+            setTextColor(Color.parseColor("#4F7BFF"))
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setOnClickListener {
+                done = true
+                dialog.dismiss()
+            }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
+        root.addView(header, LinearLayout.LayoutParams(-1, px(44)))
+
+        // Song card
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        card.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_post_tool_audio)
+            scaleType = ImageView.ScaleType.CENTER
+            setBackgroundColor(Color.parseColor("#3A3D46"))
+        }, LinearLayout.LayoutParams(px(52), px(52)))
+        card.addView(TextView(ctx).apply {
+            text = name
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12); marginEnd = px(12) })
+        card.addView(TextView(ctx).apply {
+            text = "30"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_post_music_pill)
+        }, LinearLayout.LayoutParams(px(44), px(30)))
+        root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14) })
+
+        // Play / stop + strip
+        val wave = AudioClipWaveView(ctx).apply {
+            clipMs = POST_CLIP_MS
+            statusMediaPlayer?.let { mp ->
+                try {
+                    if (mp.duration > 0) durationMs = mp.duration.toLong()
+                } catch (_: IllegalStateException) {
+                }
+            }
+        }
+        val playBtn = ImageView(ctx).apply {
+            setImageResource(R.drawable.pause_audio)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(px(10), px(10), px(10), px(10))
+            setBackgroundResource(R.drawable.bg_post_tool_circle)
+        }
+        fun refreshPlayIcon() {
+            val playing = try { statusMediaPlayer?.isPlaying == true } catch (_: IllegalStateException) { false }
+            playBtn.setImageResource(if (playing) R.drawable.pause_audio else R.drawable.play_audio)
+        }
+        playBtn.setOnClickListener {
+            val mp = statusMediaPlayer ?: return@setOnClickListener
+            try {
+                if (mp.isPlaying) mp.pause() else {
+                    mp.seekTo(postMusicStartMs.toInt())
+                    mp.start()
+                }
+            } catch (_: IllegalStateException) {
+            }
+            refreshPlayIcon()
+        }
+        val strip = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        strip.addView(playBtn, LinearLayout.LayoutParams(px(44), px(44)))
+        strip.addView(wave, LinearLayout.LayoutParams(0, px(64), 1f).apply { marginStart = px(12) })
+        root.addView(strip, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(22) })
+        root.addView(TextView(ctx).apply {
+            text = "Drag to choose which part plays"
+            setTextColor(Color.parseColor("#80FFFFFF"))
+            textSize = 12f
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
+
+        wave.onStartChanged = { start ->
+            postMusicStartMs = start
+            try {
+                statusMediaPlayer?.seekTo(start.toInt())
+            } catch (_: IllegalStateException) {
+            }
+        }
+        postClipOnPrepared = { duration -> wave.durationMs = duration }
+        postClipTick = {
+            val mp = statusMediaPlayer
+            if (mp != null) {
+                try {
+                    wave.playFraction = (mp.currentPosition - postMusicStartMs).toFloat() / POST_CLIP_MS
+                } catch (_: IllegalStateException) {
+                }
+            }
+            refreshPlayIcon()
+        }
+
+        dialog.setContentView(root)
+        dialog.setOnDismissListener {
+            postClipTick = null
+            postClipOnPrepared = null
+            // Cancel on a newly picked song removes it, like Instagram.
+            if (!done) clearPostMusic()
+        }
+        dialog.show()
     }
 
     // ----- Edit: brightness / contrast / saturation -----------------------
@@ -3474,6 +3671,7 @@ class AddReelFragment : Fragment() {
         isPreparingPostPhotos = true
         binding.btnNextPost.alpha = 0.6f
         binding.btnNextPost.text = "Wait..."
+        binding.postLoadingOverlay.isVisible = true
 
         val filter = currentPostColorFilter()
         val jobs = adapter.photos.mapIndexed { i, photo ->
@@ -3506,6 +3704,7 @@ class AddReelFragment : Fragment() {
             if (!isAdded || view == null) return@launch
             binding.btnNextPost.alpha = 1f
             binding.btnNextPost.text = "Next"
+            binding.postLoadingOverlay.isVisible = false
             if (files.size != jobs.size) {
                 Toast.makeText(requireContext(), "Error preparing images", Toast.LENGTH_SHORT).show()
                 return@launch
@@ -3531,6 +3730,9 @@ class AddReelFragment : Fragment() {
         b.clCaptain.isVisible = true
         b.captionExtras.isVisible = true
         b.uploadButton.isVisible = true
+        b.uploadButton.text = "Share"
+        b.uploadButton.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#3355F5"))
+        b.caption.hint = "Add a caption..."
 
         // The preview stays (swipe through the photos) but can't be edited.
         isEditingEnabled = false
@@ -3627,6 +3829,7 @@ class AddReelFragment : Fragment() {
 
     private companion object {
         const val MAX_POST_PHOTOS = 10
+        const val POST_CLIP_MS = 30_000L
         const val TYPE_PHOTO = 0
         const val TYPE_ADD = 1
     }

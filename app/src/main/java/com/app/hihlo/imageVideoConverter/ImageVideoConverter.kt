@@ -245,8 +245,14 @@ class ImageVideoConverter : AppCompatActivity() {
         Log.d("VIDEO_FLOW", ">>> OLD ImageVideoConverter OPENED")
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootLayout)) { _, insets ->
-            val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            // Same top as the story viewer: the cutout can be taller than the status bar.
+            val statusBarInset = maxOf(
+                insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
+                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            )
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            storyNavBarInset = navBarInset
+            if (isStory) matchStoryViewerCardPosition()
 
             // Semi-transparent scrim over status bar so system icons are readable
             findViewById<View>(R.id.statusBarBackground)?.let { bar ->
@@ -1505,15 +1511,22 @@ class ImageVideoConverter : AppCompatActivity() {
 
     /**
      * Story editor: put the 9:16 card exactly where the story viewer shows it
-     * (PlayStatusActivity storyFrame: 14dp under the status bar, 72dp above the
-     * screen bottom), so a story sits in the same place while adding it and while
+     * (PlayStatusActivity storyFrame: see StoryCardLayout for the gaps above
+     * and below), so a story sits in the same place while adding it and while
      * watching it.
      */
+    private var storyNavBarInset = 0
+
     private fun matchStoryViewerCardPosition() {
+        if (!::mediaContainer.isInitialized) return
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.topMargin = dpToPx(14)
-            lp.bottomMargin = dpToPx(72)
-            mediaContainer.layoutParams = lp
+            val top = dpToPx(com.app.hihlo.utils.StoryCardLayout.TOP_GAP_DP)
+            val bottom = dpToPx(com.app.hihlo.utils.StoryCardLayout.BOTTOM_GAP_DP) + storyNavBarInset
+            if (lp.topMargin != top || lp.bottomMargin != bottom) {
+                lp.topMargin = top
+                lp.bottomMargin = bottom
+                mediaContainer.layoutParams = lp
+            }
         }
     }
 

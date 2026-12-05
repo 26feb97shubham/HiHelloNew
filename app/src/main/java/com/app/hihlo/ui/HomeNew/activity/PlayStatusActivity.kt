@@ -296,7 +296,11 @@ class PlayStatusActivity : AppCompatActivity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            // Punch-hole / notch phones can report a cutout taller than the status bar.
+            val statusBarHeight = maxOf(
+                insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
+                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            )
             val lp = binding.view.layoutParams
             if (lp.height != statusBarHeight) {
                 lp.height = statusBarHeight
@@ -304,6 +308,18 @@ class PlayStatusActivity : AppCompatActivity() {
             }
             val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val navHeight = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            // 9:16 card ends above the navigation bar (3-button bars on older phones,
+            // gesture pill on new ones), so the emoji row below it never sits on them.
+            // ConstraintLayout keeps 9:16 and narrows the card on short screens.
+            // Keep in sync with the story editor: see StoryCardLayout.
+            val cardBottom = dpToPx(com.app.hihlo.utils.StoryCardLayout.BOTTOM_GAP_DP) +
+                insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            (binding.storyFrame.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { fl ->
+                if (fl.bottomMargin != cardBottom) {
+                    fl.bottomMargin = cardBottom
+                    binding.storyFrame.layoutParams = fl
+                }
+            }
             val bottomMargin = if (navHeight > 0) navHeight + dpToPx(8) else dpToPx(48)
             val bottomLp = binding.bottomLayout.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             if (bottomLp != null && bottomLp.bottomMargin != bottomMargin) {
@@ -670,9 +686,10 @@ class PlayStatusActivity : AppCompatActivity() {
         for (i in 0 until count) {
             // Create a FrameLayout to hold track + progress fill
             val progressWrapper = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, dpToPx(3), 1f).apply {
-                    marginStart = if (i == 0) 0 else dpToPx(2)
-                    marginEnd = if (i == count - 1) 0 else dpToPx(2)
+                // Thin Instagram-like segments: 2dp tall, 2dp gap.
+                layoutParams = LinearLayout.LayoutParams(0, dpToPx(2), 1f).apply {
+                    marginStart = if (i == 0) 0 else dpToPx(1)
+                    marginEnd = if (i == count - 1) 0 else dpToPx(1)
                 }
             }
 

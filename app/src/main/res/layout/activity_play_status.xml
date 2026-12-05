@@ -15,7 +15,7 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="14dp"
-            android:layout_marginBottom="72dp"
+            android:layout_marginBottom="76dp"
             android:background="@drawable/bg_story_frame"
             app:layout_constraintDimensionRatio="9:16"
             app:layout_constraintTop_toBottomOf="@id/view"
@@ -79,21 +79,23 @@
 
         <LinearLayout
             android:id="@+id/storyProgressContainer"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginStart="0dp"
-            android:layout_marginEnd="0dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:orientation="horizontal"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame"
             app:layout_constraintTop_toBottomOf="@+id/view" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame"
             app:layout_constraintTop_toBottomOf="@+id/storyProgressContainer">
 
             <androidx.cardview.widget.CardView
@@ -453,9 +455,9 @@
             android:id="@+id/reactionBar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="10dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"

@@ -74,7 +74,6 @@ import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.upload.VideoExportSpec
 import com.app.hihlo.upload.VideoExporter
 import com.app.hihlo.network_call.repository.ApiRepository
-import com.app.hihlo.utils.BlockReportUserDialog
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.ImageThumbnailUtils
 import com.app.hihlo.utils.MediaUtils
@@ -1063,8 +1062,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     fun openDeletePostConfirmationDialog(postId: String) {
-        showCustomDialogWithBinding(
-            requireContext(), "Are you sure you want to delete this post?",
+        com.app.hihlo.utils.DeleteConfirmDialog.show(
+            requireContext(),
+            title = "Delete Post?",
+            message = "Are you sure you want to delete this post? This action cannot be undone.",
             onYes = {
                 viewModel2.hitDeletePostDataApi(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
@@ -1072,9 +1073,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         LOGIN_DATA
                     )?.payload?.authToken.toString(), postId = postId
                 )
-            },
-            onNo = {
-                //dismiss()
             }
         )
     }
@@ -1086,57 +1084,43 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         profileImage: String? = null,
         profileHandle: String? = null
     ) {
-        BlockReportUserDialog.show(
+        // Instagram-style sheet: About this account / Block / Report (Block and Report
+        // ask first, in the same popup design as Delete Story).
+        com.app.hihlo.utils.FeedUserOptionsSheet.show(
             context = requireContext(),
-            anchorView = view,
-            onBlock = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "block")
-                    putString("userId", userId)
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-
-                bottomSheetFragment.onBottomSheetDismissed = {
-                    updateActiveVideo()
-                }
-
-                bottomSheetFragment.show(
-                    requireActivity().supportFragmentManager,
-                    "BlockBottomSheet"
+            name = profileName,
+            handle = profileHandle,
+            profileImage = profileImage,
+            onAboutAccount = {
+                UserDataManager.postMainIsSetShow(requireContext(), true)
+                findNavController().navigate(
+                    HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", userId)
                 )
             },
-            onReport = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "flag")
-                    putString("userId", userId)
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-
-                bottomSheetFragment.onBottomSheetDismissed = {
-                    updateActiveVideo()
-                }
-
-                bottomSheetFragment.show(
-                    requireActivity().supportFragmentManager,
-                    "FlagBottomSheet"
-                )
-            },
-
-            onCancel = {
-                // User closed/cancelled the options dialog
+            onBlockConfirmed = { openBlockFlagSheet("block", userId, "BlockBottomSheet") },
+            onReportConfirmed = { openBlockFlagSheet("flag", userId, "FlagBottomSheet") },
+            onClosed = {
+                // User closed/cancelled the options
                 updateActiveVideo()
             }
         )
+    }
+
+    /** Reason list + API call for Block ("block") or Report ("flag"). */
+    private fun openBlockFlagSheet(screen: String, userId: String, tag: String) {
+        val bottomSheetFragment = BlockFlagBottomSheet()
+        bottomSheetFragment.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", userId)
+        }
+        bottomSheetFragment.onBlockSuccessful = {
+            bottomSheetFragment.dismiss()
+            findNavController().popBackStack()
+        }
+        bottomSheetFragment.onBottomSheetDismissed = {
+            updateActiveVideo()
+        }
+        bottomSheetFragment.show(requireActivity().supportFragmentManager, tag)
     }
 
     private fun setObserver() {

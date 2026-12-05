@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Outline trash icon for the own-story more sheet -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3,6h18M8,6V4.5C8,3.67 8.67,3 9.5,3h5C15.33,3 16,3.67 16,4.5V6M5.5,6l1,13.5C6.58,20.35 7.29,21 8.14,21h7.72c0.85,0 1.56,-0.65 1.64,-1.5L18.5,6M10,10.5v6M14,10.5v6"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF3B5C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

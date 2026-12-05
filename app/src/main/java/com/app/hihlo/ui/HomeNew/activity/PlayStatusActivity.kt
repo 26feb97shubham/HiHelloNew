@@ -492,47 +492,32 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
-    /** "More" sheet, same options as Instagram's own-story menu. */
+    /** "More" sheet, same options as Instagram's own-story menu (icons + dividers). */
     private fun showOwnStoryMoreSheet() {
         pauseStory()
         val isVideo = getCurrentStory().asset_type == "V"
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         var keepPaused = false
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_story_more_sheet)
-            setPadding(0, dpToPx(12), 0, dpToPx(24))
-        }
-        content.addView(View(this).apply {
-            setBackgroundColor(0x66FFFFFF)
-            layoutParams = LinearLayout.LayoutParams(dpToPx(36), dpToPx(4)).apply {
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
-                bottomMargin = dpToPx(10)
-            }
-        })
-        fun option(label: String, color: Int = Color.WHITE, action: () -> Unit) {
-            content.addView(TextView(this).apply {
-                text = label
-                setTextColor(color)
-                textSize = 16f
-                setPadding(dpToPx(22), dpToPx(14), dpToPx(22), dpToPx(14))
-                isClickable = true
-                isFocusable = true
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener {
-                    action()
-                    sheet.dismiss()
-                }
-            })
-        }
-        option("Delete", Color.parseColor("#FF3B5C")) {
+        val content = layoutInflater.inflate(R.layout.sheet_own_story_more, null)
+        content.findViewById<TextView>(R.id.tvSaveLabel).text =
+            if (isVideo) "Save video" else "Save photo"
+        content.findViewById<View>(R.id.rowDelete).setOnClickListener {
             keepPaused = true
+            sheet.dismiss()
             showDeleteStoryDialog()
         }
-        option(if (isVideo) "Save Video" else "Save Image") { saveStoryToPhone() }
-        option("Share") { keepPaused = true; shareStory(null) }
+        content.findViewById<View>(R.id.rowSave).setOnClickListener {
+            sheet.dismiss()
+            saveStoryToPhone()
+        }
+        content.findViewById<View>(R.id.rowShare).setOnClickListener {
+            keepPaused = true
+            sheet.dismiss()
+            shareStory(null)
+        }
         sheet.setContentView(content)
         (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.window?.setDimAmount(0.55f)
         sheet.setOnDismissListener { if (!keepPaused) resumeStory() }
         sheet.show()
     }

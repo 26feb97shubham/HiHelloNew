@@ -1,0 +1,366 @@
+package com.app.hihlo.imageVideoConverter
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.CompositePageTransformer
+import androidx.viewpager2.widget.MarginPageTransformer
+import androidx.viewpager2.widget.ViewPager2
+import com.app.hihlo.R
+import com.bumptech.glide.Glide
+import java.util.concurrent.Executors
+import kotlin.math.abs
+
+/**
+ * New Post caption page (client design 2026-12-05), same look as the New Story
+ * caption page: a carousel of the post's items (photos, videos or a mix) with
+ * the selected one in the middle and the others peeking in from the left and
+ * right, the Caption box that opens [StoryCaptionEditor] full screen, and the
+ * gradient Upload button. Videos show a duration pill and can be played and
+ * paused here.
+ */
+class PostCaptionPage private constructor(
+    private val activity: Activity,
+    private val items: List<Item>,
+    /** Width / height of every card (the post's ratio). */
+    private val ratio: Float,
+    startIndex: Int,
+    initialCaption: String,
+    private val onBack: () -> Unit,
+    private val onUpload: (caption: String) -> Unit
+) {
+
+    data class Item(val uri: Uri, val isVideo: Boolean)
+
+    private val view: View = LayoutInflater.from(activity).inflate(R.layout.pop_up_post_caption, null)
+    private val dialog = Dialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
+    private val pager: ViewPager2 = view.findViewById(R.id.mediaPager)
+    private val tvCounter: TextView = view.findViewById(R.id.tvMediaCounter)
+    private val tvCount: TextView = view.findViewById(R.id.tvCaptionCount)
+    private val tvCaptionPreview: TextView = view.findViewById(R.id.tvCaptionPreview)
+    private val btnUpload: AppCompatButton = view.findViewById(R.id.btnUpload)
+    private var caption: String = initialCaption.take(StoryCaptionEditor.MAX_CAPTION_LENGTH)
+    private var editor: Dialog? = null
+
+    private var player: ExoPlayer? = null
+    private var playingPosition = RecyclerView.NO_POSITION
+    private val durations = HashMap<Int, Long>()
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val adapter = MediaAdapter()
+
+    init {
+        dialog.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundDrawableResource(android.R.color.black)
+            addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
+            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+            statusBarColor = Color.BLACK
+            navigationBarColor = Color.BLACK
+            setDimAmount(0f)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
+        setupPager(startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
+        renderCaption()
+
+        fun openEditor(action: StoryCaptionEditor.StartAction) {
+            if (editor?.isShowing == true) return
+            editor = StoryCaptionEditor.open(activity, "New Post", caption, action) { text ->
+                caption = text
+                renderCaption()
+            }
+        }
+        view.findViewById<View>(R.id.captionBox).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.NONE) }
+        tvCaptionPreview.setOnClickListener { openEditor(StoryCaptionEditor.StartAction.NONE) }
+        view.findViewById<View>(R.id.btnCaptionEmoji).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.EMOJI) }
+        view.findViewById<View>(R.id.btnCaptionMention).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.MENTION) }
+        view.findViewById<View>(R.id.btnCaptionHash).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.HASHTAG) }
+
+        view.findViewById<View>(R.id.ivBack).setOnClickListener { goBack() }
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+                goBack()
+                true
+            } else keyCode == KeyEvent.KEYCODE_BACK
+        }
+        dialog.setOnDismissListener { release() }
+
+        btnUpload.setOnClickListener {
+            if (!btnUpload.isEnabled) return@setOnClickListener
+            stopPlayback()
+            setUploading(true)
+            onUpload(caption)
+        }
+    }
+
+    val isShowing: Boolean get() = dialog.isShowing
+
+    fun show() = dialog.show()
+
+    fun dismiss() {
+        if (dialog.isShowing) dialog.dismiss() else release()
+    }
+
+    /** Called by the screen when the upload could not start, so Upload works again. */
+    fun setUploading(uploading: Boolean) {
+        btnUpload.isEnabled = !uploading
+        btnUpload.alpha = if (uploading) 0.7f else 1f
+        btnUpload.text = if (uploading) "Uploading..." else "Upload"
+    }
+
+    private fun goBack() {
+        if (!btnUpload.isEnabled) return
+        dialog.dismiss()
+        onBack()
+    }
+
+    private fun renderCaption() {
+        tvCaptionPreview.text = caption
+        tvCount.text = StoryCaptionEditor.countText(caption.length)
+    }
+
+    // ---------------------------------------------------------------- carousel
+
+    private fun setupPager(startIndex: Int) {
+        val dm = activity.resources.displayMetrics
+        val screenW = dm.widthPixels
+        val gap = (12 * dm.density).toInt()
+        // Same size rules as the story card: never taller than it, at most 62% wide.
+        val maxH = screenW * 0.54f * 16f / 9f
+        var cardW = screenW * 0.62f
+        var cardH = cardW / ratio
+        if (cardH > maxH) {
+            cardH = maxH
+            cardW = cardH * ratio
+        }
+        if (items.size <= 1) cardW = cardW.coerceAtMost(screenW.toFloat())
+        val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
+
+        pager.layoutParams = pager.layoutParams.apply { height = cardH.toInt() }
+        pager.offscreenPageLimit = 1
+        (pager.getChildAt(0) as? RecyclerView)?.apply {
+            setPadding(sidePad, 0, sidePad, 0)
+            clipToPadding = false
+            clipChildren = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        pager.setPageTransformer(CompositePageTransformer().apply {
+            addTransformer(MarginPageTransformer(gap))
+            addTransformer { page, position ->
+                val d = abs(position).coerceAtMost(1f)
+                page.scaleY = 1f - 0.12f * d
+                page.alpha = 1f - 0.4f * d
+            }
+        })
+        pager.adapter = adapter
+        pager.setCurrentItem(startIndex, false)
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                if (position != playingPosition) stopPlayback()
+                updateCounter(position)
+            }
+        })
+        updateCounter(startIndex)
+    }
+
+    private fun updateCounter(position: Int) {
+        tvCounter.visibility = if (items.size > 1) View.VISIBLE else View.GONE
+        tvCounter.text = "${position + 1} / ${items.size}"
+    }
+
+    private inner class MediaHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val image: ImageView = v.findViewById(R.id.ivMedia)
+        val playerView: PlayerView = v.findViewById(R.id.mediaPlayerView)
+        val duration: TextView = v.findViewById(R.id.tvDuration)
+        val playPause: ImageView = v.findViewById(R.id.btnMediaPlayPause)
+        val card: View = v.findViewById(R.id.mediaCard)
+    }
+
+    private inner class MediaAdapter : RecyclerView.Adapter<MediaHolder>() {
+        override fun getItemCount() = items.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            MediaHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_post_caption_media, parent, false))
+
+        override fun onBindViewHolder(holder: MediaHolder, position: Int) {
+            val item = items[position]
+            Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
+            holder.image.visibility = View.VISIBLE
+            holder.playerView.visibility = View.GONE
+            holder.playerView.player = null
+
+            if (!item.isVideo) {
+                holder.duration.visibility = View.GONE
+                holder.playPause.visibility = View.GONE
+                holder.card.setOnClickListener(null)
+                holder.card.isClickable = false
+                return
+            }
+            holder.playPause.visibility = View.VISIBLE
+            holder.playPause.setImageResource(R.drawable.ic_story_caption_play)
+            showDuration(holder, position, item.uri)
+            val toggle = View.OnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) togglePlayback(holder, pos)
+            }
+            holder.playPause.setOnClickListener(toggle)
+            holder.card.setOnClickListener(toggle)
+
+            if (position == playingPosition) attach(holder)
+        }
+
+        override fun onViewRecycled(holder: MediaHolder) {
+            if (holder.playerView.player != null) holder.playerView.player = null
+        }
+    }
+
+    private fun showDuration(holder: MediaHolder, position: Int, uri: Uri) {
+        durations[position]?.let {
+            holder.duration.text = formatTime(it)
+            holder.duration.visibility = View.VISIBLE
+            return
+        }
+        holder.duration.visibility = View.GONE
+        io.execute {
+            val r = MediaMetadataRetriever()
+            val ms = try {
+                r.setDataSource(activity, uri)
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            } catch (_: Exception) {
+                0L
+            } finally {
+                try { r.release() } catch (_: Exception) {}
+            }
+            main.post {
+                durations[position] = ms
+                if (holder.bindingAdapterPosition == position && ms > 0) {
+                    holder.duration.text = formatTime(ms)
+                    holder.duration.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
+    private fun togglePlayback(holder: MediaHolder, position: Int) {
+        if (pager.currentItem != position) {
+            pager.currentItem = position
+            return
+        }
+        val p = player ?: ExoPlayer.Builder(activity).build().also { created ->
+            player = created
+            created.repeatMode = Player.REPEAT_MODE_ONE
+            created.addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) = refreshPlayingHolder()
+                override fun onRenderedFirstFrame() {
+                    currentHolder()?.image?.visibility = View.GONE
+                }
+            })
+        }
+        if (playingPosition != position) {
+            stopPlayback()
+            playingPosition = position
+            p.setMediaItem(MediaItem.fromUri(items[position].uri))
+            p.prepare()
+            attach(holder)
+            p.play()
+            return
+        }
+        if (p.isPlaying) p.pause() else p.play()
+    }
+
+    private fun attach(holder: MediaHolder) {
+        val p = player ?: return
+        holder.playerView.visibility = View.VISIBLE
+        holder.playerView.player = p
+        refreshPlayingHolder()
+    }
+
+    private fun currentHolder(): MediaHolder? {
+        if (playingPosition == RecyclerView.NO_POSITION) return null
+        val rv = pager.getChildAt(0) as? RecyclerView ?: return null
+        return rv.findViewHolderForAdapterPosition(playingPosition) as? MediaHolder
+    }
+
+    private fun refreshPlayingHolder() {
+        val holder = currentHolder() ?: return
+        val playing = player?.isPlaying == true
+        holder.playPause.setImageResource(if (playing) R.drawable.ic_story_caption_pause else R.drawable.ic_story_caption_play)
+        holder.playPause.visibility = View.VISIBLE
+        holder.playPause.removeCallbacks(hidePlayButton)
+        if (playing) holder.playPause.postDelayed(hidePlayButton, 1200L)
+    }
+
+    private val hidePlayButton = Runnable {
+        if (player?.isPlaying == true) currentHolder()?.playPause?.visibility = View.GONE
+    }
+
+    private fun stopPlayback() {
+        val holder = currentHolder()
+        player?.pause()
+        player?.stop()
+        holder?.let {
+            it.playerView.player = null
+            it.playerView.visibility = View.GONE
+            it.image.visibility = View.VISIBLE
+            it.playPause.visibility = View.VISIBLE
+            it.playPause.setImageResource(R.drawable.ic_story_caption_play)
+        }
+        playingPosition = RecyclerView.NO_POSITION
+    }
+
+    private fun release() {
+        stopPlayback()
+        player?.release()
+        player = null
+        editor?.dismiss()
+        io.shutdownNow()
+    }
+
+    private fun formatTime(ms: Long): String {
+        val total = (ms + 500L) / 1000L
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val s = total % 60
+        return if (h > 0) String.format("%02d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
+    }
+
+    companion object {
+        fun show(
+            activity: Activity,
+            items: List<Item>,
+            ratio: Float,
+            startIndex: Int,
+            initialCaption: String,
+            onBack: () -> Unit,
+            onUpload: (caption: String) -> Unit
+        ): PostCaptionPage = PostCaptionPage(
+            activity, items, if (ratio > 0f) ratio else 4f / 5f, startIndex, initialCaption, onBack, onUpload
+        ).also { it.show() }
+    }
+}

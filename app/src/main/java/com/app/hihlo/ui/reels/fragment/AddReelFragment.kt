@@ -441,6 +441,8 @@ class AddReelFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        postCaptionPage?.dismiss()
+        postCaptionPage = null
         postClipHandler.removeCallbacks(postClipLoop)
         postClipTick = null
         postClipOnPrepared = null
@@ -3013,6 +3015,7 @@ class AddReelFragment : Fragment() {
 
     private fun setPreparingUpload(preparing: Boolean) {
         isPreparingUpload = preparing
+        postCaptionPage?.setUploading(preparing)
         if (!::binding.isInitialized || view == null) return
         // Kept enabled so it isn't greyed out; isPreparingUpload blocks taps.
         binding.uploadButton.text = when {
@@ -3125,6 +3128,8 @@ class AddReelFragment : Fragment() {
                 UserPreference.selectedMediaType == "I"
 
     private var photoAdapter: PostPhotoPagerAdapter? = null
+    /** New Post caption page (carousel + caption editor + Upload) shown over this screen. */
+    private var postCaptionPage: com.app.hihlo.imageVideoConverter.PostCaptionPage? = null
     private var photoThumbAdapter: PostThumbAdapter? = null
     private var postFilterMatrix: ColorMatrix? = null
     private var postBrightness = 0
@@ -3828,11 +3833,51 @@ class AddReelFragment : Fragment() {
         photoAdapter?.isEditingEnabled = false
         refreshPostPhotoChrome()
         b.scrollContent.post { if (isAdded) b.scrollContent.scrollTo(0, 0) }
+        showPostCaptionPage()
+    }
+
+    /**
+     * Client design: the caption step is a page like New Story's, with the post's
+     * items in a carousel (selected one in the middle, the others peeking left
+     * and right). It takes the rendered photos, so what is shown is what is uploaded.
+     */
+    private fun showPostCaptionPage() {
+        val files = postPreparedFiles
+        if (files.isEmpty()) return
+        postCaptionPage?.dismiss()
+        val frameW = binding.pagerContainer.width
+        val frameH = binding.pagerContainer.height
+        val items = files.map {
+            com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(it), MultipartUtils.isVideo(it))
+        }
+        postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
+            activity = requireActivity(),
+            items = items,
+            ratio = if (frameW > 0 && frameH > 0) frameW.toFloat() / frameH else 0f,
+            startIndex = binding.imageViewPager.currentItem,
+            initialCaption = binding.caption.text?.toString().orEmpty(),
+            onBack = {
+                postCaptionPage = null
+                if (isAdded && view != null) exitPostPhotoCaptionStep()
+            },
+            onUpload = { text ->
+                if (isAdded && view != null) {
+                    binding.caption.setText(text)
+                    uploadPostPhotos()
+                    // Upload didn't start (e.g. nothing prepared): make the button usable again.
+                    if (!isPreparingUpload) postCaptionPage?.setUploading(false)
+                }
+            }
+        )
     }
 
     private fun exitPostPhotoCaptionStep() {
         val b = binding
         if (isPreparingUpload) return
+        postCaptionPage?.let {
+            postCaptionPage = null
+            it.dismiss()
+        }
         b.btnOk.isVisible = false
         b.view.isVisible = false
         b.tvCaption.isVisible = false

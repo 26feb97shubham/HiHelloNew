@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New Story caption page (after the story editor's Next): 9:16 preview card
+     with play/pause, a read-only caption box that opens the full-screen
+     caption editor, and the Upload button. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/headerLayout"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="10dp"
+                android:src="@drawable/ic_story_back_arrow"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_semibold"
+                android:text="New Story"
+                android:textColor="@color/white"
+                android:textSize="22sp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/nsvContent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            app:layout_constraintBottom_toTopOf="@id/btnUpload"
+            app:layout_constraintTop_toBottomOf="@id/headerLayout">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="16dp">
+
+                <!-- Gradient ring (3dp) around the rounded 9:16 card -->
+                <FrameLayout
+                    android:id="@+id/previewBorder"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_story_caption_card_border"
+                    android:padding="3dp"
+                    app:layout_constraintDimensionRatio="9:16"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintWidth_percent="0.54">
+
+                    <androidx.cardview.widget.CardView
+                        android:id="@+id/previewCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:cardBackgroundColor="@color/black"
+                        app:cardCornerRadius="19dp"
+                        app:cardElevation="0dp">
+
+                        <!-- Live video: sized like the editor's story frame in code and
+                             scaled down, so zoom, text and stickers sit exactly as edited. -->
+                        <FrameLayout
+                            android:id="@+id/liveFrame"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@color/black"
+                            android:visibility="invisible">
+
+                            <androidx.media3.ui.PlayerView
+                                android:id="@+id/storyPlayerView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                app:resize_mode="fit"
+                                app:shutter_background_color="@android:color/transparent"
+                                app:surface_type="texture_view"
+                                app:use_controller="false" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivOverlayLayer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="fitXY" />
+
+                        </FrameLayout>
+
+                        <!-- Cover (frame + text + stickers) until the video is played -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvDuration"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="top|end"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_story_duration_pill"
+                            android:drawableEnd="@drawable/ic_story_caption_video"
+                            android:drawablePadding="6dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="5dp"
+                            android:text="00:15"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:visibility="gone" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnStoryPlayPause"
+                            android:layout_width="58dp"
+                            android:layout_height="58dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_story_play_ring"
+                            android:padding="15dp"
+                            android:src="@drawable/ic_story_caption_play"
+                            android:visibility="gone" />
+
+                    </androidx.cardview.widget.CardView>
+                </FrameLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCaptionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="24dp"
+                    android:fontFamily="@font/manrope_semibold"
+                    android:text="@string/caption"
+                    android:textColor="@color/white"
+                    android:textSize="17sp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/previewBorder" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCaptionCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="24dp"
+                    android:fontFamily="@font/manrope_medium"
+                    android:text="0 / 500"
+                    android:textColor="#A6A6AB"
+                    android:textSize="14sp"
+                    app:layout_constraintBaseline_toBaselineOf="@id/tvCaptionLabel"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
+                <!-- Read-only caption box: tapping it opens the full-screen editor -->
+                <FrameLayout
+                    android:id="@+id/captionBox"
+                    android:layout_width="0dp"
+                    android:layout_height="132dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_story_caption_box"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/tvCaptionLabel">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvCaptionPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginBottom="52dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/manrope_regular"
+                        android:hint="Write a caption here..."
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="14dp"
+                        android:textColor="@color/white"
+                        android:textColorHint="#9A9AA0"
+                        android:textSize="16sp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|end"
+                        android:layout_marginEnd="12dp"
+                        android:layout_marginBottom="12dp"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnCaptionEmoji"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_story_caption_tool"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_story_caption_emoji" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnCaptionMention"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/bg_story_caption_tool"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_story_mention" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnCaptionHash"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/bg_story_caption_tool"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_story_caption_hash" />
+
+                    </LinearLayout>
+                </FrameLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUpload"
+            style="@style/MyButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_story_upload_gradient"
+            android:fontFamily="@font/manrope_semibold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Upload"
+            android:textSize="19sp"
+            app:backgroundTint="@null"
+            app:icon="@drawable/ic_story_caption_upload"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:iconSize="26dp"
+            app:iconTint="@color/white"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

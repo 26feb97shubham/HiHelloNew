@@ -1862,6 +1862,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             selectedBottomSheetType = "post"
 
             val bottomSheet = NewPostPickerBottomsheet()
+            bottomSheet.onTabSelected = { tab ->
+                when (tab) {
+                    "story" -> openStoryPicker()
+                    "reel" -> openVideoPicker()
+                }
+            }
 
             isUploadBottomSheetOpen = true
 
@@ -2066,63 +2072,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     openPostImagePicker()
                 },
                 onOption2Click = {
-                    isUploadBottomSheetOpen = true
-                    // Story
-                    if (Preferences.getCustomModelPreference<LoginResponse>(
-                            requireContext(),
-                            LOGIN_DATA
-                        )?.payload?.isCreator == 1
-                    ) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            val canUploadStory = isStoryLimitReached()
-
-                            if (canUploadStory) {
-                                RTVariable.SELECT_OPTION = true
-                                selectedBottomSheetType = "status"
-
-                                val bottomSheet = FilePickerBottomsheet()
-                                bottomSheet.backgroundConvert = true
-
-//                                isUploadBottomSheetOpen = true
-
-                                bottomSheet.setOnDismissListener {
-                                    isUploadBottomSheetOpen = false
-                                    updateActiveVideo()
-                                }
-
-                                bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
-                                    val mediaType = type
-                                    val contentUri = Uri.parse(uri)
-                                    RTVariable.HEADLINE_CAPTION = headline
-                                    val pendingExport = BackgroundUploadManager.takePendingExport()
-                                    if (pendingExport != null) {
-                                        // Edited video: convert + upload in the background.
-                                        uploadExportedVideo(pendingExport, "status")
-                                        return@setOnMediaSelectedListener
-                                    }
-                                    Handler(Looper.getMainLooper()).post {
-                                        val file = getCacheFileFromContentUri(contentUri)
-                                        val typeCode = if (mediaType == "video") "V" else "I"
-                                        file?.let { uploadImage(it, typeCode, "status") }
-                                    }
-                                }
-                                bottomSheet.show(parentFragmentManager, "FilePickerBottomSheet")
-                            } else {
-                                isUploadBottomSheetOpen = false
-
-                                Utils.showCustom_Snackbar(
-                                    requireActivity().findViewById(android.R.id.content),
-                                    "You can upload 4 stories in 24 hours"
-                                )
-                            }
-                        }
-                    } else {
-                        isUploadBottomSheetOpen = false
-                        Utils.showCustom_Snackbar(
-                            requireActivity().findViewById(android.R.id.content),
-                            "You are not a creator"
-                        )
-                    }
+                    openStoryPicker()
                 },
                 onOption3Click = {
                     // Video
@@ -2142,6 +2092,67 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 }
 
             ).show()
+        }
+    }
+
+    /** Story gallery (Home "+" -> Story, or the STORY tab of the New post picker). */
+    private fun openStoryPicker() {
+        isUploadBottomSheetOpen = true
+        // Story
+        if (Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.isCreator == 1
+        ) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val canUploadStory = isStoryLimitReached()
+
+                if (canUploadStory) {
+                    RTVariable.SELECT_OPTION = true
+                    selectedBottomSheetType = "status"
+
+                    val bottomSheet = FilePickerBottomsheet()
+                    bottomSheet.backgroundConvert = true
+
+//                                isUploadBottomSheetOpen = true
+
+                    bottomSheet.setOnDismissListener {
+                        isUploadBottomSheetOpen = false
+                        updateActiveVideo()
+                    }
+
+                    bottomSheet.setOnMediaSelectedListener { uri, type, headline ->
+                        val mediaType = type
+                        val contentUri = Uri.parse(uri)
+                        RTVariable.HEADLINE_CAPTION = headline
+                        val pendingExport = BackgroundUploadManager.takePendingExport()
+                        if (pendingExport != null) {
+                            // Edited video: convert + upload in the background.
+                            uploadExportedVideo(pendingExport, "status")
+                            return@setOnMediaSelectedListener
+                        }
+                        Handler(Looper.getMainLooper()).post {
+                            val file = getCacheFileFromContentUri(contentUri)
+                            val typeCode = if (mediaType == "video") "V" else "I"
+                            file?.let { uploadImage(it, typeCode, "status") }
+                        }
+                    }
+                    bottomSheet.show(parentFragmentManager, "FilePickerBottomSheet")
+                } else {
+                    isUploadBottomSheetOpen = false
+
+                    Utils.showCustom_Snackbar(
+                        requireActivity().findViewById(android.R.id.content),
+                        "You can upload 4 stories in 24 hours"
+                    )
+                }
+            }
+        } else {
+            isUploadBottomSheetOpen = false
+            Utils.showCustom_Snackbar(
+                requireActivity().findViewById(android.R.id.content),
+                "You are not a creator"
+            )
         }
     }
 

@@ -5,6 +5,16 @@
         <item name="cornerSize">10dp</item>
     </style>
 
+    <style name="ShapeAppearance.PickerTile" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="ShapeAppearance.PickerCard" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+
     <!-- Tag on a text/sticker view: which photo of the post it belongs to. -->
     <item name="tag_post_photo_page" type="id" />
 </resources>

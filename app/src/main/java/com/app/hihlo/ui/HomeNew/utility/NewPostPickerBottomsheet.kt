@@ -218,7 +218,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         recyclerView.layoutManager = GridLayoutManager(requireContext(), GRID_COLUMNS)
         recyclerView.itemAnimator = null
 
-        binding.tvPickerTitle.text = if (imagesOnly) "Add photos" else "New post"
+        binding.tvPickerTitle.text = if (imagesOnly) "Add photos" else "New Post"
+        setupPreviewCarousel()
         binding.btnClose.setOnClickListener { dismiss() }
         binding.btnNext.setOnClickListener { onNextClicked() }
         binding.filterDropdownLayout.setOnClickListener { showAlbumSheet() }
@@ -322,15 +323,135 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun showPreview(item: MediaModel?) {
         previewItem = item
         val b = _binding ?: return
-        if (item == null) {
-            b.ivPreview.setImageDrawable(null)
-            b.ivPreviewPlay.isVisible = false
-            return
+        refreshPreviewCarousel(item?.uri)
+        // Bring the full preview back if the grid had shrunk it.
+        if (item != null) b.pickerAppBar.setExpanded(true, true)
+    }
+
+    /** One card of the preview carousel. */
+    private class PreviewCard(val uri: Uri, val isVideo: Boolean)
+
+    private val previewCards = mutableListOf<PreviewCard>()
+    private var previewAdapter: PreviewAdapter? = null
+
+    /**
+     * Carousel like the design: the middle card is about 62% of the screen
+     * width and the photos next to it peek in from both sides. Sizes come
+     * from the screen size, so it looks the same on every phone.
+     */
+    private fun setupPreviewCarousel() {
+        val b = binding
+        val dm = resources.displayMetrics
+        val screenW = dm.widthPixels
+        val screenH = dm.heightPixels
+        val cardW = (screenW * 0.62f).toInt()
+        val sidePad = (screenW - cardW) / 2
+        val cardH = (cardW * 1.2f).toInt()
+        // Card + dots + top padding, but never more than 45% of the screen.
+        val fullH = (cardH + dp(28)).coerceAtMost((screenH * 0.45f).toInt())
+        b.previewContainer.layoutParams = b.previewContainer.layoutParams.apply { height = fullH }
+        // Scrolling the grid up shrinks the preview to half (3 -> 4 -> 5 rows of the grid).
+        b.previewContainer.minimumHeight = fullH / 2
+
+        val pager = b.previewPager
+        previewAdapter = PreviewAdapter()
+        pager.adapter = previewAdapter
+        pager.offscreenPageLimit = 1
+        pager.setPadding(sidePad, 0, sidePad, 0)
+        (pager.getChildAt(0) as? RecyclerView)?.apply {
+            clipToPadding = false
+            clipChildren = false
+            overScrollMode = View.OVER_SCROLL_NEVER
         }
-        Glide.with(b.ivPreview).load(item.uri).centerCrop().into(b.ivPreview)
-        b.ivPreviewPlay.isVisible = item.mediaType == "video"
-        // Bring the preview back down if the grid had scrolled it away.
-        b.pickerAppBar.setExpanded(true, true)
+        val gap = dp(12)
+        pager.setPageTransformer { page, position ->
+            // Gap between cards, and the side cards a bit shorter.
+            page.translationX = position * gap
+            val r = 1f - kotlin.math.abs(position).coerceAtMost(1f)
+            page.scaleY = 0.86f + 0.14f * r
+        }
+        pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                updatePreviewChrome()
+            }
+        })
+
+        // Shrink the whole preview from its bottom edge as the app bar scrolls,
+        // so it always fills exactly the part that is still on screen.
+        b.pickerAppBar.addOnOffsetChangedListener { _, offset ->
+            val content = _binding?.previewContent ?: return@addOnOffsetChangedListener
+            val h = content.height.takeIf { it > 0 } ?: fullH
+            val scale = ((h + offset).toFloat() / h).coerceIn(0.5f, 1f)
+            content.pivotX = content.width / 2f
+            content.pivotY = h.toFloat()
+            content.scaleX = scale
+            content.scaleY = scale
+        }
+        refreshPreviewCarousel(null)
+    }
+
+    /** Shows the picked photos (multi-select) or the previewed item, and moves to [focus]. */
+    @SuppressLint("NotifyDataSetChanged")
+    private fun refreshPreviewCarousel(focus: Uri?) {
+        val b = _binding ?: return
+        previewCards.clear()
+        if (isMultiSelectMode && selectedUris.isNotEmpty()) {
+            selectedUris.forEach { previewCards.add(PreviewCard(it, false)) }
+        } else {
+            previewItem?.let { previewCards.add(PreviewCard(it.uri, it.mediaType == "video")) }
+        }
+        previewAdapter?.notifyDataSetChanged()
+        val index = previewCards.indexOfFirst { it.uri == focus }
+        if (index >= 0) b.previewPager.setCurrentItem(index, true)
+        b.previewPager.post { updatePreviewChrome() }
+        updatePreviewChrome()
+    }
+
+    /** "3 Selected (1/3)" pill and the dots under the carousel. */
+    private fun updatePreviewChrome() {
+        val b = _binding ?: return
+        val count = previewCards.size
+        val current = b.previewPager.currentItem.coerceIn(0, (count - 1).coerceAtLeast(0))
+        val showCount = isMultiSelectMode && selectedUris.isNotEmpty()
+        b.selectedPill.isVisible = showCount
+        if (showCount) b.tvSelectedPill.text = "$count Selected (${current + 1}/$count)"
+
+        val dots = b.previewDots
+        dots.removeAllViews()
+        if (count > 1) {
+            val size = dp(7)
+            for (i in 0 until count) {
+                dots.addView(View(requireContext()).apply {
+                    setBackgroundResource(R.drawable.bg_picker_dot)
+                    isSelected = i == current
+                }, LinearLayout.LayoutParams(size, size).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                })
+            }
+        }
+    }
+
+    private inner class PreviewAdapter : RecyclerView.Adapter<PreviewAdapter.Holder>() {
+        inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
+            val image: ImageView = view.findViewById(R.id.ivPage)
+            val play: ImageView = view.findViewById(R.id.ivPagePlay)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_picker_preview_page, parent, false)
+            view.layoutParams = RecyclerView.LayoutParams(-1, -1)
+            return Holder(view)
+        }
+
+        override fun getItemCount(): Int = previewCards.size
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val card = previewCards[position]
+            Glide.with(holder.image).load(card.uri).centerCrop().into(holder.image)
+            holder.play.isVisible = card.isVideo
+        }
     }
 
     // ---------------------------------------------------------
@@ -340,10 +461,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun updateSelectionUI() {
         val b = _binding ?: return
         b.btnSelectMulti.isSelected = isMultiSelectMode
-        b.tvSelectMulti.text = if (isMultiSelectMode) "Cancel" else "Select"
+        b.tvSelectMulti.text = if (isMultiSelectMode) "Cancel" else "Select Multiple"
         val count = selectedUris.size
-        b.selectionCountBadge.isVisible = isMultiSelectMode
-        b.selectionCountBadge.text = "$count/$maxSelection"
         val canGo = if (isMultiSelectMode) count > 0 else previewItem != null
         b.btnNext.alpha = if (canGo) 1f else 0.4f
         b.btnNext.isEnabled = canGo
@@ -358,6 +477,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         }
         mediaAdapter?.notifyDataSetChanged()
         updateSelectionUI()
+        refreshPreviewCarousel(first?.uri)
     }
 
     private fun exitMultiSelectMode() {
@@ -365,6 +485,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         selectedUris.clear()
         mediaAdapter?.notifyDataSetChanged()
         updateSelectionUI()
+        refreshPreviewCarousel(previewItem?.uri)
     }
 
     // ---------------------------------------------------------
@@ -774,10 +895,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_new_post_picker_media, parent, false)
-            // Square cells.
-            val side = parent.width.takeIf { it > 0 }?.div(GRID_COLUMNS)
-                ?: (resources.displayMetrics.widthPixels / GRID_COLUMNS)
-            view.layoutParams = view.layoutParams.apply { height = side - dp(2) }
+            // Square cells: (grid width - side padding) / 4, minus the 3dp margin on each side.
+            val gridW = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val side = (gridW - parent.paddingLeft - parent.paddingRight) / GRID_COLUMNS
+            view.layoutParams = view.layoutParams.apply { height = side - dp(6) }
             return ViewHolder(view)
         }
 
@@ -806,15 +927,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             holder.itemView.alpha = if (imagesOnly && isVideo) 0.35f else 1f
 
             val pickIndex = if (isMultiSelectMode) selectedUris.indexOf(item.uri) else -1
-            holder.selectionOverlay.isVisible = previewItem?.uri == item.uri
-            holder.selectionNumber.isVisible = isMultiSelectMode && !isVideo
-            if (pickIndex >= 0) {
-                holder.selectionNumber.setBackgroundResource(R.drawable.bg_picker_select_circle_on)
-                holder.selectionNumber.text = (pickIndex + 1).toString()
-            } else {
-                holder.selectionNumber.setBackgroundResource(R.drawable.bg_picker_select_circle)
-                holder.selectionNumber.text = ""
-            }
+            // Pink border + pink number on picked photos (design); in single mode
+            // the border marks the photo shown in the preview.
+            holder.selectionOverlay.isVisible =
+                if (isMultiSelectMode) pickIndex >= 0 else previewItem?.uri == item.uri
+            holder.selectionNumber.isVisible = pickIndex >= 0
+            if (pickIndex >= 0) holder.selectionNumber.text = (pickIndex + 1).toString()
 
             holder.itemView.setOnClickListener {
                 if (isVideo && (imagesOnly || isMultiSelectMode)) {

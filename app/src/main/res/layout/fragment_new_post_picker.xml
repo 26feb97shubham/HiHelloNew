@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Wrapped in <layout>: this app uses dataBinding only, so FragmentNewPostPickerBinding is generated from this tag. -->
+<!-- All sizes are dp/sp; the preview size is set from the screen size in code so it fits every device. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -10,22 +11,22 @@
     android:background="#0E0F12"
     android:orientation="vertical">
 
+    <!-- Header: X, New Post, pink Next pill -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingBottom="4dp">
+        android:layout_height="60dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="16dp">
 
-        <!-- Top bar: X, title, Next -->
         <ImageView
             android:id="@+id/btnClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="8dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:contentDescription="Close"
-            android:padding="12dp"
+            android:padding="11dp"
             android:src="@drawable/ic_close"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -33,29 +34,30 @@
             android:id="@+id/tvPickerTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:fontFamily="@font/manrope_bold"
-            android:text="New post"
+            android:text="New Post"
             android:textColor="#FFFFFF"
-            android:textSize="19sp"
-            app:layout_constraintBottom_toBottomOf="@id/btnClose"
+            android:textSize="20sp"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/btnClose"
-            app:layout_constraintTop_toTopOf="@id/btnClose" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/btnNext"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_picker_next_pill"
             android:fontFamily="@font/manrope_bold"
             android:gravity="center"
-            android:paddingHorizontal="10dp"
+            android:minWidth="68dp"
+            android:paddingHorizontal="18dp"
             android:text="Next"
-            android:textColor="@color/theme"
-            android:textSize="17sp"
-            app:layout_constraintBottom_toBottomOf="@id/btnClose"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/btnClose" />
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -64,7 +66,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- Preview scrolls away when the grid is scrolled, like Instagram -->
+        <!-- Preview shrinks when the grid is scrolled up and grows back on pull down -->
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/pickerAppBar"
             android:layout_width="match_parent"
@@ -72,48 +74,94 @@
             android:background="#0E0F12"
             app:elevation="0dp">
 
-            <!-- Big preview of the picked photo / video -->
             <FrameLayout
                 android:id="@+id/previewContainer"
                 android:layout_width="match_parent"
-                android:layout_height="380dp"
-                android:background="#000000"
-                app:layout_scrollFlags="scroll|enterAlwaysCollapsed|snap">
+                android:layout_height="360dp"
+                app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
-                <ImageView
-                    android:id="@+id/ivPreview"
+                <!-- Scaled from its bottom edge in code so it always fits the visible part -->
+                <LinearLayout
+                    android:id="@+id/previewContent"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:scaleType="centerCrop" />
+                    android:clipChildren="false"
+                    android:orientation="vertical"
+                    android:paddingTop="6dp">
 
-                <ImageView
-                    android:id="@+id/ivPreviewPlay"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_picker_play"
-                    android:visibility="gone" />
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipChildren="false">
+
+                        <androidx.viewpager2.widget.ViewPager2
+                            android:id="@+id/previewPager"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clipChildren="false"
+                            android:clipToPadding="false" />
+
+                        <!-- "3 Selected (1/3)" on the middle card -->
+                        <LinearLayout
+                            android:id="@+id/selectedPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="28dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_picker_selected_pill"
+                            android:elevation="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="12dp"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_picker_photos" />
+
+                            <TextView
+                                android:id="@+id/tvSelectedPill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:id="@+id/previewDots"
+                        android:layout_width="match_parent"
+                        android:layout_height="22dp"
+                        android:gravity="center"
+                        android:orientation="horizontal" />
+                </LinearLayout>
             </FrameLayout>
 
-            <!-- Album dropdown + Select (stays pinned when the preview scrolls away) -->
+            <!-- Recents + Select Multiple (stays pinned) -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/filterRow"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="#0E0F12">
+                android:layout_height="52dp"
+                android:background="#0E0F12"
+                android:paddingStart="16dp"
+                android:paddingEnd="14dp">
 
                 <LinearLayout
                     android:id="@+id/filterDropdownLayout"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_height="40dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
+                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent">
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <TextView
                         android:id="@+id/titleTextView"
@@ -121,7 +169,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_bold"
-                        android:maxWidth="200dp"
+                        android:maxWidth="180dp"
                         android:maxLines="1"
                         android:text="Recents"
                         android:textColor="#FFFFFF"
@@ -136,33 +184,18 @@
                         android:src="@drawable/ic_picker_chevron_down" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/selectionCountBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:fontFamily="@font/manrope_semibold"
-                    android:textColor="#B3FFFFFF"
-                    android:textSize="13sp"
-                    android:visibility="gone"
-                    app:layout_constraintBottom_toBottomOf="@id/btnSelectMulti"
-                    app:layout_constraintEnd_toStartOf="@id/btnSelectMulti"
-                    app:layout_constraintTop_toTopOf="@id/btnSelectMulti" />
-
                 <LinearLayout
                     android:id="@+id/btnSelectMulti"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_height="34dp"
                     android:background="@drawable/bg_picker_select_pill"
-                    android:clickable="true"
-                    android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp"
-                    app:layout_constraintBottom_toBottomOf="@id/filterDropdownLayout"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="14dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="@id/filterDropdownLayout">
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <ImageView
                         android:layout_width="16dp"
@@ -174,9 +207,10 @@
                         android:id="@+id/tvSelectMulti"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="7dp"
                         android:fontFamily="@font/manrope_semibold"
-                        android:text="Select"
+                        android:includeFontPadding="false"
+                        android:text="Select Multiple"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -184,12 +218,15 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.appbar.AppBarLayout>
 
+        <!-- 4 columns, rounded tiles; gaps come from the item margins + this padding -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="80dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="84dp"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
         <!-- Date shown while scrolling (Today, Yesterday, Nov 28) -->

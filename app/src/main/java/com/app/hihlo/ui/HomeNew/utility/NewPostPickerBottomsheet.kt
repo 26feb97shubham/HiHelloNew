@@ -5,56 +5,68 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.ContentUris
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
-import android.util.Log
+import android.text.format.DateUtils
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
-import com.app.hihlo.databinding.FilePickerForStatusBinding
-import com.app.hihlo.imageVideoConverter.ImageVideoConverter
+import com.app.hihlo.databinding.FragmentNewPostPickerBinding
 import com.app.hihlo.imageVideoConverter.ImageVideoConverter1
 import com.app.hihlo.preferences.UserPreference
 import com.app.hihlo.ui.HomeNew.model.MediaModel
 import com.app.hihlo.utils.RTVariable
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.shape.CornerFamily
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/**
+ * Instagram-style "New post" picker, full screen.
+ *
+ * Top: X, title, Next. Then a big preview of the picked photo/video, the
+ * album dropdown ("Recents" -> Select album sheet with the phone's albums)
+ * and a "Select" button for multi-select. The grid starts with a camera tile
+ * and shows a date bubble while scrolling. At the bottom: POST / STORY / REEL.
+ *
+ * Tapping a tile only previews it; Next continues. Photos go to the photo
+ * editor through [OnMultiMediaSelectedListener] (one or many), a video goes
+ * through the video editor as before.
+ */
 class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
-    private var _binding: FilePickerForStatusBinding? = null
+    private var _binding: FragmentNewPostPickerBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var recyclerView: RecyclerView
-
     private val mediaList = ArrayList<MediaModel>()
-
-    private val PAGE_SIZE = 50
+    private val PAGE_SIZE = 60
     private var currentPage = 0
     private var isLoadingMore = false
     private var hasMoreMedia = true
@@ -62,22 +74,39 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private var listener: OnMediaSelectedListener? = null
     private var multiListener: OnMultiMediaSelectedListener? = null
     private var videoListener: OnVideoPickedListener? = null
-
     private var onDismissListener: (() -> Unit)? = null
 
-    private lateinit var mediaAdapter: MediaAdapter
+    /** POST / STORY / REEL. Null hides the tabs (e.g. when adding photos). */
+    var onTabSelected: ((String) -> Unit)? = null
 
-    private var dY = 0f
+    private var mediaAdapter: MediaAdapter? = null
 
-    // ---------------------------------------------------------
     // Multi-select
-    // ---------------------------------------------------------
-
     private val selectedUris = mutableListOf<Uri>()
 
-    private val MAX_SELECTION = 10
+    /** Max photos in one post (Instagram allows 10). Lowered when adding to a post. */
+    var maxSelection = 10
+
+    /**
+     * Opened from the photo editor's "+" to add more photos: videos can't be
+     * picked, and every pick goes to the multi-media listener.
+     */
+    var imagesOnly = false
 
     private var isMultiSelectMode = false
+
+    /** The item shown in the big preview (what Next uses in single mode). */
+    private var previewItem: MediaModel? = null
+
+    // Album filter: type filter + optional album (MediaStore bucket).
+    private enum class MediaTypeFilter { RECENTS, FAVORITES, PHOTOS, VIDEOS }
+
+    private var currentFilter = MediaTypeFilter.RECENTS
+    private var currentBucketId: String? = null
+
+    private var pendingCameraUri: Uri? = null
+    private val hideBubble = Runnable { _binding?.tvDateBubble?.isVisible = false }
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     // ---------------------------------------------------------
     // Callbacks
@@ -85,43 +114,28 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     /** Single media callback */
     fun interface OnMediaSelectedListener {
-        fun onMediaSelected(
-            uri: String,
-            type: String,
-            ratio: Int
-        )
+        fun onMediaSelected(uri: String, type: String, ratio: Int)
     }
 
-    /** Multiple image callback */
+    /** Photos callback (one or many) */
     fun interface OnMultiMediaSelectedListener {
-        fun onMultiMediaSelected(
-            uris: List<Uri>
-        )
+        fun onMultiMediaSelected(uris: List<Uri>)
     }
 
     /** Video callback */
     fun interface OnVideoPickedListener {
-        fun onVideoPicked(
-            uri: Uri,
-            headline: String
-        )
+        fun onVideoPicked(uri: Uri, headline: String)
     }
 
-    fun setOnMediaSelectedListener(
-        listener: OnMediaSelectedListener
-    ) {
+    fun setOnMediaSelectedListener(listener: OnMediaSelectedListener) {
         this.listener = listener
     }
 
-    fun setOnMultiMediaSelectedListener(
-        listener: OnMultiMediaSelectedListener
-    ) {
+    fun setOnMultiMediaSelectedListener(listener: OnMultiMediaSelectedListener) {
         this.multiListener = listener
     }
 
-    fun setOnVideoPickedListener(
-        listener: OnVideoPickedListener
-    ) {
+    fun setOnVideoPickedListener(listener: OnVideoPickedListener) {
         this.videoListener = listener
     }
 
@@ -130,526 +144,434 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     }
 
     // ---------------------------------------------------------
-    // Media converter
+    // Launchers
     // ---------------------------------------------------------
 
     private val converterLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
 
-            if (result.resultCode != Activity.RESULT_OK) {
-                return@registerForActivityResult
-            }
+            val returnedUri = result.data?.getStringExtra("uri") ?: ""
+            val returnedType = result.data?.getStringExtra("type") ?: ""
+            val headlineCaption = result.data?.getStringExtra("headline_caption") ?: ""
+            val coverPath = result.data?.getStringExtra("cover_path") ?: ""
+            val coverUri = result.data?.getStringExtra("cover_uri") ?: ""
 
-            val returnedUri =
-                result.data?.getStringExtra("uri") ?: ""
-
-            val returnedType =
-                result.data?.getStringExtra("type") ?: ""
-
-            val headlineCaption =
-                result.data?.getStringExtra("headline_caption")
-                    ?: ""
-
-            val coverPath =
-                result.data?.getStringExtra("cover_path")
-                    ?: ""
-
-            val coverUri =
-                result.data?.getStringExtra("cover_uri")
-                    ?: ""
-
-            if (coverPath.isNotEmpty()) {
-                RTVariable.COVER_PHOTO_PATH = coverPath
-            }
-
-            if (coverUri.isNotEmpty()) {
-                RTVariable.COVER_PHOTO_URI = coverUri
-            }
+            if (coverPath.isNotEmpty()) RTVariable.COVER_PHOTO_PATH = coverPath
+            if (coverUri.isNotEmpty()) RTVariable.COVER_PHOTO_URI = coverUri
 
             if (returnedUri.isNotEmpty()) {
-
                 val uri = returnedUri.toUri()
-
-                /*
-                 * This callback is mainly for the existing
-                 * Post video flow.
-                 */
-                videoListener?.onVideoPicked(
-                    uri,
-                    headlineCaption
-                )
-
-                /*
-                 * ImageVideoConverter can also return an image.
-                 * Keep the single-media callback available.
-                 */
+                // Existing Post video flow.
+                videoListener?.onVideoPicked(uri, headlineCaption)
+                // ImageVideoConverter can also return an image.
                 if (returnedType == "image") {
-                    listener?.onMediaSelected(
-                        returnedUri,
-                        returnedType,
-                        1
-                    )
+                    listener?.onMediaSelected(returnedUri, returnedType, 1)
                 }
-
                 dismiss()
             }
+        }
+
+    private val takePictureLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            val uri = pendingCameraUri
+            pendingCameraUri = null
+            if (!saved || uri == null || _binding == null) return@registerForActivityResult
+            if (isMultiSelectMode) {
+                if (selectedUris.size < maxSelection) selectedUris.add(uri)
+                showPreview(MediaModel(uri, "", "image", 1, 0))
+                mediaAdapter?.notifyDataSetChanged()
+                updateSelectionUI()
+            } else {
+                // Like Instagram: a new photo goes straight to the editor.
+                saveScrollPosition()
+                multiListener?.onMultiMediaSelected(listOf(uri))
+                dismiss()
+            }
+        }
+
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) launchCamera()
+            else Toast.makeText(requireContext(), "Camera permission is needed", Toast.LENGTH_SHORT).show()
         }
 
     // ---------------------------------------------------------
     // View
     // ---------------------------------------------------------
 
-    override fun getTheme(): Int =
-        R.style.FilePickerTheme
+    override fun getTheme(): Int = R.style.FilePickerTheme
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-
-        _binding =
-            FilePickerForStatusBinding.inflate(
-                inflater,
-                container,
-                false
-            )
-
+        _binding = FragmentNewPostPickerBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
-        super.onViewCreated(
-            view,
-            savedInstanceState
-        )
-
-        binding.titleTextView.text = "Recents"
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
         recyclerView = binding.recyclerView
+        recyclerView.layoutManager = GridLayoutManager(requireContext(), GRID_COLUMNS)
+        recyclerView.itemAnimator = null
 
-        recyclerView.layoutManager =
-            GridLayoutManager(
-                requireContext(),
-                3
-            )
-
-        setupBottomSheetAppearance()
-
-        setupDropdownFilter()
-
-        setupNextButton()
+        binding.tvPickerTitle.text = if (imagesOnly) "Add photos" else "New post"
+        binding.btnClose.setOnClickListener { dismiss() }
+        binding.btnNext.setOnClickListener { onNextClicked() }
+        binding.filterDropdownLayout.setOnClickListener { showAlbumSheet() }
+        binding.btnSelectMulti.setOnClickListener {
+            if (isMultiSelectMode) exitMultiSelectMode() else enterMultiSelectMode(previewItem)
+        }
+        setupTabs()
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
-
+                val lm = recyclerView.layoutManager as? GridLayoutManager ?: return
+                if (dy != 0) showDateBubble(lm.findFirstVisibleItemPosition())
                 if (dy <= 0) return
-
-                val layoutManager = recyclerView.layoutManager as? GridLayoutManager ?: return
-                val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
-                val totalItemCount = layoutManager.itemCount
-                if (lastVisiblePosition >= totalItemCount - 10 && !isLoadingMore && hasMoreMedia) {
+                if (lm.findLastVisibleItemPosition() >= lm.itemCount - 12 && !isLoadingMore && hasMoreMedia) {
                     loadNextPage()
+                }
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    mainHandler.removeCallbacks(hideBubble)
+                    mainHandler.postDelayed(hideBubble, 900)
                 }
             }
         })
 
-        binding.multiSelectBanner.setOnClickListener {
-            exitMultiSelectMode()
-        }
-
+        updateSelectionUI()
         checkPermission()
-
-        fastScrollerHandle()
-    }
-
-    // ---------------------------------------------------------
-    // Bottom sheet appearance
-    // ---------------------------------------------------------
-
-    private fun setupBottomSheetAppearance() {
-
-        val cornerRadius =
-            25f.toPx(requireContext())
-
-        val shapeDrawable =
-            MaterialShapeDrawable(
-                ShapeAppearanceModel.Builder()
-                    .setTopLeftCorner(
-                        CornerFamily.ROUNDED,
-                        cornerRadius
-                    )
-                    .setTopRightCorner(
-                        CornerFamily.ROUNDED,
-                        cornerRadius
-                    )
-                    .build()
-            )
-
-        shapeDrawable.fillColor =
-            ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.bottom_sheet_color
-                )
-            )
-
-        binding.root.background =
-            shapeDrawable
-
-        dialog?.window?.setBackgroundDrawable(
-            ColorDrawable(Color.TRANSPARENT)
-        )
     }
 
     override fun onStart() {
-
         super.onStart()
-
-        dialog?.window?.setBackgroundDrawable(
-            ColorDrawable(Color.TRANSPARENT)
-        )
-
-        val bottomSheet =
-            dialog?.findViewById<View>(
-                com.google.android.material.R.id.design_bottom_sheet
-            )
-
-        bottomSheet?.apply {
-
+        // Full screen, not draggable (the grid scrolls instead).
+        dialog?.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        sheet?.let {
+            it.setBackgroundColor(Color.TRANSPARENT)
+            it.layoutParams = it.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
+            val behavior = BottomSheetBehavior.from(it)
+            behavior.skipCollapsed = true
+            behavior.isDraggable = false
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+        dialog?.findViewById<View>(com.google.android.material.R.id.container)?.apply {
             setBackgroundColor(Color.TRANSPARENT)
-
             background = null
-
-            clipToOutline = false
-        }
-
-        val container =
-            dialog?.findViewById<View>(
-                com.google.android.material.R.id.container
-            )
-
-        container?.setBackgroundColor(
-            Color.TRANSPARENT
-        )
-
-        container?.background = null
-    }
-
-    // ---------------------------------------------------------
-    // Dropdown
-    // ---------------------------------------------------------
-
-    private enum class MediaTypeFilter {
-        RECENTS,
-        PHOTOS,
-        VIDEOS
-    }
-
-    private var currentFilter =
-        MediaTypeFilter.RECENTS
-
-    private fun setupDropdownFilter() {
-
-        binding.filterSpinner.visibility =
-            View.GONE
-
-        binding.titleTextView.visibility =
-            View.VISIBLE
-
-        binding.ivDropdownArrow.visibility =
-            View.VISIBLE
-
-        binding.titleTextView.text =
-            "Recents"
-
-        val filterOptions =
-            arrayOf(
-                "Recents",
-                "Photos",
-                "Videos"
-            )
-
-        val popup =
-            androidx.appcompat.widget.ListPopupWindow(
-                requireContext()
-            )
-
-        val adapter =
-            ArrayAdapter(
-                requireContext(),
-                R.layout.spinner_dropdown_item_dark,
-                filterOptions
-            )
-
-        popup.setAdapter(adapter)
-
-        popup.anchorView =
-            binding.filterDropdownLayout
-
-        popup.setBackgroundDrawable(
-            ContextCompat.getDrawable(
-                requireContext(),
-                R.color.bottom_sheet_color
-            )
-        )
-
-        popup.width =
-            androidx.appcompat.widget.ListPopupWindow.WRAP_CONTENT
-
-        popup.height =
-            androidx.appcompat.widget.ListPopupWindow.WRAP_CONTENT
-
-        popup.isModal = true
-
-        popup.setOnItemClickListener {
-                _,
-                _,
-                position,
-                _ ->
-
-            val label =
-                filterOptions[position]
-
-            binding.titleTextView.text =
-                label
-
-            currentFilter =
-                when (position) {
-
-                    0 ->
-                        MediaTypeFilter.RECENTS
-
-                    1 ->
-                        MediaTypeFilter.PHOTOS
-
-                    else ->
-                        MediaTypeFilter.VIDEOS
-                }
-
-            popup.dismiss()
-
-            /*
-             * If filter changes while selecting,
-             * clear current selection to avoid mixing
-             * different media states.
-             */
-            if (isMultiSelectMode) {
-                exitMultiSelectMode()
-            }
-
-            currentPage = 0
-            hasMoreMedia = true
-            isLoadingMore = false
-
-            loadAllMedia()
-        }
-
-        binding.filterDropdownLayout.setOnClickListener {
-            popup.show()
         }
     }
 
     // ---------------------------------------------------------
-    // Next button
+    // Tabs: POST / STORY / REEL
     // ---------------------------------------------------------
 
-    private fun setupNextButton() {
-
-        binding.btnNext.setOnClickListener {
-
-            if (selectedUris.isEmpty()) {
-                return@setOnClickListener
-            }
-
-            saveScrollPosition()
-
-            multiListener?.onMultiMediaSelected(
-                selectedUris.toList()
-            )
-
+    private fun setupTabs() {
+        val callback = onTabSelected
+        binding.tabsBar.isVisible = callback != null && !imagesOnly
+        binding.tabPost.setOnClickListener { /* already here */ }
+        binding.tabStory.setOnClickListener {
             dismiss()
+            callback?.invoke("story")
+        }
+        binding.tabReel.setOnClickListener {
+            dismiss()
+            callback?.invoke("reel")
         }
     }
 
     // ---------------------------------------------------------
-    // Selection UI
+    // Next
+    // ---------------------------------------------------------
+
+    private fun onNextClicked() {
+        if (isMultiSelectMode && selectedUris.isNotEmpty()) {
+            saveScrollPosition()
+            multiListener?.onMultiMediaSelected(selectedUris.toList())
+            dismiss()
+            return
+        }
+        val item = previewItem ?: return
+        if (item.mediaType == "image") {
+            UserPreference.selectedMediaToUpload = "post"
+            saveScrollPosition()
+            multiListener?.onMultiMediaSelected(listOf(item.uri))
+            dismiss()
+        } else if (!imagesOnly) {
+            UserPreference.selectedMediaToUpload = "post"
+            saveScrollPosition()
+            val intent = android.content.Intent(requireContext(), ImageVideoConverter1::class.java).apply {
+                putExtra("uri", item.uri.toString())
+                putExtra("isVideo", true)
+            }
+            converterLauncher.launch(intent)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Preview
+    // ---------------------------------------------------------
+
+    private fun showPreview(item: MediaModel?) {
+        previewItem = item
+        val b = _binding ?: return
+        if (item == null) {
+            b.ivPreview.setImageDrawable(null)
+            b.ivPreviewPlay.isVisible = false
+            return
+        }
+        Glide.with(b.ivPreview).load(item.uri).centerCrop().into(b.ivPreview)
+        b.ivPreviewPlay.isVisible = item.mediaType == "video"
+        // Bring the preview back down if the grid had scrolled it away.
+        b.pickerAppBar.setExpanded(true, true)
+    }
+
+    // ---------------------------------------------------------
+    // Multi-select
     // ---------------------------------------------------------
 
     private fun updateSelectionUI() {
-
-        val count =
-            selectedUris.size
-
-        if (count > 0) {
-
-            binding.selectionCountBadge.text =
-                "$count/$MAX_SELECTION"
-
-            binding.selectionCountBadge.isVisible =
-                true
-
-            binding.btnNext.isVisible =
-                true
-
-        } else {
-
-            binding.selectionCountBadge.isVisible =
-                false
-
-            binding.btnNext.isVisible =
-                false
-        }
+        val b = _binding ?: return
+        b.btnSelectMulti.isSelected = isMultiSelectMode
+        b.tvSelectMulti.text = if (isMultiSelectMode) "Cancel" else "Select"
+        val count = selectedUris.size
+        b.selectionCountBadge.isVisible = isMultiSelectMode
+        b.selectionCountBadge.text = "$count/$maxSelection"
+        val canGo = if (isMultiSelectMode) count > 0 else previewItem != null
+        b.btnNext.alpha = if (canGo) 1f else 0.4f
+        b.btnNext.isEnabled = canGo
     }
 
-    private fun enterMultiSelectMode(
-        firstUri: Uri
-    ) {
-
-        /*
-         * Only images can be selected
-         * for a multi-image Post.
-         */
-        val firstItem =
-            mediaList.firstOrNull {
-                it.uri == firstUri
-            }
-
-        if (firstItem?.mediaType != "image") {
-
-            Toast.makeText(
-                requireContext(),
-                "Only images can be selected for a post",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            return
-        }
-
+    private fun enterMultiSelectMode(first: MediaModel?) {
         isMultiSelectMode = true
-
         selectedUris.clear()
-
-        selectedUris.add(firstUri)
-
-        binding.multiSelectBanner.isVisible =
-            true
-
-        recyclerView.adapter?.notifyDataSetChanged()
-
+        // Start with the previewed photo, like Instagram.
+        if (first != null && first.mediaType == "image" && maxSelection > 0) {
+            selectedUris.add(first.uri)
+        }
+        mediaAdapter?.notifyDataSetChanged()
         updateSelectionUI()
-
-        updateThumbnailStrip()
     }
 
     private fun exitMultiSelectMode() {
-
         isMultiSelectMode = false
-
         selectedUris.clear()
-
-        binding.multiSelectBanner.isVisible =
-            false
-
-        recyclerView.adapter?.notifyDataSetChanged()
-
+        mediaAdapter?.notifyDataSetChanged()
         updateSelectionUI()
-
-        updateThumbnailStrip()
     }
 
     // ---------------------------------------------------------
-    // Thumbnail strip
+    // Albums
     // ---------------------------------------------------------
 
-    private fun updateThumbnailStrip() {
+    private class Album(val id: String?, val name: String, val cover: Uri?, var count: Int, val type: MediaTypeFilter)
 
-        val strip =
-            binding.rvSelectedThumbnails
-
-        if (selectedUris.isEmpty()) {
-
-            strip.isVisible = false
-
-            return
-        }
-
-        strip.isVisible = true
-
-        if (strip.adapter == null) {
-
-            strip.layoutManager =
-                LinearLayoutManager(
-                    requireContext(),
-                    LinearLayoutManager.HORIZONTAL,
-                    false
-                )
-
-            strip.adapter =
-                ThumbnailStripAdapter(
-                    selectedUris
-                )
-
+    /** Phone albums (MediaStore buckets) with photo/video counts, biggest first after the fixed ones. */
+    private fun loadAlbums(): List<Album> {
+        val buckets = LinkedHashMap<String, Album>()
+        val projection = arrayOf(
+            MediaStore.Files.FileColumns._ID,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
+            MediaStore.MediaColumns.BUCKET_ID,
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
+        )
+        val selection = if (imagesOnly) {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"
         } else {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
+                    "${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}," +
+                    "${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
+        }
+        try {
+            requireContext().contentResolver.query(
+                MediaStore.Files.getContentUri("external"),
+                projection, selection, null,
+                "${MediaStore.Files.FileColumns.DATE_ADDED} DESC"
+            )?.use { c ->
+                val idCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                val typeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                val bIdCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_ID)
+                val bNameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                while (c.moveToNext()) {
+                    val bucketId = c.getString(bIdCol) ?: continue
+                    val album = buckets[bucketId]
+                    if (album != null) {
+                        album.count++
+                        continue
+                    }
+                    val isImage = c.getInt(typeCol) == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
+                    val cover = ContentUris.withAppendedId(
+                        if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                        c.getLong(idCol)
+                    )
+                    buckets[bucketId] = Album(
+                        bucketId, c.getString(bNameCol) ?: "Other", cover, 1, MediaTypeFilter.RECENTS
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return buckets.values.sortedByDescending { it.count }
+    }
 
-            (
-                    strip.adapter
-                            as ThumbnailStripAdapter
-                    ).notifyDataSetChanged()
+    private fun showAlbumSheet() {
+        val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx, R.style.FilePickerTheme)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#17181C"))
+            setPadding(dp(16), dp(12), dp(16), dp(16))
+        }
+        val header = FrameLayout(ctx)
+        header.addView(TextView(ctx).apply {
+            text = "Cancel"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setOnClickListener { dialog.dismiss() }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+        header.addView(TextView(ctx).apply {
+            text = "Select album"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
+
+        fun choose(album: Album) {
+            dialog.dismiss()
+            currentBucketId = album.id
+            currentFilter = album.type
+            binding.titleTextView.text = album.name
+            if (isMultiSelectMode) exitMultiSelectMode()
+            currentPage = 0
+            hasMoreMedia = true
+            isLoadingMore = false
+            previewItem = null
+            loadAllMedia()
+            recyclerView.scrollToPosition(0)
+        }
+
+        // Quick filters as round icons, like Instagram's top row.
+        val quick = mutableListOf(
+            Album(null, "Recents", null, 0, MediaTypeFilter.RECENTS) to R.drawable.ic_picker_recents,
+            Album(null, "Favorites", null, 0, MediaTypeFilter.FAVORITES) to R.drawable.ic_picker_heart,
+            Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS) to R.drawable.ic_picker_photos
+        )
+        if (!imagesOnly) quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
+        val quickRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        quick.forEach { (album, icon) ->
+            val cell = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setOnClickListener { choose(album) }
+            }
+            cell.addView(ImageView(ctx).apply {
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.CENTER
+                setBackgroundResource(R.drawable.bg_post_tool_circle)
+            }, LinearLayout.LayoutParams(dp(56), dp(56)))
+            cell.addView(TextView(ctx).apply {
+                text = album.name
+                setTextColor(Color.WHITE)
+                textSize = 12f
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
+            quickRow.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(quickRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+        root.addView(TextView(ctx).apply {
+            text = "Albums"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18); bottomMargin = dp(8) })
+
+        val albums = loadAlbums()
+        val grid = RecyclerView(ctx).apply {
+            layoutManager = GridLayoutManager(ctx, 3)
+            adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                override fun getItemCount() = albums.size
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                    val cell = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(4), dp(4), dp(4), dp(8))
+                        layoutParams = RecyclerView.LayoutParams(-1, -2)
+                    }
+                    val side = (resources.displayMetrics.widthPixels - dp(32)) / 3 - dp(8)
+                    cell.addView(ImageView(ctx).apply {
+                        id = R.id.imgThumb
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        clipToOutline = true
+                        setBackgroundResource(R.drawable.bg_post_add_tile)
+                    }, LinearLayout.LayoutParams(-1, side))
+                    cell.addView(TextView(ctx).apply {
+                        id = R.id.txtType
+                        setTextColor(Color.WHITE)
+                        textSize = 13f
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+                    cell.addView(TextView(ctx).apply {
+                        id = R.id.txtDuration
+                        setTextColor(Color.parseColor("#99FFFFFF"))
+                        textSize = 12f
+                    })
+                    return object : RecyclerView.ViewHolder(cell) {}
+                }
+
+                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                    val album = albums[position]
+                    val img = holder.itemView.findViewById<ImageView>(R.id.imgThumb)
+                    Glide.with(img).load(album.cover).centerCrop().into(img)
+                    holder.itemView.findViewById<TextView>(R.id.txtType).text = album.name
+                    holder.itemView.findViewById<TextView>(R.id.txtDuration).text = album.count.toString()
+                    holder.itemView.setOnClickListener { choose(album) }
+                }
+            }
+        }
+        root.addView(grid, LinearLayout.LayoutParams(-1, resources.displayMetrics.heightPixels * 2 / 3))
+
+        dialog.setContentView(root)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+
+    // ---------------------------------------------------------
+    // Camera
+    // ---------------------------------------------------------
+
+    private fun openCamera() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchCamera()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    inner class ThumbnailStripAdapter(
-        private val uris: MutableList<Uri>
-    ) : RecyclerView.Adapter<ThumbnailStripAdapter.VH>() {
-
-        inner class VH(
-            view: View
-        ) : RecyclerView.ViewHolder(view) {
-
-            val img: ImageView =
-                view.findViewById(
-                    R.id.imgThumb
-                )
-        }
-
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: Int
-        ): VH {
-
-            val view =
-                LayoutInflater.from(
-                    parent.context
-                ).inflate(
-                    R.layout.item_thumbnail_strip,
-                    parent,
-                    false
-                )
-
-            return VH(view)
-        }
-
-        override fun getItemCount(): Int =
-            uris.size
-
-        override fun onBindViewHolder(
-            holder: VH,
-            position: Int
-        ) {
-
-            Glide.with(
-                holder.itemView.context
+    private fun launchCamera() {
+        try {
+            val dir = File(requireContext().cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "post_camera_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(
+                requireContext(), "${requireContext().packageName}.provider", file
             )
-                .load(uris[position])
-                .centerCrop()
-                .into(holder.img)
+            pendingCameraUri = uri
+            takePictureLauncher.launch(uri)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(requireContext(), "Can't open the camera", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -658,93 +580,35 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------
 
     private fun checkPermission() {
-
-        if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.TIRAMISU
-        ) {
-
-            val permissions =
-                arrayOf(
-                    Manifest.permission.READ_MEDIA_IMAGES,
-                    Manifest.permission.READ_MEDIA_VIDEO
-                )
-
-            val missingPermissions =
-                permissions.filter {
-                    ContextCompat.checkSelfPermission(
-                        requireContext(),
-                        it
-                    ) != PackageManager.PERMISSION_GRANTED
-                }
-
-            if (missingPermissions.isNotEmpty()) {
-
-                requestPermissions(
-                    missingPermissions.toTypedArray(),
-                    100
-                )
-
-            } else {
-
-                loadAllMedia()
-            }
-
+        val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
         } else {
-
-            if (
-                ContextCompat.checkSelfPermission(
-                    requireContext(),
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-
-                requestPermissions(
-                    arrayOf(
-                        Manifest.permission.READ_EXTERNAL_STORAGE
-                    ),
-                    100
-                )
-
-            } else {
-
-                loadAllMedia()
-            }
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        val missing = permissions.filter {
+            ContextCompat.checkSelfPermission(requireContext(), it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            @Suppress("DEPRECATION")
+            requestPermissions(missing.toTypedArray(), 100)
+        } else {
+            loadAllMedia()
         }
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
-
-        super.onRequestPermissionsResult(
-            requestCode,
-            permissions,
-            grantResults
-        )
-
-        if (requestCode != 100) {
-            return
-        }
-
-        if (
-            grantResults.isNotEmpty() &&
-            grantResults.any {
-                it == PackageManager.PERMISSION_GRANTED
-            }
-        ) {
-
+        @Suppress("DEPRECATION")
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 100) return
+        if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             loadAllMedia()
-
         } else {
-
-            Toast.makeText(
-                requireContext(),
-                "Permissions required to show media",
-                Toast.LENGTH_SHORT
-            ).show()
-
+            Toast.makeText(requireContext(), "Permissions required to show media", Toast.LENGTH_SHORT).show()
             dismiss()
         }
     }
@@ -754,675 +618,244 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------
 
     private fun loadAllMedia() {
+        if (currentPage == 0) mediaList.clear()
 
-//        mediaList.clear()
-        if (currentPage == 0) {
-            mediaList.clear()
-        }
+        val image = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString()
+        val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
+        val typeCol = MediaStore.Files.FileColumns.MEDIA_TYPE
+        val filter = if (imagesOnly && currentFilter != MediaTypeFilter.PHOTOS && currentFilter != MediaTypeFilter.FAVORITES) {
+            MediaTypeFilter.PHOTOS
+        } else currentFilter
 
-        val collection =
-            MediaStore.Files.getContentUri(
-                "external"
-            )
-
-        val projection =
-            arrayOf(
-                MediaStore.Files.FileColumns._ID,
-                MediaStore.Files.FileColumns.MEDIA_TYPE,
-                MediaStore.Files.FileColumns.SIZE,
-                MediaStore.Video.VideoColumns.DURATION,
-                MediaStore.Files.FileColumns.DATE_ADDED
-            )
-
-        val selection: String
-
-        val args: Array<String>
-
-        when (currentFilter) {
-
+        val clauses = mutableListOf<String>()
+        val args = mutableListOf<String>()
+        when (filter) {
             MediaTypeFilter.RECENTS -> {
-
-                selection = """
-                    ${MediaStore.Files.FileColumns.MEDIA_TYPE}=? 
-                    OR 
-                    ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?
-                """.trimIndent()
-
-                args =
-                    arrayOf(
-                        MediaStore.Files.FileColumns
-                            .MEDIA_TYPE_IMAGE
-                            .toString(),
-
-                        MediaStore.Files.FileColumns
-                            .MEDIA_TYPE_VIDEO
-                            .toString()
-                    )
+                clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
             }
-
+            MediaTypeFilter.FAVORITES -> {
+                if (imagesOnly) {
+                    clauses.add("$typeCol=?"); args.add(image)
+                } else {
+                    clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
+                }
+                // IS_FAVORITE exists from Android 11; on Android 10 this simply shows everything.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    clauses.add("${MediaStore.MediaColumns.IS_FAVORITE}=1")
+                }
+            }
             MediaTypeFilter.PHOTOS -> {
-
-                selection =
-                    "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
-
-                args =
-                    arrayOf(
-                        MediaStore.Files.FileColumns
-                            .MEDIA_TYPE_IMAGE
-                            .toString()
-                    )
+                clauses.add("$typeCol=?"); args.add(image)
             }
-
             MediaTypeFilter.VIDEOS -> {
-
-                selection =
-                    "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
-
-                args =
-                    arrayOf(
-                        MediaStore.Files.FileColumns
-                            .MEDIA_TYPE_VIDEO
-                            .toString()
-                    )
+                clauses.add("$typeCol=?"); args.add(video)
             }
         }
+        currentBucketId?.let {
+            clauses.add("${MediaStore.MediaColumns.BUCKET_ID}=?"); args.add(it)
+        }
 
-        val sortOrder = "${MediaStore.Files.FileColumns.DATE_ADDED} DESC"
-
+        val projection = arrayOf(
+            MediaStore.Files.FileColumns._ID,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
+            MediaStore.Files.FileColumns.SIZE,
+            MediaStore.Video.VideoColumns.DURATION,
+            MediaStore.Files.FileColumns.DATE_ADDED
+        )
         var pageItemCount = 0
-
         try {
-
-//            val cursor =
-//                requireContext().contentResolver.query(
-//                        collection,
-//                        projection,
-//                        selection,
-//                        args,
-//                        sortOrder
-//                    )
-
             val queryArgs = Bundle().apply {
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sortOrder)
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, clauses.joinToString(" AND "))
+                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args.toTypedArray())
+                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")
                 putInt(ContentResolver.QUERY_ARG_LIMIT, PAGE_SIZE)
                 putInt(ContentResolver.QUERY_ARG_OFFSET, currentPage * PAGE_SIZE)
             }
-
-            val cursor =
-                requireContext()
-                    .contentResolver
-                    .query(
-                        collection,
-                        projection,
-                        queryArgs,
-                        null
-                    )
-
-            cursor?.use {
-
+            requireContext().contentResolver.query(
+                MediaStore.Files.getContentUri("external"), projection, queryArgs, null
+            )?.use {
                 val idCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                val typeCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                val tCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
                 val sizeCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
                 val durationCol = it.getColumnIndexOrThrow(MediaStore.Video.VideoColumns.DURATION)
                 val dateCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_ADDED)
-
                 while (it.moveToNext()) {
-                    val id = it.getLong(idCol)
-                    val type = it.getInt(typeCol)
+                    pageItemCount++
+                    val type = it.getInt(tCol)
                     val size = it.getLong(sizeCol)
                     val duration = it.getLong(durationCol)
-                    val dateAdded = it.getLong(dateCol)
-
-                    if (size <= 0L) {
-                        continue
-                    }
-
-                    if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO && duration in 0..1000) {
-                        continue
-                    }
-
-                    val contentUri =
-                        when (type) {
-                            MediaStore.Files.FileColumns
-                                .MEDIA_TYPE_IMAGE ->
-
-                                ContentUris.withAppendedId(
-                                    MediaStore.Images.Media
-                                        .EXTERNAL_CONTENT_URI,
-                                    id
-                                )
-
-                            MediaStore.Files.FileColumns
-                                .MEDIA_TYPE_VIDEO ->
-
-                                ContentUris.withAppendedId(
-                                    MediaStore.Video.Media
-                                        .EXTERNAL_CONTENT_URI,
-                                    id
-                                )
-
-                            else -> continue
-                        }
-
-                    val mediaType =
-                        if (
-                            type ==
-                            MediaStore.Files.FileColumns
-                                .MEDIA_TYPE_IMAGE
-                        ) {
-                            "image"
-                        } else {
-                            "video"
-                        }
-
+                    if (size <= 0L) continue
+                    if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO && duration in 0..1000) continue
+                    val isImage = type == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
+                    val contentUri = ContentUris.withAppendedId(
+                        if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                        it.getLong(idCol)
+                    )
                     mediaList.add(
                         MediaModel(
                             uri = contentUri,
                             actualPath = "",
-                            mediaType = mediaType,
+                            mediaType = if (isImage) "image" else "video",
                             fileSize = size,
                             duration = duration,
-                            dateAdded = dateAdded
+                            dateAdded = it.getLong(dateCol)
                         )
                     )
-
-                    pageItemCount++
                 }
             }
-
-            isLoadingMore = false
-
-            if (pageItemCount < PAGE_SIZE) {
-                hasMoreMedia = false
-            }
-
+            if (pageItemCount < PAGE_SIZE) hasMoreMedia = false
         } catch (e: Exception) {
-            isLoadingMore = false
             e.printStackTrace()
         }
+        isLoadingMore = false
 
-//        Log.d(
-//            "MEDIA_PICKER",
-//            "Total media loaded = ${mediaList.size}, filter=$currentFilter"
-//        )
-
-//        recyclerView.adapter = MediaAdapter(mediaList)
-
-        if (!::mediaAdapter.isInitialized) {
+        val adapter = mediaAdapter
+        if (adapter == null) {
             mediaAdapter = MediaAdapter(mediaList)
             recyclerView.adapter = mediaAdapter
         } else {
-            mediaAdapter.notifyDataSetChanged()
+            adapter.notifyDataSetChanged()
         }
-
+        if (previewItem == null) {
+            showPreview(mediaList.firstOrNull { !imagesOnly || it.mediaType == "image" })
+            updateSelectionUI()
+        }
         restoreScrollPosition()
     }
 
     private fun loadNextPage() {
         if (isLoadingMore || !hasMoreMedia) return
-
         isLoadingMore = true
         currentPage++
-
         loadAllMedia()
     }
 
     // ---------------------------------------------------------
-    // Main adapter
+    // Date bubble
+    // ---------------------------------------------------------
+
+    private fun showDateBubble(adapterPosition: Int) {
+        val b = _binding ?: return
+        val item = mediaList.getOrNull(adapterPosition - CAMERA_OFFSET) ?: return
+        if (item.dateAdded <= 0L) return
+        val millis = item.dateAdded * 1000L
+        b.tvDateBubble.text = when {
+            DateUtils.isToday(millis) -> "Today"
+            DateUtils.isToday(millis + DateUtils.DAY_IN_MILLIS) -> "Yesterday"
+            else -> {
+                val sameYear = SimpleDateFormat("yyyy", Locale.getDefault()).let {
+                    it.format(Date(millis)) == it.format(Date())
+                }
+                SimpleDateFormat(if (sameYear) "MMM d" else "MMM d, yyyy", Locale.getDefault())
+                    .format(Date(millis))
+            }
+        }
+        b.tvDateBubble.isVisible = true
+        mainHandler.removeCallbacks(hideBubble)
+    }
+
+    // ---------------------------------------------------------
+    // Grid adapter (camera tile first)
     // ---------------------------------------------------------
 
     inner class MediaAdapter(
         private val list: ArrayList<MediaModel>
     ) : RecyclerView.Adapter<MediaAdapter.ViewHolder>() {
 
-        inner class ViewHolder(
-            view: View
-        ) : RecyclerView.ViewHolder(view) {
-
-            val imgThumb: ImageView =
-                view.findViewById(
-                    R.id.imgThumb
-                )
-
-            val txtType: TextView =
-                view.findViewById(
-                    R.id.txtType
-                )
-
-            val txtDuration: TextView =
-                view.findViewById(
-                    R.id.txtDuration
-                )
-
-            val selectionOverlay: View =
-                view.findViewById(
-                    R.id.selectionOverlay
-                )
-
-            val selectionNumber: TextView =
-                view.findViewById(
-                    R.id.selectionNumber
-                )
+        inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val imgThumb: ImageView = view.findViewById(R.id.imgThumb)
+            val imgCamera: ImageView = view.findViewById(R.id.imgCamera)
+            val txtDuration: TextView = view.findViewById(R.id.txtDuration)
+            val selectionOverlay: View = view.findViewById(R.id.selectionOverlay)
+            val selectionNumber: TextView = view.findViewById(R.id.selectionNumber)
         }
 
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: Int
-        ): ViewHolder {
-
-            val view =
-                LayoutInflater.from(
-                    parent.context
-                ).inflate(
-                    R.layout.file_picker_for_status_item,
-                    parent,
-                    false
-                )
-
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_new_post_picker_media, parent, false)
+            // Square cells.
+            val side = parent.width.takeIf { it > 0 }?.div(GRID_COLUMNS)
+                ?: (resources.displayMetrics.widthPixels / GRID_COLUMNS)
+            view.layoutParams = view.layoutParams.apply { height = side - dp(2) }
             return ViewHolder(view)
         }
 
-        override fun getItemCount(): Int =
-            list.size
+        override fun getItemCount(): Int = list.size + CAMERA_OFFSET
 
-        @SuppressLint(
-            "NotifyDataSetChanged",
-            "ClickableViewAccessibility"
-        )
-        override fun onBindViewHolder(
-            holder: ViewHolder,
-            position: Int
-        ) {
+        @SuppressLint("NotifyDataSetChanged")
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            if (position < CAMERA_OFFSET) {
+                holder.imgCamera.isVisible = true
+                holder.imgThumb.setImageDrawable(null)
+                holder.txtDuration.isVisible = false
+                holder.selectionOverlay.isVisible = false
+                holder.selectionNumber.isVisible = false
+                holder.itemView.setOnClickListener { openCamera() }
+                holder.itemView.setOnLongClickListener(null)
+                return
+            }
+            holder.imgCamera.isVisible = false
+            val item = list[position - CAMERA_OFFSET]
 
-            val item =
-                list[position]
+            Glide.with(holder.imgThumb).load(item.uri).centerCrop().into(holder.imgThumb)
 
-            Glide.with(
-                holder.itemView.context
-            )
-                .load(item.uri)
-                .centerCrop()
-                .into(holder.imgThumb)
+            val isVideo = item.mediaType == "video"
+            holder.txtDuration.isVisible = isVideo
+            if (isVideo) holder.txtDuration.text = formatDuration(item.duration)
+            holder.itemView.alpha = if (imagesOnly && isVideo) 0.35f else 1f
 
-            holder.txtType.text =
-                item.mediaType
-                    .replaceFirstChar {
-                        it.uppercase()
-                    }
-
-            if (item.mediaType == "video") {
-
-                holder.txtDuration.text =
-                    formatDuration(
-                        item.duration
-                    )
-
-                holder.txtDuration.isVisible =
-                    true
-
+            val pickIndex = if (isMultiSelectMode) selectedUris.indexOf(item.uri) else -1
+            holder.selectionOverlay.isVisible = previewItem?.uri == item.uri
+            holder.selectionNumber.isVisible = isMultiSelectMode && !isVideo
+            if (pickIndex >= 0) {
+                holder.selectionNumber.setBackgroundResource(R.drawable.bg_picker_select_circle_on)
+                holder.selectionNumber.text = (pickIndex + 1).toString()
             } else {
-
-                holder.txtDuration.isVisible =
-                    false
+                holder.selectionNumber.setBackgroundResource(R.drawable.bg_picker_select_circle)
+                holder.selectionNumber.text = ""
             }
-
-            // -------------------------------------------------
-            // Selection UI
-            // -------------------------------------------------
-
-            val selectedIndex =
-                if (isMultiSelectMode) {
-                    selectedUris.indexOf(
-                        item.uri
-                    )
-                } else {
-                    -1
-                }
-
-            val isSelected =
-                selectedIndex >= 0
-
-            holder.selectionOverlay.isVisible =
-                isSelected
-
-            holder.selectionNumber.isVisible =
-                isSelected
-
-            if (isSelected) {
-
-                holder.selectionNumber.text =
-                    (selectedIndex + 1).toString()
-            }
-
-            // -------------------------------------------------
-            // Click
-            // -------------------------------------------------
 
             holder.itemView.setOnClickListener {
-
-                if (isMultiSelectMode) {
-
-                    /*
-                     * Multi-select supports images only.
-                     */
-                    if (item.mediaType != "image") {
-
-                        Toast.makeText(
-                            requireContext(),
-                            "Only images can be selected for a post",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
-                        return@setOnClickListener
-                    }
-
-                    val index =
-                        selectedUris.indexOf(
-                            item.uri
-                        )
-
-                    if (index >= 0) {
-
-                        selectedUris.removeAt(
-                            index
-                        )
-
-                        if (selectedUris.isEmpty()) {
-
-                            exitMultiSelectMode()
-
-                            return@setOnClickListener
-                        }
-
-                    } else {
-
-                        if (
-                            selectedUris.size >=
-                            MAX_SELECTION
-                        ) {
-
-                            Toast.makeText(
-                                requireContext(),
-                                "Max $MAX_SELECTION images",
-                                Toast.LENGTH_SHORT
-                            ).show()
-
-                            return@setOnClickListener
-                        }
-
-                        selectedUris.add(
-                            item.uri
-                        )
-                    }
-
-                    notifyDataSetChanged()
-
-                    updateSelectionUI()
-
-                    updateThumbnailStrip()
-
-                } else {
-
-                    // -----------------------------------------
-                    // Single image
-                    // -----------------------------------------
-
-                    if (item.mediaType == "image") {
-
-                        /*
-                         * Keep Post behavior:
-                         * directly return the selected
-                         * image to HomeNewFragment.
-                         */
-                        UserPreference
-                            .selectedMediaToUpload =
-                            "post"
-
-                        saveScrollPosition()
-
-                        multiListener?.onMultiMediaSelected(
-                            listOf(item.uri)
-                        )
-
-                        dismiss()
-
-                    } else {
-
-                        // -------------------------------------
-                        // Video
-                        // -------------------------------------
-
-                        UserPreference.selectedMediaToUpload = "post"
-
-//                        val intent = Intent(requireContext(), ImageVideoConverter::class.java).apply {
-//                                putExtra("uri", item.uri.toString())
-//                                putExtra("isVideo", true)
-//                            }
-
-                        val intent = Intent(requireContext(), ImageVideoConverter1::class.java).apply {
-                            putExtra("uri", item.uri.toString())
-                            putExtra("isVideo", true)
-                        }
-
-                        converterLauncher.launch(intent)
-                    }
-                }
-            }
-
-            // -------------------------------------------------
-            // Long press
-            // -------------------------------------------------
-
-            holder.itemView.setOnLongClickListener {
-
-                if (
-                    !isMultiSelectMode &&
-                    item.mediaType == "image"
-                ) {
-
-                    enterMultiSelectMode(
-                        item.uri
-                    )
-
+                if (isVideo && (imagesOnly || isMultiSelectMode)) {
                     Toast.makeText(
                         requireContext(),
-                        "Multi-select enabled",
+                        if (imagesOnly) "Only photos can be added to this post"
+                        else "Only photos can be selected together",
                         Toast.LENGTH_SHORT
                     ).show()
+                    return@setOnClickListener
                 }
+                if (isMultiSelectMode) {
+                    val idx = selectedUris.indexOf(item.uri)
+                    if (idx >= 0) {
+                        selectedUris.removeAt(idx)
+                    } else {
+                        if (selectedUris.size >= maxSelection) {
+                            Toast.makeText(requireContext(), "Max $maxSelection photos", Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        selectedUris.add(item.uri)
+                    }
+                }
+                showPreview(item)
+                notifyDataSetChanged()
+                updateSelectionUI()
+            }
 
+            holder.itemView.setOnLongClickListener {
+                if (!isMultiSelectMode && !isVideo) {
+                    showPreview(item)
+                    enterMultiSelectMode(item)
+                }
                 true
             }
         }
 
-        private fun formatDuration(
-            milliseconds: Long
-        ): String {
-
-            val seconds =
-                milliseconds / 1000
-
-            val minutes =
-                seconds / 60
-
-            val remainingSeconds =
-                seconds % 60
-
-            return String.format(
-                "%02d:%02d",
-                minutes,
-                remainingSeconds
-            )
+        private fun formatDuration(milliseconds: Long): String {
+            val seconds = milliseconds / 1000
+            return String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60)
         }
-    }
-
-    // ---------------------------------------------------------
-    // Fast scroller
-    // ---------------------------------------------------------
-
-    @SuppressLint(
-        "ClickableViewAccessibility"
-    )
-    private fun fastScrollerHandle() {
-
-        binding.ivFastScroller.setOnTouchListener {
-                view,
-                event ->
-
-            when (event.action) {
-
-                MotionEvent.ACTION_DOWN -> {
-
-                    dY =
-                        view.y - event.rawY
-
-                    true
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-
-                    val recyclerTop =
-                        binding.recyclerView
-                            .top
-                            .toFloat()
-
-                    val recyclerBottom =
-                        binding.recyclerView
-                            .bottom
-                            .toFloat()
-
-                    val newY =
-                        event.rawY + dY
-
-                    val minY =
-                        recyclerTop
-
-                    val maxY =
-                        recyclerBottom -
-                                view.height
-
-                    val finalY =
-                        newY.coerceIn(
-                            minY,
-                            maxY
-                        )
-
-                    view.y =
-                        finalY
-
-                    val range =
-                        maxY - minY
-
-                    if (range > 0f) {
-
-                        val proportion =
-                            (finalY - minY) /
-                                    range
-
-                        val scrollRange =
-                            binding.recyclerView
-                                .computeVerticalScrollRange() -
-                                    binding.recyclerView
-                                        .computeVerticalScrollExtent()
-
-                        val targetScroll =
-                            (
-                                    proportion *
-                                            scrollRange
-                                    ).toInt()
-
-                        binding.recyclerView.scrollBy(
-                            0,
-                            targetScroll -
-                                    binding.recyclerView
-                                        .computeVerticalScrollOffset()
-                        )
-                    }
-
-                    true
-                }
-
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> {
-
-                    view.performClick()
-
-                    true
-                }
-
-                else -> false
-            }
-        }
-
-        binding.recyclerView.addOnScrollListener(
-            object :
-                RecyclerView.OnScrollListener() {
-
-                override fun onScrolled(
-                    recyclerView: RecyclerView,
-                    dx: Int,
-                    dy: Int
-                ) {
-
-                    super.onScrolled(
-                        recyclerView,
-                        dx,
-                        dy
-                    )
-
-                    updateFastScrollerPosition()
-                }
-            }
-        )
-    }
-
-    private fun updateFastScrollerPosition() {
-
-        val verticalRange =
-            binding.recyclerView
-                .computeVerticalScrollRange()
-
-        val verticalOffset =
-            binding.recyclerView
-                .computeVerticalScrollOffset()
-
-        val verticalExtent =
-            binding.recyclerView
-                .computeVerticalScrollExtent()
-
-        val scrollRange =
-            verticalRange - verticalExtent
-
-        if (scrollRange <= 0) {
-            return
-        }
-
-        val proportion =
-            verticalOffset.toFloat() /
-                    scrollRange
-
-        val recyclerTop =
-            binding.recyclerView
-                .top
-                .toFloat()
-
-        val recyclerBottom =
-            binding.recyclerView
-                .bottom
-                .toFloat()
-
-        val maxY =
-            recyclerBottom -
-                    binding.ivFastScroller.height
-
-        binding.ivFastScroller.y =
-            recyclerTop +
-                    (
-                            (maxY - recyclerTop) *
-                                    proportion
-                            )
     }
 
     // ---------------------------------------------------------
@@ -1430,85 +863,45 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------
 
     private fun saveScrollPosition() {
-
-        val layoutManager =
-            recyclerView.layoutManager
-                    as? GridLayoutManager
-                ?: return
-
-        val position =
-            layoutManager
-                .findFirstVisibleItemPosition()
-
-        if (position == RecyclerView.NO_POSITION) {
-            return
-        }
-
-        RTVariable.IMAGE_PICKER_SCROLL_POSITION =
-            position
-
-        RTVariable.IMAGE_PICKER_SCROLL_OFFSET =
-            layoutManager
-                .findViewByPosition(position)
-                ?.top
-                ?: 0
-
-        RTVariable.RESTORE_IMAGE_PICKER_SCROLL =
-            true
+        val lm = recyclerView.layoutManager as? GridLayoutManager ?: return
+        val position = lm.findFirstVisibleItemPosition()
+        if (position == RecyclerView.NO_POSITION) return
+        RTVariable.IMAGE_PICKER_SCROLL_POSITION = position
+        RTVariable.IMAGE_PICKER_SCROLL_OFFSET = lm.findViewByPosition(position)?.top ?: 0
+        RTVariable.RESTORE_IMAGE_PICKER_SCROLL = true
     }
 
     private fun restoreScrollPosition() {
-
-        if (
-            !RTVariable.RESTORE_IMAGE_PICKER_SCROLL
-        ) {
-            return
-        }
-
+        if (!RTVariable.RESTORE_IMAGE_PICKER_SCROLL) return
         recyclerView.post {
-
-            (
-                    recyclerView.layoutManager
-                            as? GridLayoutManager
-                    )?.scrollToPositionWithOffset(
-                    RTVariable.IMAGE_PICKER_SCROLL_POSITION,
-                    RTVariable.IMAGE_PICKER_SCROLL_OFFSET
-                )
-
-            RTVariable.RESTORE_IMAGE_PICKER_SCROLL =
-                false
+            (recyclerView.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(
+                RTVariable.IMAGE_PICKER_SCROLL_POSITION,
+                RTVariable.IMAGE_PICKER_SCROLL_OFFSET
+            )
+            RTVariable.RESTORE_IMAGE_PICKER_SCROLL = false
         }
     }
 
     // ---------------------------------------------------------
-    // Utils
+    // Utils / lifecycle
     // ---------------------------------------------------------
 
-    private fun Float.toPx(
-        context: android.content.Context
-    ): Float {
-
-        return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            this,
-            context.resources.displayMetrics
-        )
-    }
-
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 
     override fun onDismiss(dialog: android.content.DialogInterface) {
         super.onDismiss(dialog)
         onDismissListener?.invoke()
     }
 
-    // ---------------------------------------------------------
-    // Destroy
-    // ---------------------------------------------------------
-
     override fun onDestroyView() {
-
+        mainHandler.removeCallbacks(hideBubble)
         super.onDestroyView()
-
         _binding = null
+    }
+
+    private companion object {
+        const val GRID_COLUMNS = 4
+        const val CAMERA_OFFSET = 1
     }
 }

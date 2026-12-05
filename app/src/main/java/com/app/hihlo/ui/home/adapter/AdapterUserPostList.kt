@@ -84,13 +84,7 @@ class AdapterUserPostList(
 
                     // Dynamically adjust height of postMediaContainer based on post_height_size
                     val width = root.context.resources.displayMetrics.widthPixels
-                    val calculatedHeight = when (homePosts[position].post_height_size) {
-                        1 -> width
-                        2 -> width * 5 / 4
-                        3 -> width * 4 / 3
-                        4 -> width * 3 / 4   // 4:3 landscape (was 7:5 tall, which made landscape posts portrait)
-                        else -> width
-                    }
+                    val calculatedHeight = com.app.hihlo.utils.PostRatio.heightFor(homePosts[position].post_height_size, width)
                     val mediaLp = postMediaContainer.layoutParams
                     mediaLp.height = calculatedHeight
                     postMediaContainer.layoutParams = mediaLp
@@ -271,13 +265,7 @@ class AdapterUserPostList(
 
                     // Dynamically adjust height of postMediaContainer based on post_height_size
                     val width = root.context.resources.displayMetrics.widthPixels
-                    val calculatedHeight = when (profilePosts.data[position].post_height_size) {
-                        1 -> width
-                        2 -> width * 5 / 4
-                        3 -> width * 4 / 3
-                        4 -> width * 3 / 4   // 4:3 landscape (was 7:5 tall, which made landscape posts portrait)
-                        else -> width
-                    }
+                    val calculatedHeight = com.app.hihlo.utils.PostRatio.heightFor(profilePosts.data[position].post_height_size, width)
                     val mediaLp = postMediaContainer.layoutParams
                     mediaLp.height = calculatedHeight
                     postMediaContainer.layoutParams = mediaLp

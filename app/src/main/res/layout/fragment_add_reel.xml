@@ -57,6 +57,55 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/backButton" />
 
+            <!-- Photo post: song pill (Instagram's suggested audio). UI only for now. -->
+            <LinearLayout
+                android:id="@+id/musicPill"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_post_music_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@+id/backButton"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/backButton">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivMusicPillArt"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="#3A3D46"
+                    android:padding="6dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_post_tool_audio"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.PostEditorThumb" />
+
+                <TextView
+                    android:id="@+id/tvMusicPillName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:ellipsize="marquee"
+                    android:fontFamily="@font/manrope_semibold"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:maxWidth="150dp"
+                    android:singleLine="true"
+                    android:text="Add audio"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:id="@+id/btnMusicPillAdd"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="Add audio"
+                    android:src="@drawable/ic_plus_white" />
+            </LinearLayout>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Scrollable content -->
@@ -74,105 +123,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <!-- &#x2550;&#x2550;&#x2550; STEP 1 &#x2014; EDIT SECTION &#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550;&#x2550; -->
+                <!-- STEP 1: EDIT -->
 
-                <!-- Ratio selector and Next button row &#x2014; only visible in edit step -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/ratioContainerRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:paddingHorizontal="12dp"
-                    app:layout_constraintTop_toTopOf="parent">
-
-                    <HorizontalScrollView
-                        android:id="@+id/ratioScrollView"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/btnRatio1x1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@drawable/bg_ratio_selected"
-                                android:fontFamily="@font/manrope_semibold"
-                                android:gravity="center"
-                                android:paddingHorizontal="16dp"
-                                android:text="1:1"
-                                android:textColor="@color/white"
-                                android:textSize="13sp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/btnRatio4x5"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@drawable/bg_ratio_unselected"
-                                android:fontFamily="@font/manrope_semibold"
-                                android:gravity="center"
-                                android:paddingHorizontal="16dp"
-                                android:text="4:5"
-                                android:textColor="@color/white"
-                                android:textSize="13sp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/btnRatio3x4"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@drawable/bg_ratio_unselected"
-                                android:fontFamily="@font/manrope_semibold"
-                                android:gravity="center"
-                                android:paddingHorizontal="16dp"
-                                android:text="3:4"
-                                android:textColor="@color/white"
-                                android:textSize="13sp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/btnRatio4x3"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_ratio_unselected"
-                                android:fontFamily="@font/manrope_semibold"
-                                android:gravity="center"
-                                android:paddingHorizontal="16dp"
-                                android:text="4:3"
-                                android:textColor="@color/white"
-                                android:textSize="13sp"
-                                android:visibility="visible" />
-
-                        </LinearLayout>
-                    </HorizontalScrollView>
-
-                    <!-- Green Next button on top in line with ratio on right hand side -->
-
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-
-                <!-- Image pager &#x2014; fixed large height so it fills most of the screen -->
+                <!-- Photo / video frame. Its size follows the selected ratio. -->
                 <FrameLayout
                     android:id="@+id/pagerContainer"
                     android:layout_width="match_parent"
                     android:layout_height="400dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="8dp"
                     android:background="@color/screen_background_black"
                     android:clipChildren="true"
-                    app:layout_constraintTop_toBottomOf="@id/ratioContainerRow">
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
 
-                    <!-- Background fill: same image, centerCrop, blurred &#x2014; fills black letterbox areas -->
+                    <!-- Background fill: same image, centerCrop, blurred, fills black letterbox areas -->
                     <ImageView
                         android:id="@+id/bgFillImage"
                         android:layout_width="match_parent"
@@ -184,8 +149,6 @@
                         android:id="@+id/imageViewPager"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent" />
-                        android:clipChildren="true"
-                        android:clipToPadding="true" /> />
 
                     <com.app.hihlo.ui.reels.view.ZoomableImageView
                         android:id="@+id/selectedImageView"
@@ -214,7 +177,7 @@
                         android:clickable="false"
                         android:focusable="false" />
 
-                    <!-- White crop area indicator -->
+                    <!-- White crop area indicator (old crop box, not used for photo posts) -->
                     <com.app.hihlo.ui.reels.view.CropOverlayView
                         android:id="@+id/cropOverlayView"
                         android:layout_width="match_parent"
@@ -239,15 +202,6 @@
                         android:clickable="false"
                         android:focusable="false" />
 
-<!--                    &lt;!&ndash; White crop area indicator &ndash;&gt;-->
-<!--                    <com.app.hihlo.ui.reels.view.CropOverlayView-->
-<!--                        android:id="@+id/cropOverlayView"-->
-<!--                        android:layout_width="match_parent"-->
-<!--                        android:layout_height="match_parent"-->
-<!--                        android:visibility="gone"-->
-<!--                        android:clickable="true"-->
-<!--                        android:focusable="false" />-->
-
                     <!-- Image counter badge -->
                     <TextView
                         android:id="@+id/tvImageCounter"
@@ -265,9 +219,428 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
 
+                    <!-- Photo post: remove this photo from the carousel -->
+                    <ImageView
+                        android:id="@+id/btnRemovePhoto"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="top|start"
+                        android:layout_margin="12dp"
+                        android:background="@drawable/bg_post_remove_photo"
+                        android:contentDescription="Remove photo"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone" />
+
                 </FrameLayout>
 
-                <!-- &#x2500;&#x2500;&#x2500; Below-photo tools row: Rotate toggle + Degree indicator &#x2500;&#x2500;&#x2500; -->
+                <!-- Tools: vertical rail on the right side of the photo -->
+                <LinearLayout
+                    android:id="@+id/llTopTools"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:elevation="12dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="visible"
+                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
+                    app:layout_constraintTop_toTopOf="@id/pagerContainer">
+
+                    <LinearLayout
+                        android:id="@+id/toolMusic"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Audio"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_post_tool_audio" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Audio"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolText"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Text"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="22dp"
+                                android:fontFamily="@font/manrope_bold"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:text="Aa"
+                                android:textColor="#FFFFFF"
+                                android:textSize="17sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Text"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolSticker"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Overlay"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_post_tool_overlay" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Overlay"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolEffects"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Filter"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_post_tool_filter" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Filter"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolEdit"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_post_tool_circle"
+                        android:clickable="true"
+                        android:contentDescription="Edit"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_post_tool_edit" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:includeFontPadding="false"
+                            android:text="Edit"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- Dot page indicator -->
+                <LinearLayout
+                    android:id="@+id/dotIndicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/pagerContainer" />
+
+                <!-- Ratio chips -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/ratioContainerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingHorizontal="12dp"
+                    app:layout_constraintTop_toBottomOf="@id/dotIndicator">
+
+                    <LinearLayout
+                        android:id="@+id/ratioScrollView"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio16x9"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="22dp"
+                                    android:layout_height="12dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="16:9"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio4x3"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="20dp"
+                                    android:layout_height="15dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="4:3"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio1x1"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="17dp"
+                                    android:layout_height="17dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="1:1"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio4x5"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="15dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="4:5"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio3x4"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="15dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="3:4"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnRatio5x7"
+                            android:layout_width="0dp"
+                            android:layout_height="58dp"
+                            android:layout_weight="1"
+                            
+                            android:background="@drawable/bg_post_ratio_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="24dp"
+                                android:layout_height="22dp">
+
+                                <View
+                                    android:layout_width="14dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_post_ratio_box" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="@font/manrope_semibold"
+                                android:includeFontPadding="false"
+                                android:text="5:7"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- Below-photo tools row: Rotate toggle + degree indicator + Next (reels / post videos) -->
                 <LinearLayout
                     android:id="@+id/belowPhotoToolsRow"
                     android:layout_width="match_parent"
@@ -278,11 +651,10 @@
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
-                    app:layout_constraintTop_toBottomOf="@id/pagerContainer"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent">
+                    app:layout_constraintTop_toBottomOf="@id/ratioContainerRow">
 
-                    <!-- Rotate toggle button -->
                     <LinearLayout
                         android:id="@+id/btnRotateToggle"
                         android:layout_width="wrap_content"
@@ -299,8 +671,8 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:layout_marginEnd="6dp"
-                            android:src="@drawable/rotate_icon"
-                            android:contentDescription="Rotate" />
+                            android:contentDescription="Rotate"
+                            android:src="@drawable/rotate_icon" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:id="@+id/tvRotateLabel"
@@ -313,7 +685,6 @@
 
                     </LinearLayout>
 
-                    <!-- Spacer -->
                     <View
                         android:layout_width="0dp"
                         android:layout_height="1dp"
@@ -355,8 +726,6 @@
 
                     </LinearLayout>
 
-
-                    <!-- Angle indicator (degree pill + X reset) &#x2014; shown while rotating -->
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnNext"
                         android:layout_width="wrap_content"
@@ -375,158 +744,7 @@
                         android:textAllCaps="false"
                         android:textColor="@android:color/white"
                         android:textSize="14sp"
-                        android:visibility="visible"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                </LinearLayout>
-
-
-                <LinearLayout
-                    android:id="@+id/llTopTools"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:layout_marginTop="12dp"
-                    android:orientation="vertical"
-                    android:gravity="end"
-                    android:elevation="12dp"
-                    android:visibility="visible"
-                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
-                    app:layout_constraintTop_toTopOf="@id/pagerContainer">
-
-                    <!-- Text -->
-                    <LinearLayout
-                        android:id="@+id/toolText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:text="Text"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/manrope_semibold"
-                            android:shadowColor="#99000000"
-                            android:shadowDx="1"
-                            android:shadowDy="1"
-                            android:shadowRadius="3" />
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_tool_text"
-                            android:padding="9dp"
-                            android:background="@drawable/circle_shape"
-                            android:backgroundTint="#66000000" />
-                    </LinearLayout>
-
-                    <!-- Sticker -->
-                    <LinearLayout
-                        android:id="@+id/toolSticker"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:text="Stickers"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/manrope_semibold"
-                            android:shadowColor="#99000000"
-                            android:shadowDx="1"
-                            android:shadowDy="1"
-                            android:shadowRadius="3" />
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_tool_sticker"
-                            android:padding="9dp"
-                            android:background="@drawable/circle_shape"
-                            android:backgroundTint="#66000000" />
-                    </LinearLayout>
-
-                    <!-- Music -->
-                    <LinearLayout
-                        android:id="@+id/toolMusic"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:text="Music"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/manrope_semibold"
-                            android:shadowColor="#99000000"
-                            android:shadowDx="1"
-                            android:shadowDy="1"
-                            android:shadowRadius="3" />
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_tool_music"
-                            android:padding="9dp"
-                            android:background="@drawable/circle_shape"
-                            android:backgroundTint="#66000000" />
-                    </LinearLayout>
-
-                    <!-- Effects / Filters -->
-                    <LinearLayout
-                        android:id="@+id/toolEffects"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:text="Filter"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/manrope_semibold"
-                            android:shadowColor="#99000000"
-                            android:shadowDx="1"
-                            android:shadowDy="1"
-                            android:shadowRadius="3" />
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_tool_effects"
-                            android:padding="9dp"
-                            android:background="@drawable/circle_shape"
-                            android:backgroundTint="#66000000" />
-                    </LinearLayout>
+                        android:visibility="visible" />
 
                 </LinearLayout>
 
@@ -535,16 +753,174 @@
                     android:id="@+id/rvFilters"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:layout_marginHorizontal="12dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="horizontal"
                     android:visibility="gone"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    app:layout_constraintTop_toBottomOf="@id/belowPhotoToolsRow"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent" />
+                    app:layout_constraintTop_toBottomOf="@id/belowPhotoToolsRow" />
 
-                <!-- Selected Music Badge Card -->
+                <!-- Photo post: Edit (brightness / contrast / saturation) -->
+                <LinearLayout
+                    android:id="@+id/editPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toBottomOf="@id/rvFilters">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnEditReset"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:fontFamily="@font/manrope_medium"
+                            android:gravity="center"
+                            android:text="Reset"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/manrope_bold"
+                            android:gravity="center"
+                            android:text="Edit"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/btnEditDone"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:fontFamily="@font/manrope_bold"
+                            android:gravity="center"
+                            android:text="Done"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="88dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Brightness"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <SeekBar
+                            android:id="@+id/sbBrightness"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="200"
+                            android:progress="100"
+                            android:progressTint="#F25A85"
+                            android:thumbTint="#FFFFFF" />
+
+                        <TextView
+                            android:id="@+id/tvBrightnessValue"
+                            android:layout_width="36dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:gravity="end"
+                            android:text="0"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="88dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Contrast"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <SeekBar
+                            android:id="@+id/sbContrast"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="200"
+                            android:progress="100"
+                            android:progressTint="#F25A85"
+                            android:thumbTint="#FFFFFF" />
+
+                        <TextView
+                            android:id="@+id/tvContrastValue"
+                            android:layout_width="36dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:gravity="end"
+                            android:text="0"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="88dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Saturation"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <SeekBar
+                            android:id="@+id/sbSaturation"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="200"
+                            android:progress="100"
+                            android:progressTint="#F25A85"
+                            android:thumbTint="#FFFFFF" />
+
+                        <TextView
+                            android:id="@+id/tvSaturationValue"
+                            android:layout_width="36dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:gravity="end"
+                            android:text="0"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- Selected Music Badge Card (reels) -->
                 <LinearLayout
                     android:id="@+id/selectedMusicBadge"
                     android:layout_width="wrap_content"
@@ -557,9 +933,9 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp"
                     android:visibility="gone"
-                    app:layout_constraintTop_toBottomOf="@id/rvFilters"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent">
+                    app:layout_constraintTop_toBottomOf="@id/editPanel">
 
                     <TextView
                         android:id="@+id/tvSelectedMusicName"
@@ -568,7 +944,7 @@
                         android:fontFamily="@font/manrope_semibold"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        tools:text="&#x1F3B5; Track Title" />
+                        tools:text="Track Title" />
 
                     <ImageView
                         android:id="@+id/btnRemoveMusic"
@@ -579,34 +955,69 @@
                         app:tint="@color/white" />
                 </LinearLayout>
 
-                <!-- Dot page indicator -->
+                <!-- Bottom bar: thumbnails + add more + Next (photo posts); thumbnails only for others -->
                 <LinearLayout
-                    android:id="@+id/dotIndicator"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/photoBottomBar"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:gravity="center"
-                    android:visibility="gone"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/selectedMusicBadge" />
+                    android:paddingHorizontal="12dp"
+                    app:layout_constraintTop_toBottomOf="@id/selectedMusicBadge">
 
-                <!-- Thumbnail strip (multi-image only) -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvThumbnailStrip"
-                    android:layout_width="0dp"
-                    android:layout_height="80dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginHorizontal="8dp"
-                    android:orientation="horizontal"
-                    android:visibility="gone"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/dotIndicator" />
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvThumbnailStrip"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        app:layout_constrainedWidth="true" />
 
-                <!-- &#x2550;&#x2550;&#x2550; STEP 2 &#x2014; CAPTION SECTION (hidden until Next is tapped) &#x2550;&#x2550; -->
+                    <FrameLayout
+                        android:id="@+id/btnAddPhoto"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/bg_post_add_tile"
+                        android:clickable="true"
+                        android:contentDescription="Add photos"
+                        android:focusable="true"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_plus_white" />
+                    </FrameLayout>
+
+                    <View
+                        android:id="@+id/bottomBarSpacer"
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="0"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btnNextPost"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/bg_post_next_button"
+                        android:fontFamily="@font/manrope_bold"
+                        android:gravity="center"
+                        android:paddingHorizontal="28dp"
+                        android:text="Next"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- STEP 2: CAPTION (hidden until Next is tapped) -->
 
                 <!-- Divider -->
                 <View
@@ -617,7 +1028,7 @@
                     android:layout_marginTop="12dp"
                     android:background="@color/gray_303030"
                     android:visibility="gone"
-                    app:layout_constraintTop_toBottomOf="@id/rvThumbnailStrip" />
+                    app:layout_constraintTop_toBottomOf="@id/photoBottomBar" />
 
                 <!-- Caption label -->
                 <androidx.appcompat.widget.AppCompatTextView
@@ -672,6 +1083,164 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
+                <!-- Photo post caption step: Instagram rows. UI only, the add-post API has no fields for these yet. -->
+                <LinearLayout
+                    android:id="@+id/captionExtras"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toBottomOf="@id/cl_captain">
+
+                    <LinearLayout
+                        android:id="@+id/rowAddAudio"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_tool_audio" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Add audio"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvRowAudioValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/manrope_regular"
+                            android:maxWidth="160dp"
+                            android:maxLines="1"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_chevron_right" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rowTagPeople"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_tag_people" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Tag people"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvRowTagValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/manrope_regular"
+                            android:maxWidth="160dp"
+                            android:maxLines="1"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_chevron_right" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rowAddLocation"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_location" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/manrope_medium"
+                            android:text="Add location"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvRowLocationValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/manrope_regular"
+                            android:maxWidth="160dp"
+                            android:maxLines="1"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_post_chevron_right" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvLocationNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="38dp"
+                        android:fontFamily="@font/manrope_regular"
+                        android:text="People you share this content with can see the location."
+                        android:textColor="#80FFFFFF"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
+
                 <!-- Upload button &#x2014; hidden until step 2 -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/uploadButton"
@@ -687,12 +1256,44 @@
                     android:text="Upload"
                     android:textSize="18sp"
                     android:visibility="gone"
-                    app:layout_constraintTop_toBottomOf="@id/cl_captain"
+                    app:layout_constraintTop_toBottomOf="@id/captionExtras"
                     app:layout_constraintBottom_toBottomOf="parent" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
         </androidx.core.widget.NestedScrollView>
+
+        <!-- Photo post: shown while the photos are cropped and saved after Next -->
+        <LinearLayout
+            android:id="@+id/postLoadingOverlay"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="#B3000000"
+            android:clickable="true"
+            android:elevation="30dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ProgressBar
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:indeterminateTint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:text="Loading..."
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

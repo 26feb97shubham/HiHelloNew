@@ -50,7 +50,9 @@ class AudioClipWaveView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#66FFFFFF") }
     private val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val playedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3355F5") }
+    private val playedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = androidx.core.content.ContextCompat.getColor(context, com.app.hihlo.R.color.theme)
+    }
     private val windowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         style = Paint.Style.STROKE

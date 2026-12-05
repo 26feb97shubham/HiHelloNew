@@ -51,7 +51,7 @@
             android:gravity="center"
             android:paddingHorizontal="10dp"
             android:text="Next"
-            android:textColor="#5B7CFF"
+            android:textColor="@color/theme"
             android:textSize="17sp"
             app:layout_constraintBottom_toBottomOf="@id/btnClose"
             app:layout_constraintEnd_toEndOf="parent"

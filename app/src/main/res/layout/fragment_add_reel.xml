@@ -863,7 +863,7 @@
                             android:layout_weight="1"
                             android:max="200"
                             android:progress="100"
-                            android:progressTint="#F25A85"
+                            android:progressTint="@color/theme"
                             android:thumbTint="#FFFFFF" />
 
                         <TextView
@@ -899,7 +899,7 @@
                             android:layout_weight="1"
                             android:max="200"
                             android:progress="100"
-                            android:progressTint="#F25A85"
+                            android:progressTint="@color/theme"
                             android:thumbTint="#FFFFFF" />
 
                         <TextView
@@ -935,7 +935,7 @@
                             android:layout_weight="1"
                             android:max="200"
                             android:progress="100"
-                            android:progressTint="#F25A85"
+                            android:progressTint="@color/theme"
                             android:thumbTint="#FFFFFF" />
 
                         <TextView

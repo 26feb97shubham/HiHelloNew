@@ -3344,7 +3344,7 @@ class AddReelFragment : Fragment() {
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         footer.addView(TextView(ctx).apply {
             text = "Done"
-            setTextColor(Color.parseColor("#4F7BFF"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(px(4), px(12), px(4), px(12))
@@ -3544,7 +3544,7 @@ class AddReelFragment : Fragment() {
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         header.addView(TextView(ctx).apply {
             text = "Done"
-            setTextColor(Color.parseColor("#4F7BFF"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setOnClickListener {
@@ -3820,7 +3820,7 @@ class AddReelFragment : Fragment() {
         b.clCaptain.isVisible = true
         b.uploadButton.isVisible = true
         b.uploadButton.text = "Share"
-        b.uploadButton.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#3355F5"))
+        b.uploadButton.backgroundTintList = androidx.core.content.ContextCompat.getColorStateList(requireContext(), R.color.theme)
         b.caption.hint = "Add a caption..."
 
         // The preview stays (swipe through the photos) but can't be edited.

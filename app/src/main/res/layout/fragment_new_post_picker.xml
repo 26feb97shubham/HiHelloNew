@@ -235,7 +235,7 @@
             android:layout_width="wrap_content"
             android:layout_height="32dp"
             android:layout_marginTop="10dp"
-            android:layout_marginEnd="14dp"
+            android:layout_marginEnd="52dp"
             android:background="@drawable/bg_picker_date_bubble"
             android:elevation="4dp"
             android:fontFamily="@font/manrope_semibold"
@@ -247,54 +247,120 @@
             android:layout_gravity="top|end"
             app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
 
-        <!-- POST / STORY / REEL -->
+        <!-- Fast scroller on the right, like the Story / Video pickers -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivFastScroller"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="-16dp"
+            android:contentDescription="Fast scroll"
+            android:elevation="6dp"
+            android:src="@drawable/ic_fast_scroll"
+            android:visibility="invisible" />
+
+        <!-- POST / STORY / VIDEO with icons -->
         <LinearLayout
             android:id="@+id/tabsBar"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|center_horizontal"
             android:layout_marginBottom="20dp"
             android:background="@drawable/bg_picker_tabs"
             android:elevation="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:layout_gravity="bottom|center_horizontal">
+            android:paddingHorizontal="6dp">
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/tabPost"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="@font/manrope_bold"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
-                android:letterSpacing="0.08"
-                android:paddingHorizontal="14dp"
-                android:text="POST"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
 
-            <TextView
+                <ImageView
+                    android:id="@+id/tabPostIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_picker_tab_post" />
+
+                <TextView
+                    android:id="@+id/tvTabPost"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/manrope_bold"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:text="POST"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tabStory"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="@font/manrope_bold"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
-                android:letterSpacing="0.08"
-                android:paddingHorizontal="14dp"
-                android:text="STORY"
-                android:textColor="#80FFFFFF"
-                android:textSize="13sp" />
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
 
-            <TextView
+                <ImageView
+                    android:id="@+id/tabStoryIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_picker_tab_story" />
+
+                <TextView
+                    android:id="@+id/tvTabStory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/manrope_bold"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:text="STORY"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tabReel"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="@font/manrope_bold"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
-                android:letterSpacing="0.08"
-                android:paddingHorizontal="14dp"
-                android:text="REEL"
-                android:textColor="#80FFFFFF"
-                android:textSize="13sp" />
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
+
+                <ImageView
+                    android:id="@+id/tabReelIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_picker_tab_video" />
+
+                <TextView
+                    android:id="@+id/tvTabReel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/manrope_bold"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.06"
+                    android:text="VIDEO"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

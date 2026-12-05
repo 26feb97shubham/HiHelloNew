@@ -46,6 +46,19 @@
         android:textSize="11sp"
         android:visibility="gone" />
 
+    <!-- Photo / video badge: grey circle, top-left -->
+    <ImageView
+        android:id="@+id/ivMediaType"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="5dp"
+        android:background="@drawable/bg_picker_type_circle"
+        android:importantForAccessibility="no"
+        android:padding="4dp"
+        android:src="@drawable/ic_picker_type_image"
+        android:visibility="gone" />
+
     <!-- Pink pick number -->
     <TextView
         android:id="@+id/selectionNumber"

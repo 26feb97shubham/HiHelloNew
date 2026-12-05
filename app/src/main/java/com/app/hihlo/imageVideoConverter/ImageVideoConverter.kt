@@ -614,7 +614,8 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.HEADLINE -> {
                 player?.pause()
-                if (isStory || isPostVideo) showStoryCaptionPage() else showFullscreenCaptionDialog()
+                // Story, post video and Video (reel) share the same caption page.
+                if (isStory || isPostVideo || isVideoUpload()) showStoryCaptionPage() else showFullscreenCaptionDialog()
             }
         }
         btnNext.bringToFront()
@@ -2433,6 +2434,12 @@ class ImageVideoConverter : AppCompatActivity() {
         storyPreviewPlayerView = null
     }
 
+    /** Video upload (called "reel" in code, "Video" in the app). */
+    private fun isVideoUpload(): Boolean {
+        val type = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
+        return type == "reel" || type == "video"
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun showStoryCaptionPage() {
         captionDialog?.dismiss()
@@ -2470,12 +2477,16 @@ class ImageVideoConverter : AppCompatActivity() {
         val captionBox = dialogView.findViewById<View>(R.id.captionBox)
         val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
 
-        tvTitle.text = if (isStory) "New Story" else "New Post"
+        tvTitle.text = when {
+            isStory -> "New Story"
+            isVideoUpload() -> "New Video"
+            else -> "New Post"
+        }
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
         // Post video: the card takes the post's ratio (from the editor frame) and
-        // is never taller than the story card.
-        if (!isStory) {
+        // is never taller than the story card. Video (reel) stays 9:16 like Story.
+        if (!isStory && !isVideoUpload()) {
             val fw = mediaContainer.width
             val fh = mediaContainer.height
             val previewBorder = dialogView.findViewById<View>(R.id.previewBorder)
@@ -2499,6 +2510,19 @@ class ImageVideoConverter : AppCompatActivity() {
         val cover = buildStoryCover()
         if (cover != null) ivImage.setImageBitmap(cover) else originalVideoUri?.let {
             Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
+        }
+
+        // Video (reel): keep "Edit cover" from the old Video caption page.
+        dialogView.findViewById<View>(R.id.btnEditCover)?.let { btnEditCover ->
+            if (isVideoUpload() && isVideoMedia) {
+                btnEditCover.visibility = View.VISIBLE
+                btnEditCover.setOnClickListener {
+                    showEditCoverDialog { updated ->
+                        selectedCoverBitmap = updated
+                        ivImage.setImageBitmap(updated)
+                    }
+                }
+            }
         }
 
         // Video: duration pill + play/pause on the live preview.

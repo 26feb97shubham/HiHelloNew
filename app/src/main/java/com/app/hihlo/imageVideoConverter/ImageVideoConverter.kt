@@ -287,6 +287,7 @@ class ImageVideoConverter : AppCompatActivity() {
             .let { it == "status" || it == "story" }
         isPostVideo = isVideoMedia && !isStory &&
             com.app.hihlo.preferences.UserPreference.selectedMediaToUpload == "post"
+        if (isStory) matchStoryViewerCardPosition()
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -1500,6 +1501,20 @@ class ImageVideoConverter : AppCompatActivity() {
             mediaContainer.layoutParams = lp
         }
         Log.d("ImageVideoConverter", "Post video aspect $aspect -> ratio $ratioText ($ratioCode)")
+    }
+
+    /**
+     * Story editor: put the 9:16 card exactly where the story viewer shows it
+     * (PlayStatusActivity storyFrame: 14dp under the status bar, 72dp above the
+     * screen bottom), so a story sits in the same place while adding it and while
+     * watching it.
+     */
+    private fun matchStoryViewerCardPosition() {
+        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.topMargin = dpToPx(14)
+            lp.bottomMargin = dpToPx(72)
+            mediaContainer.layoutParams = lp
+        }
     }
 
     /**

@@ -2746,6 +2746,32 @@ class ImageVideoConverter : AppCompatActivity() {
             else -> "New Story"
         }
 
+        // Video (reel): tapping the caption opens the same full-screen caption
+        // editor as Story and Post, instead of typing in the small box here.
+        if (uploadType == "reel" || uploadType == "video") {
+            etCaption.isFocusable = false
+            etCaption.isFocusableInTouchMode = false
+            etCaption.isCursorVisible = false
+            etCaption.isLongClickable = false
+            fun openCaptionEditor() {
+                if (storyCaptionEditor?.isShowing == true) return
+                storyCaptionEditor = StoryCaptionEditor.open(
+                    this, tvTitle?.text?.toString() ?: "New Video", etCaption.text?.toString().orEmpty()
+                ) { text ->
+                    etCaption.setText(text)
+                    headlineCaption = text
+                }
+            }
+            etCaption.setOnTouchListener { v, event ->
+                if (event.action == MotionEvent.ACTION_UP) {
+                    v.performClick()
+                    openCaptionEditor()
+                }
+                true
+            }
+            clCaption.setOnClickListener { openCaptionEditor() }
+        }
+
         // Preview: ALWAYS show static cover photo (video frame/image + added text + stickers)
         // No video play/pause or mute/unmute
         dialogPlayerView.visibility = View.GONE
@@ -2861,6 +2887,7 @@ class ImageVideoConverter : AppCompatActivity() {
         }
 
         captionDialog.setOnDismissListener {
+            storyCaptionEditor?.dismiss()
         }
 
         captionDialog.setOnCancelListener {

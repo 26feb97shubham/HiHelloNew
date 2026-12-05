@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Upload button on the New Story caption page: app pink gradient pill -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="30dp" />
+    <gradient
+        android:angle="0"
+        android:startColor="#A517B5"
+        android:centerColor="#B90A66"
+        android:endColor="#E0157F" />
+</shape>

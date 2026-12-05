@@ -608,7 +608,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.HEADLINE -> {
                 player?.pause()
-                showFullscreenCaptionDialog()
+                if (isStory) showStoryCaptionPage() else showFullscreenCaptionDialog()
             }
         }
         btnNext.bringToFront()
@@ -2395,6 +2395,256 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private var captionDialog: Dialog? = null
+
+    // ---------------------------------------------------------------------
+    // New Story caption page (client design 2026-12-05): 9:16 card with a
+    // gradient ring, duration pill and play/pause; a caption box that opens
+    // StoryCaptionEditor full screen; gradient Upload button.
+    // ---------------------------------------------------------------------
+    private var storyCaptionText: String = ""
+    private var storyCaptionEditor: Dialog? = null
+    private var storyPreviewPlayerView: PlayerView? = null
+    private var storyPreviewListener: Player.Listener? = null
+
+    /** Moves the shared player back to the editor's PlayerView (needed for export/recording). */
+    private fun releaseStoryPreviewPlayer() {
+        val p = player
+        val target = storyPreviewPlayerView
+        storyPreviewListener?.let { p?.removeListener(it) }
+        storyPreviewListener = null
+        if (p != null && target != null && target.player === p) {
+            p.pause()
+            PlayerView.switchTargetView(p, target, playerView)
+            applyVideoTransform()
+        }
+        storyPreviewPlayerView = null
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showStoryCaptionPage() {
+        captionDialog?.dismiss()
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.pop_up_story_caption, null)
+        val dialog = Dialog(this, R.style.FullWidthDialog2).apply { setContentView(dialogView) }
+        captionDialog = dialog
+        dialog.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundDrawableResource(android.R.color.black)
+            addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
+            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+            statusBarColor = Color.BLACK
+            navigationBarColor = Color.BLACK
+            setDimAmount(0f)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(dialogView) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
+        val ivDialogBack = dialogView.findViewById<View>(R.id.ivBack)
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvTitle)
+        val previewCard = dialogView.findViewById<CardView>(R.id.previewCard)
+        val liveFrame = dialogView.findViewById<FrameLayout>(R.id.liveFrame)
+        val storyPlayerView = dialogView.findViewById<PlayerView>(R.id.storyPlayerView)
+        val ivOverlayLayer = dialogView.findViewById<ImageView>(R.id.ivOverlayLayer)
+        val ivImage = dialogView.findViewById<ImageView>(R.id.ivImage)
+        val tvDuration = dialogView.findViewById<TextView>(R.id.tvDuration)
+        val btnPlay = dialogView.findViewById<ImageView>(R.id.btnStoryPlayPause)
+        val tvCount = dialogView.findViewById<TextView>(R.id.tvCaptionCount)
+        val tvCaptionPreview = dialogView.findViewById<TextView>(R.id.tvCaptionPreview)
+        val captionBox = dialogView.findViewById<View>(R.id.captionBox)
+        val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
+
+        tvTitle.text = "New Story"
+        if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
+
+        fun renderCaption() {
+            tvCaptionPreview.text = storyCaptionText
+            tvCount.text = StoryCaptionEditor.countText(storyCaptionText.length)
+        }
+        renderCaption()
+
+        // Cover: the current frame/photo with text and stickers baked in.
+        val cover = buildStoryCover()
+        if (cover != null) ivImage.setImageBitmap(cover) else originalVideoUri?.let {
+            Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
+        }
+
+        // Video: duration pill + play/pause on the live preview.
+        if (isVideoMedia && player != null) {
+            val end = if (trimEndMs in 1 until Long.MAX_VALUE) minOf(trimEndMs, originalVideoDurationMs) else originalVideoDurationMs
+            val clipMs = (end - trimStartMs).coerceAtLeast(0L)
+            tvDuration.text = formatTime(clipMs + 500L)
+            tvDuration.visibility = View.VISIBLE
+            btnPlay.visibility = View.VISIBLE
+            btnPlay.setImageResource(R.drawable.ic_story_caption_play)
+
+            // Same size as the editor's story frame, scaled down to the card, so the
+            // video zoom/pan and the text/sticker layer line up exactly as edited.
+            previewCard.post {
+                val fw = mediaContainer.width.takeIf { it > 0 } ?: return@post
+                val fh = mediaContainer.height.takeIf { it > 0 } ?: return@post
+                liveFrame.layoutParams = FrameLayout.LayoutParams(fw, fh)
+                liveFrame.pivotX = 0f
+                liveFrame.pivotY = 0f
+                liveFrame.scaleX = previewCard.width / fw.toFloat()
+                liveFrame.scaleY = previewCard.height / fh.toFloat()
+                storyPlayerView.scaleX = currentVideoScale
+                storyPlayerView.scaleY = currentVideoScale
+                storyPlayerView.translationX = videoTransX
+                storyPlayerView.translationY = videoTransY
+                ivOverlayLayer.setImageBitmap(buildStoryOverlayLayer(fw, fh))
+            }
+
+            var hideRunnable: Runnable? = null
+            fun scheduleHide() {
+                hideRunnable?.let { btnPlay.removeCallbacks(it) }
+                val r = Runnable { if (player?.isPlaying == true) btnPlay.visibility = View.GONE }
+                hideRunnable = r
+                btnPlay.postDelayed(r, 1200L)
+            }
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    btnPlay.setImageResource(
+                        if (isPlaying) R.drawable.ic_story_caption_pause else R.drawable.ic_story_caption_play
+                    )
+                    btnPlay.visibility = View.VISIBLE
+                    if (isPlaying) scheduleHide()
+                }
+            }
+            storyPreviewListener?.let { player?.removeListener(it) }
+            storyPreviewListener = listener
+            player?.addListener(listener)
+
+            val toggle: () -> Unit = {
+                val p = player
+                if (p != null && !isRecording && !recordingTriggered) {
+                    if (storyPreviewPlayerView == null) {
+                        PlayerView.switchTargetView(p, playerView, storyPlayerView)
+                        storyPreviewPlayerView = storyPlayerView
+                        liveFrame.visibility = View.VISIBLE
+                        ivImage.visibility = View.GONE
+                    }
+                    if (p.isPlaying) {
+                        p.pause()
+                    } else {
+                        if (p.currentPosition >= trimEndMs || p.currentPosition < trimStartMs) p.seekTo(trimStartMs)
+                        p.play()
+                    }
+                }
+            }
+            btnPlay.setOnClickListener { toggle() }
+            previewCard.setOnClickListener {
+                if (btnPlay.visibility != View.VISIBLE) {
+                    btnPlay.visibility = View.VISIBLE
+                    if (player?.isPlaying == true) scheduleHide()
+                } else {
+                    toggle()
+                }
+            }
+        } else {
+            tvDuration.visibility = View.GONE
+            btnPlay.visibility = View.GONE
+        }
+
+        fun openEditor(action: StoryCaptionEditor.StartAction) {
+            if (storyCaptionEditor?.isShowing == true) return
+            storyCaptionEditor = StoryCaptionEditor.open(this, tvTitle.text.toString(), storyCaptionText, action) { text ->
+                storyCaptionText = text
+                headlineCaption = text
+                renderCaption()
+            }
+        }
+        captionBox.setOnClickListener { openEditor(StoryCaptionEditor.StartAction.NONE) }
+        tvCaptionPreview.setOnClickListener { openEditor(StoryCaptionEditor.StartAction.NONE) }
+        dialogView.findViewById<View>(R.id.btnCaptionEmoji).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.EMOJI) }
+        dialogView.findViewById<View>(R.id.btnCaptionMention).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.MENTION) }
+        dialogView.findViewById<View>(R.id.btnCaptionHash).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.HASHTAG) }
+
+        fun backToEditor() {
+            if (isRecording || recordingTriggered) return
+            releaseStoryPreviewPlayer()
+            dialog.dismiss()
+            goToStep(MediaStep.TEXT_OVERLAY)
+        }
+        ivDialogBack.setOnClickListener { backToEditor() }
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+                backToEditor()
+                true
+            } else keyCode == KeyEvent.KEYCODE_BACK
+        }
+        dialog.setOnDismissListener {
+            releaseStoryPreviewPlayer()
+            storyCaptionEditor?.dismiss()
+        }
+
+        btnUpload.setOnClickListener {
+            if (isRecording || recordingTriggered) return@setOnClickListener
+            btnUpload.isEnabled = false
+            rotationTooltip.visibility = View.GONE
+            rotationClose.visibility = View.GONE
+            headlineCaption = storyCaptionText
+            // Export/recording reads the editor's PlayerView, so give the player back first.
+            releaseStoryPreviewPlayer()
+            liveFrame.visibility = View.INVISIBLE
+            ivImage.visibility = View.VISIBLE
+            btnPlay.visibility = View.GONE
+            if (isVideoMedia) onNextFromCropAndEdit() else saveFinalImage()
+        }
+
+        dialog.show()
+    }
+
+    /** Current frame (video) or photo with filter, text and stickers, like the old caption cover. */
+    private fun buildStoryCover(): Bitmap? {
+        selectedCoverBitmap?.let { return it }
+        return try {
+            if (isVideoMedia) {
+                val frame = (playerView.videoSurfaceView as? TextureView)?.bitmap ?: return null
+                compositeOverlaysOnFrame(frame).also {
+                    selectedCoverBitmap = it
+                    saveCoverBitmapToCache(it)
+                }
+            } else {
+                val w = overlayContainer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                val h = overlayContainer.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                canvas.drawColor(Color.BLACK)
+                findViewById<View>(R.id.bgView)?.draw(canvas)
+                photoEditorView.draw(canvas)
+                if (filterOverlay.colorFilter != null) {
+                    val filterPaint = Paint().apply { colorFilter = filterOverlay.colorFilter }
+                    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), filterPaint)
+                }
+                overlayContainer.draw(canvas)
+                selectedCoverBitmap = bmp
+                saveCoverBitmapToCache(bmp)
+                bmp
+            }
+        } catch (e: Exception) {
+            Log.e("ImageVideoConverter", "Story cover failed", e)
+            null
+        }
+    }
+
+    /** Filter tint + text + stickers on a transparent layer, drawn over the playing video. */
+    private fun buildStoryOverlayLayer(w: Int, h: Int): Bitmap? = try {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        if (filterOverlay.colorFilter != null) {
+            val filterPaint = Paint().apply { colorFilter = filterOverlay.colorFilter }
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), filterPaint)
+        }
+        overlayContainer.draw(canvas)
+        bmp
+    } catch (e: Exception) {
+        null
+    }
+
     private fun showFullscreenCaptionDialog() {
         val dialogView =
             LayoutInflater.from(this).inflate(R.layout.pop_up_full_screen_caption, null)

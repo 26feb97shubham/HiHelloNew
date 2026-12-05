@@ -3214,7 +3214,6 @@ class AddReelFragment : Fragment() {
             b.editPanel.isVisible = !b.editPanel.isVisible
         }
         setupPostEditPanel()
-        setupPostCaptionRows()
 
         // Instagram-like starting shape from the first photo (4:3, 4:5 or 1:1).
         if (!multiRatioInitialised && photos.isNotEmpty()) {
@@ -3363,7 +3362,6 @@ class AddReelFragment : Fragment() {
         customMusicUrl = streamUrl
         binding.tvMusicPillName.text = name
         binding.tvMusicPillName.isSelected = true // marquee
-        binding.tvRowAudioValue.text = name
         // Preview the song while editing, like Instagram.
         try {
             statusMediaPlayer?.release()
@@ -3406,7 +3404,6 @@ class AddReelFragment : Fragment() {
         postMusicStartMs = 0L
         if (view == null) return
         binding.tvMusicPillName.text = "Add audio"
-        binding.tvRowAudioValue.text = ""
     }
 
     /**
@@ -3627,19 +3624,6 @@ class AddReelFragment : Fragment() {
         binding.filterOverlay.colorFilter = null
     }
 
-    // ----- Caption step ---------------------------------------------------
-
-    private fun setupPostCaptionRows() {
-        // UI only for now: the add-post API has no audio / tag / location fields.
-        binding.rowAddAudio.setOnClickListener { openPostMusicPicker() }
-        binding.rowTagPeople.setOnClickListener {
-            Toast.makeText(requireContext(), "Tag people is coming soon", Toast.LENGTH_SHORT).show()
-        }
-        binding.rowAddLocation.setOnClickListener {
-            Toast.makeText(requireContext(), "Add location is coming soon", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     /** Draws only [page]'s text/stickers at frame size, or null if it has none. */
     private fun captureOverlayForPage(page: Int, w: Int, h: Int): Bitmap? {
         val overlays = binding.overlayContainer
@@ -3728,7 +3712,6 @@ class AddReelFragment : Fragment() {
         b.view.isVisible = true
         b.tvCaption.isVisible = true
         b.clCaptain.isVisible = true
-        b.captionExtras.isVisible = true
         b.uploadButton.isVisible = true
         b.uploadButton.text = "Share"
         b.uploadButton.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#3355F5"))
@@ -3748,7 +3731,6 @@ class AddReelFragment : Fragment() {
         b.view.isVisible = false
         b.tvCaption.isVisible = false
         b.clCaptain.isVisible = false
-        b.captionExtras.isVisible = false
         b.uploadButton.isVisible = false
 
         b.ratioContainerRow.isVisible = true

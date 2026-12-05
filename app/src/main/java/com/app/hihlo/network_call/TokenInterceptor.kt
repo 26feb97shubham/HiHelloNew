@@ -50,7 +50,9 @@ class TokenInterceptor : Interceptor {
                 HiHloApplication.appContext?.startActivity(intent)
             }
         }
-        else if (response.code==502||response.code==429){
+        else if ((response.code==502||response.code==429) && !isMediaUpload(request.url.encodedPath)){
+            // Media uploads show their own message (BackgroundUploadManager):
+            // a 502 there often means the server is still saving the video.
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(HiHloApplication.appContext, "There is some technical glitch. Internet connection may be interrupted. Please try again later!", Toast.LENGTH_LONG).show()
             }
@@ -63,5 +65,7 @@ class TokenInterceptor : Interceptor {
 
         return response
     }
-}
 
+    private fun isMediaUpload(path: String): Boolean =
+        path.endsWith("/add-story") || path.endsWith("/add-post") || path.endsWith("/post-reels")
+}

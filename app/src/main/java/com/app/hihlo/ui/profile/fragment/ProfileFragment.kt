@@ -73,7 +73,6 @@ import com.app.hihlo.utils.ImageThumbnailUtils
 import com.app.hihlo.utils.MediaUtils
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
-import com.app.hihlo.utils.BlockReportUserDialog
 import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UserDataManager
 import com.app.hihlo.utils.Utils
@@ -1996,36 +1995,32 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     private fun openSideOptionsPopup(anchorView: View? = null) {
-        BlockReportUserDialog.show(
+        // Same Instagram-style sheet as the Home feed, without "About this account"
+        // (we are already on this person's profile). Block / Report ask first.
+        com.app.hihlo.utils.FeedUserOptionsSheet.show(
             context = requireContext(),
-            anchorView = anchorView,
-            onBlock = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "block")  // Add your arguments here
-                    putString("userId", userId)  // Add your arguments here
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-                bottomSheetFragment.show(requireActivity().supportFragmentManager, "BlockBottomSheet")
-            },
-            onReport = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "flag")  // Add your arguments here
-                    putString("userId", userId)  // Add your arguments here
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-                bottomSheetFragment.show(requireActivity().supportFragmentManager, "FlagBottomSheet")
-            }
+            name = userDetails.name,
+            handle = userDetails.username,
+            profileImage = userDetails.profile_image ?: userDetails.profileImage,
+            onAboutAccount = null,
+            onBlockConfirmed = { openBlockFlagSheet("block", "BlockBottomSheet") },
+            onReportConfirmed = { openBlockFlagSheet("flag", "FlagBottomSheet") },
+            onClosed = {}
         )
+    }
+
+    /** Reason list + API call for Block ("block") or Report ("flag"). */
+    private fun openBlockFlagSheet(screen: String, tag: String) {
+        val bottomSheetFragment = BlockFlagBottomSheet()
+        bottomSheetFragment.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", userId)
+        }
+        bottomSheetFragment.onBlockSuccessful = {
+            bottomSheetFragment.dismiss()
+            findNavController().popBackStack()
+        }
+        bottomSheetFragment.show(requireActivity().supportFragmentManager, tag)
     }
 
     // ─── Social Links ──────────────────────────────────────────────────────

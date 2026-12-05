@@ -102,7 +102,8 @@
         android:layout_height="0.5dp"
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
-        android:background="#2EFFFFFF" />
+        android:background="#2EFFFFFF"
+        android:id="@+id/dividerAboutAccount" />
 
     <LinearLayout
         android:id="@+id/rowBlock"

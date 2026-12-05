@@ -11,7 +11,7 @@ import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 /**
- * Home feed, 3-dots on someone else's post: Instagram-style bottom sheet in the
+ * 3-dots on someone else's post (Home feed) or profile: Instagram-style bottom sheet in the
  * Delete Story popup's look, with three options: About this account, Block, Report.
  * Block and Report first show a confirmation popup (same design as Delete Story).
  */
@@ -22,7 +22,8 @@ object FeedUserOptionsSheet {
         name: String?,
         handle: String?,
         profileImage: String?,
-        onAboutAccount: () -> Unit,
+        /** null hides the row (e.g. already on that person's profile). */
+        onAboutAccount: (() -> Unit)?,
         onBlockConfirmed: () -> Unit,
         onReportConfirmed: () -> Unit,
         onClosed: () -> Unit
@@ -51,10 +52,15 @@ object FeedUserOptionsSheet {
         // Something else (profile, confirm popup) takes over after these, so the
         // feed video is resumed only when the sheet is simply closed.
         var handedOff = false
-        content.findViewById<View>(R.id.rowAboutAccount).setOnClickListener {
-            handedOff = true
-            sheet.dismiss()
-            onAboutAccount()
+        if (onAboutAccount == null) {
+            content.findViewById<View>(R.id.rowAboutAccount).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerAboutAccount).visibility = View.GONE
+        } else {
+            content.findViewById<View>(R.id.rowAboutAccount).setOnClickListener {
+                handedOff = true
+                sheet.dismiss()
+                onAboutAccount()
+            }
         }
         content.findViewById<View>(R.id.rowBlock).setOnClickListener {
             handedOff = true

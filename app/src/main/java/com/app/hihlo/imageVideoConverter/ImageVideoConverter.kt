@@ -591,7 +591,8 @@ class ImageVideoConverter : AppCompatActivity() {
                             videoTransY = cropVideoTransY
                         } else {
                             // First time initialization: Fit exactly till white border right and left side lines
-                            currentVideoScale = fitWidthScale
+                            // (post video: fill the whole frame, no black bars).
+                            currentVideoScale = if (isPostVideo) fillScale else fitWidthScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -1151,7 +1152,14 @@ class ImageVideoConverter : AppCompatActivity() {
                     val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
                     minVideoScale = fillScale
-                    currentVideoScale = if (currentStep == MediaStep.TEXT_OVERLAY || isStory) fitWidthScale else 1f
+                    // Post video: fill the post's frame (crop the overflow, like Instagram).
+                    // At 1f it was fitted inside the frame, so the uploaded video had black
+                    // bars left and right in the feed (Ajay).
+                    currentVideoScale = when {
+                        isPostVideo -> fillScale
+                        currentStep == MediaStep.TEXT_OVERLAY || isStory -> fitWidthScale
+                        else -> 1f
+                    }
                     videoTransX = 0f
                     videoTransY = 0f
                     clampVideoTranslation()

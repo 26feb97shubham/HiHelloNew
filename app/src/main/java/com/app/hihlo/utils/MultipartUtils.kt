@@ -19,9 +19,48 @@ object MultipartUtils {
     fun text(value: String): RequestBody =
         value.toRequestBody("text/plain".toMediaTypeOrNull())
 
+    private val VIDEO_EXTENSIONS = listOf("mp4", "mov", "mkv", "3gp", "webm", "avi", "m4v")
+    private val IMAGE_EXTENSIONS = listOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp")
+
     fun isVideo(file: File): Boolean {
         val ext = file.extension.lowercase()
-        return ext in listOf("mp4", "mov", "mkv", "3gp", "webm", "avi")
+        if (ext in VIDEO_EXTENSIONS) return true
+        if (ext in IMAGE_EXTENSIONS) return false
+        // No / unknown extension (a gallery file copied from a content:// URI is named
+        // like "temp_123.1000045"): look at the file itself, or a video post was sent
+        // as an image (asset type "I").
+        return looksLikeVideo(file)
+    }
+
+    /** MP4 / MOV / 3GP ("ftyp" box), Matroska / WebM, AVI. */
+    private fun looksLikeVideo(file: File): Boolean = try {
+        val head = ByteArray(12)
+        val n = file.inputStream().use { it.read(head) }
+        if (n < 12) false
+        else {
+            val ftyp = String(head, 4, 4, Charsets.US_ASCII) == "ftyp"
+            val mkv = head[0] == 0x1A.toByte() && head[1] == 0x45.toByte() &&
+                head[2] == 0xDF.toByte() && head[3] == 0xA3.toByte()
+            val avi = String(head, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+                String(head, 8, 4, Charsets.US_ASCII) == "AVI "
+            // HEIC / AVIF photos also use "ftyp": brand heic/heix/mif1/avif means a photo.
+            val brand = String(head, 8, 4, Charsets.US_ASCII).lowercase()
+            (ftyp && brand !in listOf("heic", "heix", "hevc", "heim", "heis", "mif1", "msf1", "avif")) || mkv || avi
+        }
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * File extension for a content:// URI, from its MIME type (content URIs usually
+     * end in a number, not a file name). Used when copying a picked file to the cache.
+     */
+    fun extensionFor(context: android.content.Context, uri: android.net.Uri): String {
+        val fromMime = context.contentResolver.getType(uri)
+            ?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+        if (!fromMime.isNullOrEmpty()) return fromMime
+        val last = uri.lastPathSegment.orEmpty()
+        return if (last.contains('.')) last.substringAfterLast('.') else "file"
     }
 
     fun resolveAssetType(files: List<File>): String {

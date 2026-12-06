@@ -2205,10 +2205,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             // Fallback: copy to a temporary file (if DATA column not available)
             val tempFile = File(
                 cacheDir,
+                // Extension from the MIME type: content URIs end in a number, and a
+                // video named "temp_x.1000045" was uploaded as an image.
                 "temp_${System.currentTimeMillis()}.${
-                    contentUri.lastPathSegment?.substringAfterLast(
-                        '.'
-                    ) ?: "file"
+                    com.app.hihlo.utils.MultipartUtils.extensionFor(requireContext(), contentUri)
                 }"
             )
             requireContext().contentResolver.openInputStream(contentUri)?.use { input ->
@@ -2338,8 +2338,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     " size=${imageFile.length()}"
         )
         when (uploadType) {
-            "reel" -> uploadReel(listOf(imageFile), caption, thumbnail)
-            "post" -> uploadPost(listOf(imageFile), caption, thumbnail)
+            "reel" -> uploadReel(listOf(imageFile), caption, thumbnail, assetType)
+            "post" -> uploadPost(listOf(imageFile), caption, thumbnail, assetType)
             else -> uploadStory(listOf(imageFile), caption)
         }
     }
@@ -2365,11 +2365,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File) {
+    private fun uploadReel(mediaFiles: List<File>, caption: String, thumbnail: File, knownType: String? = null) {
         val authToken = "Bearer " + Preferences
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
-        val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+        // The editor knows it is a video; the file name may not say so.
+        val assetType = if (knownType == "V") "V" else MultipartUtils.resolveAssetType(mediaFiles)
         startBackgroundUpload("reel", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addReelApiMultiPart(
                 authToken,
@@ -2386,12 +2387,14 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    private fun uploadPost(mediaFiles: List<File>, caption: String, thumbnail: File = File("")) {
+    private fun uploadPost(mediaFiles: List<File>, caption: String, thumbnail: File = File(""), knownType: String? = null) {
         val authToken = "Bearer " + Preferences
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
 
-        val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+
+        // The editor knows it is a video; the file name may not say so.
+        val assetType = if (knownType == "V") "V" else MultipartUtils.resolveAssetType(mediaFiles)
         val postHeightSize = UserPreference.selectedCropRatio
         startBackgroundUpload("post", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addPostApiMultiPart(

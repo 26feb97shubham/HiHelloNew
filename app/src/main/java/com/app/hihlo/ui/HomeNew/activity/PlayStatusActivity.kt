@@ -1874,7 +1874,7 @@ class PlayStatusActivity : AppCompatActivity() {
     /** An emoji reaction goes to the story owner as a chat message (no reaction API yet). */
     private fun sendStoryReaction(emoji: String) {
         if (userStoryList.isEmpty()) return
-        sendMessage(getCurrentStory(), emoji)
+        sendMessage(getCurrentStory(), emoji, kind = com.app.hihlo.utils.StoryChat.KIND_REACTION)
         StoryReactions.addRecent(this, emoji)
         StoryReactions.fly(binding.reactionFxLayer, emoji)
     }
@@ -1934,8 +1934,19 @@ class PlayStatusActivity : AppCompatActivity() {
      * Story reply / reaction / coins go to the story owner's chat like Instagram
      * (same Firestore chat + save-recent-chat as the Chat screen), see [StoryChat].
      */
-    private fun sendMessage(other: Story, message: String, coins: Boolean = false) {
+    private fun sendMessage(
+        other: Story,
+        message: String,
+        coins: Boolean = false,
+        kind: String = if (coins) com.app.hihlo.utils.StoryChat.KIND_COINS else com.app.hihlo.utils.StoryChat.KIND_REPLY
+    ) {
         if (userStoryList.isEmpty()) return
+        val rawStory = other.asset_url.trim()
+        val storyRef = com.app.hihlo.utils.StoryChat.StoryRef(
+            url = if (rawStory.isEmpty() || rawStory.startsWith("http")) rawStory else "https://$rawStory",
+            isVideo = other.asset_type != "I",
+            kind = kind
+        )
         val user = getCurrentUser()
         val toId = user.user_id.toString()
         val toName = user.userDetail.name.ifBlank { user.userDetail.username }
@@ -1947,7 +1958,8 @@ class PlayStatusActivity : AppCompatActivity() {
                 messageType = if (coins) com.app.hihlo.enum.MediaType.COIN.name
                     else com.app.hihlo.enum.MediaType.REPLY.name,
                 availableCoins = availableCoins,
-                chargeFirstMessage = !coins
+                chargeFirstMessage = !coins,
+                story = storyRef
             )
             when (result) {
                 com.app.hihlo.utils.StoryChat.Result.NEED_COINS -> Toast.makeText(

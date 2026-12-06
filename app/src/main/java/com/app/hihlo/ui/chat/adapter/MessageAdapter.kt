@@ -62,6 +62,7 @@ MessageAdapter(
     private val VIEW_TYPE_OTHER_AUDIO = 5
     private val VIEW_TYPE_COIN = 7
     private val VIEW_TYPE_CALLING = 8
+    private val VIEW_TYPE_STORY = 9
     private var previousActivePos=-1
 
 
@@ -117,6 +118,7 @@ MessageAdapter(
                     )
                 )
             }
+            VIEW_TYPE_STORY -> StoryReplyViewHolder(buildStoryReplyView(parent))
             VIEW_TYPE_CALLING -> {
                 CallingViewHolder(
                     DataBindingUtil.inflate(
@@ -165,6 +167,154 @@ MessageAdapter(
                 holder.bind(listOfMessage[position])
                 setDay(holder, position)
             }
+            is StoryReplyViewHolder -> {
+                holder.bind(listOfMessage[position])
+                setDay(holder, position)
+            }
+        }
+    }
+
+    // ───────────── Story reply / reaction / coins (Instagram style) ─────────────
+    // "You reacted to their story" + rounded story thumbnail, the emoji over its corner,
+    // then the reply text / coins under it. Built in code; sizes in dp.
+
+    private fun dp(v: Float, ctx: android.content.Context) =
+        (v * ctx.resources.displayMetrics.density).toInt()
+
+    private fun buildStoryReplyView(parent: ViewGroup): View {
+        val ctx = parent.context
+        val root = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            layoutParams = RecyclerView.LayoutParams(-1, -2)
+            setPadding(dp(12f, ctx), dp(4f, ctx), dp(12f, ctx), dp(4f, ctx))
+            clipChildren = false
+            clipToPadding = false
+        }
+        root.addView(TextView(ctx).apply {
+            id = R.id.date
+            textSize = 12f
+            setTextColor(0xFF9A9AA3.toInt())
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, dp(8f, ctx), 0, dp(8f, ctx))
+            visibility = View.GONE
+        }, android.widget.LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(ctx).apply {
+            tag = "storyLabel"
+            textSize = 12f
+            setTextColor(0xFFA0A0A8.toInt())
+        }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(4f, ctx) })
+        val frame = android.widget.FrameLayout(ctx).apply {
+            tag = "storyFrame"
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(18f, ctx), 0, 0, dp(8f, ctx))
+        }
+        val radius = dp(14f, ctx).toFloat()
+        frame.addView(android.widget.ImageView(ctx).apply {
+            tag = "storyThumb"
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(0xFF2A2A2E.toInt())
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radius)
+                }
+            }
+            clipToOutline = true
+        }, android.widget.FrameLayout.LayoutParams(dp(112f, ctx), dp(186f, ctx)))
+        frame.addView(android.widget.ImageView(ctx).apply {
+            tag = "storyPlay"
+            setImageResource(R.drawable.ic_reel_video_play_badge)
+        }, android.widget.FrameLayout.LayoutParams(dp(18f, ctx), dp(18f, ctx)).apply {
+            gravity = android.view.Gravity.TOP or android.view.Gravity.END
+            topMargin = dp(8f, ctx); marginEnd = dp(8f, ctx)
+        })
+        frame.addView(TextView(ctx).apply {
+            tag = "storyEmoji"
+            textSize = 34f
+            includeFontPadding = false
+            setShadowLayer(dp(3f, ctx).toFloat(), 0f, dp(1f, ctx).toFloat(), 0x66000000)
+        }, android.widget.FrameLayout.LayoutParams(-2, -2).apply {
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
+            marginStart = -dp(18f, ctx)
+            bottomMargin = -dp(8f, ctx)
+        })
+        root.addView(frame, android.widget.LinearLayout.LayoutParams(-2, -2))
+        root.addView(TextView(ctx).apply {
+            tag = "storyText"
+            textSize = 14f
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundResource(R.drawable.background_10dp_corner_round)
+            setPadding(dp(12f, ctx), dp(8f, ctx), dp(12f, ctx), dp(8f, ctx))
+            maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.7f).toInt()
+        }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f, ctx) })
+        root.addView(TextView(ctx).apply {
+            tag = "storyTime"
+            textSize = 9f
+            setTextColor(0xFFDADADA.toInt())
+        }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3f, ctx) })
+        return root
+    }
+
+    inner class StoryReplyViewHolder(view: View) : BaseViewHolder(view) {
+        override val date: TextView = view.findViewById(R.id.date)
+        private val label: TextView = view.findViewWithTag("storyLabel")
+        private val frame: View = view.findViewWithTag("storyFrame")
+        private val thumb: android.widget.ImageView = view.findViewWithTag("storyThumb")
+        private val play: View = view.findViewWithTag("storyPlay")
+        private val emoji: TextView = view.findViewWithTag("storyEmoji")
+        private val text: TextView = view.findViewWithTag("storyText")
+        private val time: TextView = view.findViewWithTag("storyTime")
+
+        fun bind(message: Messages) {
+            val mine = message.sender == currentUserId.toString()
+            val kind = message.storyKind.orEmpty()
+            val isCoins = kind == com.app.hihlo.utils.StoryChat.KIND_COINS || message.messageType == MediaType.COIN.name
+            val isReaction = kind == com.app.hihlo.utils.StoryChat.KIND_REACTION
+            label.text = when {
+                isReaction && mine -> "You reacted to their story"
+                isReaction -> "Reacted to your story"
+                isCoins && mine -> "You sent coins on their story"
+                isCoins -> "Sent coins on your story"
+                mine -> "You replied to their story"
+                else -> "Replied to your story"
+            }
+            val side = if (mine) android.view.Gravity.END else android.view.Gravity.START
+            listOf(label, frame, text, time).forEach {
+                (it.layoutParams as android.widget.LinearLayout.LayoutParams).gravity = side
+            }
+
+            val url = message.storyUrl.orEmpty()
+            val isVideo = message.storyType == "V"
+            play.isVisible = isVideo
+            com.app.hihlo.utils.VideoFrameCache.cancel(thumb)
+            Glide.with(thumb).clear(thumb)
+            thumb.setImageDrawable(null)
+            if (isVideo) {
+                com.app.hihlo.utils.VideoFrameCache.load(thumb, listOf(url), dp(200f, thumb.context))
+            } else if (url.isNotEmpty()) {
+                Glide.with(thumb).load(url).centerCrop().into(thumb)
+            }
+
+            emoji.isVisible = isReaction
+            if (isReaction) emoji.text = message.message
+            text.isVisible = !isReaction
+            text.text = if (isCoins) "${message.message} Coins" else message.message
+            // Coins: gift icon like the chat's coin message.
+            text.setCompoundDrawablesRelativeWithIntrinsicBounds(if (isCoins) R.drawable.iconoir_gift else 0, 0, 0, 0)
+            text.compoundDrawablePadding = dp(6f, text.context)
+            text.background?.mutate()?.setTint(
+                if (mine) androidx.core.content.ContextCompat.getColor(text.context, R.color.theme)
+                else androidx.core.content.ContextCompat.getColor(text.context, R.color.gray_303030)
+            )
+            time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+
+            val longPress = View.OnLongClickListener { v ->
+                onLongTap(message, v, mine)
+                true
+            }
+            frame.setOnLongClickListener(longPress)
+            text.setOnLongClickListener(longPress)
+            itemView.setOnClickListener { closeKeyboard() }
         }
     }
 
@@ -561,6 +711,7 @@ MessageAdapter(
        val currentUser = currentUserId.toString()
         Log.i("TAG", "getItemViewType: "+sender+"   "+currentUser)
 
+        if (!listOfMessage[position].storyUrl.isNullOrBlank()) return VIEW_TYPE_STORY
         return if (sender == currentUser && (type==MediaType.TEXT.name||type==MediaType.REPLY.name)) {
            RIGHT_TEXT
        }else if (sender != currentUser && (type==MediaType.TEXT.name||type==MediaType.REPLY.name)){

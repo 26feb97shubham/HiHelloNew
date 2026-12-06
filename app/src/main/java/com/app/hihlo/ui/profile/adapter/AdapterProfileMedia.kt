@@ -72,12 +72,13 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
             //____________________________________________________________________
             // Try every image the API may give for this post, in order, so a tile is never left black:
             // server thumbnail, per-media thumbnails, the locally cached cover, the Bunny thumbnail next to
-            // an HLS playlist, and as a last resort a frame from an MP4 file. (Glide can't read frames
-            // from .m3u8, which is why video tiles stayed black before.)
+            // an HLS playlist. If none of them loads (or there is none), a video tile reads a frame from
+            // the video itself (VideoFrameCache: Glide can't read frames from online videos).
             val item = posts.data[position]
             val tileW = cellWidth(root)
             val tileH = image.layoutParams.height.takeIf { it > 0 } ?: tileW
-            loadTile(image, tileCandidates(root.context, item, firstUrl), tileW, tileH)
+            val videos = if (item.asset_type == "V") videoCandidates(item, firstUrl) else emptyList()
+            loadTile(image, tileCandidates(root.context, item, firstUrl), tileW, tileH, videos)
 
             // Show stacked-images icon if this post has multiple images
             multiImageIcon.isVisible = urls.size > 1
@@ -115,9 +116,6 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
                     val clean = pb.split(",").first().trim().substringBefore("?")
                     if (clean.endsWith(".m3u8", ignoreCase = true)) add(clean.substringBeforeLast("/") + "/thumbnail.jpg")
                 }
-            // Last resort: a frame from a progressive video file.
-            listOfNotNull(item.asset_url, firstUrl).plus(item.media.mapNotNull { it.original_url })
-                .forEach { if (!it.contains(".m3u8", ignoreCase = true)) add(it) }
         } else {
             add(firstUrl)
             item.media.forEach { add(it.original_url); add(it.thumbnail_url) }
@@ -126,28 +124,85 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
         return out.toList()
     }
 
+    /** Video files / playlists of a video post, for reading a frame when there's no thumbnail. */
+    private fun videoCandidates(item: com.app.hihlo.model.get_profile.Data, firstUrl: String?): List<String> {
+        val out = LinkedHashSet<String>()
+        fun add(raw: String?) {
+            val u = raw?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: return
+            out += if (u.startsWith("http://") || u.startsWith("https://")) u else "https://$u"
+        }
+        // Progressive files first (one request), HLS playlists after.
+        val all = listOf(item.asset_url, firstUrl, item.playback_url) +
+            item.media.flatMap { listOf(it.original_url, it.playback_url) }
+        all.filter { it != null && !it.contains(".m3u8", ignoreCase = true) }.forEach { add(it) }
+        all.filter { it != null && it.contains(".m3u8", ignoreCase = true) }.forEach { add(it) }
+        // Thumbnails that are really video files (some uploads saved the video URL there).
+        add(item.thumbnail?.takeIf { isVideoFile(it) })
+        return out.filter { isVideoFile(it) || it.contains(".m3u8", ignoreCase = true) || !looksLikeImage(it) }
+    }
+
+    private fun looksLikeImage(url: String): Boolean {
+        val p = url.substringBefore("?").lowercase()
+        return p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".png") || p.endsWith(".webp") || p.endsWith(".gif")
+    }
+
     private fun isVideoFile(url: String): Boolean {
         val path = url.substringBefore("?").lowercase()
         return path.endsWith(".mp4") || path.endsWith(".mov") || path.endsWith(".m4v") ||
             path.endsWith(".webm") || path.endsWith(".3gp") || path.endsWith(".mkv")
     }
 
-    private fun loadTile(target: android.widget.ImageView, urls: List<String>, w: Int, h: Int) {
+    private fun loadTile(
+        target: android.widget.ImageView,
+        urls: List<String>,
+        w: Int,
+        h: Int,
+        videoUrls: List<String> = emptyList()
+    ) {
         val placeholder = android.graphics.drawable.ColorDrawable(0xFF1C1C1E.toInt())
-        if (urls.isEmpty()) {
+        com.app.hihlo.utils.VideoFrameCache.cancel(target)
+        val images = urls.filter { !isVideoFile(it) && !it.contains(".m3u8", ignoreCase = true) }
+        val frameFallback = {
+            if (videoUrls.isNotEmpty()) {
+                com.app.hihlo.utils.VideoFrameCache.load(target, videoUrls, maxOf(w, h))
+            }
+        }
+        if (images.isEmpty()) {
             Glide.with(target).clear(target)
             target.setImageDrawable(placeholder)
+            frameFallback()
             return
         }
         fun request(i: Int): com.bumptech.glide.RequestBuilder<android.graphics.Bitmap> {
-            val url = urls[i]
-            var opts = RequestOptions()
+            val opts = RequestOptions()
                 .override(w, h)
                 .centerCrop()
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-            if (isVideoFile(url)) opts = opts.frame(1_000_000)
-            var b = Glide.with(target).asBitmap().load(url).apply(opts)
-            if (i + 1 < urls.size) b = b.error(request(i + 1))
+            var b = Glide.with(target).asBitmap().load(images[i]).apply(opts)
+            b = if (i + 1 < images.size) {
+                b.error(request(i + 1))
+            } else {
+                // Every image failed: read a frame from the video itself.
+                b.listener(object : com.bumptech.glide.request.RequestListener<android.graphics.Bitmap> {
+                    override fun onLoadFailed(
+                        e: com.bumptech.glide.load.engine.GlideException?,
+                        model: Any?,
+                        t: com.bumptech.glide.request.target.Target<android.graphics.Bitmap>,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        target.post { frameFallback() }
+                        return false
+                    }
+
+                    override fun onResourceReady(
+                        resource: android.graphics.Bitmap,
+                        model: Any,
+                        t: com.bumptech.glide.request.target.Target<android.graphics.Bitmap>?,
+                        dataSource: com.bumptech.glide.load.DataSource,
+                        isFirstResource: Boolean
+                    ): Boolean = false
+                })
+            }
             return b
         }
         request(0).placeholder(placeholder).into(target)

@@ -169,12 +169,15 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         root.addView(View(ctx).apply { setBackgroundColor(0xFF2F3037.toInt()) }, LinearLayout.LayoutParams(-1, dp(1f)))
 
         // Grid
-        val span = (resources.displayMetrics.widthPixels - dp(20f)) / dp(54f)
+        // Normal emoji keyboard look (like the story Reactions sheet): 8 per row, emoji
+        // at its usual size, no tile behind it. Sizes come from the screen width.
+        val span = EMOJI_COLUMNS
+        emojiCell = (resources.displayMetrics.widthPixels - dp(20f)) / EMOJI_COLUMNS
         grid = RecyclerView(ctx).apply {
             setPadding(dp(10f), dp(4f), dp(10f), dp(24f))
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            layoutManager = GridLayoutManager(ctx, span.coerceAtLeast(5)).apply {
+            layoutManager = GridLayoutManager(ctx, span).apply {
                 spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                     override fun getSpanSize(position: Int) =
                         if (rows.getOrNull(position) is Row.Sticker) 1 else spanCount
@@ -288,14 +291,12 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
                 }
                 1 -> tv.apply {
-                    textSize = 32f
+                    // Plain emoji, same as in the keyboard: no shadow, no tile, no overlay look.
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, emojiCell * 0.56f)
                     gravity = Gravity.CENTER
                     includeFontPadding = false
-                    background = android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(0xFF34353D.toInt()), null,
-                        GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(14f).toFloat() }
-                    )
-                    layoutParams = RecyclerView.LayoutParams(-1, dp(56f))
+                    background = null
+                    layoutParams = RecyclerView.LayoutParams(-1, (emojiCell * 1.1f).toInt())
                 }
                 else -> tv.apply {
                     setTextColor(MUTED)
@@ -325,7 +326,11 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
 
     private data class Category(val icon: String, val title: String, val emojis: String)
 
+    /** Width of one emoji cell (screen width / 8). */
+    private var emojiCell = 0
+
     companion object {
+        private const val EMOJI_COLUMNS = 8
         private const val SHEET_BG = 0xFF1E1F24.toInt()
         private const val CHIP_BG = 0xFF2C2D34.toInt()
         private const val MUTED = 0xFF9A9AA3.toInt()

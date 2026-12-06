@@ -22,6 +22,10 @@ data class Messages(
     val paid: String? = "0",
     val repliedMessage: String? = "0",
     val duration: String? = "",
+    // Story replies / reactions / coins (StoryChat): the story's media and what was sent.
+    val storyUrl: String? = "",
+    val storyType: String? = "",
+    val storyKind: String? = "",
 //    var reaction:  Map<String, Reaction> = mapOf(),
     var statusSent: String = MessageStatus.SENT.name
 ): Parcelable {

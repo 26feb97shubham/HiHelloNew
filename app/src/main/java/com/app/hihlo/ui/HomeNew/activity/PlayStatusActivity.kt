@@ -376,7 +376,8 @@ class PlayStatusActivity : AppCompatActivity() {
         bar.setPadding(dpToPx(18), 0, dpToPx(18), 0)
         bar.gravity = android.view.Gravity.TOP
         // Only two buttons: views (eye + count) on the left, 3 dots on the right.
-        ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0") { showStoryActivity() }
+        // The views button only shows the count; tapping it does nothing (Ajay).
+        ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0", null)
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         addOwnStoryAction(bar, R.drawable.ic_story_more, null) { showOwnStoryMoreSheet() }
     }
@@ -389,7 +390,7 @@ class PlayStatusActivity : AppCompatActivity() {
         bar: LinearLayout,
         iconRes: Int,
         label: String?,
-        onClick: () -> Unit
+        onClick: (() -> Unit)?
     ): TextView? {
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -397,9 +398,11 @@ class PlayStatusActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
+            if (onClick != null) {
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+            }
         }
         val circle = FrameLayout(this).apply {
             setBackgroundResource(R.drawable.bg_story_action_circle)

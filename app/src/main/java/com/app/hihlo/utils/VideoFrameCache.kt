@@ -68,6 +68,93 @@ object VideoFrameCache {
         pending.remove(target)
     }
 
+    // ---------------------------------------------------------------------
+    // Duration ("0:42" on profile tiles). The API sends no duration, so it is read
+    // from the video: MP4 from its header, HLS by adding up the #EXTINF lengths of a
+    // stream playlist (a few KB, no video download). Kept in memory and in prefs.
+    // ---------------------------------------------------------------------
+
+    private val durations = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val pendingText = Collections.synchronizedMap(WeakHashMap<android.widget.TextView, String>())
+
+    /** Shows the length of [videoUrls] (first that works) in [target]; hidden until known. */
+    fun loadDuration(target: android.widget.TextView, videoUrls: List<String>) {
+        val urls = videoUrls.map { it.trim() }.filter { it.startsWith("http") }.distinct()
+        if (urls.isEmpty()) {
+            pendingText.remove(target)
+            target.visibility = android.view.View.GONE
+            return
+        }
+        val key = urls.first()
+        pendingText[target] = key
+        val appContext = target.context.applicationContext
+        val prefs = appContext.getSharedPreferences("video_durations", Context.MODE_PRIVATE)
+        val known = durations[key] ?: prefs.getLong(md5(key), -1L).takeIf { it > 0 }
+        if (known != null) {
+            durations[key] = known
+            showDuration(target, known)
+            return
+        }
+        target.visibility = android.view.View.GONE
+        executor.execute {
+            val ms = urls.firstNotNullOfOrNull { u ->
+                try { durationFor(u)?.takeIf { it > 0 } } catch (e: Throwable) {
+                    Log.w(TAG, "no duration for $u: ${e.message}"); null
+                }
+            } ?: return@execute
+            durations[key] = ms
+            prefs.edit().putLong(md5(key), ms).apply()
+            main.post { if (pendingText[target] == key) showDuration(target, ms) }
+        }
+    }
+
+    fun cancelDuration(target: android.widget.TextView) {
+        pendingText.remove(target)
+    }
+
+    /** "0:42", "12:05" or "1:02:05". */
+    fun formatDuration(ms: Long): String {
+        val total = (ms + 500) / 1000
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val sec = total % 60
+        return if (h > 0) String.format(java.util.Locale.getDefault(), "%d:%02d:%02d", h, m, sec)
+        else String.format(java.util.Locale.getDefault(), "%d:%02d", m, sec)
+    }
+
+    private fun showDuration(target: android.widget.TextView, ms: Long) {
+        target.text = formatDuration(ms)
+        target.visibility = android.view.View.VISIBLE
+    }
+
+    private fun durationFor(url: String): Long? {
+        if (url.substringBefore("?").endsWith(".m3u8", ignoreCase = true)) return hlsDuration(url, 0)
+        val mmr = MediaMetadataRetriever()
+        return try {
+            mmr.setDataSource(url, HashMap())
+            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        } finally {
+            try { mmr.release() } catch (_: Exception) {}
+        }
+    }
+
+    /** Sum of the segment lengths of an HLS stream (follows a master playlist to its first stream). */
+    private fun hlsDuration(playlistUrl: String, depth: Int): Long? {
+        if (depth > 2) return null
+        val text = fetchText(playlistUrl) ?: return null
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.any { it.startsWith("#EXT-X-STREAM-INF") }) {
+            val i = lines.indexOfFirst { it.startsWith("#EXT-X-STREAM-INF") }
+            val variant = lines.getOrNull(i + 1)?.takeIf { !it.startsWith("#") } ?: return null
+            return hlsDuration(URL(URL(playlistUrl), variant).toString(), depth + 1)
+        }
+        var seconds = 0.0
+        lines.filter { it.startsWith("#EXTINF:") }.forEach { line ->
+            seconds += line.removePrefix("#EXTINF:").substringBefore(",").trim().toDoubleOrNull() ?: 0.0
+        }
+        return if (seconds > 0) (seconds * 1000).toLong() else null
+    }
+
     private fun frameFor(context: Context, url: String, maxSidePx: Int): Bitmap? {
         memory.get(url)?.let { return it }
         val disk = File(File(context.cacheDir, "video_frames").apply { mkdirs() }, md5(url) + ".jpg")

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grey pill behind a video duration, same grey as the type circle (bg_picker_type_circle). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#99505257" />
+    <corners android:radius="10dp" />
+</shape>

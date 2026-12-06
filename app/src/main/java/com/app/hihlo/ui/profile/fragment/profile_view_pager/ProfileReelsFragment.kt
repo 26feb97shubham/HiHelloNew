@@ -74,7 +74,7 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
             binding.noPostsFoundPlaceholder.isVisible = false
         }
 
-        adapter = AdapterProfileMedia(reels) { position ->
+        adapter = AdapterProfileMedia(reels, tallTiles = true) { position ->
             UserDataManager.setReelsPosition(binding.root.context, position)
             getSelectedPost(position)
         }

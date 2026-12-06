@@ -649,12 +649,87 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     /** Phone albums (MediaStore buckets) with photo/video counts, biggest first after the fixed ones. */
     private fun loadAlbums(): List<Album> {
         val buckets = LinkedHashMap<String, Album>()
-        val selection = clauses.joinToString(" AND ")
-        val selectionArgs = args.toTypedArray()
-        val (pageItems, pageItemCount) = queryMedia(requireContext(), selection, selectionArgs, currentPage * PAGE_SIZE, PAGE_SIZE)
-        mediaList.addAll(pageItems)
-        if (pageItemCount < PAGE_SIZE) hasMoreMedia = false
-        isLoadingMore = false
+        val projection = arrayOf(
+            MediaStore.Files.FileColumns._ID,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
+            MediaStore.MediaColumns.BUCKET_ID,
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
+        )
+        val selection = if (imagesOnly) {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"
+        } else if (videosOnly) {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}"
+        } else {
+            "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
+                    "${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}," +
+                    "${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
+        }
+        try {
+            requireContext().contentResolver.query(
+                MediaStore.Files.getContentUri("external"),
+                projection, selection, null,
+                "${MediaStore.Files.FileColumns.DATE_ADDED} DESC"
+            )?.use { c ->
+                val idCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                val typeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                val bIdCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_ID)
+                val bNameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                while (c.moveToNext()) {
+                    val bucketId = c.getString(bIdCol) ?: continue
+                    val album = buckets[bucketId]
+                    if (album != null) {
+                        album.count++
+                        continue
+                    }
+                    val isImage = c.getInt(typeCol) == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
+                    val cover = ContentUris.withAppendedId(
+                        if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                        c.getLong(idCol)
+                    )
+                    buckets[bucketId] = Album(
+                        bucketId, c.getString(bNameCol) ?: "Other", cover, 1, MediaTypeFilter.RECENTS
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return buckets.values.sortedByDescending { it.count }
+    }
+
+    private fun showAlbumSheet() {
+        val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx, R.style.FilePickerTheme)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#17181C"))
+            setPadding(dp(16), dp(12), dp(16), dp(16))
+        }
+        val header = FrameLayout(ctx)
+        header.addView(TextView(ctx).apply {
+            text = "Cancel"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setOnClickListener { dialog.dismiss() }
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+        header.addView(TextView(ctx).apply {
+            text = "Select album"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
+
+        fun choose(album: Album) {
+            dialog.dismiss()
+            currentBucketId = album.id
+            currentFilter = album.type
+            binding.titleTextView.text = album.name
+            if (isMultiSelectMode) exitMultiSelectMode()
+            currentPage = 0
+            hasMoreMedia = true
+            isLoadingMore = false
             previewItem = null
             loadAllMedia()
             recyclerView.scrollToPosition(0)
@@ -870,61 +945,11 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                     "AND ${MediaStore.MediaColumns.DURATION} <= $MAX_VIDEO_MS))"
         )
 
-        val projection = arrayOf(
-            MediaStore.Files.FileColumns._ID,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
-            MediaStore.Files.FileColumns.SIZE,
-            MediaStore.Video.VideoColumns.DURATION,
-            MediaStore.Files.FileColumns.DATE_ADDED
-        )
-        var pageItemCount = 0
-        try {
-            val queryArgs = Bundle().apply {
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, clauses.joinToString(" AND "))
-                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args.toTypedArray())
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")
-                putInt(ContentResolver.QUERY_ARG_LIMIT, PAGE_SIZE)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, currentPage * PAGE_SIZE)
-            }
-            requireContext().contentResolver.query(
-                MediaStore.Files.getContentUri("external"), projection, queryArgs, null
-            )?.use {
-                val idCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                val tCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
-                val sizeCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
-                val durationCol = it.getColumnIndexOrThrow(MediaStore.Video.VideoColumns.DURATION)
-                val dateCol = it.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_ADDED)
-                while (it.moveToNext()) {
-                    pageItemCount++
-                    val type = it.getInt(tCol)
-                    val size = it.getLong(sizeCol)
-                    val duration = it.getLong(durationCol)
-                    if (size <= 0L) continue
-                    if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO &&
-                        (duration <= MIN_VIDEO_MS || duration > MAX_VIDEO_MS)
-                    ) continue
-                    val isImage = type == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-                    val contentUri = ContentUris.withAppendedId(
-                        if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                        it.getLong(idCol)
-                    )
-                    mediaList.add(
-                        MediaModel(
-                            uri = contentUri,
-                            actualPath = "",
-                            mediaType = if (isImage) "image" else "video",
-                            fileSize = size,
-                            duration = duration,
-                            dateAdded = it.getLong(dateCol)
-                        )
-                    )
-                }
-            }
-            if (pageItemCount < PAGE_SIZE) hasMoreMedia = false
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        val selection = clauses.joinToString(" AND ")
+        val selectionArgs = args.toTypedArray()
+        val (pageItems, pageItemCount) = queryMedia(requireContext(), selection, selectionArgs, currentPage * PAGE_SIZE, PAGE_SIZE)
+        mediaList.addAll(pageItems)
+        if (pageItemCount < PAGE_SIZE) hasMoreMedia = false
         isLoadingMore = false
 
         val adapter = mediaAdapter

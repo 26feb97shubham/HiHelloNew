@@ -540,15 +540,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             small
         } else {
             val d = cover.drawable
-            val full = if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0 && cover.width > 0) {
-                cover.width * d.intrinsicHeight / d.intrinsicWidth
-            } else small
-            if (full <= small + (8 * resources.displayMetrics.density).toInt()) {
-                Toast.makeText(requireContext(), "The full cover is already showing", Toast.LENGTH_SHORT).show()
-                return
-            }
-            // Never taller than most of the screen.
-            full.coerceAtMost((resources.displayMetrics.heightPixels * 0.8f).toInt())
+            val w = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val full = if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+                w * d.intrinsicHeight / d.intrinsicWidth
+            } else w
+            // Same on every profile (yours or someone else's): always opens up, at least to a
+            // square, never taller than most of the screen.
+            full.coerceAtLeast(w).coerceAtMost((resources.displayMetrics.heightPixels * 0.8f).toInt())
         }
         coverExpanded = !coverExpanded
         setCoverHeight(target, animate = true)
@@ -673,7 +671,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             } catch (e: Exception) {
                 false
             }
-            Toast.makeText(appContext, if (ok) "Cover updated" else "Couldn't update the cover", Toast.LENGTH_SHORT).show()
+            if (!ok) Toast.makeText(appContext, "Couldn't update the cover", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2132,12 +2130,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.addSocialLinkBtn.setOnClickListener { openSocialLinksSheet() }
         binding.coverCameraButton.setOnClickListener { openCoverPicker() }
         binding.coverPhoto.setOnClickListener { toggleCoverExpanded() }
-        binding.repostTab.setOnClickListener {
-            Toast.makeText(requireContext(), "Reposts are coming soon", Toast.LENGTH_SHORT).show()
-        }
-        binding.savedTab.setOnClickListener {
-            Toast.makeText(requireContext(), "Saved posts are coming soon", Toast.LENGTH_SHORT).show()
-        }
+        // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
+        binding.repostTab.setOnClickListener(null)
+        binding.savedTab.setOnClickListener(null)
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {

@@ -1643,7 +1643,7 @@ class AddReelFragment : Fragment() {
             toolSticker.setOnClickListener {
                 val stickerSheet = StickerPickerBottomSheet()
                 stickerSheet.onStickerSelected = { stickerText ->
-                    addTextOverlay(stickerText, Color.WHITE, Typeface.DEFAULT, Gravity.CENTER)
+                    addStickerOverlay(stickerText)
                 }
                 stickerSheet.show(childFragmentManager, "StickerPicker")
             }
@@ -2121,17 +2121,57 @@ class AddReelFragment : Fragment() {
         attachGesturesToView(container, isText = true)
     }
 
+    /**
+     * Emoji sticker like Instagram: just the emoji (no pill / background), with a soft shadow
+     * so it reads on light photos. One finger moves it, two fingers resize + rotate it.
+     */
+    private fun addStickerOverlay(emoji: String) {
+        val tv = TextView(requireContext()).apply {
+            text = emoji
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            background = null
+            setPadding(dpToPx(6), dpToPx(6), dpToPx(6), dpToPx(6))
+            setShadowLayer(dpToPx(4).toFloat(), 0f, dpToPx(1).toFloat(), 0x55000000)
+        }
+        val container = FrameLayout(requireContext()).apply {
+            isClickable = true
+            background = null
+            addView(tv, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ))
+        }
+        binding.overlayContainer.addView(container, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ))
+        if (isPostPhotoMode) {
+            container.setTag(R.id.tag_post_photo_page, binding.imageViewPager.currentItem)
+        }
+        // isText = false: a tap on a sticker doesn't open the text editor.
+        attachGesturesToView(container, isText = false)
+    }
+
+    // Screen (raw) coordinates for both fingers. The view's own coordinates change while it
+    // is scaled / rotated, which made pinching jumpy; raw ones keep it smooth.
     private fun getRawDistance(event: MotionEvent): Float {
-        val x = event.getX(0) - event.getX(1)
-        val y = event.getY(0) - event.getY(1)
+        val x = event.getRawX(0) - event.getRawX(1)
+        val y = event.getRawY(0) - event.getRawY(1)
         return kotlin.math.hypot(x.toDouble(), y.toDouble()).toFloat()
     }
 
     private fun getRawAngle(event: MotionEvent): Float {
-        val x = (event.getX(0) - event.getX(1)).toDouble()
-        val y = (event.getY(0) - event.getY(1)).toDouble()
+        val x = (event.getRawX(0) - event.getRawX(1)).toDouble()
+        val y = (event.getRawY(0) - event.getRawY(1)).toDouble()
         return Math.toDegrees(kotlin.math.atan2(y, x)).toFloat()
     }
+
+    private fun rawMidX(event: MotionEvent) = (event.getRawX(0) + event.getRawX(1)) / 2f
+    private fun rawMidY(event: MotionEvent) = (event.getRawY(0) + event.getRawY(1)) / 2f
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachGesturesToView(view: View, isText: Boolean) {
@@ -2181,13 +2221,17 @@ class AddReelFragment : Fragment() {
                         }
 
                         2 -> {
-                            if (event.pointerCount >= 2) {
+                            if (event.pointerCount >= 2 && initialDistance > 0f) {
                                 val currentDistance = getRawDistance(event)
                                 val currentAngle = getRawAngle(event)
-                                val scaleFactor = currentDistance / initialDistance
-                                v.scaleX = initialScaleX * scaleFactor
-                                v.scaleY = initialScaleY * scaleFactor
+                                val scaleFactor = (currentDistance / initialDistance)
+                                val newScale = (initialScaleX * scaleFactor).coerceIn(0.3f, 8f)
+                                v.scaleX = newScale
+                                v.scaleY = newScale
                                 v.rotation = initialRotation + (currentAngle - initialAngle)
+                                // Follow the fingers' midpoint too, like Instagram.
+                                v.translationX = initialTranslationX + (rawMidX(event) - initialX)
+                                v.translationY = initialTranslationY + (rawMidY(event) - initialY)
                             }
                         }
                     }
@@ -2202,6 +2246,10 @@ class AddReelFragment : Fragment() {
                         initialScaleX = v.scaleX
                         initialScaleY = v.scaleY
                         initialRotation = v.rotation
+                        initialX = rawMidX(event)
+                        initialY = rawMidY(event)
+                        initialTranslationX = v.translationX
+                        initialTranslationY = v.translationY
                     }
                     true
                 }
@@ -2210,8 +2258,8 @@ class AddReelFragment : Fragment() {
                     if (event.pointerCount > 1) {
                         val remainingIndex = if (event.actionIndex == 0) 1 else 0
                         mode = 1
-                        initialX = event.getX(remainingIndex) + v.left + v.translationX
-                        initialY = event.getY(remainingIndex) + v.top + v.translationY
+                        initialX = event.getRawX(remainingIndex)
+                        initialY = event.getRawY(remainingIndex)
                         initialTranslationX = v.translationX
                         initialTranslationY = v.translationY
                     } else {

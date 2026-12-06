@@ -90,10 +90,10 @@ class PostsAdapter(
         /** Thought posts show this many lines before "See more". */
         private const val THOUGHT_LINES = 6
 
-        /** Feed cards have 4dp side margins, so the media is the screen width minus 8dp. */
+        /** Feed cards have 2dp side margins, so the media is the screen width minus 4dp. */
         fun cardMediaWidth(context: Context): Int {
             val dm = context.resources.displayMetrics
-            return dm.widthPixels - (8 * dm.density).toInt()
+            return dm.widthPixels - (4 * dm.density).toInt()
         }
 
         @Volatile

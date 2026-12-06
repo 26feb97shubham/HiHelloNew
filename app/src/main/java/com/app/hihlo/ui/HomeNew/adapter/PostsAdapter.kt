@@ -233,8 +233,10 @@ class PostsAdapter(
         }
     }
 
+    /** Video posts are always 9:16 (Ajay: every video is uploaded in 9:16); photos keep their ratio. */
     private fun mediaHeightFor(post: Post, width: Int): Int =
-        com.app.hihlo.utils.PostRatio.heightFor(post.post_height_size, width)
+        if (post.asset_type?.uppercase() == "V") (width * 16f / 9f).toInt()
+        else com.app.hihlo.utils.PostRatio.heightFor(post.post_height_size, width)
 
     private fun singleImageRequest(context: Context, raw: String, width: Int, height: Int) =
         Glide.with(context)

@@ -592,7 +592,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         } else {
                             // First time initialization: Fit exactly till white border right and left side lines
                             // (post video: fill the whole frame, no black bars).
-                            currentVideoScale = if (isPostVideo) fillScale else fitWidthScale
+                            // Every video fills the 9:16 frame (Ajay), no black bars.
+                            currentVideoScale = fillScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -1155,11 +1156,9 @@ class ImageVideoConverter : AppCompatActivity() {
                     // Post video: fill the post's frame (crop the overflow, like Instagram).
                     // At 1f it was fitted inside the frame, so the uploaded video had black
                     // bars left and right in the feed (Ajay).
-                    currentVideoScale = when {
-                        isPostVideo -> fillScale
-                        currentStep == MediaStep.TEXT_OVERLAY || isStory -> fitWidthScale
-                        else -> 1f
-                    }
+                    // Ajay: every video is uploaded in 9:16 (Post, Video and Story), so it
+                    // always fills the 9:16 frame; the overflow is cropped, no black bars.
+                    currentVideoScale = fillScale
                     videoTransX = 0f
                     videoTransY = 0f
                     clampVideoTranslation()
@@ -1480,48 +1479,14 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
 
     /**
-     * Post video: the card takes the feed ratio closest to the video's own
-     * shape (1:1, 4:5, 3:4 or 4:3 landscape) instead of 9:16, and the post is
-     * saved with that ratio so the feed shows it the same way.
+     * Post video. Ajay: every video is uploaded in 9:16, from any entry point, so the
+     * editor card stays 9:16 (layout default), the video fills it and the export is
+     * 9:16. The feed shows video posts at 9:16 (PostsAdapter). The ratio code sent with
+     * the post is the tall photo code, because the backend has no 9:16 code.
      */
+    @Suppress("UNUSED_PARAMETER")
     private fun applyPostVideoFrame(uri: String) {
-        val retriever = MediaMetadataRetriever()
-        val aspect = try {
-            retriever.setDataSource(this, uri.toUri())
-            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 0f
-            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 0f
-            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-            if (w <= 0f || h <= 0f) 0f
-            else if (rotation == 90 || rotation == 270) h / w else w / h
-        } catch (e: Exception) {
-            0f
-        } finally {
-            try {
-                retriever.release()
-            } catch (_: Exception) {
-            }
-        }
-        // (feed ratio code, width:height) as PostsAdapter.mediaHeightFor draws them.
-        val options = listOf(4 to (4f / 3f), 1 to 1f, 2 to (4f / 5f), 3 to (3f / 4f))
-        val (ratioCode, ratio) = if (aspect <= 0f) {
-            3 to (3f / 4f)
-        } else {
-            options.minByOrNull { kotlin.math.abs(kotlin.math.ln(aspect / it.second)) }!!
-        }
-        com.app.hihlo.preferences.UserPreference.selectedCropRatio = ratioCode
-        val ratioText = when (ratioCode) {
-            4 -> "4:3"
-            1 -> "1:1"
-            2 -> "4:5"
-            else -> "3:4"
-        }
-        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.dimensionRatio = ratioText
-            // A shorter card sits higher up, under the top bar, like Instagram.
-            lp.verticalBias = if (ratio >= 1f) 0.2f else 0f
-            mediaContainer.layoutParams = lp
-        }
-        Log.d("ImageVideoConverter", "Post video aspect $aspect -> ratio $ratioText ($ratioCode)")
+        com.app.hihlo.preferences.UserPreference.selectedCropRatio = com.app.hihlo.utils.PostRatio.PORTRAIT_3_4
     }
 
     /**

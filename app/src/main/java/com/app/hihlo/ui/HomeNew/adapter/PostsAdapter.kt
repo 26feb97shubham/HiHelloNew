@@ -545,12 +545,15 @@ class PostsAdapter(
             val w = cardMediaWidth(binding.root.context)
             val h = binding.postMediaContainer.layoutParams.height.takeIf { it > 0 } ?: w
 
+            // Fill the post's frame like the video does (PlayerView resize_mode zoom).
+            // fitCenter left black bars left and right when the cover's ratio
+            // differs from the post's ratio (Ajay).
             Glide.with(binding.root)
                 .load(url)
                 .override(w, h)
                 .priority(Priority.HIGH)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .fitCenter()
+                .centerCrop()
                 .into(binding.postImage)
         }
 

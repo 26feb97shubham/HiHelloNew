@@ -2128,6 +2128,9 @@ class AddReelFragment : Fragment() {
     private fun addStickerOverlay(emoji: String) {
         val tv = TextView(requireContext()).apply {
             text = emoji
+            // Emoji take their alpha from the text colour: the theme's default grey
+            // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
+            setTextColor(android.graphics.Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
             gravity = Gravity.CENTER
             includeFontPadding = false

@@ -209,7 +209,7 @@ MessageAdapter(
             clipToPadding = false
             setPadding(dp(18f, ctx), 0, 0, dp(8f, ctx))
         }
-        val radius = dp(14f, ctx).toFloat()
+        val radius = dp(10f, ctx).toFloat()
         frame.addView(android.widget.ImageView(ctx).apply {
             tag = "storyThumb"
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
@@ -231,6 +231,9 @@ MessageAdapter(
         frame.addView(TextView(ctx).apply {
             tag = "storyEmoji"
             textSize = 34f
+            // Emoji take their alpha from the text colour: the theme's default grey
+            // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
+            setTextColor(android.graphics.Color.WHITE)
             includeFontPadding = false
             setShadowLayer(dp(3f, ctx).toFloat(), 0f, dp(1f, ctx).toFloat(), 0x66000000)
         }, android.widget.FrameLayout.LayoutParams(-2, -2).apply {

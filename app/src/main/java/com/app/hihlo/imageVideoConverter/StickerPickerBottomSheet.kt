@@ -159,6 +159,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             tabsRow.addView(TextView(ctx).apply {
                 text = cat.icon
                 textSize = 22f
+                setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
                 contentDescription = cat.title
                 setOnClickListener { jumpTo(i, input) }
@@ -292,6 +293,8 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                 }
                 1 -> tv.apply {
                     // Plain emoji, same as in the keyboard: no shadow, no tile, no overlay look.
+                    // Opaque text colour, else the emoji are drawn dimmed (they take its alpha).
+                    setTextColor(Color.WHITE)
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, emojiCell * 0.56f)
                     gravity = Gravity.CENTER
                     includeFontPadding = false

@@ -512,8 +512,8 @@
                         style="@style/ProfileStat" />
                 </LinearLayout>
 
-                <!-- Tabs (profile design): Posts, Reels, Reposts, Saved. 54dp tall, pink bar the
-                     width of the tab under the selected one, thin line under the row. -->
+                <!-- Tabs (profile design): Posts, Reels, Reposts, Saved. 54dp tall, short 40dp pink bar
+                     centred under the selected one (Ajay), thin line under the row. -->
                 <LinearLayout
                     android:id="@+id/tabSelectorLayout"
                     android:layout_width="match_parent"
@@ -539,8 +539,8 @@
 
                         <View
                             android:id="@+id/galleryIndicator"
-                            android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_width="40dp"
+                            android:layout_height="3dp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -563,8 +563,8 @@
 
                         <View
                             android:id="@+id/reelIndicator"
-                            android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_width="40dp"
+                            android:layout_height="3dp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -587,8 +587,8 @@
 
                         <View
                             android:id="@+id/repostIndicator"
-                            android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_width="40dp"
+                            android:layout_height="3dp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -611,8 +611,8 @@
 
                         <View
                             android:id="@+id/savedIndicator"
-                            android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_width="40dp"
+                            android:layout_height="3dp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />

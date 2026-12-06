@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Grid tile: rounded corners, 3dp margin on every side gives a 6dp gap. Height is set to the width in code (square). -->
+<!-- Grid tile: rounded corners, 3dp margin on every side gives a 6dp gap. Height is set in code to 7/6 of the width. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"

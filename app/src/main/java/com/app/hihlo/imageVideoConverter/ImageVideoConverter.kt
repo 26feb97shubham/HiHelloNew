@@ -95,6 +95,9 @@ import androidx.palette.graphics.Palette
 class ImageVideoConverter : AppCompatActivity() {
 
     companion object {
+        /** Tag on sticker overlays (emoji with no background). */
+        private const val STICKER_TAG = "story_sticker"
+
         /** Boolean extra: hand video rendering to BackgroundUploadManager. */
         const val EXTRA_BACKGROUND_CONVERT = "background_convert"
 
@@ -614,8 +617,8 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.HEADLINE -> {
                 player?.pause()
-                // Story, post video and Video (reel) share the same caption page.
-                if (isStory || isPostVideo || isVideoUpload()) showStoryCaptionPage() else showFullscreenCaptionDialog()
+                // Every upload uses the new caption page (the old full-screen caption screen is removed).
+                showStoryCaptionPage()
             }
         }
         btnNext.bringToFront()
@@ -1293,16 +1296,12 @@ class ImageVideoConverter : AppCompatActivity() {
 
         btnSticker.setOnClickListener {
             val stickerSheet = StickerPickerBottomSheet()
-            stickerSheet.onStickerSelected = { stickerText ->
-                addTextOverlay(stickerText, Color.WHITE, Typeface.DEFAULT, Gravity.CENTER)
-            }
+            stickerSheet.onStickerSelected = { stickerText -> addStickerOverlay(stickerText) }
             stickerSheet.show(supportFragmentManager, "StickerPicker")
         }
         toolSticker.setOnClickListener {
             val stickerSheet = StickerPickerBottomSheet()
-            stickerSheet.onStickerSelected = { stickerText ->
-                addTextOverlay(stickerText, Color.WHITE, Typeface.DEFAULT, Gravity.CENTER)
-            }
+            stickerSheet.onStickerSelected = { stickerText -> addStickerOverlay(stickerText) }
             stickerSheet.show(supportFragmentManager, "StickerPicker")
         }
 
@@ -1396,9 +1395,8 @@ class ImageVideoConverter : AppCompatActivity() {
         findViewById<View>(R.id.toolSave).setOnClickListener { saveStoryToGallery() }
         findViewById<View>(R.id.toolMoreMenu).setOnClickListener { showMoreToolsMenu() }
 
-        // Chevron: collapsed = icons only; expanded = labels + extra tools.
-        setMoreToolsOpen(false)
-        findViewById<View>(R.id.toolMore).setOnClickListener { setMoreToolsOpen(!moreToolsOpen) }
+        // Only the six tools from the design, labels always on.
+        setMoreToolsOpen(true)
 
         // Keep the speaker button (bottom right of a video) and the rail in sync.
         btnMuteUnmute.setOnClickListener { toggleMute() }
@@ -1431,18 +1429,26 @@ class ImageVideoConverter : AppCompatActivity() {
         R.id.toolLabelAiLabel, R.id.toolMuteLabel, R.id.toolMentionLabel, R.id.toolDrawLabel,
         R.id.toolSaveLabel, R.id.toolMoreMenuLabel
     )
-    /** Tools shown only when the rail is expanded (Instagram). */
-    private val extraTools = intArrayOf(
-        R.id.toolMute, R.id.toolMention, R.id.toolDraw, R.id.toolSave, R.id.toolMoreMenu
+
+    /**
+     * Ajay (2026-12-06): the rail shows only Text, Stickers, Music, Effects, Draw and Save,
+     * always with their labels. Label AI, Mute volume, Mention, More and the chevron are gone
+     * (a video's mute is still on the speaker button).
+     */
+    private val keptTools = intArrayOf(
+        R.id.toolText, R.id.toolSticker, R.id.toolMusic, R.id.toolEffects, R.id.toolDraw, R.id.toolSave
+    )
+    private val keptLabels = intArrayOf(
+        R.id.toolTextLabel, R.id.toolStickerLabel, R.id.toolMusicLabel, R.id.toolEffectsLabel,
+        R.id.toolDrawLabel, R.id.toolSaveLabel
     )
 
+    @Suppress("UNUSED_PARAMETER")
     private fun setMoreToolsOpen(open: Boolean) {
-        moreToolsOpen = open
-        railLabels.forEach { findViewById<View>(it)?.isVisible = open }
-        extraTools.forEach { findViewById<View>(it)?.isVisible = open }
-        findViewById<ImageView>(R.id.toolMoreIcon).setImageResource(
-            if (open) R.drawable.ic_tool_more_up else R.drawable.ic_tool_more_down
-        )
+        moreToolsOpen = true
+        railTools.forEach { id -> findViewById<View>(id)?.isVisible = id in keptTools }
+        railLabels.forEach { id -> findViewById<View>(id)?.isVisible = id in keptLabels }
+        findViewById<View>(R.id.toolMore)?.isVisible = false
     }
 
     private fun loadMyAvatar(into: ImageView?, circle: Boolean = false) {
@@ -2698,291 +2704,6 @@ class ImageVideoConverter : AppCompatActivity() {
         null
     }
 
-    private fun showFullscreenCaptionDialog() {
-        val dialogView =
-            LayoutInflater.from(this).inflate(R.layout.pop_up_full_screen_caption, null)
-        val captionDialog = Dialog(this, R.style.FullWidthDialog2).apply {
-            setContentView(dialogView)
-        }
-        this.captionDialog = captionDialog
-        val window = captionDialog.window
-        window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundDrawableResource(android.R.color.transparent)
-            addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                isNavigationBarContrastEnforced = true
-            }
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-
-        val ivBack = dialogView.findViewById<AppCompatImageView>(R.id.ivBack)
-        val tvTitle = dialogView.findViewById<TextView>(R.id.tvTitle)
-        val btnOk = dialogView.findViewById<AppCompatButton>(R.id.btnOk)
-        val ivImage = dialogView.findViewById<AppCompatImageView>(R.id.ivImage)
-        val dialogPlayerView = dialogView.findViewById<androidx.media3.ui.PlayerView>(R.id.dialogPlayerView)
-        val btnDialogPlayPause = dialogView.findViewById<AppCompatImageView>(R.id.btnDialogPlayPause)
-        val btnDialogMuteUnmute = dialogView.findViewById<AppCompatImageView>(R.id.btnDialogMuteUnmute)
-        val clCaption = dialogView.findViewById<ConstraintLayout>(R.id.clCaption)
-        val etCaption = dialogView.findViewById<AppCompatEditText>(R.id.etCaption)
-        val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
-        val nsvContent = dialogView.findViewById<androidx.core.widget.NestedScrollView>(R.id.nsvContent)
-        val tvCaption = dialogView.findViewById<View>(R.id.tv_caption)
-
-        val header = dialogView.findViewById<View>(R.id.headerLayout)
-        ViewCompat.setOnApplyWindowInsetsListener(dialogView) { _, insets ->
-            val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-
-            (header?.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = statusBarInset.coerceAtLeast(dpToPx(16))
-                header.layoutParams = lp
-            }
-
-            val bottomInset = if (imeHeight > 0) imeHeight else navBarHeight
-            nsvContent?.setPadding(0, 0, 0, bottomInset)
-
-            if (imeHeight > 0) {
-                btnOk.visibility = View.VISIBLE
-                nsvContent?.post {
-                    if (tvCaption != null) {
-                        nsvContent.smoothScrollTo(0, tvCaption.top)
-                    }
-                }
-            } else {
-                btnOk.visibility = View.GONE
-            }
-            insets
-        }
-
-        etCaption.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
-        etCaption.setOnTouchListener { v, event ->
-            v.parent.requestDisallowInterceptTouchEvent(true)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                v.parent.requestDisallowInterceptTouchEvent(false)
-            }
-            false
-        }
-        clCaption.setOnTouchListener { v, event ->
-            v.parent.requestDisallowInterceptTouchEvent(true)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                v.parent.requestDisallowInterceptTouchEvent(false)
-            }
-            false
-        }
-
-        val uploadType = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
-        tvTitle?.text = when (uploadType) {
-            "post" -> "New Post"
-            "reel", "video" -> "New Video"
-            else -> "New Story"
-        }
-
-        // Video (reel): tapping the caption opens the same full-screen caption
-        // editor as Story and Post, instead of typing in the small box here.
-        if (uploadType == "reel" || uploadType == "video") {
-            etCaption.isFocusable = false
-            etCaption.isFocusableInTouchMode = false
-            etCaption.isCursorVisible = false
-            etCaption.isLongClickable = false
-            fun openCaptionEditor() {
-                if (storyCaptionEditor?.isShowing == true) return
-                storyCaptionEditor = StoryCaptionEditor.open(
-                    this, tvTitle?.text?.toString() ?: "New Video", etCaption.text?.toString().orEmpty()
-                ) { text ->
-                    etCaption.setText(text)
-                    headlineCaption = text
-                }
-            }
-            etCaption.setOnTouchListener { v, event ->
-                if (event.action == MotionEvent.ACTION_UP) {
-                    v.performClick()
-                    openCaptionEditor()
-                }
-                true
-            }
-            clCaption.setOnClickListener { openCaptionEditor() }
-        }
-
-        // Preview: ALWAYS show static cover photo (video frame/image + added text + stickers)
-        // No video play/pause or mute/unmute
-        dialogPlayerView.visibility = View.GONE
-        btnDialogPlayPause?.visibility = View.GONE
-        btnDialogMuteUnmute?.visibility = View.GONE
-        ivImage.visibility = View.VISIBLE
-
-        val btnEditCover = dialogView.findViewById<TextView>(R.id.btnEditCover)
-        val previewCard = dialogView.findViewById<CardView>(R.id.previewCard)
-
-        val container = overlayContainer
-        val w = container.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val h = container.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-
-        if (selectedCoverBitmap != null) {
-            ivImage.setImageBitmap(selectedCoverBitmap)
-            ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-        } else {
-            // Clean composite without any UI controls (no play/pause, no mute, no back button, no tools, no crop frame)
-            // ONLY pure video/photo media + user added text/stickers
-            try {
-                if (isVideoMedia) {
-                    val textureView = playerView.videoSurfaceView as? TextureView
-                    val videoBmp = textureView?.bitmap
-                    if (videoBmp != null) {
-                        val syncCover = compositeOverlaysOnFrame(videoBmp)
-                        selectedCoverBitmap = syncCover
-                        ivImage.setImageBitmap(syncCover)
-                        ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                        saveCoverBitmapToCache(syncCover)
-                    } else if (originalVideoUri != null) {
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            val r = MediaMetadataRetriever()
-                            try {
-                                r.setDataSource(this@ImageVideoConverter, originalVideoUri)
-                                val frame = r.getFrameAtTime(trimStartMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                                if (frame != null) {
-                                    val composite = compositeOverlaysOnFrame(frame)
-                                    withContext(Dispatchers.Main) {
-                                        selectedCoverBitmap = composite
-                                        ivImage.setImageBitmap(composite)
-                                        ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                                        saveCoverBitmapToCache(composite)
-                                    }
-                                }
-                            } catch (_: Exception) {} finally {
-                                try { r.release() } catch (_: Exception) {}
-                            }
-                        }
-                    }
-                } else {
-                    val photoBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    val canvas = Canvas(photoBmp)
-                    canvas.drawColor(Color.BLACK)
-                    findViewById<View>(R.id.bgView)?.draw(canvas)
-                    photoEditorView.draw(canvas)
-                    if (filterOverlay.colorFilter != null) {
-                        val filterPaint = Paint().apply { colorFilter = filterOverlay.colorFilter }
-                        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), filterPaint)
-                    }
-                    container.draw(canvas)
-                    selectedCoverBitmap = photoBmp
-                    ivImage.setImageBitmap(photoBmp)
-                    ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                    saveCoverBitmapToCache(photoBmp)
-                }
-            } catch (e: Exception) {
-                originalVideoUri?.let { uri ->
-                    Glide.with(this).asBitmap().load(uri).into(ivImage)
-                }
-            }
-        }
-
-        val isReelVideo = isVideoMedia && (uploadType == "reel" || uploadType == "video")
-
-        if (isReelVideo) {
-            btnEditCover?.visibility = View.VISIBLE
-            val openEditCoverAction = {
-                showEditCoverDialog { updatedCoverBmp ->
-                    selectedCoverBitmap = updatedCoverBmp
-                    ivImage.setImageBitmap(updatedCoverBmp)
-                    ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                }
-            }
-            btnEditCover?.setOnClickListener { openEditCoverAction() }
-            previewCard?.setOnClickListener { openEditCoverAction() }
-        } else {
-            btnEditCover?.visibility = View.GONE
-            previewCard?.setOnClickListener(null)
-            previewCard?.isClickable = false
-        }
-
-        captionDialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                if (btnOk.visibility == View.VISIBLE) {
-                    btnOk.visibility = View.GONE
-                    etCaption.clearFocus()
-                    dialogView.clearFocus()
-                    captionDialog.window?.let { win ->
-                        WindowInsetsControllerCompat(win, etCaption).hide(
-                            WindowInsetsCompat.Type.ime()
-                        )
-                    }
-                    CommonUtils.hideEdittextKeyboard(etCaption)
-                    hideKeyboard(etCaption)
-                    true
-                } else {
-                    false
-                }
-            } else {
-                false
-            }
-        }
-
-        captionDialog.setOnDismissListener {
-            storyCaptionEditor?.dismiss()
-        }
-
-        captionDialog.setOnCancelListener {
-            goToStep(MediaStep.TEXT_OVERLAY)
-        }
-
-        ivBack.setOnClickListener {
-            if (isRecording || recordingTriggered) return@setOnClickListener
-            if (btnOk.visibility == View.VISIBLE) {
-                btnOk.visibility = View.GONE
-                etCaption.clearFocus()
-                dialogView.clearFocus()
-                captionDialog.window?.let { win ->
-                    WindowInsetsControllerCompat(win, etCaption).hide(
-                        WindowInsetsCompat.Type.ime()
-                    )
-                }
-                CommonUtils.hideEdittextKeyboard(etCaption)
-                hideKeyboard(etCaption)
-                return@setOnClickListener
-            }
-            hideKeyboard(etCaption)
-            captionDialog.dismiss()
-            goToStep(MediaStep.TEXT_OVERLAY)
-        }
-
-        btnOk.setOnClickListener {
-            btnOk.visibility = View.GONE
-            headlineCaption = etCaption.getString()
-            etCaption.clearFocus()
-            dialogView.clearFocus()
-            captionDialog.window?.let { win ->
-                WindowInsetsControllerCompat(win, etCaption).hide(
-                    WindowInsetsCompat.Type.ime()
-                )
-            }
-            CommonUtils.hideEdittextKeyboard(etCaption)
-            hideKeyboard(etCaption)
-        }
-
-        btnUpload.setOnClickListener {
-            if (isRecording || recordingTriggered) return@setOnClickListener
-            btnUpload.isEnabled = false
-            rotationTooltip.visibility = View.GONE
-            rotationClose.visibility = View.GONE
-            headlineCaption = etCaption.getString()
-            hideKeyboard(etCaption)
-
-            if (isVideoMedia) {
-                onNextFromCropAndEdit()
-            } else {
-                saveFinalImage()
-            }
-        }
-
-        captionDialog.show()
-    }
-
     private fun dpToPx(dp: Int): Int {
         return (dp * Resources.getSystem().displayMetrics.density).toInt()
     }
@@ -3058,6 +2779,112 @@ class ImageVideoConverter : AppCompatActivity() {
         attachGesturesToView(container, isText = true)
     }
 
+    /**
+     * Sticker from the design: just the emoji with a soft shadow (no box or pill behind it),
+     * in the middle of the photo. One finger moves it, two fingers resize / rotate it, and
+     * dragging it onto the bin at the bottom deletes it.
+     */
+    private fun addStickerOverlay(emoji: String) {
+        val tv = TextView(this).apply {
+            text = emoji
+            background = null
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setShadowLayer(dpToPx(6).toFloat(), 0f, dpToPx(3).toFloat(), 0x47000000)
+            // Room for the shadow so it isn't clipped.
+            setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8))
+        }
+        val container = FrameLayout(this).apply {
+            tag = STICKER_TAG
+            isClickable = true
+            clipChildren = false
+            clipToPadding = false
+        }
+        container.addView(tv, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+        overlayContainer.addView(container, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+        attachGesturesToView(container, isText = true)
+        container.alpha = 0f
+        container.scaleX = 0.6f
+        container.scaleY = 0.6f
+        container.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start()
+    }
+
+    private var stickerTrash: ImageView? = null
+    private var stickerTrashHot = false
+
+    /** Bin shown at the bottom while a sticker is being dragged. */
+    private fun stickerTrashView(): ImageView {
+        stickerTrash?.let { return it }
+        val content = findViewById<FrameLayout>(android.R.id.content)
+        val size = dpToPx(64)
+        val bin = ImageView(this).apply {
+            setImageResource(R.drawable.ic_sheet_trash)
+            setColorFilter(Color.WHITE)
+            setPadding(dpToPx(18), dpToPx(18), dpToPx(18), dpToPx(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x59000000)
+                setStroke(dpToPx(2), 0xCCFFFFFF.toInt())
+            }
+            elevation = dpToPx(40).toFloat()
+            visibility = View.GONE
+        }
+        content.addView(bin, FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dpToPx(110)
+        })
+        stickerTrash = bin
+        return bin
+    }
+
+    private fun updateStickerTrash(sticker: View, rawX: Float, rawY: Float) {
+        val bin = stickerTrashView()
+        if (bin.visibility != View.VISIBLE) {
+            bin.visibility = View.VISIBLE
+            bin.alpha = 0f
+            bin.animate().alpha(1f).setDuration(150).start()
+        }
+        val loc = IntArray(2).also { bin.getLocationOnScreen(it) }
+        val cx = loc[0] + bin.width / 2f
+        val cy = loc[1] + bin.height / 2f
+        val hot = kotlin.math.hypot(rawX - cx, rawY - cy) < dpToPx(72)
+        if (hot != stickerTrashHot) {
+            stickerTrashHot = hot
+            bin.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            (bin.background as? android.graphics.drawable.GradientDrawable)?.apply {
+                setColor(if (hot) 0xFFE5484D.toInt() else 0x59000000)
+                setStroke(dpToPx(2), if (hot) 0xFFE5484D.toInt() else 0xCCFFFFFF.toInt())
+            }
+            bin.animate().scaleX(if (hot) 1.18f else 1f).scaleY(if (hot) 1.18f else 1f).setDuration(120).start()
+            sticker.alpha = if (hot) 0.5f else 1f
+        }
+    }
+
+    /** Hides the bin; returns true when the sticker was dropped on it (and removes it). */
+    private fun finishStickerDrag(sticker: View): Boolean {
+        val dropped = stickerTrashHot
+        stickerTrashHot = false
+        stickerTrash?.apply {
+            visibility = View.GONE
+            scaleX = 1f
+            scaleY = 1f
+            (background as? android.graphics.drawable.GradientDrawable)?.apply {
+                setColor(0x59000000)
+                setStroke(dpToPx(2), 0xCCFFFFFF.toInt())
+            }
+        }
+        sticker.alpha = 1f
+        if (dropped) {
+            (sticker.parent as? ViewGroup)?.removeView(sticker)
+            if (selectedView === sticker) selectedView = null
+        }
+        return dropped
+    }
+
     private fun hideKeyboard(view: View) {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(view.windowToken, 0)
@@ -3112,6 +2939,7 @@ class ImageVideoConverter : AppCompatActivity() {
                             if (isText) {
                                 v.translationX = translationX
                                 v.translationY = translationY
+                                if (v.tag == STICKER_TAG) updateStickerTrash(v, event.rawX, event.rawY)
                             } else {
                                 val clampedTranslation = clampImageTranslation(v, translationX, translationY)
                                 v.translationX = clampedTranslation.first
@@ -3137,6 +2965,11 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (v.tag == STICKER_TAG) {
+                        // Pinching, not deleting.
+                        stickerTrashHot = false
+                        finishStickerDrag(v)
+                    }
                     if (event.pointerCount == 2) {
                         mode = 2
                         initialDistance = getRawDistance(event)
@@ -3149,7 +2982,16 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                    if (isText) {
+                    if (v.tag == STICKER_TAG) {
+                        // Stickers: no text editor on tap; dropping on the bin deletes it.
+                        if (event.actionMasked == MotionEvent.ACTION_UP && finishStickerDrag(v)) {
+                            mode = 0
+                            return@setOnTouchListener true
+                        }
+                        if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+                            stickerTrash?.visibility = View.GONE
+                        }
+                    } else if (isText) {
                         if (event.actionMasked == MotionEvent.ACTION_UP && mode == 1) {
                             val dx = abs(event.rawX - downX)
                             val dy = abs(event.rawY - downY)
@@ -3177,6 +3019,10 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    if (v.tag == STICKER_TAG) {
+                        stickerTrashHot = false
+                        finishStickerDrag(v)
+                    }
                     v.setLayerType(View.LAYER_TYPE_NONE, null)
                     mode = 0
                     hideRotationTooltip(v.rotation)

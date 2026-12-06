@@ -2058,34 +2058,28 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
         if (option == 3) {
             activeVideoHolder?.pauseVideo()
-            ReusablePopup(
+            // Upload menu from the design: Thought / Post / Story / Clip, under the Upload button.
+            com.app.hihlo.utils.UploadMenuPopup(
                 context = requireContext(),
-                anchorView = itemView,
-                onOption1Click = {
-                    // Post
-                    openPostImagePicker()
-                },
-                onOption2Click = {
-                    openStoryPicker()
-                },
-                onOption3Click = {
-                    // Video
-                    openVideoPicker()
-                },
-
-                option1Text = "Post",
-                option2Text = "Story",
-                option3Text = "Video",
-
-                option1ImageRes = R.drawable.profile_gallery_icon,
-                option2ImageRes = R.drawable.btn_status_icon,
-                option3ImageRes = R.drawable.reel_icon_unselected,
-
-                onDismiss = {
-                    updateActiveVideo()
-                }
-
+                anchor = itemView,
+                placement = com.app.hihlo.utils.UploadMenuPopup.Placement.BELOW,
+                onThought = { openThoughtComposer() },
+                onPost = { openPostImagePicker() },
+                onStory = { openStoryPicker() },
+                onClip = { openVideoPicker() },
+                onDismiss = { updateActiveVideo() }
             ).show()
+        }
+    }
+
+    /** Thought (text post) composer from the Thought Flow design; the feed reloads after posting. */
+    private fun openThoughtComposer() {
+        activeVideoHolder?.pauseVideo()
+        ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {
+            if (isAdded && _binding != null) {
+                binding.rvPost.scrollToPosition(0)
+                refreshData()
+            }
         }
     }
 

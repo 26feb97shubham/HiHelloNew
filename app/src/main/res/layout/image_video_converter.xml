@@ -213,9 +213,8 @@
         app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- &#x2500;&#x2500; Instagram story tools, right side &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;
-         Collapsed: icons only (Text, Stickers, Music, Effects, Label AI) and
-         a small chevron. Expanded: every tool with its label, plus
-         Mute volume, Mention, Draw, Save and More. -->
+         Only Text, Stickers, Music, Effects, Draw and Save, always with labels
+         (Ajay, 2026-12-06). Label AI, Mute, Mention, More and the chevron stay hidden. -->
     <LinearLayout
         android:id="@+id/llTopTools"
         android:layout_width="wrap_content"
@@ -255,7 +254,7 @@
                 android:text="Text"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolTextIcon"
@@ -294,7 +293,7 @@
                 android:text="Stickers"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolStickerIcon"
@@ -333,7 +332,7 @@
                 android:text="Music"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolMusicIcon"
@@ -372,7 +371,7 @@
                 android:text="Effects"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolEffectsIcon"
@@ -396,7 +395,7 @@
             android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:visibility="visible">
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/toolLabelAiLabel"
@@ -513,7 +512,7 @@
             android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:visibility="gone">
+            android:visibility="visible">
 
             <TextView
                 android:id="@+id/toolDrawLabel"
@@ -528,7 +527,7 @@
                 android:text="Draw"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolDrawIcon"
@@ -552,7 +551,7 @@
             android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:visibility="gone">
+            android:visibility="visible">
 
             <TextView
                 android:id="@+id/toolSaveLabel"
@@ -567,7 +566,7 @@
                 android:text="Save"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
+                android:visibility="visible" />
 
             <ImageView
                 android:id="@+id/toolSaveIcon"
@@ -621,6 +620,7 @@
 
         <!-- Expand / collapse chevron -->
         <FrameLayout
+            android:visibility="gone"
             android:id="@+id/toolMore"
             android:layout_width="44dp"
             android:layout_height="28dp"

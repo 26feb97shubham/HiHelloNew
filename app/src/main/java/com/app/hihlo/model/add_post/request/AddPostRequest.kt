@@ -21,6 +21,10 @@ data class AddPostRequest(
 
 
 ){
+    /** Thought posts: who can see it (everyone / followers / following). Left out when null. */
+    @SerializedName("visibility")
+    var visibility: String? = null
+
     fun setAllThumbnailFields(url: String?) {
         this.thumbnail = url
     }

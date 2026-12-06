@@ -398,7 +398,7 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- Instagram's Ratio tool: opens the Portrait / Square sheet -->
+                    <!-- Ratio tool: removed from the rail (client, 2026-12-06); the chips stay. -->
                     <LinearLayout
                         android:id="@+id/toolRatio"
                         android:layout_width="52dp"

@@ -87,6 +87,15 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Thought posts show this many lines before "See more". */
+        private const val THOUGHT_LINES = 6
+
+        /** Feed cards have 4dp side margins, so the media is the screen width minus 8dp. */
+        fun cardMediaWidth(context: Context): Int {
+            val dm = context.resources.displayMetrics
+            return dm.widthPixels - (8 * dm.density).toInt()
+        }
+
         @Volatile
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
@@ -201,10 +210,10 @@ class PostsAdapter(
     fun preloadAhead(context: Context, lastVisible: Int, count: Int = 3) {
         if (lastVisible < 0 || lastVisible == lastPreloadedFrom) return
         lastPreloadedFrom = lastVisible
-        val width = context.resources.displayMetrics.widthPixels
+        val width = cardMediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
-            if (post.asset_type?.uppercase() == "V") continue
+            if (post.asset_type?.uppercase() == "V" || post.asset_type?.uppercase() == "T") continue
             val height = mediaHeightFor(post, width)
             val urls = getMediaUrls(post)
             if (urls.size > 1) {
@@ -363,6 +372,8 @@ class PostsAdapter(
         }
 
         init {
+            // Rounded FB-style card: clip the media to the card corners.
+            binding.root.clipToOutline = true
             binding.userImage.setOnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
                 val user = Preferences.getCustomModelPreference<LoginResponse>(
@@ -531,7 +542,7 @@ class PostsAdapter(
             }
 
             val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
-            val w = binding.root.context.resources.displayMetrics.widthPixels
+            val w = cardMediaWidth(binding.root.context)
             val h = binding.postMediaContainer.layoutParams.height.takeIf { it > 0 } ?: w
 
             Glide.with(binding.root)
@@ -761,7 +772,7 @@ class PostsAdapter(
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(userImage)
 
-                val width = root.context.resources.displayMetrics.widthPixels
+                val width = cardMediaWidth(root.context)
                 val calculatedHeight = mediaHeightFor(post, width)
                 val mediaLp = postMediaContainer.layoutParams
                 if (mediaLp.height != calculatedHeight) {
@@ -771,7 +782,17 @@ class PostsAdapter(
 
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)
-                if (assetType == "V") {
+                // Thought (text-only) post: no media at all.
+                val isThought = assetType == com.app.hihlo.ui.HomeNew.ThoughtComposer.ASSET_TYPE_THOUGHT
+                postMediaContainer.isVisible = !isThought
+                if (isThought) {
+                    postImage.visibility = View.GONE
+                    postViewPager.visibility = View.GONE
+                    postImageCounter.visibility = View.GONE
+                    postDotIndicator.visibility = View.GONE
+                    postVideo.visibility = View.GONE
+                    videoMuteButton.visibility = View.GONE
+                } else if (assetType == "V") {
                     postImage.visibility = View.GONE
                     postViewPager.visibility = View.GONE
                     postImageCounter.visibility = View.GONE
@@ -924,6 +945,47 @@ class PostsAdapter(
                     binding.moreLessText.visibility = View.GONE
                     binding.captionContainer.visibility = View.GONE
                 }
+                bindThought(post, isThought)
+            }
+        }
+
+        /**
+         * Thought post (Thought Flow design): the text is the post. Up to 6 lines, then
+         * "See more" / "See less"; #hashtags in blue.
+         */
+        private fun bindThought(post: Post, isThought: Boolean) {
+            val tv = binding.thoughtText
+            val more = binding.thoughtMore
+            if (!isThought) {
+                tv.visibility = View.GONE
+                more.visibility = View.GONE
+                return
+            }
+            binding.captionContainer.visibility = View.GONE
+            val text = post.caption?.trim().orEmpty()
+            val spannable = SpannableStringBuilder(text)
+            Regex("#\\w+").findAll(text).forEach { m ->
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(0xFF5AA9FF.toInt()),
+                    m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            tv.text = spannable
+            tv.visibility = View.VISIBLE
+            val key = post.id.toString()
+            val expanded = expandedCaptions.contains(key)
+            tv.maxLines = if (expanded) Int.MAX_VALUE else THOUGHT_LINES
+            more.visibility = View.GONE
+            more.text = if (expanded) "See less" else "See more"
+            tv.post {
+                val layout = tv.layout ?: return@post
+                val clipped = layout.lineCount > THOUGHT_LINES ||
+                    (layout.lineCount == THOUGHT_LINES && layout.getEllipsisCount(THOUGHT_LINES - 1) > 0)
+                more.visibility = if (expanded || clipped) View.VISIBLE else View.GONE
+            }
+            more.setOnClickListener {
+                if (expandedCaptions.contains(key)) expandedCaptions.remove(key) else expandedCaptions.add(key)
+                bindThought(post, true)
             }
         }
 

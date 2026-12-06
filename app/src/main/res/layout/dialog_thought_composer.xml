@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "New Thought" composer (Thought Flow design): close, title, Post; avatar, name and
+     audience chip; big text box; counter with a ring at the bottom.
+     Built by ui/HomeNew/ThoughtComposer.kt. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/thoughtRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <!-- Top bar -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/btnThoughtClose"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Close"
+        android:padding="9dp"
+        android:src="@drawable/ic_close"
+        app:tint="@color/white"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tvThoughtTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/manrope_bold"
+        android:text="New Thought"
+        android:textColor="@color/white"
+        android:textSize="17sp"
+        app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/btnThoughtClose" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/btnThoughtPost"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_thought_post_off"
+        android:enabled="false"
+        android:fontFamily="@font/manrope_bold"
+        android:gravity="center"
+        android:minWidth="72dp"
+        android:paddingHorizontal="20dp"
+        android:text="Post"
+        android:textColor="#6B6B74"
+        android:textSize="15sp"
+        app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/btnThoughtClose" />
+
+    <!-- Who: avatar, name, audience chip -->
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/ivThoughtAvatar"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:padding="1dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/profile_placeholder"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnThoughtClose"
+        app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent"
+        app:strokeColor="#FF5D9E"
+        app:strokeWidth="2dp" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tvThoughtName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="16dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_bold"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="15sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/ivThoughtAvatar"
+        app:layout_constraintTop_toTopOf="@id/ivThoughtAvatar" />
+
+    <LinearLayout
+        android:id="@+id/btnThoughtAudience"
+        android:layout_width="wrap_content"
+        android:layout_height="26dp"
+        android:layout_marginTop="3dp"
+        android:background="@drawable/bg_thought_audience_chip"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="5dp"
+        android:paddingEnd="9dp"
+        app:layout_constraintStart_toStartOf="@id/tvThoughtName"
+        app:layout_constraintTop_toBottomOf="@id/tvThoughtName">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivThoughtAudience"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:background="@drawable/bg_thought_audience_tile"
+            android:padding="2dp"
+            android:src="@drawable/ic_audience_everyone" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvThoughtAudience"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="Everyone &#x25BE;"
+            android:textColor="#D4D4D8"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Text -->
+    <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/etThought"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="70dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="16dp"
+        android:background="@null"
+        android:fontFamily="@font/manrope_regular"
+        android:gravity="top|start"
+        android:hint="What&#x2019;s on your mind?"
+        android:inputType="textMultiLine|textCapSentences"
+        android:lineSpacingExtra="4dp"
+        android:scrollbars="vertical"
+        android:textColor="@color/white"
+        android:textColorHint="#5F5F68"
+        android:textCursorDrawable="@null"
+        android:textSize="20sp"
+        app:layout_constraintBottom_toTopOf="@id/thoughtToolsBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnThoughtAudience" />
+
+    <!-- Bottom bar: counter + ring -->
+    <LinearLayout
+        android:id="@+id/thoughtToolsBar"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:gravity="center_vertical|end"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvThoughtCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="0/2000"
+            android:textColor="#8B8B94"
+            android:textSize="13sp" />
+
+        <FrameLayout
+            android:id="@+id/thoughtRingHolder"
+            android:layout_width="22dp"
+            android:layout_height="22dp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:background="#222228"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/thoughtToolsBar" />
+
+    <!-- Audience menu (shown under the chip) -->
+    <LinearLayout
+        android:id="@+id/thoughtAudienceMenu"
+        android:layout_width="260dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_thought_audience_menu"
+        android:elevation="12dp"
+        android:orientation="vertical"
+        android:padding="6dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="@id/btnThoughtAudience"
+        app:layout_constraintTop_toBottomOf="@id/btnThoughtAudience" />
+
+    <FrameLayout
+        android:id="@+id/thoughtLoading"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#99000000"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ProgressBar
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/theme" />
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

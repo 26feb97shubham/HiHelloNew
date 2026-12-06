@@ -1,36 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<!-- One item of the profile details row (Gender | City | Country | Topic).
+     The divider is hidden for the first item. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
 
     <data>
 
     </data>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_marginTop="5dp"
+    <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_height="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/divider"
+            android:layout_width="1dp"
+            android:layout_height="20dp"
+            android:background="#3A3A3E" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/image"
-            android:src="@drawable/profile_gender_icon"
-            android:layout_width="15dp"
-            android:layout_height="15dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="10dp"
+            android:src="@drawable/profile_gender_icon" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent"
-            android:fontFamily="@font/manrope_bold"
-            android:textSize="12sp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="10dp"
+            android:fontFamily="@font/manrope_medium"
+            android:maxLines="1"
+            android:text="Female"
             android:textColor="@color/white"
-            android:text=" : Female"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/image" />
+            android:textSize="14sp" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 </layout>

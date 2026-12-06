@@ -20,7 +20,12 @@ class ShowProfileDetailsAdapter(val list: List<ProfileDetailModel>): RecyclerVie
     override fun onBindViewHolder(holder: ShowProfileDetailsAdapter.ViewHolder, position: Int) {
         holder.binding.apply {
             image.setImageResource(list[position].image)
-            title.text = "   "+list[position].title
+            title.text = list[position].title.trim()
+            divider.visibility = if (position == 0) android.view.View.GONE else android.view.View.VISIBLE
+            // The first item lines up with the name above it.
+            (image.layoutParams as android.view.ViewGroup.MarginLayoutParams).marginStart =
+                if (position == 0) (6 * root.resources.displayMetrics.density).toInt()
+                else (10 * root.resources.displayMetrics.density).toInt()
         }
     }
 }

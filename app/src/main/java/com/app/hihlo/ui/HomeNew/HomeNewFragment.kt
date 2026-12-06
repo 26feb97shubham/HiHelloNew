@@ -2058,35 +2058,23 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
         if (option == 3) {
             activeVideoHolder?.pauseVideo()
-            ReusablePopup(
+            // Upload menu from the design: Thought / Post / Story / Clip, under the Upload button.
+            com.app.hihlo.utils.UploadMenuPopup(
                 context = requireContext(),
-                anchorView = itemView,
-                onOption1Click = {
-                    // Post
-                    openPostImagePicker()
-                },
-                onOption2Click = {
-                    openStoryPicker()
-                },
-                onOption3Click = {
-                    // Video
-                    openVideoPicker()
-                },
-
-                option1Text = "Post",
-                option2Text = "Story",
-                option3Text = "Video",
-
-                option1ImageRes = R.drawable.profile_gallery_icon,
-                option2ImageRes = R.drawable.btn_status_icon,
-                option3ImageRes = R.drawable.reel_icon_unselected,
-
-                onDismiss = {
-                    updateActiveVideo()
-                }
-
+                anchor = itemView,
+                placement = com.app.hihlo.utils.UploadMenuPopup.Placement.BELOW,
+                onThought = { showThoughtComingSoon() },
+                onPost = { openPostImagePicker() },
+                onStory = { openStoryPicker() },
+                onClip = { openVideoPicker() },
+                onDismiss = { updateActiveVideo() }
             ).show()
         }
+    }
+
+    /** "Thought" (text post) needs a backend post type that doesn't exist yet. */
+    private fun showThoughtComingSoon() {
+        Toast.makeText(requireContext(), "Thought posts are coming soon", Toast.LENGTH_SHORT).show()
     }
 
     /** Story gallery (Home "+" -> Story, or the STORY tab of the New post picker). */

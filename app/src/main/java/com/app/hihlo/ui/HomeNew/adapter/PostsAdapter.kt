@@ -87,6 +87,12 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Feed cards have 4dp side margins, so the media is the screen width minus 8dp. */
+        fun cardMediaWidth(context: Context): Int {
+            val dm = context.resources.displayMetrics
+            return dm.widthPixels - (8 * dm.density).toInt()
+        }
+
         @Volatile
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
@@ -201,7 +207,7 @@ class PostsAdapter(
     fun preloadAhead(context: Context, lastVisible: Int, count: Int = 3) {
         if (lastVisible < 0 || lastVisible == lastPreloadedFrom) return
         lastPreloadedFrom = lastVisible
-        val width = context.resources.displayMetrics.widthPixels
+        val width = cardMediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
             if (post.asset_type?.uppercase() == "V") continue
@@ -363,6 +369,8 @@ class PostsAdapter(
         }
 
         init {
+            // Rounded FB-style card: clip the media to the card corners.
+            binding.root.clipToOutline = true
             binding.userImage.setOnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
                 val user = Preferences.getCustomModelPreference<LoginResponse>(
@@ -531,7 +539,7 @@ class PostsAdapter(
             }
 
             val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
-            val w = binding.root.context.resources.displayMetrics.widthPixels
+            val w = cardMediaWidth(binding.root.context)
             val h = binding.postMediaContainer.layoutParams.height.takeIf { it > 0 } ?: w
 
             Glide.with(binding.root)
@@ -761,7 +769,7 @@ class PostsAdapter(
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(userImage)
 
-                val width = root.context.resources.displayMetrics.widthPixels
+                val width = cardMediaWidth(root.context)
                 val calculatedHeight = mediaHeightFor(post, width)
                 val mediaLp = postMediaContainer.layoutParams
                 if (mediaLp.height != calculatedHeight) {

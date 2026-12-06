@@ -183,6 +183,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         //Toast.makeText(requireActivity(), "P ${userId.toString()}", Toast.LENGTH_LONG).show()
         from = args.from
 //        profileMediaViewPager = AdapterProfileMediaViewPager(Posts(),Posts(), ::getSelectedPost)
+        applyStatusBarPadding()
         onClick()
         setShowProfileDetailsRecycler()
         scrollViewListener()
@@ -366,6 +367,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.editProfileButton.isVisible = false
                 binding.addReel.isVisible = false
                 binding.walletButton.isVisible = false
+                binding.coverCameraButton.isVisible = false
                 binding.backButton.isVisible = true
                 binding.sideOptions.setImageResource(R.drawable.side_options_vertical)
                 viewModel.hitOtherUserProfileDataApi(
@@ -485,6 +487,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val data = viewModel.cachedMyProfileResponse!!
             setCountData(
                 data.payload.userDetails.posts_count,
+                data.payload.userDetails.reels_count,
                 data.payload.userDetails.followers_count,
                 data.payload.userDetails.following_count
             )
@@ -513,11 +516,53 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         (requireActivity() as HomeActivity).selectProfileTabIcon()
     }
 
-    private fun setCountData(postsCount: Int?, followersCount: Int?, followingCount: Int?) {
+    private fun setCountData(postsCount: Int?, reelsCount: Int?, followersCount: Int?, followingCount: Int?) {
         binding.apply {
-            post.text = "$postsCount \n Post"
-            followers.text = "$followersCount \n Followers"
-            following.text = "$followingCount \n Following"
+            post.text = statText(postsCount, "Post")
+            reels.text = statText(reelsCount, "Reels")
+            followers.text = statText(followersCount, "Followers")
+            following.text = statText(followingCount, "Following")
+        }
+    }
+
+    /** "10" bold and a bit bigger on top, the label under it (profile stats row). */
+    private fun statText(count: Int?, label: String): CharSequence {
+        val number = (count ?: 0).toString()
+        return android.text.SpannableStringBuilder().apply {
+            append(number)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, number.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.RelativeSizeSpan(1.15f), 0, number.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append("\n")
+            append(label)
+        }
+    }
+
+    /** "Bio : " in bold, then the bio, so wrapped lines start at the left edge like the design. */
+    private fun bioText(about: String?): CharSequence {
+        val text = about?.trim().orEmpty()
+        if (text.isEmpty()) return ""
+        val label = "Bio : "
+        return android.text.SpannableStringBuilder(label).apply {
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append(text)
+        }
+    }
+
+    /** The page draws under the status bar (edge to edge), so pad the top by its height. */
+    private fun applyStatusBarPadding() {
+        val root = binding.root
+        fun fallback(): Int {
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            return if (id > 0) resources.getDimensionPixelSize(id) else 0
+        }
+        root.setPadding(root.paddingLeft, fallback(), root.paddingRight, root.paddingBottom)
+        root.post {
+            if (_binding == null) return@post
+            val top = androidx.core.view.ViewCompat.getRootWindowInsets(root)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top
+            if (top != null && top > 0 && top != root.paddingTop) {
+                root.setPadding(root.paddingLeft, top, root.paddingRight, root.paddingBottom)
+            }
         }
     }
 
@@ -533,6 +578,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             viewModel.cachedMyProfileResponse = it.data
                             setCountData(
                                 it.data.payload.userDetails.posts_count,
+                                it.data.payload.userDetails.reels_count,
                                 it.data.payload.userDetails.followers_count,
                                 it.data.payload.userDetails.following_count
                             )
@@ -587,6 +633,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             refreshSocialLinks()
                             setCountData(
                                 it.data.payload.userDetails.posts_count,
+                                it.data.payload.userDetails.reels_count,
                                 it.data.payload.userDetails.followers_count,
                                 it.data.payload.userDetails.following_count
                             )
@@ -832,7 +879,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 rawUsername.isNotEmpty() -> "@$rawUsername"
                 else -> ""
             }
-            bioEditText.text = userDetails.about
+            bioEditText.text = bioText(userDetails.about)
+            bioEditText.isVisible = !userDetails.about.isNullOrBlank()
             var list = profileDetailList
             list[0].title = userDetails.gender.toString()
             list[1].title = userDetails.city ?: ""
@@ -978,13 +1026,19 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     private fun openUploadBottomSheet() {
-        ReusablePopup(
+        // Upload menu from the design, above the + button. The + turns into an x while open.
+        binding.addReel.animate().rotation(45f).setDuration(180).start()
+        com.app.hihlo.utils.UploadMenuPopup(
             context = requireContext(),
-            anchorView = binding.addReel,
-            onOption1Click = {
+            anchor = binding.addReel,
+            placement = com.app.hihlo.utils.UploadMenuPopup.Placement.ABOVE_END,
+            onThought = {
+                Toast.makeText(requireContext(), "Thought posts are coming soon", Toast.LENGTH_SHORT).show()
+            },
+            onPost = {
                 openProfilePostPicker()
             },
-            onOption2Click = {
+            onStory = {
                 if (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.isCreator == 1) {
                     if (RTVariable.STORY_UPLOAD_LIMIT <= 0) {
                         Utils.showCustom_Snackbar(
@@ -1023,15 +1077,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                     )
                 }
             },
-            onOption3Click = {
+            onClip = {
                 openProfileReelPicker()
             },
-            option1Text = "Post",
-            option2Text = "Story",
-            option3Text = "Video",
-            option1ImageRes = R.drawable.profile_gallery_icon,
-            option2ImageRes = R.drawable.btn_status_icon,
-            option3ImageRes = R.drawable.reel_icon_unselected
+            onDismiss = {
+                if (_binding != null) binding.addReel.animate().rotation(0f).setDuration(180).start()
+            }
         ).show()
     }
 
@@ -1840,7 +1891,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             0 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
                 binding.gallery.setImageResource(R.drawable.profile_gallery_icon_selected)
-                binding.reelIndicator.visibility = View.GONE
+                binding.reelIndicator.visibility = View.INVISIBLE
                 binding.galleryIndicator.visibility = View.VISIBLE
             }
 
@@ -1848,7 +1899,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.openReel.setImageResource(R.drawable.profile_reel_icon_selected)
                 binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
                 binding.reelIndicator.visibility = View.VISIBLE
-                binding.galleryIndicator.visibility = View.GONE
+                binding.galleryIndicator.visibility = View.INVISIBLE
             }
         }
     }
@@ -1927,6 +1978,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         // Social links
         binding.addSocialLinkBtn.setOnClickListener { openSocialLinksSheet() }
+        binding.coverCameraButton.setOnClickListener {
+            // The cover is one of your posts: open the Posts tab and use a post's menu > Set Cover.
+            binding.viewPager.currentItem = 0
+            Toast.makeText(requireContext(), "Open a post's menu and tap Set Cover", Toast.LENGTH_LONG).show()
+        }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {

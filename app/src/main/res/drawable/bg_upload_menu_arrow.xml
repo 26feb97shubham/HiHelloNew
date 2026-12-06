@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small notch pointing at the Upload button (rotated 45 degrees in the layout). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/black_1c1c1c" />
+    <stroke android:width="1.2dp" android:color="#F013B8" />
+    <corners android:radius="2dp" />
+</shape>

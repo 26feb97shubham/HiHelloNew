@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story viewer: smiley outline that opens the quick reactions. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M50,5a45,45 0 1,0 0,90a45,45 0 1,0 0,-90z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7.5" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,32.5a5.5,5.5 0 1,0 0,11a5.5,5.5 0 1,0 0,-11z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,32.5a5.5,5.5 0 1,0 0,11a5.5,5.5 0 1,0 0,-11z" />
+    <path
+        android:pathData="M30,56Q50,80 70,56"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="7.5" />
+</vector>

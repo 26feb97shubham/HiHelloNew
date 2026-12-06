@@ -14,10 +14,12 @@ package com.app.hihlo.utils
  * not fit, the card shrinks to the height that is left and gets narrower instead of
  * being cut.
  *
- * BOTTOM_GAP_DP = the emoji row under the card (8dp gap + 52dp row) + 2dp. Bigger
- * gaps here make the card narrower (side margins) on most phones, so keep them small.
+ * TOP_GAP_DP: the 2dp progress line sits 5dp under the status bar, so the card starts
+ * 3dp below it (Ajay asked for a small gap between the line and the card).
+ * BOTTOM_GAP_DP: room under the card for your own story's buttons. Bigger gaps here
+ * make the card narrower (side margins) on most phones, so keep them small.
  */
 object StoryCardLayout {
-    const val TOP_GAP_DP = 6
+    const val TOP_GAP_DP = 10
     const val BOTTOM_GAP_DP = 62
 }

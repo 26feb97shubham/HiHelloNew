@@ -242,15 +242,29 @@ class PlayStatusActivity : AppCompatActivity() {
         }
 
         binding.sendEditText.setOnClickListener { pauseStory() }
-        binding.sendEditText.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) pauseStory() }
+        // Typing: smiley + gift hide, the box grows and Send shows (design prototype).
+        binding.sendEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                closeReactionPill(resume = false)
+                pauseStory()
+                setTyping(true)
+            } else if (binding.sendEditText.text.isNullOrBlank()) {
+                setTyping(false)
+            }
+        }
 
         binding.sendButton.setOnClickListener {
             val message = binding.sendEditText.text.toString()
-            if (message.isEmpty()) {
+            if (message.isBlank()) {
                 Toast.makeText(this, "Please enter something!", Toast.LENGTH_SHORT).show()
             } else {
                 sendMessage(getCurrentStory(), message)
                 binding.sendEditText.setText("")
+                binding.sendEditText.clearFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(binding.sendEditText.windowToken, 0)
+                setTyping(false)
+                showReactionToast("Message sent")
                 if (!isKeyboardVisible) resumeStory()
             }
         }
@@ -327,6 +341,10 @@ class PlayStatusActivity : AppCompatActivity() {
                 binding.bottomLayout.layoutParams = bottomLp
             }
             val keyboardVisible = imeHeight > navHeight
+            // Keyboard closed with nothing typed: leave typing mode (smiley + gift come back).
+            if (!keyboardVisible && isKeyboardVisible && binding.sendEditText.text.isNullOrBlank()) {
+                binding.sendEditText.clearFocus()
+            }
             if (keyboardVisible) {
                 isKeyboardVisible = true
                 pauseStory()
@@ -568,21 +586,6 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private fun getCurrentUser() = userStoryList[currentUserIndex]
 
-    companion object {
-        private val ALL_REACTION_EMOJIS = listOf(
-            "👍", "❤️", "😂", "😮", "😢", "😍", "👏", "🔥",
-            "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😊",
-            "😇", "🙂", "😉", "😌", "😘", "😗", "😙", "😚",
-            "😋", "😛", "😜", "🤪", "😝", "🤗", "🤭", "🤫",
-            "🤔", "😐", "😑", "😶", "😏", "😒", "🙄", "😬",
-            "😴", "😷", "🤒", "🤕", "🤢", "🤮", "🥵", "🥶",
-            "😎", "🤓", "🥳", "🥺", "😭", "😤", "😡", "🤯",
-            "😳", "😱", "😨", "😰", "😥", "😓", "🙏", "👌",
-            "✌️", "🤞", "🤟", "🤘", "👊", "✊", "🙌", "💪",
-            "💖", "💕", "💞", "💓", "💗", "💘", "💯", "✨",
-            "⭐", "🌹", "🌸", "🎉", "🎊", "🎁", "🎂", "💐"
-        )
-    }
     private fun getCurrentStory() = getCurrentUser().stories[currentStoryIndex]
 
     private fun currentStoryOrNull(): Story? =
@@ -946,7 +949,7 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.sendEditText.visibility = View.GONE
             binding.replyBar.visibility = View.GONE
             binding.replyScrim.visibility = View.GONE
-            binding.reactionBar.visibility = View.GONE
+            closeReactionPill(resume = false)
             binding.ivMenu.visibility = View.GONE
         } else {
             binding.seenLayout.visibility = View.GONE
@@ -956,7 +959,6 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
             binding.replyScrim.visibility = View.VISIBLE
-            binding.reactionBar.visibility = View.VISIBLE
             binding.ivMenu.visibility = View.VISIBLE
         }
         // Caption sits just above the Message box on someone else's story, and above
@@ -1401,6 +1403,8 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private fun resumeStory() {
         if (!isPaused) return
+        // Quick reactions or the Reactions sheet are open: stay paused until they close.
+        if (reactionUiOpen) return
         // e.g. a bottom sheet dismissed while the app is in the background.
         if (!isActivityResumed) {
             pausedByLifecycle = true
@@ -1706,10 +1710,24 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyEmoji1, binding.storyEmoji2, binding.storyEmoji3, binding.storyEmoji4,
             binding.storyEmoji5, binding.storyEmoji6, binding.storyEmoji7
         ).forEach { tv ->
-            tv.setOnClickListener { sendStoryReaction(tv.text.toString(), tv) }
+            tv.setOnClickListener {
+                closeReactionPill(resume = true)
+                sendStoryReaction(tv.text.toString())
+            }
         }
-        binding.storyEmojiMore.setOnClickListener { showEmojiPicker() }
-        binding.storyGiftButton.setOnClickListener { openStoryGift() }
+        binding.storyEmojiButton.setOnClickListener {
+            if (reactionUiOpen) closeReactionPill(resume = true) else openReactionPill()
+        }
+        binding.storyEmojiMore.setOnClickListener {
+            closeReactionPill(resume = false)
+            showEmojiPicker()
+        }
+        binding.reactionScrim.setOnClickListener { closeReactionPill(resume = true) }
+        binding.storyGiftButton.setOnClickListener {
+            closeReactionPill(resume = false)
+            openStoryGift()
+        }
+        onBackPressedDispatcher.addCallback(this, reactionBackCallback)
 
         giftViewModel.getCoinDetailsLiveData().observe(this) {
             if (it.status == Status.SUCCESS && it.data?.status == 1) {
@@ -1720,6 +1738,7 @@ class PlayStatusActivity : AppCompatActivity() {
             when (it.status) {
                 Status.SUCCESS -> {
                     if (it.data?.status == 1) {
+                        StoryReactions.fly(binding.reactionFxLayer, "🎁")
                         CommonUtils.showCustomDialogWithBinding(
                             this, "Send Successfully!",
                             onYes = {}, onNo = {},
@@ -1738,48 +1757,137 @@ class PlayStatusActivity : AppCompatActivity() {
         giftViewModel.hitCoinDetailsApi(authToken())
     }
 
-    /** An emoji reaction goes to the story owner as a chat message (no reaction API yet). */
-    private fun sendStoryReaction(emoji: String, source: View? = null) {
-        if (userStoryList.isEmpty()) return
-        sendMessage(getCurrentStory(), emoji)
-        source?.animate()?.scaleX(1.4f)?.scaleY(1.4f)?.setDuration(120)?.withEndAction {
-            source.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-        }?.start()
-        Toast.makeText(this, "Reaction sent", Toast.LENGTH_SHORT).show()
+    /** Quick reactions pill or the Reactions sheet is on screen (the story stays paused). */
+    private var reactionUiOpen = false
+    private var isTyping = false
+
+    private val reactionBackCallback = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            closeReactionPill(resume = true)
+        }
     }
 
-    /** "+": full emoji grid in a bottom sheet; tapping one sends it as a reaction. */
+    /** Smiley: the pill grows out of the smiley, then the emojis pop in one by one. */
+    private fun openReactionPill() {
+        if (reactionUiOpen || userStoryList.isEmpty()) return
+        pauseStory()
+        reactionUiOpen = true
+        reactionBackCallback.isEnabled = true
+        binding.reactionScrim.visibility = View.VISIBLE
+        val pill = binding.reactionPill
+        pill.animate().cancel()
+        pill.visibility = View.VISIBLE
+        pill.alpha = 0f
+        pill.scaleX = 0.3f
+        pill.scaleY = 0.3f
+        pill.post {
+            pill.pivotX = pill.width * 0.85f
+            pill.pivotY = pill.height.toFloat()
+            pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+        }
+        for (i in 0 until pill.childCount) {
+            val child = pill.getChildAt(i)
+            val isPlus = child === binding.storyEmojiMore
+            child.animate().cancel()
+            child.alpha = 0f
+            child.scaleX = 0.4f
+            child.scaleY = 0.4f
+            child.translationY = if (isPlus) 0f else dpToPx(12).toFloat()
+            child.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setStartDelay(if (isPlus) 200L else i * 30L).setDuration(250)
+                .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+        }
+    }
+
+    private fun closeReactionPill(resume: Boolean) {
+        if (!reactionUiOpen) return
+        reactionUiOpen = false
+        reactionBackCallback.isEnabled = false
+        binding.reactionScrim.visibility = View.GONE
+        val pill = binding.reactionPill
+        pill.animate().cancel()
+        pill.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(150)
+            .withEndAction { pill.visibility = View.GONE }.start()
+        if (resume) resumeStory()
+    }
+
+    /** Typing in the Message box: smiley + gift fade out, the box grows, Send pops in. */
+    private fun setTyping(typing: Boolean) {
+        if (isTyping == typing) return
+        isTyping = typing
+        val bar = binding.replyBar
+        android.transition.TransitionManager.beginDelayedTransition(
+            bar, android.transition.ChangeBounds().setDuration(280)
+        )
+        (binding.sendEditText.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.endToStart = if (typing) binding.sendButton.id else binding.storyEmojiButton.id
+            binding.sendEditText.layoutParams = lp
+        }
+        val icons = listOf(binding.storyEmojiButton, binding.storyGiftButton)
+        val send = binding.sendButton
+        icons.forEach { it.animate().cancel() }
+        send.animate().cancel()
+        if (typing) {
+            icons.forEach { v ->
+                v.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(200)
+                    .withEndAction { v.visibility = View.INVISIBLE }.start()
+            }
+            send.visibility = View.VISIBLE
+            send.alpha = 0f
+            send.scaleX = 0.3f
+            send.scaleY = 0.3f
+            send.rotation = -30f
+            send.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
+                .setStartDelay(80).setDuration(250)
+                .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+        } else {
+            send.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setStartDelay(0).setDuration(150)
+                .withEndAction { send.visibility = View.INVISIBLE }.start()
+            icons.forEach { v ->
+                v.visibility = View.VISIBLE
+                v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start()
+            }
+        }
+    }
+
+    private val toastHandler = Handler(Looper.getMainLooper())
+
+    /** Small pill over the photo ("👍  Reaction sent", "Message sent"). */
+    private fun showReactionToast(text: String) {
+        val toast = binding.reactionToast
+        toastHandler.removeCallbacksAndMessages(null)
+        toast.text = text
+        toast.visibility = View.VISIBLE
+        toast.animate().cancel()
+        toast.animate().alpha(1f).setDuration(200).start()
+        toastHandler.postDelayed({
+            toast.animate().alpha(0f).setDuration(200)
+                .withEndAction { toast.visibility = View.GONE }.start()
+        }, 1400)
+    }
+
+    /** An emoji reaction goes to the story owner as a chat message (no reaction API yet). */
+    private fun sendStoryReaction(emoji: String) {
+        if (userStoryList.isEmpty()) return
+        sendMessage(getCurrentStory(), emoji)
+        StoryReactions.addRecent(this, emoji)
+        StoryReactions.fly(binding.reactionFxLayer, emoji)
+        showReactionToast("$emoji  Reaction sent")
+    }
+
+    /** "+": the full Reactions sheet (Recent + categories); tapping one sends it. */
     private fun showEmojiPicker() {
         pauseStory()
-        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val grid = android.widget.GridLayout(this).apply {
-            columnCount = 8
-            setPadding(dpToPx(10), dpToPx(16), dpToPx(10), dpToPx(24))
-        }
-        val cell = (resources.displayMetrics.widthPixels - dpToPx(20)) / 8
-        ALL_REACTION_EMOJIS.forEach { emoji ->
-            grid.addView(TextView(this).apply {
-                text = emoji
-                textSize = 26f
-                gravity = android.view.Gravity.CENTER
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener {
-                    sheet.dismiss()
-                    sendStoryReaction(emoji)
-                }
-            }, android.widget.GridLayout.LayoutParams().apply {
-                width = cell
-                height = cell
-            })
-        }
-        val scroll = android.widget.ScrollView(this).apply {
-            setBackgroundResource(R.drawable.bg_story_more_sheet)
-            addView(grid)
-        }
-        sheet.setContentView(scroll)
-        (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
-        sheet.setOnDismissListener { resumeStory() }
-        sheet.show()
+        reactionUiOpen = true
+        StoryReactions.showSheet(
+            this,
+            onPick = { emoji -> sendStoryReaction(emoji) },
+            onDismiss = {
+                reactionUiOpen = false
+                resumeStory()
+            }
+        )
     }
 
     /** Gift: same coins sheet and confirm dialog as the Home feed, sent to the story owner. */
@@ -1883,6 +1991,7 @@ class PlayStatusActivity : AppCompatActivity() {
         super.onDestroy()
         releasePlayer()
         handler.removeCallbacksAndMessages(null)
+        toastHandler.removeCallbacksAndMessages(null)
         progressHandler.removeCallbacksAndMessages(null)
     }
 

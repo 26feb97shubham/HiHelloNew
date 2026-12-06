@@ -220,22 +220,22 @@ class AddReelFragment : Fragment() {
             insets
         }
 
-        binding.caption.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && binding.clCaptain.visibility == View.VISIBLE) {
-                binding.scrollContent.postDelayed({
-                    if (isAdded) {
-                        binding.scrollContent.smoothScrollTo(0, binding.tvCaption.top)
-                    }
-                }, 100)
-            }
-        }
+        // The old in-page caption typing is gone: tapping the caption box opens the
+        // new full-screen caption editor (same one as Story / Post).
+        binding.caption.isFocusable = false
+        binding.caption.isFocusableInTouchMode = false
+        binding.caption.isCursorVisible = false
         binding.caption.setOnClickListener {
-            if (binding.clCaptain.visibility == View.VISIBLE) {
-                binding.scrollContent.postDelayed({
-                    if (isAdded) {
-                        binding.scrollContent.smoothScrollTo(0, binding.tvCaption.top)
-                    }
-                }, 100)
+            if (binding.clCaptain.visibility != View.VISIBLE) return@setOnClickListener
+            val title = when (UserPreference.selectedMediaToUpload) {
+                "reel", "video" -> "New Video"
+                "status" -> "New Story"
+                else -> "New Post"
+            }
+            com.app.hihlo.imageVideoConverter.StoryCaptionEditor.open(
+                requireActivity(), title, binding.caption.text?.toString().orEmpty()
+            ) { text ->
+                if (isAdded && view != null) binding.caption.setText(text)
             }
         }
 
@@ -3181,18 +3181,14 @@ class AddReelFragment : Fragment() {
         b.ratioContainerRow.isVisible = true
         b.ratioScrollView.isVisible = true
         b.toolEdit.isVisible = true
-        b.toolRatio.isVisible = true
+        // The right-side Ratio tool is removed; the ratio chips under the photo stay.
+        b.toolRatio.isVisible = false
         b.btnAddPhoto.isVisible = false
         b.rvThumbnailStrip.isVisible = true
         b.btnNextPost.isVisible = true
 
-        // Rounded photo frame like the design.
-        b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(16).toFloat())
-            }
-        }
-        b.pagerContainer.clipToOutline = true
+        // Client rule (2026-12-06): square corners, so the photo is cropped exactly to the ratio.
+        b.pagerContainer.clipToOutline = false
 
         val adapter = PostPhotoPagerAdapter(photos)
         photoAdapter = adapter
@@ -3234,26 +3230,18 @@ class AddReelFragment : Fragment() {
     }
 
     /**
-     * Sizes the photo frame to the ratio: full width, unless the photo would
-     * be too tall to leave room for the chips and bottom bar, then narrower
-     * and centred.
+     * Sizes the photo frame to the ratio: always the full screen width, height = width / ratio
+     * (client rule 2026-12-06: no side margins, so the crop is exactly the chosen ratio).
+     * Tall ratios scroll; the chips and bottom bar are under the photo.
      */
     private fun applyPostPhotoFrame(code: Int, resetCrops: Boolean) {
         binding.scrollContent.post {
             if (!isAdded || view == null) return@post
             val parentW = (binding.pagerContainer.parent as? View)?.width
                 ?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            val visibleH = binding.scrollContent.height.takeIf { it > 0 }
-                ?: (resources.displayMetrics.heightPixels - dpToPx(120))
-            // Room under the photo: dots, ratio chips, bottom bar and margins.
-            val maxH = (visibleH - dpToPx(190)).coerceAtLeast(dpToPx(280))
             val aspect = PostRatio.aspect(code)
-            var w = parentW
-            var h = (w / aspect).toInt()
-            if (h > maxH) {
-                h = maxH
-                w = (h * aspect).toInt()
-            }
+            val w = parentW
+            val h = (w / aspect).toInt()
             val lp = binding.pagerContainer.layoutParams
             lp.width = w
             lp.height = h

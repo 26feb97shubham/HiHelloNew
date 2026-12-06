@@ -614,8 +614,8 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.HEADLINE -> {
                 player?.pause()
-                // Story, post video and Video (reel) share the same caption page.
-                if (isStory || isPostVideo || isVideoUpload()) showStoryCaptionPage() else showFullscreenCaptionDialog()
+                // Every upload uses the new caption page (the old full-screen caption screen is removed).
+                showStoryCaptionPage()
             }
         }
         btnNext.bringToFront()
@@ -1396,9 +1396,8 @@ class ImageVideoConverter : AppCompatActivity() {
         findViewById<View>(R.id.toolSave).setOnClickListener { saveStoryToGallery() }
         findViewById<View>(R.id.toolMoreMenu).setOnClickListener { showMoreToolsMenu() }
 
-        // Chevron: collapsed = icons only; expanded = labels + extra tools.
-        setMoreToolsOpen(false)
-        findViewById<View>(R.id.toolMore).setOnClickListener { setMoreToolsOpen(!moreToolsOpen) }
+        // Only the six tools from the design, labels always on.
+        setMoreToolsOpen(true)
 
         // Keep the speaker button (bottom right of a video) and the rail in sync.
         btnMuteUnmute.setOnClickListener { toggleMute() }
@@ -1431,18 +1430,26 @@ class ImageVideoConverter : AppCompatActivity() {
         R.id.toolLabelAiLabel, R.id.toolMuteLabel, R.id.toolMentionLabel, R.id.toolDrawLabel,
         R.id.toolSaveLabel, R.id.toolMoreMenuLabel
     )
-    /** Tools shown only when the rail is expanded (Instagram). */
-    private val extraTools = intArrayOf(
-        R.id.toolMute, R.id.toolMention, R.id.toolDraw, R.id.toolSave, R.id.toolMoreMenu
+
+    /**
+     * Ajay (2026-12-06): the rail shows only Text, Stickers, Music, Effects, Draw and Save,
+     * always with their labels. Label AI, Mute volume, Mention, More and the chevron are gone
+     * (a video's mute is still on the speaker button).
+     */
+    private val keptTools = intArrayOf(
+        R.id.toolText, R.id.toolSticker, R.id.toolMusic, R.id.toolEffects, R.id.toolDraw, R.id.toolSave
+    )
+    private val keptLabels = intArrayOf(
+        R.id.toolTextLabel, R.id.toolStickerLabel, R.id.toolMusicLabel, R.id.toolEffectsLabel,
+        R.id.toolDrawLabel, R.id.toolSaveLabel
     )
 
+    @Suppress("UNUSED_PARAMETER")
     private fun setMoreToolsOpen(open: Boolean) {
-        moreToolsOpen = open
-        railLabels.forEach { findViewById<View>(it)?.isVisible = open }
-        extraTools.forEach { findViewById<View>(it)?.isVisible = open }
-        findViewById<ImageView>(R.id.toolMoreIcon).setImageResource(
-            if (open) R.drawable.ic_tool_more_up else R.drawable.ic_tool_more_down
-        )
+        moreToolsOpen = true
+        railTools.forEach { id -> findViewById<View>(id)?.isVisible = id in keptTools }
+        railLabels.forEach { id -> findViewById<View>(id)?.isVisible = id in keptLabels }
+        findViewById<View>(R.id.toolMore)?.isVisible = false
     }
 
     private fun loadMyAvatar(into: ImageView?, circle: Boolean = false) {
@@ -2696,291 +2703,6 @@ class ImageVideoConverter : AppCompatActivity() {
         bmp
     } catch (e: Exception) {
         null
-    }
-
-    private fun showFullscreenCaptionDialog() {
-        val dialogView =
-            LayoutInflater.from(this).inflate(R.layout.pop_up_full_screen_caption, null)
-        val captionDialog = Dialog(this, R.style.FullWidthDialog2).apply {
-            setContentView(dialogView)
-        }
-        this.captionDialog = captionDialog
-        val window = captionDialog.window
-        window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundDrawableResource(android.R.color.transparent)
-            addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                isNavigationBarContrastEnforced = true
-            }
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-
-        val ivBack = dialogView.findViewById<AppCompatImageView>(R.id.ivBack)
-        val tvTitle = dialogView.findViewById<TextView>(R.id.tvTitle)
-        val btnOk = dialogView.findViewById<AppCompatButton>(R.id.btnOk)
-        val ivImage = dialogView.findViewById<AppCompatImageView>(R.id.ivImage)
-        val dialogPlayerView = dialogView.findViewById<androidx.media3.ui.PlayerView>(R.id.dialogPlayerView)
-        val btnDialogPlayPause = dialogView.findViewById<AppCompatImageView>(R.id.btnDialogPlayPause)
-        val btnDialogMuteUnmute = dialogView.findViewById<AppCompatImageView>(R.id.btnDialogMuteUnmute)
-        val clCaption = dialogView.findViewById<ConstraintLayout>(R.id.clCaption)
-        val etCaption = dialogView.findViewById<AppCompatEditText>(R.id.etCaption)
-        val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
-        val nsvContent = dialogView.findViewById<androidx.core.widget.NestedScrollView>(R.id.nsvContent)
-        val tvCaption = dialogView.findViewById<View>(R.id.tv_caption)
-
-        val header = dialogView.findViewById<View>(R.id.headerLayout)
-        ViewCompat.setOnApplyWindowInsetsListener(dialogView) { _, insets ->
-            val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-
-            (header?.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = statusBarInset.coerceAtLeast(dpToPx(16))
-                header.layoutParams = lp
-            }
-
-            val bottomInset = if (imeHeight > 0) imeHeight else navBarHeight
-            nsvContent?.setPadding(0, 0, 0, bottomInset)
-
-            if (imeHeight > 0) {
-                btnOk.visibility = View.VISIBLE
-                nsvContent?.post {
-                    if (tvCaption != null) {
-                        nsvContent.smoothScrollTo(0, tvCaption.top)
-                    }
-                }
-            } else {
-                btnOk.visibility = View.GONE
-            }
-            insets
-        }
-
-        etCaption.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
-        etCaption.setOnTouchListener { v, event ->
-            v.parent.requestDisallowInterceptTouchEvent(true)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                v.parent.requestDisallowInterceptTouchEvent(false)
-            }
-            false
-        }
-        clCaption.setOnTouchListener { v, event ->
-            v.parent.requestDisallowInterceptTouchEvent(true)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                v.parent.requestDisallowInterceptTouchEvent(false)
-            }
-            false
-        }
-
-        val uploadType = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
-        tvTitle?.text = when (uploadType) {
-            "post" -> "New Post"
-            "reel", "video" -> "New Video"
-            else -> "New Story"
-        }
-
-        // Video (reel): tapping the caption opens the same full-screen caption
-        // editor as Story and Post, instead of typing in the small box here.
-        if (uploadType == "reel" || uploadType == "video") {
-            etCaption.isFocusable = false
-            etCaption.isFocusableInTouchMode = false
-            etCaption.isCursorVisible = false
-            etCaption.isLongClickable = false
-            fun openCaptionEditor() {
-                if (storyCaptionEditor?.isShowing == true) return
-                storyCaptionEditor = StoryCaptionEditor.open(
-                    this, tvTitle?.text?.toString() ?: "New Video", etCaption.text?.toString().orEmpty()
-                ) { text ->
-                    etCaption.setText(text)
-                    headlineCaption = text
-                }
-            }
-            etCaption.setOnTouchListener { v, event ->
-                if (event.action == MotionEvent.ACTION_UP) {
-                    v.performClick()
-                    openCaptionEditor()
-                }
-                true
-            }
-            clCaption.setOnClickListener { openCaptionEditor() }
-        }
-
-        // Preview: ALWAYS show static cover photo (video frame/image + added text + stickers)
-        // No video play/pause or mute/unmute
-        dialogPlayerView.visibility = View.GONE
-        btnDialogPlayPause?.visibility = View.GONE
-        btnDialogMuteUnmute?.visibility = View.GONE
-        ivImage.visibility = View.VISIBLE
-
-        val btnEditCover = dialogView.findViewById<TextView>(R.id.btnEditCover)
-        val previewCard = dialogView.findViewById<CardView>(R.id.previewCard)
-
-        val container = overlayContainer
-        val w = container.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val h = container.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-
-        if (selectedCoverBitmap != null) {
-            ivImage.setImageBitmap(selectedCoverBitmap)
-            ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-        } else {
-            // Clean composite without any UI controls (no play/pause, no mute, no back button, no tools, no crop frame)
-            // ONLY pure video/photo media + user added text/stickers
-            try {
-                if (isVideoMedia) {
-                    val textureView = playerView.videoSurfaceView as? TextureView
-                    val videoBmp = textureView?.bitmap
-                    if (videoBmp != null) {
-                        val syncCover = compositeOverlaysOnFrame(videoBmp)
-                        selectedCoverBitmap = syncCover
-                        ivImage.setImageBitmap(syncCover)
-                        ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                        saveCoverBitmapToCache(syncCover)
-                    } else if (originalVideoUri != null) {
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            val r = MediaMetadataRetriever()
-                            try {
-                                r.setDataSource(this@ImageVideoConverter, originalVideoUri)
-                                val frame = r.getFrameAtTime(trimStartMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                                if (frame != null) {
-                                    val composite = compositeOverlaysOnFrame(frame)
-                                    withContext(Dispatchers.Main) {
-                                        selectedCoverBitmap = composite
-                                        ivImage.setImageBitmap(composite)
-                                        ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                                        saveCoverBitmapToCache(composite)
-                                    }
-                                }
-                            } catch (_: Exception) {} finally {
-                                try { r.release() } catch (_: Exception) {}
-                            }
-                        }
-                    }
-                } else {
-                    val photoBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    val canvas = Canvas(photoBmp)
-                    canvas.drawColor(Color.BLACK)
-                    findViewById<View>(R.id.bgView)?.draw(canvas)
-                    photoEditorView.draw(canvas)
-                    if (filterOverlay.colorFilter != null) {
-                        val filterPaint = Paint().apply { colorFilter = filterOverlay.colorFilter }
-                        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), filterPaint)
-                    }
-                    container.draw(canvas)
-                    selectedCoverBitmap = photoBmp
-                    ivImage.setImageBitmap(photoBmp)
-                    ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                    saveCoverBitmapToCache(photoBmp)
-                }
-            } catch (e: Exception) {
-                originalVideoUri?.let { uri ->
-                    Glide.with(this).asBitmap().load(uri).into(ivImage)
-                }
-            }
-        }
-
-        val isReelVideo = isVideoMedia && (uploadType == "reel" || uploadType == "video")
-
-        if (isReelVideo) {
-            btnEditCover?.visibility = View.VISIBLE
-            val openEditCoverAction = {
-                showEditCoverDialog { updatedCoverBmp ->
-                    selectedCoverBitmap = updatedCoverBmp
-                    ivImage.setImageBitmap(updatedCoverBmp)
-                    ivImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                }
-            }
-            btnEditCover?.setOnClickListener { openEditCoverAction() }
-            previewCard?.setOnClickListener { openEditCoverAction() }
-        } else {
-            btnEditCover?.visibility = View.GONE
-            previewCard?.setOnClickListener(null)
-            previewCard?.isClickable = false
-        }
-
-        captionDialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                if (btnOk.visibility == View.VISIBLE) {
-                    btnOk.visibility = View.GONE
-                    etCaption.clearFocus()
-                    dialogView.clearFocus()
-                    captionDialog.window?.let { win ->
-                        WindowInsetsControllerCompat(win, etCaption).hide(
-                            WindowInsetsCompat.Type.ime()
-                        )
-                    }
-                    CommonUtils.hideEdittextKeyboard(etCaption)
-                    hideKeyboard(etCaption)
-                    true
-                } else {
-                    false
-                }
-            } else {
-                false
-            }
-        }
-
-        captionDialog.setOnDismissListener {
-            storyCaptionEditor?.dismiss()
-        }
-
-        captionDialog.setOnCancelListener {
-            goToStep(MediaStep.TEXT_OVERLAY)
-        }
-
-        ivBack.setOnClickListener {
-            if (isRecording || recordingTriggered) return@setOnClickListener
-            if (btnOk.visibility == View.VISIBLE) {
-                btnOk.visibility = View.GONE
-                etCaption.clearFocus()
-                dialogView.clearFocus()
-                captionDialog.window?.let { win ->
-                    WindowInsetsControllerCompat(win, etCaption).hide(
-                        WindowInsetsCompat.Type.ime()
-                    )
-                }
-                CommonUtils.hideEdittextKeyboard(etCaption)
-                hideKeyboard(etCaption)
-                return@setOnClickListener
-            }
-            hideKeyboard(etCaption)
-            captionDialog.dismiss()
-            goToStep(MediaStep.TEXT_OVERLAY)
-        }
-
-        btnOk.setOnClickListener {
-            btnOk.visibility = View.GONE
-            headlineCaption = etCaption.getString()
-            etCaption.clearFocus()
-            dialogView.clearFocus()
-            captionDialog.window?.let { win ->
-                WindowInsetsControllerCompat(win, etCaption).hide(
-                    WindowInsetsCompat.Type.ime()
-                )
-            }
-            CommonUtils.hideEdittextKeyboard(etCaption)
-            hideKeyboard(etCaption)
-        }
-
-        btnUpload.setOnClickListener {
-            if (isRecording || recordingTriggered) return@setOnClickListener
-            btnUpload.isEnabled = false
-            rotationTooltip.visibility = View.GONE
-            rotationClose.visibility = View.GONE
-            headlineCaption = etCaption.getString()
-            hideKeyboard(etCaption)
-
-            if (isVideoMedia) {
-                onNextFromCropAndEdit()
-            } else {
-                saveFinalImage()
-            }
-        }
-
-        captionDialog.show()
     }
 
     private fun dpToPx(dp: Int): Int {

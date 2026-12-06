@@ -2490,19 +2490,30 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
-        // Post video: the card takes the post's ratio (from the editor frame).
-        // Video (reel) stays 9:16 like Story.
-        if (!isStory && !isVideoUpload()) {
+        // Small preview card (Ajay: the big top card looked bad): at most 60% of the
+        // screen width and a 9:16 card of that width tall, centred, with Caption and
+        // Upload right under it (packed chain in the layout). Story and Video are 9:16,
+        // a post video keeps the post's ratio (from the editor frame). On small phones
+        // the free height is the limit, so Upload always stays on screen.
+        dialogView.findViewById<View>(R.id.previewBorder)?.let { border ->
             val fw = mediaContainer.width
             val fh = mediaContainer.height
-            val previewBorder = dialogView.findViewById<View>(R.id.previewBorder)
-            if (fw > 0 && fh > 0) {
-                (previewBorder.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-                    // The card fills the free height with this ratio (no fixed width share).
-                    lp.dimensionRatio = "$fw:$fh"
-                    previewBorder.layoutParams = lp
+            val ratio = if (!isStory && !isVideoUpload() && fw > 0 && fh > 0) fw.toFloat() / fh else 9f / 16f
+            border.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    border.viewTreeObserver.removeOnPreDrawListener(this)
+                    // On this first pass the 0dp card fills all the free height.
+                    val freeH = border.height.takeIf { it > 0 } ?: Int.MAX_VALUE
+                    val (w, h) = com.app.hihlo.utils.StoryCardLayout.captionPreviewSize(this@ImageVideoConverter, ratio, freeH)
+                    (border.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                        lp.dimensionRatio = null
+                        lp.width = w
+                        lp.height = h
+                        border.layoutParams = lp
+                    }
+                    return false
                 }
-            }
+            })
         }
 
         fun renderCaption() {

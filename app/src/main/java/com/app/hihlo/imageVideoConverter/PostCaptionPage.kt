@@ -184,19 +184,21 @@ class PostCaptionPage private constructor(
     private fun applyCardSize() {
         val dm = activity.resources.displayMetrics
         val screenW = dm.widthPixels
-        val maxH = pager.height.takeIf { it > 0 } ?: return
-        // Several items: the selected one is at most 72% wide so the neighbours peek in.
-        // One item: it can use the full width minus the page margins.
-        val maxW = if (items.size > 1) screenW * 0.72f else screenW - 32 * dm.density
-        var cardH = maxH.toFloat()
-        var cardW = cardH * ratio
-        if (cardW > maxW) {
-            cardW = maxW
-            cardH = cardW / ratio
-        }
+        val freeH = pager.height.takeIf { it > 0 } ?: return
+        // Same small card as the story / video caption page (at most 60% of the screen
+        // wide), so the neighbours peek in on both sides when there are several items.
+        val (w, h) = com.app.hihlo.utils.StoryCardLayout.captionPreviewSize(activity, ratio, freeH)
+        val cardW = w.toFloat()
+        val cardH = h.toFloat()
         val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
         (pager.getChildAt(0) as? RecyclerView)?.setPadding(sidePad, 0, sidePad, 0)
         cardHeightPx = cardH.toInt()
+        // The pager shrinks to the card, so Caption and Upload sit right under it
+        // (packed chain in pop_up_post_caption.xml).
+        (pager.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.height = cardHeightPx
+            pager.layoutParams = lp
+        }
         adapter.notifyDataSetChanged()
     }
 

@@ -51,6 +51,13 @@ object ThoughtComposer {
     const val MAX_LENGTH = 2000
     const val ASSET_TYPE_THOUGHT = "T"
 
+    /**
+     * The backend has no Thought post API yet. While this is false, Post only shows a
+     * "coming soon" toast and nothing is sent. Once the API exists, set it to true and
+     * adjust [postThought] to the real endpoint/fields.
+     */
+    const val THOUGHT_API_READY = false
+
     private data class Audience(val key: String, val title: String, val subtitle: String, val icon: Int)
 
     private val AUDIENCES = listOf(
@@ -201,21 +208,17 @@ object ThoughtComposer {
         btnPost.setOnClickListener {
             val text = et.text?.toString()?.trim().orEmpty()
             if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@setOnClickListener
+            if (!THOUGHT_API_READY) {
+                Toast.makeText(activity, "Thought posting is coming soon", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val token = "Bearer " + (me?.authToken ?: "")
             hideKeyboard()
             loading.isVisible = true
             btnPost.isEnabled = false
             scope.launch {
                 val error: String? = try {
-                    val res = ApiRepository().addPostApi(
-                        token,
-                        AddPostRequest(
-                            assetType = ASSET_TYPE_THOUGHT,
-                            assetUrl = "",
-                            caption = text,
-                            postHeightSize = 0
-                        ).apply { visibility = audience.key }
-                    )
+                    val res = postThought(token, text, audience.key)
                     if (res.status == 1) null else res.message.ifBlank { "Couldn't post your Thought" }
                 } catch (e: retrofit2.HttpException) {
                     serverMessage(e) ?: "Couldn't post your Thought (${e.code()})"
@@ -239,6 +242,18 @@ object ThoughtComposer {
         et.requestFocus()
         return dialog
     }
+
+    /** The only place that talks to the backend for Thoughts. */
+    private suspend fun postThought(token: String, text: String, visibility: String) =
+        ApiRepository().addPostApi(
+            token,
+            AddPostRequest(
+                assetType = ASSET_TYPE_THOUGHT,
+                assetUrl = "",
+                caption = text,
+                postHeightSize = 0
+            ).apply { this.visibility = visibility }
+        )
 
     private fun serverMessage(e: retrofit2.HttpException): String? = try {
         val body = e.response()?.errorBody()?.string().orEmpty()

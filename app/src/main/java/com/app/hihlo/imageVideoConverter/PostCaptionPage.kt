@@ -184,7 +184,9 @@ class PostCaptionPage private constructor(
     private fun applyCardSize() {
         val dm = activity.resources.displayMetrics
         val screenW = dm.widthPixels
-        val maxH = pager.height.takeIf { it > 0 } ?: return
+        val freeH = pager.height.takeIf { it > 0 } ?: return
+        // Same cap as the story / video caption page.
+        val maxH = minOf(freeH, com.app.hihlo.utils.StoryCardLayout.captionPreviewMaxHeight(activity))
         // Several items: the selected one is at most 72% wide so the neighbours peek in.
         // One item: it can use the full width minus the page margins.
         val maxW = if (items.size > 1) screenW * 0.72f else screenW - 32 * dm.density

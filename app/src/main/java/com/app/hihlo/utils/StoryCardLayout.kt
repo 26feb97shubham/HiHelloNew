@@ -26,4 +26,11 @@ object StoryCardLayout {
 
     /** Corner curve of the story card (Ajay, round 6: "very minimum"). Viewer and editor. */
     const val RADIUS_DP = 4
+
+    /**
+     * Caption pages (story / video / post): the preview card is at most as tall as a 9:16
+     * card 62% of the screen width (Ajay: a full-height preview was too big).
+     */
+    fun captionPreviewMaxHeight(context: android.content.Context): Int =
+        (context.resources.displayMetrics.widthPixels * 0.62f * 16f / 9f).toInt()
 }

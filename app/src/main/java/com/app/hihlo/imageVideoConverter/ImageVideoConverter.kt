@@ -2490,6 +2490,16 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
+        // The card fills the free height, but never gets taller than a 9:16 card 62% of
+        // the screen width (Ajay: the full-height video was too big). On small phones the
+        // free height is the limit, so Upload always stays on screen.
+        dialogView.findViewById<View>(R.id.previewBorder)?.let { border ->
+            (border.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                lp.matchConstraintMaxHeight = com.app.hihlo.utils.StoryCardLayout.captionPreviewMaxHeight(this)
+                border.layoutParams = lp
+            }
+        }
+
         // Post video: the card takes the post's ratio (from the editor frame).
         // Video (reel) stays 9:16 like Story.
         if (!isStory && !isVideoUpload()) {

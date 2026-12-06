@@ -59,7 +59,8 @@
                     app:layout_constraintDimensionRatio="9:16"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/headerLayout">
+                    app:layout_constraintTop_toBottomOf="@id/headerLayout"
+                    app:layout_constraintVertical_chainStyle="packed">
 
                     <androidx.cardview.widget.CardView
                         android:id="@+id/previewCard"
@@ -164,7 +165,8 @@
                     android:textColor="@color/white"
                     android:textSize="15sp"
                     app:layout_constraintBottom_toTopOf="@id/captionBox"
-                    app:layout_constraintStart_toStartOf="parent" />
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/previewBorder" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvCaptionCount"
@@ -190,7 +192,8 @@
                     android:focusable="true"
                     app:layout_constraintBottom_toTopOf="@id/btnUpload"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/tvCaptionLabel">
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvCaptionPreview"
@@ -265,7 +268,8 @@
             app:iconTint="@color/white"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/captionBox" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

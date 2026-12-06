@@ -2490,17 +2490,16 @@ class ImageVideoConverter : AppCompatActivity() {
         }
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
-        // Post video: the card takes the post's ratio (from the editor frame) and
-        // is never taller than the story card. Video (reel) stays 9:16 like Story.
+        // Post video: the card takes the post's ratio (from the editor frame).
+        // Video (reel) stays 9:16 like Story.
         if (!isStory && !isVideoUpload()) {
             val fw = mediaContainer.width
             val fh = mediaContainer.height
             val previewBorder = dialogView.findViewById<View>(R.id.previewBorder)
             if (fw > 0 && fh > 0) {
                 (previewBorder.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-                    val ratio = fw.toFloat() / fh
+                    // The card fills the free height with this ratio (no fixed width share).
                     lp.dimensionRatio = "$fw:$fh"
-                    lp.matchConstraintPercentWidth = minOf(0.62f, 0.54f * 16f / 9f * ratio)
                     previewBorder.layoutParams = lp
                 }
             }

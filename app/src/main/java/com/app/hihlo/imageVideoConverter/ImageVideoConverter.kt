@@ -322,7 +322,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private val storyFrameOutline = object : android.view.ViewOutlineProvider() {
         override fun getOutline(view: View, outline: android.graphics.Outline) {
-            outline.setRoundRect(0, 0, view.width, view.height, 14f * view.resources.displayMetrics.density)
+            outline.setRoundRect(0, 0, view.width, view.height, com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.density)
         }
     }
 

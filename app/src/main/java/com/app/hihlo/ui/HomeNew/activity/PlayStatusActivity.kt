@@ -171,7 +171,7 @@ class PlayStatusActivity : AppCompatActivity() {
         // card's background is changed for a story; photos and videos are clipped to it.
         binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(20).toFloat())
+                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(com.app.hihlo.utils.StoryCardLayout.RADIUS_DP).toFloat())
             }
         }
         binding.storyFrame.clipToOutline = true
@@ -264,7 +264,6 @@ class PlayStatusActivity : AppCompatActivity() {
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(binding.sendEditText.windowToken, 0)
                 setTyping(false)
-                showReactionToast("Message sent")
                 if (!isKeyboardVisible) resumeStory()
             }
         }
@@ -958,7 +957,8 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.sendButton.visibility = View.VISIBLE
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
-            binding.replyScrim.visibility = View.VISIBLE
+            // The Message box is under the photo now, so no dark fade on the photo.
+            binding.replyScrim.visibility = View.GONE
             binding.ivMenu.visibility = View.VISIBLE
         }
         // Caption sits just above the Message box on someone else's story, and above
@@ -1700,6 +1700,7 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private val giftViewModel: com.app.hihlo.ui.reels.view_model.ReelsViewModel by viewModels()
     private var availableCoins: Int? = null
+    private var pendingGiftCoins: String? = null
 
     private fun authToken(): String = "Bearer " + (Preferences.getCustomModelPreference<LoginResponse>(
         this, LOGIN_DATA
@@ -1739,6 +1740,9 @@ class PlayStatusActivity : AppCompatActivity() {
                 Status.SUCCESS -> {
                     if (it.data?.status == 1) {
                         StoryReactions.fly(binding.reactionFxLayer, "🎁")
+                        val sent = pendingGiftCoins ?: it.data?.payload?.gift?.coins
+                        pendingGiftCoins = null
+                        if (!sent.isNullOrBlank() && userStoryList.isNotEmpty()) sendMessage(getCurrentStory(), sent, coins = true)
                         CommonUtils.showCustomDialogWithBinding(
                             this, "Send Successfully!",
                             onYes = {}, onNo = {},
@@ -1873,7 +1877,6 @@ class PlayStatusActivity : AppCompatActivity() {
         sendMessage(getCurrentStory(), emoji)
         StoryReactions.addRecent(this, emoji)
         StoryReactions.fly(binding.reactionFxLayer, emoji)
-        showReactionToast("$emoji  Reaction sent")
     }
 
     /** "+": the full Reactions sheet (Recent + categories); tapping one sends it. */
@@ -1905,6 +1908,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 CommonUtils.showCustomDialogWithBinding(
                     this@PlayStatusActivity, "Do you want to send ${data.coins} coins to $name",
                     onYes = {
+                        pendingGiftCoins = data.coins.toString()
                         giftViewModel.hitSendGiftApi(
                             authToken(),
                             com.app.hihlo.model.send_gift.SendGiftRequest(
@@ -1926,14 +1930,36 @@ class PlayStatusActivity : AppCompatActivity() {
         sheet.show(supportFragmentManager, "story_gift")
     }
 
-    private fun sendMessage(other: Story, message: String) {
-        viewModel.hitSaveRecentChatDataApi(
-            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                this,
-                LOGIN_DATA
-            )?.payload?.authToken,
-            SaveRecentChatRequest(toUserId = getCurrentUser().user_id.toString(), message = message)
-        )
+    /**
+     * Story reply / reaction / coins go to the story owner's chat like Instagram
+     * (same Firestore chat + save-recent-chat as the Chat screen), see [StoryChat].
+     */
+    private fun sendMessage(other: Story, message: String, coins: Boolean = false) {
+        if (userStoryList.isEmpty()) return
+        val user = getCurrentUser()
+        val toId = user.user_id.toString()
+        val toName = user.userDetail.name.ifBlank { user.userDetail.username }
+        val toImage = user.userDetail.profile_image ?: ""
+        val appContext = applicationContext
+        lifecycleScope.launch {
+            val result = com.app.hihlo.utils.StoryChat.send(
+                appContext, toId, toName, toImage, message,
+                messageType = if (coins) com.app.hihlo.enum.MediaType.COIN.name
+                    else com.app.hihlo.enum.MediaType.REPLY.name,
+                availableCoins = availableCoins,
+                chargeFirstMessage = !coins
+            )
+            when (result) {
+                com.app.hihlo.utils.StoryChat.Result.NEED_COINS -> Toast.makeText(
+                    appContext,
+                    "You need atleast ${com.app.hihlo.model.staticModel.MIN_COINS_TO_INITIATE_CHAT} coins to initiate a chat",
+                    Toast.LENGTH_SHORT
+                ).show()
+                com.app.hihlo.utils.StoryChat.Result.FAILED ->
+                    Toast.makeText(appContext, "Couldn't send. Try again.", Toast.LENGTH_SHORT).show()
+                else -> if (!coins) giftViewModel.hitCoinDetailsApi(authToken())
+            }
+        }
     }
 
     private fun setObserver() {

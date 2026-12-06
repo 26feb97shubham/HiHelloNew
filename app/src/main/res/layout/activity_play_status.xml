@@ -403,19 +403,19 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-        <!-- Someone else's story, on the bottom of the photo: Message box, a
+        <!-- Someone else's story, UNDER the 9:16 photo (Ajay, round 6): Message box, a
              smiley (opens the quick reactions) and gift. While typing, the smiley
              and gift hide, the box grows and Send shows (PlayStatusActivity.setTyping). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/replyBar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="12dp"
-            app:layout_constraintBottom_toBottomOf="@id/storyFrame"
-            app:layout_constraintEnd_toEndOf="@id/storyFrame"
-            app:layout_constraintStart_toStartOf="@id/storyFrame">
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="12dp"
+            app:layout_constraintTop_toBottomOf="@id/storyFrame"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
 
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/sendEditText"

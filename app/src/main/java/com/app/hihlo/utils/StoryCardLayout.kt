@@ -16,10 +16,14 @@ package com.app.hihlo.utils
  *
  * TOP_GAP_DP: the 2dp progress line sits 5dp under the status bar, so the card starts
  * 3dp below it (Ajay asked for a small gap between the line and the card).
- * BOTTOM_GAP_DP: room under the card for your own story's buttons. Bigger gaps here
+ * BOTTOM_GAP_DP: room under the card for your own story's buttons, and on someone
+ * else's story for the Message / smiley / gift row, which sits under the card. Bigger gaps here
  * make the card narrower (side margins) on most phones, so keep them small.
  */
 object StoryCardLayout {
     const val TOP_GAP_DP = 10
     const val BOTTOM_GAP_DP = 62
+
+    /** Corner curve of the story card (Ajay, round 6: "very minimum"). Viewer and editor. */
+    const val RADIUS_DP = 4
 }

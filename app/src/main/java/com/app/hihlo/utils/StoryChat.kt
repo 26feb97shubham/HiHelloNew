@@ -36,6 +36,13 @@ object StoryChat {
 
     enum class Result { SENT, NEED_COINS, FAILED }
 
+    /** The story a message answers. [kind] is KIND_REACTION, KIND_REPLY or KIND_COINS. */
+    data class StoryRef(val url: String, val isVideo: Boolean, val kind: String)
+
+    const val KIND_REACTION = "reaction"
+    const val KIND_REPLY = "reply"
+    const val KIND_COINS = "coins"
+
     suspend fun send(
         context: Context,
         toUserId: String,
@@ -44,7 +51,8 @@ object StoryChat {
         message: String,
         messageType: String = MediaType.REPLY.name,
         availableCoins: Int? = null,
-        chargeFirstMessage: Boolean = true
+        chargeFirstMessage: Boolean = true,
+        story: StoryRef? = null
     ): Result {
         val me = Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload
         val myId = me?.userId?.toString().orEmpty()
@@ -78,7 +86,8 @@ object StoryChat {
                 myName = me?.name ?: me?.fullName ?: "",
                 myImage = me?.profileImage ?: "",
                 messageType = messageType,
-                message = message
+                message = message,
+                story = story
             )
             try {
                 val recent = if (messageType == MediaType.COIN.name) "$message Coins" else message
@@ -101,7 +110,8 @@ object StoryChat {
         myName: String,
         myImage: String,
         messageType: String,
-        message: String
+        message: String,
+        story: StoryRef?
     ) {
         val db = FirebaseFirestore.getInstance()
         val messageId = UUID.randomUUID().toString()
@@ -116,6 +126,12 @@ object StoryChat {
             "messageId" to messageId
         )
         if (messageType == MediaType.REPLY.name) msg["repliedMessage"] = STORY_LABEL
+        // Lets the chat draw it like Instagram: story thumbnail + "reacted to / replied to".
+        if (story != null && story.url.isNotBlank()) {
+            msg["storyUrl"] = story.url
+            msg["storyType"] = if (story.isVideo) "V" else "I"
+            msg["storyKind"] = story.kind
+        }
 
         db.collection("Messages").document(sender + "_" + receiver)
             .collection("chats").document(messageId).set(msg).await()

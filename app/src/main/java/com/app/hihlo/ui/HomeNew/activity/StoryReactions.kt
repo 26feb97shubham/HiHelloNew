@@ -183,6 +183,7 @@ object StoryReactions {
             cat.emojis.forEach { emoji ->
                 grid.addView(TextView(activity).apply {
                     text = emoji
+                    setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, cell * 0.56f)
                     gravity = Gravity.CENTER
                     includeFontPadding = false
@@ -202,6 +203,7 @@ object StoryReactions {
             }
             val icon = TextView(activity).apply {
                 text = cat.icon
+                setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 gravity = Gravity.CENTER
                 includeFontPadding = false
@@ -245,6 +247,7 @@ object StoryReactions {
 
         val big = TextView(ctx).apply {
             text = emoji
+            setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
             setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.14f)
             includeFontPadding = false
             alpha = 0f
@@ -286,6 +289,7 @@ object StoryReactions {
         repeat(6) { i ->
             val mini = TextView(ctx).apply {
                 text = emoji
+                setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, w * 0.056f)
                 includeFontPadding = false
                 alpha = 0f

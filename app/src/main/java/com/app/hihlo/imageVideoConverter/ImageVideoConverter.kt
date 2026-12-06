@@ -2786,6 +2786,9 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun addStickerOverlay(emoji: String) {
         val tv = TextView(this).apply {
             text = emoji
+            // Emoji take their alpha from the text colour: the theme's default grey
+            // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
+            setTextColor(android.graphics.Color.WHITE)
             background = null
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
             includeFontPadding = false

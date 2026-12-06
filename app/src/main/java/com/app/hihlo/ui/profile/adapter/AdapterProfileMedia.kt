@@ -12,6 +12,19 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
 
 class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) :RecyclerView.Adapter<AdapterProfileMedia.ViewHolder>() {
+
+    /** Width of one of the 3 grid columns (screen width minus the page's 2dp side margins). */
+    private fun cellWidth(view: android.view.View): Int {
+        val dm = view.resources.displayMetrics
+        return ((dm.widthPixels - 4 * dm.density) / 3f).toInt()
+    }
+
+    private val tileOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, 4 * view.resources.displayMetrics.density)
+        }
+    }
+
     class ViewHolder(val binding: AdapterShowProfileMediaBinding): RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -45,16 +58,17 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
             if (posts.data[position].asset_type == "V") {
                 urls = posts.data[position].playback_url?.split(",")?.map { it.trim() } ?: emptyList()
                 firstUrl = urls.firstOrNull() ?: posts.data[position].playback_url
-                image.updateLayoutParams {
-                    height = (200 * holder.binding.root.resources.displayMetrics.density).toInt()
-                }
+                // Profile design: videos are 9:16 tiles.
+                image.updateLayoutParams { height = cellWidth(root) * 16 / 9 }
             } else {
                 urls = posts.data[position].asset_url?.split(",")?.map { it.trim() } ?: emptyList()
                 firstUrl = urls.firstOrNull() ?: posts.data[position].asset_url
-                image.updateLayoutParams {
-                    height = (140 * holder.binding.root.resources.displayMetrics.density).toInt()
-                }
+                // Profile design: photo posts are 3:4 tiles.
+                image.updateLayoutParams { height = cellWidth(root) * 4 / 3 }
             }
+            // 4dp rounded tiles.
+            image.clipToOutline = true
+            image.outlineProvider = tileOutline
             //____________________________________________________________________
             val serverThumbnail = posts.data[position].thumbnail?.trim()
             val effectiveThumbnail = if (!serverThumbnail.isNullOrEmpty()) {

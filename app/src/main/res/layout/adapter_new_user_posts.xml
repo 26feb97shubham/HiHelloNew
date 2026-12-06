@@ -273,6 +273,39 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Thought (text-only) post: the text is the post (PostsAdapter.bindThought) -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/thoughtText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/dp_12"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/manrope_regular"
+            android:lineSpacingExtra="3dp"
+            android:maxLines="6"
+            android:textColor="@color/white_FEFEFF"
+            android:textSize="15sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/captionContainer" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/thoughtMore"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dp_12"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/manrope_semibold"
+            android:paddingVertical="2dp"
+            android:text="See more"
+            android:textColor="#A1A1AA"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/thoughtText" />
+
         <!-- Post image area -->
         <FrameLayout
             android:id="@+id/postMediaContainer"
@@ -280,7 +313,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             app:layout_goneMarginTop="8dp"
-            app:layout_constraintTop_toBottomOf="@id/captionContainer">
+            app:layout_constraintTop_toBottomOf="@id/thoughtMore">
 
             <!-- Single image (shown when only 1 image) -->
             <androidx.appcompat.widget.AppCompatImageView

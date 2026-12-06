@@ -2063,7 +2063,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 context = requireContext(),
                 anchor = itemView,
                 placement = com.app.hihlo.utils.UploadMenuPopup.Placement.BELOW,
-                onThought = { showThoughtComingSoon() },
+                onThought = { openThoughtComposer() },
                 onPost = { openPostImagePicker() },
                 onStory = { openStoryPicker() },
                 onClip = { openVideoPicker() },
@@ -2072,9 +2072,15 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    /** "Thought" (text post) needs a backend post type that doesn't exist yet. */
-    private fun showThoughtComingSoon() {
-        Toast.makeText(requireContext(), "Thought posts are coming soon", Toast.LENGTH_SHORT).show()
+    /** Thought (text post) composer from the Thought Flow design; the feed reloads after posting. */
+    private fun openThoughtComposer() {
+        activeVideoHolder?.pauseVideo()
+        ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {
+            if (isAdded && _binding != null) {
+                binding.rvPost.scrollToPosition(0)
+                refreshData()
+            }
+        }
     }
 
     /** Story gallery (Home "+" -> Story, or the STORY tab of the New post picker). */

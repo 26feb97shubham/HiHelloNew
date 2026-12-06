@@ -95,6 +95,9 @@ import androidx.palette.graphics.Palette
 class ImageVideoConverter : AppCompatActivity() {
 
     companion object {
+        /** Tag on sticker overlays (emoji with no background). */
+        private const val STICKER_TAG = "story_sticker"
+
         /** Boolean extra: hand video rendering to BackgroundUploadManager. */
         const val EXTRA_BACKGROUND_CONVERT = "background_convert"
 
@@ -1293,16 +1296,12 @@ class ImageVideoConverter : AppCompatActivity() {
 
         btnSticker.setOnClickListener {
             val stickerSheet = StickerPickerBottomSheet()
-            stickerSheet.onStickerSelected = { stickerText ->
-                addTextOverlay(stickerText, Color.WHITE, Typeface.DEFAULT, Gravity.CENTER)
-            }
+            stickerSheet.onStickerSelected = { stickerText -> addStickerOverlay(stickerText) }
             stickerSheet.show(supportFragmentManager, "StickerPicker")
         }
         toolSticker.setOnClickListener {
             val stickerSheet = StickerPickerBottomSheet()
-            stickerSheet.onStickerSelected = { stickerText ->
-                addTextOverlay(stickerText, Color.WHITE, Typeface.DEFAULT, Gravity.CENTER)
-            }
+            stickerSheet.onStickerSelected = { stickerText -> addStickerOverlay(stickerText) }
             stickerSheet.show(supportFragmentManager, "StickerPicker")
         }
 
@@ -2780,6 +2779,112 @@ class ImageVideoConverter : AppCompatActivity() {
         attachGesturesToView(container, isText = true)
     }
 
+    /**
+     * Sticker from the design: just the emoji with a soft shadow (no box or pill behind it),
+     * in the middle of the photo. One finger moves it, two fingers resize / rotate it, and
+     * dragging it onto the bin at the bottom deletes it.
+     */
+    private fun addStickerOverlay(emoji: String) {
+        val tv = TextView(this).apply {
+            text = emoji
+            background = null
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setShadowLayer(dpToPx(6).toFloat(), 0f, dpToPx(3).toFloat(), 0x47000000)
+            // Room for the shadow so it isn't clipped.
+            setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8))
+        }
+        val container = FrameLayout(this).apply {
+            tag = STICKER_TAG
+            isClickable = true
+            clipChildren = false
+            clipToPadding = false
+        }
+        container.addView(tv, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+        overlayContainer.addView(container, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+        attachGesturesToView(container, isText = true)
+        container.alpha = 0f
+        container.scaleX = 0.6f
+        container.scaleY = 0.6f
+        container.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start()
+    }
+
+    private var stickerTrash: ImageView? = null
+    private var stickerTrashHot = false
+
+    /** Bin shown at the bottom while a sticker is being dragged. */
+    private fun stickerTrashView(): ImageView {
+        stickerTrash?.let { return it }
+        val content = findViewById<FrameLayout>(android.R.id.content)
+        val size = dpToPx(64)
+        val bin = ImageView(this).apply {
+            setImageResource(R.drawable.ic_sheet_trash)
+            setColorFilter(Color.WHITE)
+            setPadding(dpToPx(18), dpToPx(18), dpToPx(18), dpToPx(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x59000000)
+                setStroke(dpToPx(2), 0xCCFFFFFF.toInt())
+            }
+            elevation = dpToPx(40).toFloat()
+            visibility = View.GONE
+        }
+        content.addView(bin, FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dpToPx(110)
+        })
+        stickerTrash = bin
+        return bin
+    }
+
+    private fun updateStickerTrash(sticker: View, rawX: Float, rawY: Float) {
+        val bin = stickerTrashView()
+        if (bin.visibility != View.VISIBLE) {
+            bin.visibility = View.VISIBLE
+            bin.alpha = 0f
+            bin.animate().alpha(1f).setDuration(150).start()
+        }
+        val loc = IntArray(2).also { bin.getLocationOnScreen(it) }
+        val cx = loc[0] + bin.width / 2f
+        val cy = loc[1] + bin.height / 2f
+        val hot = kotlin.math.hypot(rawX - cx, rawY - cy) < dpToPx(72)
+        if (hot != stickerTrashHot) {
+            stickerTrashHot = hot
+            bin.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            (bin.background as? android.graphics.drawable.GradientDrawable)?.apply {
+                setColor(if (hot) 0xFFE5484D.toInt() else 0x59000000)
+                setStroke(dpToPx(2), if (hot) 0xFFE5484D.toInt() else 0xCCFFFFFF.toInt())
+            }
+            bin.animate().scaleX(if (hot) 1.18f else 1f).scaleY(if (hot) 1.18f else 1f).setDuration(120).start()
+            sticker.alpha = if (hot) 0.5f else 1f
+        }
+    }
+
+    /** Hides the bin; returns true when the sticker was dropped on it (and removes it). */
+    private fun finishStickerDrag(sticker: View): Boolean {
+        val dropped = stickerTrashHot
+        stickerTrashHot = false
+        stickerTrash?.apply {
+            visibility = View.GONE
+            scaleX = 1f
+            scaleY = 1f
+            (background as? android.graphics.drawable.GradientDrawable)?.apply {
+                setColor(0x59000000)
+                setStroke(dpToPx(2), 0xCCFFFFFF.toInt())
+            }
+        }
+        sticker.alpha = 1f
+        if (dropped) {
+            (sticker.parent as? ViewGroup)?.removeView(sticker)
+            if (selectedView === sticker) selectedView = null
+        }
+        return dropped
+    }
+
     private fun hideKeyboard(view: View) {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(view.windowToken, 0)
@@ -2834,6 +2939,7 @@ class ImageVideoConverter : AppCompatActivity() {
                             if (isText) {
                                 v.translationX = translationX
                                 v.translationY = translationY
+                                if (v.tag == STICKER_TAG) updateStickerTrash(v, event.rawX, event.rawY)
                             } else {
                                 val clampedTranslation = clampImageTranslation(v, translationX, translationY)
                                 v.translationX = clampedTranslation.first
@@ -2859,6 +2965,11 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (v.tag == STICKER_TAG) {
+                        // Pinching, not deleting.
+                        stickerTrashHot = false
+                        finishStickerDrag(v)
+                    }
                     if (event.pointerCount == 2) {
                         mode = 2
                         initialDistance = getRawDistance(event)
@@ -2871,7 +2982,16 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                    if (isText) {
+                    if (v.tag == STICKER_TAG) {
+                        // Stickers: no text editor on tap; dropping on the bin deletes it.
+                        if (event.actionMasked == MotionEvent.ACTION_UP && finishStickerDrag(v)) {
+                            mode = 0
+                            return@setOnTouchListener true
+                        }
+                        if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+                            stickerTrash?.visibility = View.GONE
+                        }
+                    } else if (isText) {
                         if (event.actionMasked == MotionEvent.ACTION_UP && mode == 1) {
                             val dx = abs(event.rawX - downX)
                             val dy = abs(event.rawY - downY)
@@ -2899,6 +3019,10 @@ class ImageVideoConverter : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    if (v.tag == STICKER_TAG) {
+                        stickerTrashHot = false
+                        finishStickerDrag(v)
+                    }
                     v.setLayerType(View.LAYER_TYPE_NONE, null)
                     mode = 0
                     hideRotationTooltip(v.rotation)

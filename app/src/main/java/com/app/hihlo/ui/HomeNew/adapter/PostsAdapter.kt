@@ -87,6 +87,9 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Thought posts show this many lines before "See more". */
+        private const val THOUGHT_LINES = 6
+
         /** Feed cards have 4dp side margins, so the media is the screen width minus 8dp. */
         fun cardMediaWidth(context: Context): Int {
             val dm = context.resources.displayMetrics
@@ -210,7 +213,7 @@ class PostsAdapter(
         val width = cardMediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
-            if (post.asset_type?.uppercase() == "V") continue
+            if (post.asset_type?.uppercase() == "V" || post.asset_type?.uppercase() == "T") continue
             val height = mediaHeightFor(post, width)
             val urls = getMediaUrls(post)
             if (urls.size > 1) {
@@ -779,7 +782,17 @@ class PostsAdapter(
 
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)
-                if (assetType == "V") {
+                // Thought (text-only) post: no media at all.
+                val isThought = assetType == com.app.hihlo.ui.HomeNew.ThoughtComposer.ASSET_TYPE_THOUGHT
+                postMediaContainer.isVisible = !isThought
+                if (isThought) {
+                    postImage.visibility = View.GONE
+                    postViewPager.visibility = View.GONE
+                    postImageCounter.visibility = View.GONE
+                    postDotIndicator.visibility = View.GONE
+                    postVideo.visibility = View.GONE
+                    videoMuteButton.visibility = View.GONE
+                } else if (assetType == "V") {
                     postImage.visibility = View.GONE
                     postViewPager.visibility = View.GONE
                     postImageCounter.visibility = View.GONE
@@ -932,6 +945,47 @@ class PostsAdapter(
                     binding.moreLessText.visibility = View.GONE
                     binding.captionContainer.visibility = View.GONE
                 }
+                bindThought(post, isThought)
+            }
+        }
+
+        /**
+         * Thought post (Thought Flow design): the text is the post. Up to 6 lines, then
+         * "See more" / "See less"; #hashtags in blue.
+         */
+        private fun bindThought(post: Post, isThought: Boolean) {
+            val tv = binding.thoughtText
+            val more = binding.thoughtMore
+            if (!isThought) {
+                tv.visibility = View.GONE
+                more.visibility = View.GONE
+                return
+            }
+            binding.captionContainer.visibility = View.GONE
+            val text = post.caption?.trim().orEmpty()
+            val spannable = SpannableStringBuilder(text)
+            Regex("#\\w+").findAll(text).forEach { m ->
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(0xFF5AA9FF.toInt()),
+                    m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            tv.text = spannable
+            tv.visibility = View.VISIBLE
+            val key = post.id.toString()
+            val expanded = expandedCaptions.contains(key)
+            tv.maxLines = if (expanded) Int.MAX_VALUE else THOUGHT_LINES
+            more.visibility = View.GONE
+            more.text = if (expanded) "See less" else "See more"
+            tv.post {
+                val layout = tv.layout ?: return@post
+                val clipped = layout.lineCount > THOUGHT_LINES ||
+                    (layout.lineCount == THOUGHT_LINES && layout.getEllipsisCount(THOUGHT_LINES - 1) > 0)
+                more.visibility = if (expanded || clipped) View.VISIBLE else View.GONE
+            }
+            more.setOnClickListener {
+                if (expandedCaptions.contains(key)) expandedCaptions.remove(key) else expandedCaptions.add(key)
+                bindThought(post, true)
             }
         }
 

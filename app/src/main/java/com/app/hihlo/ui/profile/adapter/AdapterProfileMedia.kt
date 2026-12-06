@@ -11,23 +11,34 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
 
-class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) :RecyclerView.Adapter<AdapterProfileMedia.ViewHolder>() {
+/**
+ * Profile grid, Instagram style. Posts tab: every tile is the same square, whatever the
+ * post's ratio. Videos tab ([tallTiles] = true): every tile is a 9:16 rectangle.
+ * Thin 1dp gap (0.5dp margin per tile), no rounded corners. Each tile shows the photo /
+ * video icon top-left and, for videos, the length bottom-right (like the picker).
+ */
+class AdapterProfileMedia(
+    val posts: Posts,
+    private val tallTiles: Boolean = false,
+    val getSelectedItem: (Int) -> Unit
+) : RecyclerView.Adapter<AdapterProfileMedia.ViewHolder>() {
 
-    /** Width of one of the 3 grid columns (screen width minus the page's 2dp side margins). */
+    /** Width of one of the 3 grid columns (inside the 0.5dp tile margins). */
+    private var cellW = 0
+
     private fun cellWidth(view: android.view.View): Int {
+        if (cellW > 0) return cellW
         val dm = view.resources.displayMetrics
-        return ((dm.widthPixels - 4 * dm.density) / 3f).toInt()
-    }
-
-    private val tileOutline = object : android.view.ViewOutlineProvider() {
-        override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
-            outline.setRoundRect(0, 0, view.width, view.height, 4 * view.resources.displayMetrics.density)
-        }
+        return ((dm.widthPixels - 4 * dm.density) / 3f - dm.density).toInt()
     }
 
     class ViewHolder(val binding: AdapterShowProfileMediaBinding): RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        if (parent.width > 0) {
+            val dm = parent.resources.displayMetrics
+            cellW = ((parent.width - parent.paddingLeft - parent.paddingRight) / 3f - dm.density).toInt()
+        }
         return ViewHolder(AdapterShowProfileMediaBinding.inflate(LayoutInflater.from(parent.context), parent, false))
     }
 
@@ -36,7 +47,11 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.binding.isVideoIcon.isVisible = posts.data[position].asset_type == "V"
+        val isVideo = posts.data[position].asset_type == "V"
+        holder.binding.isVideoIcon.isVisible = false
+        holder.binding.ivMediaType.setImageResource(
+            if (isVideo) com.app.hihlo.R.drawable.ic_picker_type_video else com.app.hihlo.R.drawable.ic_picker_type_image
+        )
 
         holder.binding.apply {
             /*if (posts.data[position].asset_type == "V") {
@@ -58,17 +73,13 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
             if (posts.data[position].asset_type == "V") {
                 urls = posts.data[position].playback_url?.split(",")?.map { it.trim() } ?: emptyList()
                 firstUrl = urls.firstOrNull() ?: posts.data[position].playback_url
-                // Profile design: videos are 9:16 tiles.
-                image.updateLayoutParams { height = cellWidth(root) * 16 / 9 }
+
             } else {
                 urls = posts.data[position].asset_url?.split(",")?.map { it.trim() } ?: emptyList()
                 firstUrl = urls.firstOrNull() ?: posts.data[position].asset_url
-                // Profile design: photo posts are 3:4 tiles.
-                image.updateLayoutParams { height = cellWidth(root) * 4 / 3 }
             }
-            // 4dp rounded tiles.
-            image.clipToOutline = true
-            image.outlineProvider = tileOutline
+            // Same size for every tile: square on Posts, 9:16 on Videos (Instagram).
+            image.updateLayoutParams { height = if (tallTiles) cellWidth(root) * 16 / 9 else cellWidth(root) }
             //____________________________________________________________________
             // Try every image the API may give for this post, in order, so a tile is never left black:
             // server thumbnail, per-media thumbnails, the locally cached cover, the Bunny thumbnail next to
@@ -79,6 +90,17 @@ class AdapterProfileMedia(val posts: Posts, val getSelectedItem: (Int) -> Unit) 
             val tileH = image.layoutParams.height.takeIf { it > 0 } ?: tileW
             val videos = if (item.asset_type == "V") videoCandidates(item, firstUrl) else emptyList()
             loadTile(image, tileCandidates(root.context, item, firstUrl), tileW, tileH, videos)
+
+            // Video length, bottom-right (read from the video; the API doesn't send it).
+            if (isVideo) {
+                // Playlists first: reading the length from one is a few KB.
+                com.app.hihlo.utils.VideoFrameCache.loadDuration(
+                    tvDuration, videos.sortedBy { if (it.contains(".m3u8", ignoreCase = true)) 0 else 1 }
+                )
+            } else {
+                com.app.hihlo.utils.VideoFrameCache.cancelDuration(tvDuration)
+                tvDuration.isVisible = false
+            }
 
             // Show stacked-images icon if this post has multiple images
             multiImageIcon.isVisible = urls.size > 1

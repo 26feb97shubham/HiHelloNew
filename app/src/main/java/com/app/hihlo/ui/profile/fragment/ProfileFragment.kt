@@ -522,8 +522,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.apply {
             post.text = statText(postsCount, "Post")
             reels.text = statText(reelsCount, "Reels")
-            followers.text = statText(followersCount, "Followers")
-            following.text = statText(followingCount, "Following")
+            followers.text = statText(followersCount, "Followers", R.drawable.ic_profile_followers)
+            following.text = statText(followingCount, "Following", R.drawable.ic_profile_following)
         }
     }
 
@@ -824,13 +824,27 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
-    /** "10" bold and a bit bigger on top, the label under it (profile stats row). */
-    private fun statText(count: Int?, label: String): CharSequence {
+    /**
+     * "10" bold and a bit bigger on top, the label under it (profile stats row).
+     * [iconRes]: optional icon left of the number (Followers / Following, Ajay's icons).
+     */
+    private fun statText(count: Int?, label: String, iconRes: Int? = null): CharSequence {
         val number = (count ?: 0).toString()
         return android.text.SpannableStringBuilder().apply {
+            val icon = iconRes?.let { androidx.core.content.ContextCompat.getDrawable(requireContext(), it) }
+            if (icon != null) {
+                val size = (18 * resources.displayMetrics.density).toInt()
+                icon.setBounds(0, 0, size, size)
+                append("x ")
+                setSpan(
+                    android.text.style.ImageSpan(icon, android.text.style.DynamicDrawableSpan.ALIGN_CENTER),
+                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            val start = length
             append(number)
-            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, number.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(android.text.style.RelativeSizeSpan(1.2f), 0, number.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.RelativeSizeSpan(1.2f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             append("\n")
             append(label)
         }

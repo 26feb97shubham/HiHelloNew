@@ -169,8 +169,8 @@
                     android:id="@+id/tvCaptionLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="16dp"
                     android:fontFamily="@font/manrope_semibold"
                     android:text="@string/caption"
                     android:textColor="@color/white"
@@ -182,7 +182,7 @@
                     android:id="@+id/tvCaptionCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="24dp"
+                    android:layout_marginEnd="16dp"
                     android:fontFamily="@font/manrope_medium"
                     android:text="0 / 500"
                     android:textColor="#A6A6AB"
@@ -228,28 +228,28 @@
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/btnCaptionEmoji"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
                             android:background="@drawable/bg_story_caption_tool"
-                            android:padding="9dp"
+                            android:padding="8dp"
                             android:src="@drawable/ic_story_caption_emoji" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/btnCaptionMention"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="10dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
                             android:background="@drawable/bg_story_caption_tool"
-                            android:padding="9dp"
+                            android:padding="8dp"
                             android:src="@drawable/ic_story_mention" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/btnCaptionHash"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="10dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
                             android:background="@drawable/bg_story_caption_tool"
-                            android:padding="9dp"
+                            android:padding="8dp"
                             android:src="@drawable/ic_story_caption_hash" />
 
                     </LinearLayout>

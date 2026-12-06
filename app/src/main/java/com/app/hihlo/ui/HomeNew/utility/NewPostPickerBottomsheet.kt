@@ -1050,10 +1050,11 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_new_post_picker_media, parent, false)
-            // Square cells: (grid width - side padding) / 4, minus the 3dp margin on each side.
+            // 3 columns. Tile width = (grid width - side padding) / 3 minus the 3dp margin on each
+            // side; the height is 7/6 of that width (a little taller than wide, as in the design).
             val gridW = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            val side = (gridW - parent.paddingLeft - parent.paddingRight) / GRID_COLUMNS
-            view.layoutParams = view.layoutParams.apply { height = side - dp(6) }
+            val tileW = (gridW - parent.paddingLeft - parent.paddingRight) / GRID_COLUMNS - dp(6)
+            view.layoutParams = view.layoutParams.apply { height = tileW * 7 / 6 }
             return ViewHolder(view)
         }
 
@@ -1180,7 +1181,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     }
 
     companion object {
-        const val GRID_COLUMNS = 4
+        const val GRID_COLUMNS = 3
         const val MODE_POST = "post"
         const val MODE_STATUS = "status"
         const val MODE_REEL = "reel"

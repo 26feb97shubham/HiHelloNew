@@ -147,25 +147,17 @@ class PostCaptionPage private constructor(
 
     // ---------------------------------------------------------------- carousel
 
+    /** Card height in px once the pager has its size (-1 = fill the pager). */
+    private var cardHeightPx = -1
+
     private fun setupPager(startIndex: Int) {
         val dm = activity.resources.displayMetrics
-        val screenW = dm.widthPixels
         val gap = (12 * dm.density).toInt()
-        // Same size rules as the story card: never taller than it, at most 62% wide.
-        val maxH = screenW * 0.54f * 16f / 9f
-        var cardW = screenW * 0.62f
-        var cardH = cardW / ratio
-        if (cardH > maxH) {
-            cardH = maxH
-            cardW = cardH * ratio
-        }
-        if (items.size <= 1) cardW = cardW.coerceAtMost(screenW.toFloat())
-        val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
-
-        pager.layoutParams = pager.layoutParams.apply { height = cardH.toInt() }
+        // The pager fills all the free height between the header and the caption; the card
+        // gets the biggest size that fits it with the post's ratio (see applyCardSize).
+        pager.post { applyCardSize() }
         pager.offscreenPageLimit = 1
         (pager.getChildAt(0) as? RecyclerView)?.apply {
-            setPadding(sidePad, 0, sidePad, 0)
             clipToPadding = false
             clipChildren = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -189,6 +181,25 @@ class PostCaptionPage private constructor(
         updateCounter(startIndex)
     }
 
+    private fun applyCardSize() {
+        val dm = activity.resources.displayMetrics
+        val screenW = dm.widthPixels
+        val maxH = pager.height.takeIf { it > 0 } ?: return
+        // Several items: the selected one is at most 72% wide so the neighbours peek in.
+        // One item: it can use the full width minus the page margins.
+        val maxW = if (items.size > 1) screenW * 0.72f else screenW - 32 * dm.density
+        var cardH = maxH.toFloat()
+        var cardW = cardH * ratio
+        if (cardW > maxW) {
+            cardW = maxW
+            cardH = cardW / ratio
+        }
+        val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
+        (pager.getChildAt(0) as? RecyclerView)?.setPadding(sidePad, 0, sidePad, 0)
+        cardHeightPx = cardH.toInt()
+        adapter.notifyDataSetChanged()
+    }
+
     private fun updateCounter(position: Int) {
         tvCounter.visibility = if (items.size > 1) View.VISIBLE else View.GONE
         tvCounter.text = "${position + 1} / ${items.size}"
@@ -210,6 +221,12 @@ class PostCaptionPage private constructor(
 
         override fun onBindViewHolder(holder: MediaHolder, position: Int) {
             val item = items[position]
+            if (cardHeightPx > 0) {
+                val border = holder.itemView.findViewById<View>(R.id.mediaBorder)
+                if (border.layoutParams.height != cardHeightPx) {
+                    border.layoutParams = border.layoutParams.apply { height = cardHeightPx }
+                }
+            }
             Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
             holder.image.visibility = View.VISIBLE
             holder.playerView.visibility = View.GONE

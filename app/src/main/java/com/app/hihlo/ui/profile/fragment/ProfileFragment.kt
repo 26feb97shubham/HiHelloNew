@@ -641,6 +641,155 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         dialog.setContentView(root)
         (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         dialog.show()
+        noDim(dialog)
+    }
+
+    /** No grey dim behind our cover sheets (Ajay): the profile stays fully visible. */
+    private fun noDim(dialog: android.app.Dialog) {
+        dialog.window?.apply {
+            setDimAmount(0f)
+            clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+    }
+
+    // ───────────── Cover: Camera / Gallery ─────────────
+
+    /** Camera icon on the cover: choose Camera or Gallery first. */
+    private fun openCoverOptions() {
+        val ctx = requireContext()
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val root = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(16))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF1C1C1C.toInt())
+                val r = dp(20).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+        }
+        root.addView(View(ctx).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF4A4A52.toInt()); cornerRadius = dp(3).toFloat() }
+        }, android.widget.LinearLayout.LayoutParams(dp(44), dp(5)).apply {
+            gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
+        })
+        root.addView(android.widget.TextView(ctx).apply {
+            text = "Change cover photo"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 17f
+            typeface = resources.getFont(R.font.manrope_semibold)
+            setPadding(dp(4), 0, 0, dp(6))
+        })
+        fun row(icon: Int, label: String, onClick: () -> Unit) {
+            root.addView(android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(4), 0, dp(4), 0)
+                val ta = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                background = ta.getDrawable(0)
+                ta.recycle()
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageResource(icon)
+                    imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+                }, android.widget.LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(android.widget.TextView(ctx).apply {
+                    text = label
+                    setTextColor(android.graphics.Color.WHITE)
+                    textSize = 15f
+                    typeface = resources.getFont(R.font.manrope_medium)
+                }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
+                setOnClickListener {
+                    dialog.dismiss()
+                    onClick()
+                }
+            }, android.widget.LinearLayout.LayoutParams(-1, dp(52)))
+        }
+        row(R.drawable.ic_cover_camera, "Camera") { openCoverCamera() }
+        row(R.drawable.ic_cover_gallery, "Gallery") { openCoverPicker() }
+        dialog.setContentView(root)
+        (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        dialog.show()
+        noDim(dialog)
+    }
+
+    private var pendingCoverPhoto: File? = null
+
+    /** After a camera cover is uploaded: the next profile load makes the newest photo post the cover. */
+    private var setNewestPhotoAsCover = false
+
+    private val coverCameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) launchCoverCamera()
+            else Toast.makeText(requireContext(), "Camera permission is needed", Toast.LENGTH_SHORT).show()
+        }
+
+    private val coverTakePicture =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            val file = pendingCoverPhoto
+            pendingCoverPhoto = null
+            if (!saved || file == null || !file.exists() || file.length() == 0L || _binding == null) return@registerForActivityResult
+            uploadCameraCover(file)
+        }
+
+    private fun openCoverCamera() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            requireContext(), android.Manifest.permission.CAMERA
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) launchCoverCamera() else coverCameraPermission.launch(android.Manifest.permission.CAMERA)
+    }
+
+    private fun launchCoverCamera() {
+        try {
+            val dir = File(requireContext().cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "cover_camera_${System.currentTimeMillis()}.jpg")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                requireContext(), "${requireContext().packageName}.provider", file
+            )
+            pendingCoverPhoto = file
+            coverTakePicture.launch(uri)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(requireContext(), "Can't open the camera", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * There is no "upload cover" API: the cover must be one of your photo posts
+     * (set-cover-photo takes a post id). So the camera photo is shown as the cover
+     * right away, posted as a photo post, and once the profile reloads the newest
+     * photo post is set as the cover.
+     */
+    private fun uploadCameraCover(file: File) {
+        coverExpanded = false
+        setCoverHeight((150 * resources.displayMetrics.density).toInt(), animate = false)
+        Glide.with(this).load(file).centerCrop().into(binding.coverPhoto)
+        val appContext = requireContext().applicationContext
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+            appContext, LOGIN_DATA
+        )?.payload?.authToken
+        lifecycleScope.launch {
+            val ok = try {
+                val thumb = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    ImageThumbnailUtils.createImageThumbnail(appContext, file)
+                } ?: File("")
+                val r = com.app.hihlo.network_call.repository.ApiRepository().addPostApiMultiPart(
+                    token, "I", "", com.app.hihlo.utils.PostRatio.PORTRAIT_3_4, thumb, listOf(file)
+                )
+                r.status == 1
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+            if (!ok) {
+                Toast.makeText(appContext, "Couldn't update the cover", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (_binding == null) return@launch
+            setNewestPhotoAsCover = true
+            forceMyProfileMediaRefresh = true
+            viewModel.hitProfileDataApi(token, "1", "14")
+        }
     }
 
     private fun coverUrlOf(assetUrl: String?): String? {
@@ -1092,6 +1241,16 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             posts
         }
 
+        var coverHandled = false
+        if (setNewestPhotoAsCover) {
+            setNewestPhotoAsCover = false
+            postsForCover.data.firstOrNull { !it.asset_type.equals("V", true) && !it.asset_url.isNullOrBlank() }
+                ?.let { newest ->
+                    setCoverFromPost(newest, coverUrlOf(newest.asset_url))
+                    coverHandled = true
+                }
+        }
+
         val coverPost = postsForCover.data.firstOrNull { post ->
             post.is_cover?.equals("TRUE", ignoreCase = true) == true ||
                     post.is_cover == "1" ||
@@ -1106,7 +1265,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             rawCoverUrl
         }
 
-        if (!coverImageUrl.isNullOrEmpty()) {
+        if (coverHandled) {
+            // The camera cover was just set from the newest post (setCoverFromPost).
+        } else if (!coverImageUrl.isNullOrEmpty()) {
             Glide.with(this)
                 .load(coverImageUrl)
                 .placeholder(R.drawable.app_logo)
@@ -2128,7 +2289,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         // Social links
         binding.addSocialLinkBtn.setOnClickListener { openSocialLinksSheet() }
-        binding.coverCameraButton.setOnClickListener { openCoverPicker() }
+        binding.coverCameraButton.setOnClickListener { openCoverOptions() }
         binding.coverPhoto.setOnClickListener { toggleCoverExpanded() }
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
         binding.repostTab.setOnClickListener(null)

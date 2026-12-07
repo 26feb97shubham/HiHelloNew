@@ -420,13 +420,13 @@ class EditProfileNewFragment : Fragment() {
             content.findViewById<View>(R.id.etSearchCity).visibility =
                 if (showSearch) View.VISIBLE else View.GONE
             // Ajay (2026-12-07): the list has a fixed height and scrolls inside it, and the
-            // whole page still scrolls: a drag on the list moves the list while it can move
-            // that way; at its top / bottom (or outside it) the drag moves the page.
+            // whole page still scrolls. Nested scrolling does exactly that: a drag on the
+            // list moves the list first, and what is left at its top / bottom moves the page
+            // (the page never steals a drag the list started).
             content.findViewById<RecyclerView>(R.id.rvCities).apply {
-                isNestedScrollingEnabled = false
+                isNestedScrollingEnabled = true
                 overScrollMode = View.OVER_SCROLL_NEVER
                 layoutParams.height = fixedListHeight()
-                addOnItemTouchListener(ListOrPageScroll())
                 addOnScrollListener(object : RecyclerView.OnScrollListener() {
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                         val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
@@ -440,31 +440,6 @@ class EditProfileNewFragment : Fragment() {
         /** Fixed list height: 240dp, but never more than 35% of the screen (small phones). */
         private fun fixedListHeight(): Int =
             minOf((240 * d).toInt(), (resources.displayMetrics.heightPixels * 0.35f).toInt())
-
-        /**
-         * Hands the drag to the page when the list can't move that way any more. The page
-         * (NestedScrollView) only takes over a drag when the child lets it intercept.
-         */
-        private inner class ListOrPageScroll : RecyclerView.SimpleOnItemTouchListener() {
-            private var downY = 0f
-            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downY = e.y
-                        rv.parent?.requestDisallowInterceptTouchEvent(
-                            rv.canScrollVertically(1) || rv.canScrollVertically(-1)
-                        )
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val dy = e.y - downY
-                        // Finger up = list wants to go down (+1); finger down = list wants to go up (-1).
-                        val listCanMove = if (dy < 0) rv.canScrollVertically(1) else rv.canScrollVertically(-1)
-                        if (!listCanMove) rv.parent?.requestDisallowInterceptTouchEvent(false)
-                    }
-                }
-                return false
-            }
-        }
 
         /** Called when the list is scrolled near its end (City paging). */
 
@@ -629,11 +604,8 @@ class EditProfileNewFragment : Fragment() {
         dialog.setContentView(root)
         (root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         dialog.show()
-        // No grey dim behind the sheet (Ajay).
-        dialog.window?.apply {
-            setDimAmount(0f)
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        }
+        // No grey dim and no white behind the sheet's corners / nav bar (Ajay).
+        com.app.hihlo.utils.SheetChrome.clean(dialog)
     }
 
     private fun openPhotoCamera() {

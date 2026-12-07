@@ -644,7 +644,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         dialog.setContentView(root)
         (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         dialog.show()
-        noDim(dialog)
+        // No dim and no white behind the sheet's corners / nav bar (Ajay, 2026-12-07).
+        com.app.hihlo.utils.SheetChrome.clean(dialog)
     }
 
     /** No grey dim behind our cover sheets (Ajay): the profile stays fully visible. */
@@ -722,7 +723,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         dialog.setContentView(root)
         (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         dialog.show()
-        noDim(dialog)
+        // No dim and no white behind the sheet's corners / nav bar (Ajay, 2026-12-07).
+        com.app.hihlo.utils.SheetChrome.clean(dialog)
     }
 
     private var pendingCoverPhoto: File? = null

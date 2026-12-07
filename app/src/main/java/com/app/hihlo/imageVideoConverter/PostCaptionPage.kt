@@ -196,6 +196,16 @@ class PostCaptionPage private constructor(
             pager.layoutParams = lp
         }
         adapter.notifyDataSetChanged()
+        // The pager was placed on the start item before the side padding existed, so the
+        // selected card sat off-centre with the neighbour overlapping it and the scale of
+        // the old place (Ajay screenshot, 2026-12-07). Snap it to the centre again and
+        // redo the page scale once the new size is laid out.
+        pager.post {
+            val rv = pager.getChildAt(0) as? RecyclerView ?: return@post
+            (rv.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
+                ?.scrollToPositionWithOffset(pager.currentItem, 0)
+            rv.post { pager.requestTransform() }
+        }
     }
 
     private fun updateCounter(position: Int) {

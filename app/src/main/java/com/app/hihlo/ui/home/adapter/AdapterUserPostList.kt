@@ -101,7 +101,7 @@ class AdapterUserPostList(
                             0
                         }
                         postImageCounter.text = "${initialPage + 1}/${urls.size}"
-                        val carouselAdapter = com.app.hihlo.ui.HomeNew.adapter.FeedCarouselAdapter(urls)
+                        val carouselAdapter = com.app.hihlo.ui.HomeNew.adapter.FeedCarouselAdapter.fromUrls(urls)
                         postViewPager.adapter = carouselAdapter
                         postViewPager.setCurrentItem(initialPage, false)
                         postDotIndicator.visibility = android.view.View.VISIBLE
@@ -282,7 +282,7 @@ class AdapterUserPostList(
                             0
                         }
                         postImageCounter.text = "${initialPage + 1}/${profileUrls.size}"
-                        val carouselAdapter = com.app.hihlo.ui.HomeNew.adapter.FeedCarouselAdapter(profileUrls)
+                        val carouselAdapter = com.app.hihlo.ui.HomeNew.adapter.FeedCarouselAdapter.fromUrls(profileUrls)
                         postViewPager.adapter = carouselAdapter
                         postViewPager.setCurrentItem(initialPage, false)
                         postDotIndicator.visibility = android.view.View.VISIBLE

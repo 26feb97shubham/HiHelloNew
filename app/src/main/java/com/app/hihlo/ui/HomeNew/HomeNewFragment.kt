@@ -2493,6 +2493,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
         isOpeningMediaEditor = false
+        if (result.resultCode == com.app.hihlo.imageVideoConverter.ImageVideoConverter.RESULT_BACK_TO_PICKER) {
+            // Back from the post video ratio page: open the gallery again (same as photos).
+            if (isAdded && _binding != null) openPostImagePicker()
+            return@registerForActivityResult
+        }
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val data = result.data
         val uriString = data?.getStringExtra(com.app.hihlo.ui.profile.fragment.ProfileFragment.EXTRA_CROPPED_URI)

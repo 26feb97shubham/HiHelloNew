@@ -3386,6 +3386,12 @@ class AddReelFragment : Fragment() {
     private var postContrast = 0
     private var postSaturation = 0
     private var postPreparedFiles: List<File> = emptyList()
+    /**
+     * Videos of a mixed post, by position: [postPreparedFiles] holds their
+     * cropped first frame (cover / preview), and the clip itself is rendered
+     * with this spec when Share is tapped (in the background, like stories).
+     */
+    private var postVideoSpecs: Map<Int, VideoExportSpec> = emptyMap()
     private var isPreparingPostPhotos = false
     private var postMusicName: String? = null
     /** Start of the 30 s part of the song chosen in the clip sheet (UI only, not uploaded yet). */
@@ -3441,7 +3447,8 @@ class AddReelFragment : Fragment() {
         // Client rule (2026-12-06): square corners, so the photo is cropped exactly to the ratio.
         b.pagerContainer.clipToOutline = false
 
-        val adapter = PostPhotoPagerAdapter(photos)
+        val appCtx = requireContext().applicationContext
+        val adapter = PostPhotoPagerAdapter(photos) { PostPhotoPagerAdapter.isVideoUri(appCtx, it) }
         photoAdapter = adapter
         b.imageViewPager.isVisible = true
         b.imageViewPager.offscreenPageLimit = MAX_POST_PHOTOS
@@ -3673,11 +3680,11 @@ class AddReelFragment : Fragment() {
         val adapter = photoAdapter ?: return
         val room = MAX_POST_PHOTOS - adapter.itemCount
         if (room <= 0) {
-            Toast.makeText(requireContext(), "You can add up to $MAX_POST_PHOTOS photos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "You can add up to $MAX_POST_PHOTOS items", Toast.LENGTH_SHORT).show()
             return
         }
         val picker = NewPostPickerBottomsheet()
-        picker.imagesOnly = true
+        picker.addingToPost = true
         picker.maxSelection = room
         picker.setOnMultiMediaSelectedListener { uris ->
             val fresh = uris.filter { uri -> adapter.photos.none { it.uri == uri } }.take(room)
@@ -4008,9 +4015,11 @@ class AddReelFragment : Fragment() {
         binding.postLoadingOverlay.isVisible = true
 
         val filter = currentPostColorFilter()
+        val colorMatrix = filter?.let { f -> ColorMatrix().also { f.getColorMatrix(it) } }
         val jobs = adapter.photos.mapIndexed { i, photo ->
-            Triple(
+            PostPrepJob(
                 photo.uri,
+                photo.isVideo,
                 PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy),
                 captureOverlayForPage(i, frameW, frameH)
             )
@@ -4019,18 +4028,30 @@ class AddReelFragment : Fragment() {
         val stamp = System.currentTimeMillis()
 
         viewLifecycleOwner.lifecycleScope.launch {
+            val specs = mutableMapOf<Int, VideoExportSpec>()
             val files = withContext(Dispatchers.Default) {
-                jobs.mapIndexedNotNull { i, (uri, crop, overlay) ->
+                jobs.mapIndexedNotNull { i, job ->
+                    var keepOverlay = false
                     try {
-                        PostPhotoPagerAdapter.renderPhoto(
-                            ctx, uri, crop, frameW, frameH, filter, overlay,
-                            File(ctx.cacheDir, "post_photo_${stamp}_$i.jpg")
+                        // A video's file is its cropped first frame (cover + preview).
+                        val file = PostPhotoPagerAdapter.renderPhoto(
+                            ctx, job.uri, job.crop, frameW, frameH, filter, job.overlay,
+                            File(ctx.cacheDir, "post_photo_${stamp}_$i.jpg"),
+                            isVideo = job.isVideo
                         )
+                        if (file != null && job.isVideo) {
+                            val spec = PostPhotoPagerAdapter.videoSpecFor(
+                                ctx, job.uri, job.crop, frameW, frameH, colorMatrix, job.overlay
+                            ) ?: return@mapIndexedNotNull null
+                            keepOverlay = spec.overlayBitmap === job.overlay
+                            specs[i] = spec
+                        }
+                        file
                     } catch (e: Throwable) {
-                        Log.e("PostPhotoEditor", "render failed for $uri", e)
+                        Log.e("PostPhotoEditor", "render failed for ${job.uri}", e)
                         null
                     } finally {
-                        overlay?.recycle()
+                        if (!keepOverlay) job.overlay?.recycle()
                     }
                 }
             }
@@ -4040,13 +4061,21 @@ class AddReelFragment : Fragment() {
             binding.btnNextPost.text = "Next"
             binding.postLoadingOverlay.isVisible = false
             if (files.size != jobs.size) {
-                Toast.makeText(requireContext(), "Error preparing images", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Error preparing media", Toast.LENGTH_SHORT).show()
                 return@launch
             }
             postPreparedFiles = files
+            postVideoSpecs = specs
             enterPostPhotoCaptionStep()
         }
     }
+
+    private class PostPrepJob(
+        val uri: Uri,
+        val isVideo: Boolean,
+        val crop: PostCropImageView.CropState,
+        val overlay: Bitmap?
+    )
 
     private fun enterPostPhotoCaptionStep() {
         val b = binding
@@ -4086,8 +4115,11 @@ class AddReelFragment : Fragment() {
         postCaptionPage?.dismiss()
         val frameW = binding.pagerContainer.width
         val frameH = binding.pagerContainer.height
-        val items = files.map {
-            com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(it), MultipartUtils.isVideo(it))
+        val items = files.mapIndexed { i, file ->
+            // Videos play from the picked clip here; the cropped one is rendered on Share.
+            val spec = postVideoSpecs[i]
+            if (spec != null) com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(spec.sourceUri, true)
+            else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
         }
         postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
             activity = requireActivity(),
@@ -4132,6 +4164,8 @@ class AddReelFragment : Fragment() {
         isEditingEnabled = true
         photoAdapter?.isEditingEnabled = true
         postPreparedFiles = emptyList()
+        postVideoSpecs.values.forEach { it.overlayBitmap?.recycle() }
+        postVideoSpecs = emptyMap()
         refreshPostPhotoChrome()
         statusMediaPlayer?.start()
         b.scrollContent.post { if (isAdded) b.scrollContent.scrollTo(0, 0) }
@@ -4146,12 +4180,73 @@ class AddReelFragment : Fragment() {
         setPreparingUpload(true)
         statusMediaPlayer?.stop()
         UserPreference.selectedCropRatio = selectedRatioIndex
-        if (files.size == 1) {
+        if (postVideoSpecs.isNotEmpty()) {
+            uploadMixedPost(files, postVideoSpecs)
+        } else if (files.size == 1) {
             uploadImage(imageFile = files.first(), "I")
         } else {
             uploadedUrls.clear()
             totalToUpload = files.size
             uploadImageToS3ForMulti(files)
+        }
+    }
+
+    /**
+     * Post with videos (alone or mixed with photos, like Instagram): the
+     * videos are rendered with their crop / filter / text first (phase
+     * "Converting..."), then every item goes to add-post in order. Asset
+     * type comes from the files: "V" all videos, "H" photos + videos.
+     */
+    private fun uploadMixedPost(prepared: List<File>, specs: Map<Int, VideoExportSpec>) {
+        val ctx = requireContext().applicationContext
+        val caption = binding.caption.text.toString()
+        val authToken = "Bearer " + Preferences
+            .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        val postHeightSize = UserPreference.selectedCropRatio
+
+        // Cover = the first item as it looks in the post (a video's cropped first frame).
+        val coverFile = ImageThumbnailUtils.createImageThumbnail(requireContext(), prepared[0])
+        val thumbnail = if (coverFile != null && coverFile.exists()) {
+            com.app.hihlo.utils.CoverPhotoCache.saveCover(
+                requireContext(), prepared[0].absolutePath, null, coverFile.absolutePath
+            )
+            coverFile
+        } else {
+            File("")
+        }
+
+        val rendered = mutableMapOf<Int, File>()
+        val order = specs.keys.sorted()
+        startBackgroundJob(
+            "post",
+            convert = { onProgress ->
+                order.forEachIndexed { n, index ->
+                    if (rendered[index]?.exists() == true) return@forEachIndexed
+                    val spec = specs.getValue(index)
+                    rendered[index] = VideoExporter.export(ctx, spec) { p ->
+                        onProgress(((n * 100) + p) / order.size)
+                    }
+                }
+                rendered.getValue(order.first())
+            },
+            preview = BackgroundUploadManager.Preview(prepared[0].absolutePath, false)
+        ) { _, onProgress ->
+            val mediaFiles = prepared.mapIndexed { i, f -> rendered[i] ?: f }
+            val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+            val response = ApiRepository().addPostApiMultiPart(
+                authToken,
+                assetType,
+                caption,
+                postHeightSize,
+                thumbnail,
+                mediaFiles,
+                onProgress
+            )
+            BackgroundUploadManager.Outcome(
+                success = response.status == 1 && response.code == 200,
+                message = response.message
+            )
         }
     }
 

@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.utils.createPinkProgressDrawable
 import com.bumptech.glide.Glide
@@ -20,15 +21,51 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 
 class FeedCarouselAdapter(
-    val urls: List<String>,
+    val items: List<Item>,
     private val onDoubleTap: ((x: Float, y: Float) -> Unit)? = null,
     /** Size the carousel is shown at. When set, images are decoded at exactly this size
      *  (and preloaded at the same size), so swiping hits Glide's memory cache. */
     private val targetWidth: Int = 0,
-    private val targetHeight: Int = 0
+    private val targetHeight: Int = 0,
+    /** Sound of video pages follows the feed's mute setting. */
+    private val isMuted: () -> Boolean = { localMuted },
+    private val setMuted: (Boolean) -> Unit = { localMuted = it }
 ) : RecyclerView.Adapter<FeedCarouselAdapter.ImageViewHolder>() {
 
+    /**
+     * One page. A post can mix photos and videos (asset type "H") or hold
+     * several videos, like Instagram: video pages show their first frame and
+     * play inline when swiped to or tapped.
+     */
+    data class Item(
+        val url: String,
+        val isVideo: Boolean = false,
+        val videoUrl: String? = null,
+        val thumbnailUrl: String? = null
+    )
+
+    val urls: List<String> = items.map { it.url }
+
     companion object {
+        @Volatile
+        private var localMuted = true
+
+        /** Photos (and videos, told apart by their URL) from plain URLs. */
+        fun fromUrls(urls: List<String>): FeedCarouselAdapter =
+            FeedCarouselAdapter(urls.map { url ->
+                val video = looksLikeVideo(null, url, null)
+                Item(url, video, if (video) url else null, null)
+            })
+
+        /** True for a video item: by its media type, else by the file name. */
+        fun looksLikeVideo(mediaType: String?, url: String?, playbackUrl: String?): Boolean {
+            val type = mediaType?.trim()?.lowercase().orEmpty()
+            if (type.isNotEmpty()) return type == "v" || type.startsWith("video")
+            if (!playbackUrl.isNullOrBlank()) return true
+            val path = url?.substringBefore("?")?.lowercase().orEmpty()
+            return listOf(".mp4", ".m3u8", ".mov", ".webm", ".3gp", ".m4v").any { path.endsWith(it) }
+        }
+
         fun format(raw: String): String =
             if (!raw.startsWith("http://") && !raw.startsWith("https://")) "https://$raw" else raw
 
@@ -50,7 +87,9 @@ class FeedCarouselAdapter(
     private fun preloadNeighbours(context: android.content.Context, position: Int) {
         if (targetWidth <= 0 || targetHeight <= 0) return
         for (p in intArrayOf(position + 1, position - 1)) {
-            val u = urls.getOrNull(p) ?: continue
+            val item = items.getOrNull(p) ?: continue
+            if (item.isVideo && item.thumbnailUrl == null) continue
+            val u = item.thumbnailUrl ?: item.url
             request(context, u, targetWidth, targetHeight)
                 .priority(Priority.LOW)
                 .preload(targetWidth, targetHeight)
@@ -64,8 +103,136 @@ class FeedCarouselAdapter(
     inner class ImageViewHolder(
         val container: FrameLayout,
         val imageView: ImageView,
-        val progressBar: ProgressBar
+        val progressBar: ProgressBar,
+        val playerView: androidx.media3.ui.PlayerView,
+        val playIcon: ImageView,
+        val muteButton: ImageView
     ) : RecyclerView.ViewHolder(container)
+
+    // ----- Video pages: one player for the whole carousel ------------------
+
+    private var player: androidx.media3.exoplayer.ExoPlayer? = null
+    private var playingPosition = RecyclerView.NO_POSITION
+    private var userPaused = false
+    private var attachedRecycler: RecyclerView? = null
+    private var lifecycleObserver: androidx.lifecycle.LifecycleEventObserver? = null
+    private var observedLifecycle: androidx.lifecycle.Lifecycle? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        attachedRecycler = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        stopVideo()
+        attachedRecycler = null
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
+    private fun holderAt(position: Int): ImageViewHolder? =
+        attachedRecycler?.findViewHolderForAdapterPosition(position) as? ImageViewHolder
+
+    /** Swiped to [position]: a video page starts playing, anything else stops. */
+    fun onPageSelected(pager: View, position: Int) {
+        if (playingPosition != position) stopVideo()
+        val item = items.getOrNull(position) ?: return
+        if (item.isVideo && pager.isShown) {
+            userPaused = false
+            play(position)
+        }
+    }
+
+    private fun play(position: Int) {
+        val holder = holderAt(position) ?: return
+        val item = items.getOrNull(position) ?: return
+        val url = format(item.videoUrl ?: item.url)
+        val ctx = holder.container.context
+        val p = player ?: androidx.media3.exoplayer.ExoPlayer.Builder(ctx.applicationContext)
+            .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(ctx))
+            .build()
+            .also { created ->
+                created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+                created.addListener(object : androidx.media3.common.Player.Listener {
+                    override fun onRenderedFirstFrame() {
+                        holderAt(playingPosition)?.let { it.imageView.visibility = View.INVISIBLE }
+                    }
+
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        holderAt(playingPosition)?.playIcon?.visibility =
+                            if (isPlaying) View.GONE else View.VISIBLE
+                    }
+                })
+                player = created
+            }
+        if (playingPosition != position) {
+            playingPosition = position
+            p.setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
+            p.prepare()
+        }
+        p.volume = if (isMuted()) 0f else 1f
+        holder.playerView.player = p
+        holder.playerView.visibility = View.VISIBLE
+        updateMuteIcon(holder)
+        p.play()
+        watchLifecycle(holder.container)
+    }
+
+    /** Stops and frees the carousel's player (page change, scrolled away, screen left). */
+    fun stopVideo() {
+        val position = playingPosition
+        playingPosition = RecyclerView.NO_POSITION
+        holderAt(position)?.let { resetVideoPage(it) }
+        player?.release()
+        player = null
+        observedLifecycle?.let { lc -> lifecycleObserver?.let { lc.removeObserver(it) } }
+        observedLifecycle = null
+        lifecycleObserver = null
+    }
+
+    private fun togglePlay(position: Int) {
+        val p = player
+        if (p == null || playingPosition != position) {
+            userPaused = false
+            stopVideo()
+            play(position)
+            return
+        }
+        if (p.isPlaying) {
+            userPaused = true
+            p.pause()
+        } else {
+            userPaused = false
+            p.play()
+        }
+    }
+
+    private fun resetVideoPage(holder: ImageViewHolder) {
+        holder.playerView.player = null
+        holder.playerView.visibility = View.GONE
+        holder.imageView.visibility = View.VISIBLE
+        val isVideo = items.getOrNull(holder.bindingAdapterPosition)?.isVideo == true
+        holder.playIcon.visibility = if (isVideo) View.VISIBLE else View.GONE
+    }
+
+    private fun updateMuteIcon(holder: ImageViewHolder) {
+        holder.muteButton.setImageResource(
+            if (isMuted()) com.app.hihlo.R.drawable.ic_tool_volume_off
+            else com.app.hihlo.R.drawable.ic_tool_volume_on
+        )
+    }
+
+    /** Pause when the screen pauses (app in background, another screen on top). */
+    private fun watchLifecycle(view: View) {
+        if (lifecycleObserver != null) return
+        val owner = view.findViewTreeLifecycleOwner() ?: return
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) player?.pause()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY) stopVideo()
+        }
+        owner.lifecycle.addObserver(observer)
+        observedLifecycle = owner.lifecycle
+        lifecycleObserver = observer
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ImageViewHolder {
         val container = FrameLayout(parent.context).apply {
@@ -98,10 +265,52 @@ class FeedCarouselAdapter(
         container.addView(imageView)
      //   container.addView(progressBar)
 
+        val density = parent.resources.displayMetrics.density
+        val playerView = androidx.media3.ui.PlayerView(parent.context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            useController = false
+            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            isClickable = false
+            isFocusable = false
+            visibility = View.GONE
+        }
+        container.addView(playerView)
+
+        val playIcon = ImageView(parent.context).apply {
+            val size = (48 * density).toInt()
+            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
+            setBackgroundResource(com.app.hihlo.R.drawable.bg_reel_play_circle)
+            setImageResource(com.app.hihlo.R.drawable.ic_reel_play)
+            val pad = (12 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            isClickable = false
+            visibility = View.GONE
+        }
+        container.addView(playIcon)
+
+        val muteButton = ImageView(parent.context).apply {
+            val size = (32 * density).toInt()
+            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.END).apply {
+                val m = (10 * density).toInt()
+                setMargins(m, m, m, m)
+            }
+            setBackgroundResource(com.app.hihlo.R.drawable.bg_feed_mute_circle)
+            val pad = (7 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            contentDescription = "Mute"
+            visibility = View.GONE
+        }
+        container.addView(muteButton)
+
         // (Removed: every new page used to preload ALL carousel images at full camera
         //  resolution on the main thread, which caused jank while scrolling the feed.
         //  Neighbouring pages are now preloaded at display size in onBindViewHolder.)
 
+        var holderRef: ImageViewHolder? = null
         val gestureDetector = android.view.GestureDetector(
             parent.context,
             object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -110,19 +319,66 @@ class FeedCarouselAdapter(
                     onDoubleTap?.invoke(e.x, e.y)
                     return true
                 }
+
+                override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                    // Video page: a tap plays / pauses, like the feed's single videos.
+                    val position = holderRef?.bindingAdapterPosition ?: return true
+                    if (items.getOrNull(position)?.isVideo == true) togglePlay(position)
+                    return true
+                }
             }
         )
-        imageView.isClickable = true
-        imageView.isFocusable = true
-        imageView.setOnTouchListener { _, event ->
+        // On the page (not the photo), so taps still work while a video covers the photo.
+        container.isClickable = true
+        container.isFocusable = true
+        container.setOnTouchListener { _, event ->
             gestureDetector.onTouchEvent(event)
         }
 
-        return ImageViewHolder(container, imageView, progressBar)
+        val holder = ImageViewHolder(container, imageView, progressBar, playerView, playIcon, muteButton)
+        holderRef = holder
+        muteButton.setOnClickListener {
+            setMuted(!isMuted())
+            player?.volume = if (isMuted()) 0f else 1f
+            updateMuteIcon(holder)
+        }
+        // Scrolled off screen / screen closed: stop this page's video.
+        container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) {
+                if (holder.bindingAdapterPosition == playingPosition &&
+                    playingPosition != RecyclerView.NO_POSITION
+                ) stopVideo()
+            }
+        })
+        return holder
     }
 
     override fun onBindViewHolder(holder: ImageViewHolder, position: Int) {
-        val url = urls[position]
+        val item = items[position]
+        holder.playerView.player = null
+        holder.playerView.visibility = View.GONE
+        holder.imageView.visibility = View.VISIBLE
+        holder.playIcon.visibility = if (item.isVideo) View.VISIBLE else View.GONE
+        holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
+        if (item.isVideo) updateMuteIcon(holder)
+        holder.imageView.scaleType =
+            if (item.isVideo) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+        com.app.hihlo.utils.VideoFrameCache.cancel(holder.imageView)
+        if (item.isVideo && item.thumbnailUrl == null) {
+            // No thumbnail from the API: first frame of the video.
+            holder.imageView.setImageDrawable(null)
+            Glide.with(holder.imageView).clear(holder.imageView)
+            val maxSide = maxOf(targetWidth, targetHeight).takeIf { it > 0 } ?: 1080
+            com.app.hihlo.utils.VideoFrameCache.load(
+                holder.imageView,
+                listOfNotNull(item.url, item.videoUrl).map { format(it) },
+                maxSide
+            )
+            if (position == playingPosition) play(position)
+            return
+        }
+        val url = if (item.isVideo) item.thumbnailUrl!! else item.url
         val formattedUrl = if (!url.startsWith("http://") && !url.startsWith("https://")) {
             "https://$url"
         } else {
@@ -162,6 +418,7 @@ class FeedCarouselAdapter(
             })
             .into(holder.imageView)
         preloadNeighbours(holder.imageView.context, position)
+        if (item.isVideo && position == playingPosition) play(position)
     }
 
     override fun getItemId(position: Int): Long = urls[position].hashCode().toLong()

@@ -63,7 +63,7 @@ class PostsAdapter(
 
     private fun prebufferFirstVideo(posts: List<Post>) {
         val ctx = appContext ?: return
-        val first = posts.firstOrNull { it.asset_type?.uppercase() == "V" } ?: return
+        val first = posts.firstOrNull { isSingleVideo(it) } ?: return
         videoUrlOf(first)?.let { FeedPlayer.prebuffer(ctx, it) }
     }
     private val videoPositions = HashMap<String, Long>()
@@ -113,6 +113,34 @@ class PostsAdapter(
             isLoadingFooter = show
             if (show) notifyItemInserted(differ.currentList.size)
             else notifyItemRemoved(differ.currentList.size)
+        }
+    }
+
+    /** One video (the feed player plays it). Several videos, or photos + videos ("H"), use the carousel. */
+    private fun isSingleVideo(post: Post): Boolean =
+        post.asset_type?.uppercase() == "V" && getMediaUrls(post).size <= 1
+
+    /** Carousel items of a post, with video pages marked. */
+    private fun carouselItems(post: Post): List<FeedCarouselAdapter.Item> {
+        val media = post.media
+            ?.sortedBy { it.sort_order ?: 0 }
+            ?.filter { !it.original_url.isNullOrBlank() }
+            .orEmpty()
+        if (media.isNotEmpty()) {
+            return media.map { m ->
+                val url = m.original_url!!
+                val video = FeedCarouselAdapter.looksLikeVideo(m.media_type, url, m.playback_url)
+                FeedCarouselAdapter.Item(
+                    url = url,
+                    isVideo = video,
+                    videoUrl = if (video) (m.playback_url?.takeIf { it.isNotBlank() } ?: url) else null,
+                    thumbnailUrl = m.thumbnail_url?.takeIf { it.isNotBlank() }
+                )
+            }
+        }
+        return getMediaUrls(post).map { url ->
+            val video = FeedCarouselAdapter.looksLikeVideo(null, url, null)
+            FeedCarouselAdapter.Item(url, video, if (video) url else null, null)
         }
     }
 
@@ -458,7 +486,7 @@ class PostsAdapter(
                         val position = bindingAdapterPosition
                         if (position == RecyclerView.NO_POSITION) return true
                         val post = postsList.getOrNull(position) ?: return true
-                        if (post.asset_type?.uppercase() == "V") {
+                        if (isSingleVideo(post)) {
                             // Ajay (2026-12-07): a tap plays / pauses the feed video.
                             togglePlayPause()
                         } else {
@@ -621,7 +649,7 @@ class PostsAdapter(
 
         fun togglePlayPause() {
             val post = getPost() ?: return
-            if (post.asset_type?.uppercase() != "V") return
+            if (!isSingleVideo(post)) return
             val p = FeedPlayer.peek()
             if (FeedPlayer.owner !== this || p == null || activePostId != post.id.toString()) {
                 userPaused = false
@@ -677,7 +705,7 @@ class PostsAdapter(
 
         fun resumeVideo() {
             val post = getPost() ?: return
-            if (post.asset_type?.uppercase() != "V") return
+            if (!isSingleVideo(post)) return
             val url = videoUrlOf(post) ?: return
             val id = post.id.toString()
 
@@ -795,7 +823,7 @@ class PostsAdapter(
             val last = minOf(start + 4, postsList.lastIndex)
             for (i in (start + 1)..last) {
                 val p = postsList[i]
-                if (p.asset_type?.uppercase() != "V") continue
+                if (!isSingleVideo(p)) continue
                 val url = videoUrlOf(p) ?: continue
                 if (!buffered) {
                     FeedPlayer.prebuffer(ctx, url)   // next video: a real player buffers it (HLS + MP4)
@@ -937,7 +965,7 @@ class PostsAdapter(
                     videoMuteButton.visibility = View.GONE
                     videoPlayPauseIcon.visibility = View.GONE
                     videoProgressTrack.visibility = View.GONE
-                } else if (assetType == "V") {
+                } else if (assetType == "V" && mediaUrls.size <= 1) {
                     postImage.visibility = View.GONE
                     postViewPager.visibility = View.GONE
                     postImageCounter.visibility = View.GONE
@@ -972,11 +1000,13 @@ class PostsAdapter(
                         // mid-swipe. Keep the existing adapter when the photos are the same.
                         val existing = postViewPager.adapter as? FeedCarouselAdapter
                         if (existing == null || existing.urls != mediaUrls) {
+                            existing?.stopVideo()
                             postViewPager.adapter = FeedCarouselAdapter(
-                                mediaUrls,
+                                carouselItems(post),
                                 { tapX, tapY -> toggleDoubleTapLike(tapX, tapY) },
                                 width,
-                                calculatedHeight
+                                calculatedHeight,
+                                isMuted = { isVideoMuted }
                             )
                             postViewPager.setCurrentItem(savedPage, false)
                             postDotIndicator.attachToPager(postViewPager)
@@ -988,6 +1018,8 @@ class PostsAdapter(
                         val newCallback = object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
                             override fun onPageSelected(p: Int) {
                                 carouselPages[postKey] = p
+                                // A video page plays when swiped to, like Instagram.
+                                (postViewPager.adapter as? FeedCarouselAdapter)?.onPageSelected(postViewPager, p)
                                 postImageCounter.text = "${p + 1}/${mediaUrls.size}"
                             }
                         }

@@ -84,15 +84,18 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     // Multi-select
     private val selectedUris = mutableListOf<Uri>()
+    /** Picked videos (a post can mix photos and videos, like Instagram). */
+    private val selectedVideoUris = mutableSetOf<Uri>()
 
     /** Max photos in one post (Instagram allows 10). Lowered when adding to a post. */
     var maxSelection = 10
 
     /**
-     * Opened from the photo editor's "+" to add more photos: videos can't be
-     * picked, and every pick goes to the multi-media listener.
+     * Opened from the post editor's "+" to add more items: photos and videos
+     * (Instagram mixes them in one post), and every pick goes to the
+     * multi-media listener.
      */
-    var imagesOnly = false
+    var addingToPost = false
 
     private var isMultiSelectMode = false
 
@@ -121,7 +124,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private val videosOnly get() = pickerMode == MODE_REEL
 
     /** The camera tile is only in the Post picker. */
-    private val cameraOffset get() = if (isPostMode && !imagesOnly) 1 else 0
+    private val cameraOffset get() = if (isPostMode && !addingToPost) 1 else 0
 
     /** The item shown in the big preview (what Next uses in single mode). */
     private var previewItem: MediaModel? = null
@@ -266,7 +269,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         recyclerView.itemAnimator = null
 
         binding.tvPickerTitle.text = when {
-            imagesOnly -> "Add photos"
+            addingToPost -> "Add to post"
             pickerMode == MODE_STATUS -> "New Story"
             pickerMode == MODE_REEL -> "New Video"
             else -> "New Post"
@@ -335,7 +338,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     private fun setupTabs() {
         val callback = onTabSelected
-        binding.tabsBar.isVisible = callback != null && !imagesOnly
+        binding.tabsBar.isVisible = callback != null && !addingToPost
         // Current one is the pink pill.
         binding.tabPost.isSelected = pickerMode == MODE_POST
         binding.tabStory.isSelected = pickerMode == MODE_STATUS
@@ -452,12 +455,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             return
         }
         val item = previewItem ?: return
-        if (item.mediaType == "image") {
+        if (item.mediaType == "image" || addingToPost) {
             UserPreference.selectedMediaToUpload = "post"
             saveScrollPosition()
             multiListener?.onMultiMediaSelected(listOf(item.uri))
             dismiss()
-        } else if (!imagesOnly) {
+        } else {
             UserPreference.selectedMediaToUpload = "post"
             saveScrollPosition()
             val intent = android.content.Intent(requireContext(), ImageVideoConverter1::class.java).apply {
@@ -548,7 +551,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         val b = _binding ?: return
         previewCards.clear()
         if (isMultiSelectMode && selectedUris.isNotEmpty()) {
-            selectedUris.forEach { previewCards.add(PreviewCard(it, false)) }
+            selectedUris.forEach { previewCards.add(PreviewCard(it, it in selectedVideoUris)) }
         } else {
             previewItem?.let { previewCards.add(PreviewCard(it.uri, it.mediaType == "video")) }
         }
@@ -623,9 +626,11 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun enterMultiSelectMode(first: MediaModel?) {
         isMultiSelectMode = true
         selectedUris.clear()
-        // Start with the previewed photo, like Instagram.
-        if (first != null && first.mediaType == "image" && maxSelection > 0) {
+        selectedVideoUris.clear()
+        // Start with the previewed photo or video, like Instagram.
+        if (first != null && maxSelection > 0) {
             selectedUris.add(first.uri)
+            if (first.mediaType == "video") selectedVideoUris.add(first.uri)
         }
         refreshSelectionBadges()
         updateSelectionUI()
@@ -635,6 +640,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun exitMultiSelectMode() {
         isMultiSelectMode = false
         selectedUris.clear()
+        selectedVideoUris.clear()
         refreshSelectionBadges()
         updateSelectionUI()
         refreshPreviewCarousel(previewItem?.uri)
@@ -664,9 +670,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             MediaStore.MediaColumns.BUCKET_ID,
             MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
         )
-        val selection = if (imagesOnly) {
-            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"
-        } else if (videosOnly) {
+        val selection = if (videosOnly) {
             "${MediaStore.Files.FileColumns.MEDIA_TYPE}=${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}"
         } else {
             "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
@@ -751,7 +755,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS) to R.drawable.ic_picker_photos
         )
         if (videosOnly) quick.removeAll { it.first.type == MediaTypeFilter.PHOTOS }
-        if (!imagesOnly) quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
+        quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
         val quickRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         quick.forEach { (album, icon) ->
             val cell = LinearLayout(ctx).apply {
@@ -912,8 +916,6 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
         val typeCol = MediaStore.Files.FileColumns.MEDIA_TYPE
         val filter = when {
-            imagesOnly && currentFilter != MediaTypeFilter.PHOTOS && currentFilter != MediaTypeFilter.FAVORITES ->
-                MediaTypeFilter.PHOTOS
             // Video picker: only videos, from any album.
             videosOnly && currentFilter != MediaTypeFilter.FAVORITES -> MediaTypeFilter.VIDEOS
             else -> currentFilter
@@ -926,9 +928,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                 clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
             }
             MediaTypeFilter.FAVORITES -> {
-                if (imagesOnly) {
-                    clauses.add("$typeCol=?"); args.add(image)
-                } else if (videosOnly) {
+                if (videosOnly) {
                     clauses.add("$typeCol=?"); args.add(video)
                 } else {
                     clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
@@ -969,7 +969,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             adapter.notifyDataSetChanged()
         }
         if (previewItem == null) {
-            showPreview(mediaList.firstOrNull { !imagesOnly || it.mediaType == "image" })
+            showPreview(mediaList.firstOrNull())
             updateSelectionUI()
         }
         restoreScrollPosition()
@@ -1182,30 +1182,23 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                 if (isVideo) R.drawable.ic_picker_type_video else R.drawable.ic_picker_type_image
             )
             if (isVideo) holder.txtDuration.text = formatDuration(item.duration)
-            holder.itemView.alpha = if (imagesOnly && isVideo) 0.35f else 1f
+            holder.itemView.alpha = 1f
 
             bindSelection(holder, item)
 
             holder.itemView.setOnClickListener {
-                if (isVideo && (imagesOnly || isMultiSelectMode)) {
-                    Toast.makeText(
-                        requireContext(),
-                        if (imagesOnly) "Only photos can be added to this post"
-                        else "Only photos can be selected together",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setOnClickListener
-                }
                 if (isMultiSelectMode) {
                     val idx = selectedUris.indexOf(item.uri)
                     if (idx >= 0) {
                         selectedUris.removeAt(idx)
+                        selectedVideoUris.remove(item.uri)
                     } else {
                         if (selectedUris.size >= maxSelection) {
-                            Toast.makeText(requireContext(), "Max $maxSelection photos", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), "Max $maxSelection items", Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         selectedUris.add(item.uri)
+                        if (isVideo) selectedVideoUris.add(item.uri)
                     }
                 }
                 if (isMultiSelectMode) {
@@ -1221,7 +1214,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
 
             holder.itemView.setOnLongClickListener {
-                if (isPostMode && !isMultiSelectMode && !isVideo) {
+                if (isPostMode && !isMultiSelectMode) {
                     // Long press turns on multi-select where the finger is. It used to call
                     // showPreview(), which re-expanded the preview (setExpanded) and rebound
                     // the whole grid, so the grid slid down by itself (Ajay). Now only the

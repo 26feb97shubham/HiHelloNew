@@ -460,6 +460,43 @@
                             android:src="@drawable/ic_tool_save" />
                     </LinearLayout>
 
+                    <!-- Post videos only: Trim / Cover sheet (Instagram's scissors "Edit") -->
+                    <LinearLayout
+                        android:id="@+id/toolVideoEdit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Edit video"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Edit"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_scissors" />
+                    </LinearLayout>
+
                     <LinearLayout
                         android:id="@+id/toolEdit"
                         android:layout_width="wrap_content"

@@ -3515,6 +3515,7 @@ class AddReelFragment : Fragment() {
             b.editPanel.isVisible = !b.editPanel.isVisible
         }
         b.toolRatio.setOnClickListener { showPostRatioSheet() }
+        b.toolVideoEdit.setOnClickListener { openPostVideoEditSheet(b.imageViewPager.currentItem) }
         setupPostEditPanel()
 
         // Instagram-like starting shape from the first photo (4:3, 4:5 or 1:1).
@@ -3673,6 +3674,9 @@ class AddReelFragment : Fragment() {
         val editing = !inCaptionStep
 
         binding.btnRemovePhoto.isVisible = editing && count > 1
+        // Scissors "Edit" (Trim / Cover) only on a video page (Ajay, 2026-12-07).
+        binding.toolVideoEdit.isVisible =
+            editing && photoAdapter?.photos?.getOrNull(current)?.isVideo == true
 
         val dots = binding.dotIndicator
         dots.removeAllViews()
@@ -4061,6 +4065,9 @@ class AddReelFragment : Fragment() {
             PostPrepJob(
                 photo.uri,
                 photo.isVideo,
+                photo.clipStartMs,
+                photo.clipEndMs,
+                photo.coverMs,
                 PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy),
                 captureOverlayForPage(i, frameW, frameH)
             )
@@ -4078,11 +4085,13 @@ class AddReelFragment : Fragment() {
                         val file = PostPhotoPagerAdapter.renderPhoto(
                             ctx, job.uri, job.crop, frameW, frameH, filter, job.overlay,
                             File(ctx.cacheDir, "post_photo_${stamp}_$i.jpg"),
-                            isVideo = job.isVideo
+                            isVideo = job.isVideo,
+                            frameMs = job.coverMs
                         )
                         if (file != null && job.isVideo) {
                             val spec = PostPhotoPagerAdapter.videoSpecFor(
-                                ctx, job.uri, job.crop, frameW, frameH, colorMatrix, job.overlay
+                                ctx, job.uri, job.crop, frameW, frameH, colorMatrix, job.overlay,
+                                job.clipStartMs, job.clipEndMs
                             ) ?: return@mapIndexedNotNull null
                             keepOverlay = spec.overlayBitmap === job.overlay
                             specs[i] = spec
@@ -4114,6 +4123,9 @@ class AddReelFragment : Fragment() {
     private class PostPrepJob(
         val uri: Uri,
         val isVideo: Boolean,
+        val clipStartMs: Long,
+        val clipEndMs: Long,
+        val coverMs: Long,
         val crop: PostCropImageView.CropState,
         val overlay: Bitmap?
     )
@@ -4307,6 +4319,25 @@ class AddReelFragment : Fragment() {
             binding.imageViewPager.setCurrentItem(position, false)
         }
 
+    /** Scissors tool: Instagram-style Trim / Cover sheet for the video at [position]. */
+    private fun openPostVideoEditSheet(position: Int) {
+        val adapter = photoAdapter ?: return
+        val photo = adapter.photos.getOrNull(position) ?: return
+        if (!photo.isVideo) return
+        com.app.hihlo.ui.reels.view.PostVideoEditSheet.show(
+            requireActivity(), photo.uri, photo.clipStartMs, photo.clipEndMs, photo.coverMs
+        ) { start, end, cover ->
+            if (!isAdded || view == null) return@show
+            // The page may have moved or been replaced meanwhile.
+            if (adapter.photos.getOrNull(position) !== photo) return@show
+            photo.clipStartMs = start
+            photo.clipEndMs = end
+            photo.coverMs = cover
+            adapter.refreshAt(position)
+            photoThumbAdapter?.notifyItemChanged(position)
+        }
+    }
+
     /** Opens the trimmer for the video at [position], with the whole video and its last trim. */
     private fun openPostVideoTrimmer(position: Int) {
         val photo = photoAdapter?.photos?.getOrNull(position) ?: return
@@ -4360,7 +4391,9 @@ class AddReelFragment : Fragment() {
             val photo = photoAdapter?.photos?.getOrNull(position) ?: return
             val img = holder.itemView.findViewById<ImageView>(R.id.imgThumb)
             val border = holder.itemView.findViewById<View>(R.id.thumbSelectedBorder)
-            Glide.with(img).load(photo.uri).centerCrop().into(img)
+            Glide.with(img).load(photo.uri)
+                .apply(com.bumptech.glide.request.RequestOptions.frameOf(if (photo.isVideo) photo.coverMs * 1000 else 0L))
+                .centerCrop().into(img)
             holder.itemView.findViewById<View>(R.id.ivThumbVideo).isVisible = photo.isVideo
             val active = binding.imageViewPager.currentItem == position
             border.isVisible = active

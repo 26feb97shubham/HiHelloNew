@@ -203,6 +203,56 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
         }
 
+    // ----- Several videos: each one goes through the trimmer, in order ---------
+
+    /** Picked videos as chosen, and the trimmed result of each one done so far. */
+    private var trimSources: List<Uri> = emptyList()
+    private val trimResults = mutableListOf<Uri>()
+
+    private val multiTrimLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (_binding == null || trimSources.isEmpty()) return@registerForActivityResult
+            val returned = result.data?.getStringExtra("uri").orEmpty()
+            if (result.resultCode == Activity.RESULT_OK && returned.isNotEmpty()) {
+                trimResults.add(returned.toUri())
+                if (trimResults.size < trimSources.size) {
+                    launchTrimmer(trimResults.size)
+                } else {
+                    val done = trimResults.toList()
+                    trimSources = emptyList()
+                    trimResults.clear()
+                    saveScrollPosition()
+                    multiListener?.onMultiMediaSelected(done)
+                    dismiss()
+                }
+            } else if (trimResults.isNotEmpty()) {
+                // Back on video N: trim the previous one again (like going back a step).
+                trimResults.removeAt(trimResults.lastIndex)
+                launchTrimmer(trimResults.size)
+            } else {
+                // Back on the first video: stay in the picker with the selection kept.
+                trimSources = emptyList()
+            }
+        }
+
+    private fun startMultiTrim(videos: List<Uri>) {
+        UserPreference.selectedMediaToUpload = "post"
+        trimSources = videos
+        trimResults.clear()
+        launchTrimmer(0)
+    }
+
+    private fun launchTrimmer(index: Int) {
+        val uri = trimSources.getOrNull(index) ?: return
+        val intent = android.content.Intent(requireContext(), ImageVideoConverter1::class.java).apply {
+            putExtra("uri", uri.toString())
+            putExtra("isVideo", true)
+            putExtra(ImageVideoConverter1.EXTRA_TRIM_INDEX, index)
+            putExtra(ImageVideoConverter1.EXTRA_TRIM_TOTAL, trimSources.size)
+        }
+        multiTrimLauncher.launch(intent)
+    }
+
     /** Story / Video: result of the existing editor (ImageVideoConverter). */
     private val editorLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -449,6 +499,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             return
         }
         if (isMultiSelectMode && selectedUris.isNotEmpty()) {
+            // Only videos picked: each goes through the trimmer first, like a single video.
+            // (Photos + videos together keep the old path until Ajay approves that plan.)
+            if (selectedUris.all { it in selectedVideoUris }) {
+                startMultiTrim(selectedUris.toList())
+                return
+            }
             saveScrollPosition()
             multiListener?.onMultiMediaSelected(selectedUris.toList())
             dismiss()

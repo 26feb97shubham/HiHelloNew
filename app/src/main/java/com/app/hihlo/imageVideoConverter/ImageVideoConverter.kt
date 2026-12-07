@@ -101,6 +101,13 @@ class ImageVideoConverter : AppCompatActivity() {
         /** Boolean extra: hand video rendering to BackgroundUploadManager. */
         const val EXTRA_BACKGROUND_CONVERT = "background_convert"
 
+        /**
+         * Result when back is pressed on the post video ratio page: the caller reopens
+         * the post picker, like the photo post flow does (Ajay, 2026-12-07), instead of
+         * dropping the user on Home.
+         */
+        const val RESULT_BACK_TO_PICKER = android.app.Activity.RESULT_FIRST_USER + 7
+
         /** Longest story video that can be kept after trimming (1:00). */
         private const val STORY_MAX_CLIP_MS = 60_000L
 
@@ -497,7 +504,12 @@ class ImageVideoConverter : AppCompatActivity() {
                     MediaStep.TEXT_OVERLAY -> {
                         // Story video: back to step 1 (trim). Otherwise editing is
                         // the first page (Instagram): back closes it.
-                        if (isStory && isVideoMedia) goToStep(MediaStep.TRIM) else finish()
+                        if (isStory && isVideoMedia) goToStep(MediaStep.TRIM)
+                        else {
+                            // Post video: back to the gallery picker, like photo posts.
+                            if (isPostVideo) setResult(RESULT_BACK_TO_PICKER)
+                            finish()
+                        }
                     }
                     MediaStep.TRIM -> finish()
                 }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit profile City / Topic dropdown: opens right under its field, in the app's dark
+     card style (same as the Choose feed menu). Ids match dialog_city_selector. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_feed_menu_card"
+    android:elevation="16dp"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/etSearchCity"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_feed_menu_tile"
+        android:drawableStart="@drawable/search_icon"
+        android:drawablePadding="10dp"
+        android:fontFamily="@font/manrope_regular"
+        android:hint="Search"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:textColor="@color/white"
+        android:textColorHint="#8E8E96"
+        android:textSize="14sp" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvCities"
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:layout_marginTop="6dp"
+        android:overScrollMode="never" />
+</LinearLayout>

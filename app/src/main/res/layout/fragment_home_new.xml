@@ -40,13 +40,14 @@
                     android:id="@+id/feedSwitcher"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_feed_switcher_pill"
                     android:clickable="true"
                     android:contentDescription="Choose feed"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="10dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -54,8 +55,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_logo"
-                        android:layout_width="94dp"
-                        android:layout_height="36dp"
+                        android:layout_width="84dp"
+                        android:layout_height="30dp"
                         android:adjustViewBounds="true"
                         android:scaleType="fitCenter"
                         android:src="@drawable/login_app_logo" />

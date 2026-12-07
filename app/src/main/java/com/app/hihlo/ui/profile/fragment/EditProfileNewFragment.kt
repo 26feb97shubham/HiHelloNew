@@ -28,6 +28,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -378,9 +379,163 @@ class EditProfileNewFragment : Fragment() {
                     multiLine = true
                 )
             }
+            asTapField(etPhoneNumber, llPhoneNumber) {
+                ProfileFieldEditor.Spec(
+                    title = "Phone number",
+                    label = "Phone number",
+                    help = "Your phone number is private. It is used for your account and is not shown on your profile."
+                )
+            }
+            // DOB, City and Topic: the whole box opens its picker, like Instagram's rows.
+            llDOB.setOnClickListener { if (etDOB.isEnabled) etDOB.performClick() }
+            llCity.setOnClickListener { if (spinCity.isEnabled) spinCity.performClick() }
+            llTopic.setOnClickListener { if (spinTopic.isEnabled) spinTopic.performClick() }
+            llGender.setOnClickListener { if (spinGender.isEnabled) spinGender.performClick() }
             // "Edit picture" and the photo itself open the same picker as the camera badge.
             changeProfilePicture.setOnClickListener { ivEditIcon.performClick() }
             profileCardView.setOnClickListener { ivEditIcon.performClick() }
+        }
+    }
+
+    /**
+     * City / Topic list that opens right UNDER its field (Ajay: dropdowns open below),
+     * as wide as the field, in the app's dark card style. First the page scrolls the
+     * field near the top so the list has room below it. Same calls as the old Dialog
+     * (findViewById / show / dismiss), so the list code didn't change.
+     */
+    private inner class BelowFieldDropdown(private val anchor: View) {
+        private val content: View = layoutInflater.inflate(R.layout.dialog_edit_profile_dropdown, null)
+        private val popup = android.widget.PopupWindow(
+            content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true
+        ).apply {
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            elevation = 16 * resources.displayMetrics.density
+            inputMethodMode = android.widget.PopupWindow.INPUT_METHOD_NEEDED
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+        }
+
+        fun <T : View> findViewById(id: Int): T = content.findViewById(id)
+
+        fun dismiss() = popup.dismiss()
+
+        fun show() {
+            val d = resources.displayMetrics.density
+            val scroll = binding.nestedScrollView
+            // Field near the top of the page, so the list fits under it.
+            scroll.smoothScrollTo(0, (anchor.top - (8 * d).toInt()).coerceAtLeast(0))
+            anchor.postDelayed({
+                if (!isAdded || !anchor.isAttachedToWindow) return@postDelayed
+                val loc = IntArray(2)
+                anchor.getLocationOnScreen(loc)
+                val screenH = resources.displayMetrics.heightPixels
+                val below = screenH - (loc[1] + anchor.height) - (24 * d).toInt()
+                // Search box (40dp) + paddings (~30dp); list gets the rest, max 240dp.
+                val listH = (below - (70 * d).toInt()).coerceIn((120 * d).toInt(), (240 * d).toInt())
+                content.findViewById<View>(R.id.rvCities).layoutParams.height = listH
+                popup.width = anchor.width
+                popup.showAsDropDown(anchor, 0, (4 * d).toInt())
+            }, 260)
+        }
+    }
+
+    // ── Profile photo: Camera or Gallery ────────────────────────────────────
+    private var pendingCameraPhoto: File? = null
+
+    private val cameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) launchPhotoCamera()
+            else Toast.makeText(requireContext(), "Camera permission is needed", Toast.LENGTH_SHORT).show()
+        }
+
+    private val takePicture =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            val file = pendingCameraPhoto
+            pendingCameraPhoto = null
+            if (!saved || file == null || !file.exists() || file.length() == 0L || !isAdded) return@registerForActivityResult
+            openCropActivity(Uri.fromFile(file))
+        }
+
+    /** Bottom sheet like the profile cover's: Camera / Gallery. */
+    private fun openPhotoOptions() {
+        val ctx = requireContext()
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val root = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(16))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF1C1C1C.toInt())
+                val r = dp(20).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+        }
+        root.addView(View(ctx).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF4A4A52.toInt()); cornerRadius = dp(3).toFloat()
+            }
+        }, android.widget.LinearLayout.LayoutParams(dp(44), dp(5)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
+        })
+        root.addView(TextView(ctx).apply {
+            text = "Change profile photo"
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            typeface = resources.getFont(R.font.manrope_semibold)
+            setPadding(dp(4), 0, 0, dp(6))
+        })
+        fun row(icon: Int, label: String, onClick: () -> Unit) {
+            root.addView(android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), 0, dp(4), 0)
+                val ta = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                background = ta.getDrawable(0)
+                ta.recycle()
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageResource(icon)
+                    imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                }, android.widget.LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(TextView(ctx).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    typeface = resources.getFont(R.font.manrope_medium)
+                }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
+                setOnClickListener {
+                    dialog.dismiss()
+                    onClick()
+                }
+            }, android.widget.LinearLayout.LayoutParams(-1, dp(52)))
+        }
+        row(R.drawable.ic_cover_camera, "Camera") { openPhotoCamera() }
+        row(R.drawable.ic_cover_gallery, "Gallery") {
+            imagePickerLauncher.launch(Intent(Intent.ACTION_PICK).apply { type = "image/*" })
+        }
+        dialog.setContentView(root)
+        (root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        dialog.show()
+    }
+
+    private fun openPhotoCamera() {
+        val granted = ContextCompat.checkSelfPermission(
+            requireContext(), android.Manifest.permission.CAMERA
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) launchPhotoCamera() else cameraPermission.launch(android.Manifest.permission.CAMERA)
+    }
+
+    private fun launchPhotoCamera() {
+        try {
+            val dir = File(requireContext().cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "profile_camera_${System.currentTimeMillis()}.jpg")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                requireContext(), "${requireContext().packageName}.provider", file
+            )
+            pendingCameraPhoto = file
+            takePicture.launch(uri)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(requireContext(), "Can't open the camera", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -587,12 +742,8 @@ class EditProfileNewFragment : Fragment() {
             etDOB.setOnClickListener {
                 openDateCalender()
             }
-            ivEditIcon.setOnClickListener {
-                val intent = Intent(Intent.ACTION_PICK).apply {
-                    type = "image/*"
-                }
-                imagePickerLauncher.launch(intent)
-            }
+            // Ajay (2026-12-07): profile photo from Camera or Gallery.
+            ivEditIcon.setOnClickListener { openPhotoOptions() }
         }
     }
 
@@ -878,19 +1029,7 @@ class EditProfileNewFragment : Fragment() {
         }
     }*/
     private fun loadTopicSpinner(intrestList: List<Interests>?, onSelected: (Interests) -> Unit) {
-        val dialog = Dialog(requireContext())
-        dialog.setContentView(R.layout.dialog_city_selector)
-
-        // Make dialog fill width
-        val window = dialog.window
-        window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        val params = window?.attributes
-        params?.width = WindowManager.LayoutParams.MATCH_PARENT
-        params?.height = WindowManager.LayoutParams.WRAP_CONTENT
-        params?.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        params?.y = 50.dpToPx(requireContext()) // 👈 50dp top margin
-        window?.attributes = params
-
+        val dialog = BelowFieldDropdown(binding.llTopic)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
 
@@ -965,19 +1104,7 @@ class EditProfileNewFragment : Fragment() {
         }
     }*/
     private fun showCitySelectionDialog(cityList: List<Cities>, onSelected: (Cities) -> Unit) {
-        val dialog = Dialog(requireContext())
-        dialog.setContentView(R.layout.dialog_city_selector)
-
-        // Make dialog fill width
-        val window = dialog.window
-        window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        val params = window?.attributes
-        params?.width = WindowManager.LayoutParams.MATCH_PARENT
-        params?.height = WindowManager.LayoutParams.WRAP_CONTENT
-        params?.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        params?.y = 50.dpToPx(requireContext()) // 👈 50dp top margin
-        window?.attributes = params
-
+        val dialog = BelowFieldDropdown(binding.llCity)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
 
@@ -1071,8 +1198,8 @@ class EditProfileNewFragment : Fragment() {
         ) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getView(position, convertView, parent)
-                // ✅ Set background for the selected item shown in spinner
-                view.setBackgroundColor(ContextCompat.getColor(context, R.color.black_303030))
+                // Sits inside the outlined Gender box: no own background.
+                view.setBackgroundColor(Color.TRANSPARENT)
                 return view
             }
 
@@ -1082,18 +1209,26 @@ class EditProfileNewFragment : Fragment() {
                 parent: ViewGroup,
             ): View {
                 val view = super.getDropDownView(position, convertView, parent)
-                // ✅ Set background for dropdown items
-                if (position == binding.spinGender.selectedItemPosition) {
-                    view.setBackgroundColor(ContextCompat.getColor(context, R.color.black))
-                } else {
-                    view.setBackgroundColor(ContextCompat.getColor(context, R.color.black))
-                }
+                // Theme dropdown: dark card (popupBackground), selected item in pink.
+                view.setBackgroundColor(Color.TRANSPARENT)
+                (view as? TextView)?.setTextColor(
+                    if (position == binding.spinGender.selectedItemPosition)
+                        ContextCompat.getColor(context, R.color.theme) else Color.WHITE
+                )
                 return view
             }
         }
 
         adapter.setDropDownViewResource(R.layout.spinner_dropdown_item)
         binding.spinGender.adapter = adapter
+        // The list opens under the Gender box, as wide as the box.
+        binding.llGender.post {
+            if (!isAdded) return@post
+            val d = resources.displayMetrics.density
+            binding.spinGender.dropDownWidth = binding.llGender.width
+            // Spinner starts 2dp left of the box (14dp padding, -16dp margin).
+            binding.spinGender.dropDownHorizontalOffset = (2 * d).toInt()
+        }
 
         // ✅ Pre-select gender if exists
         val selectedIndex =

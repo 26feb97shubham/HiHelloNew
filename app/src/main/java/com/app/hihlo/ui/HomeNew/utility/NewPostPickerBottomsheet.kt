@@ -207,6 +207,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     /** Picked videos as chosen, and the trimmed result of each one done so far. */
     private var trimSources: List<Uri> = emptyList()
+    /** The whole selection in order (photos stay as they are, videos get swapped for their trim). */
+    private var trimSelection: List<Uri> = emptyList()
     private val trimResults = mutableListOf<Uri>()
 
     private val multiTrimLauncher =
@@ -218,8 +220,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                 if (trimResults.size < trimSources.size) {
                     launchTrimmer(trimResults.size)
                 } else {
-                    val done = trimResults.toList()
+                    val trimmed = trimSources.zip(trimResults).toMap()
+                    val done = trimSelection.map { trimmed[it] ?: it }
                     trimSources = emptyList()
+                    trimSelection = emptyList()
                     trimResults.clear()
                     saveScrollPosition()
                     multiListener?.onMultiMediaSelected(done)
@@ -235,9 +239,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
         }
 
-    private fun startMultiTrim(videos: List<Uri>) {
+    private fun startMultiTrim(selection: List<Uri>) {
         UserPreference.selectedMediaToUpload = "post"
-        trimSources = videos
+        trimSelection = selection
+        trimSources = selection.filter { it in selectedVideoUris }
         trimResults.clear()
         launchTrimmer(0)
     }
@@ -499,9 +504,9 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             return
         }
         if (isMultiSelectMode && selectedUris.isNotEmpty()) {
-            // Only videos picked: each goes through the trimmer first, like a single video.
-            // (Photos + videos together keep the old path until Ajay approves that plan.)
-            if (selectedUris.all { it in selectedVideoUris }) {
+            // Every picked video goes through the trimmer first, like a single video
+            // (Ajay, 2026-12-07); photos skip it and keep their place in the post.
+            if (selectedUris.any { it in selectedVideoUris }) {
                 startMultiTrim(selectedUris.toList())
                 return
             }

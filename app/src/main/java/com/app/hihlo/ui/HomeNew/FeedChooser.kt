@@ -1,0 +1,121 @@
+package com.app.hihlo.ui.HomeNew
+
+import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
+import com.app.hihlo.R
+import com.app.hihlo.model.home.response.Post
+
+/**
+ * Home "Choose feed" menu (Ajay, 2026-12-07), opened from the Hihlo logo + chevron.
+ *
+ * The backend has only one feed API (GET home: page, pageSize, genderId), so:
+ * - All: the normal feed.
+ * - Thoughts: Thought posts (asset type "T") from the loaded feed.
+ * - Trending: the loaded feed, most liked + commented first.
+ * - Following: posts from people you follow (is_follow == 1) in the loaded feed.
+ * - Reposts, Saved: no API yet, so they show an empty message.
+ * When the backend adds real endpoints, only [matches] / [arrange] need to change.
+ */
+enum class FeedType(
+    val title: String,
+    val subtitle: String,
+    val icon: Int,
+    val emptyText: String,
+    /** True when the backend has the data for this feed. */
+    val hasApi: Boolean = true
+) {
+    ALL("All", "Everything in one feed", R.drawable.ic_feed_all, "No posts yet"),
+    THOUGHTS("Thoughts", "Only thought posts", R.drawable.ic_feed_thoughts, "No thoughts yet"),
+    REPOSTS(
+        "Reposts", "Photos & videos you reposted", R.drawable.ic_feed_reposts,
+        "Reposts will show here soon", hasApi = false
+    ),
+    TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, "Nothing trending yet"),
+    FOLLOWING("Following", "From people you follow", R.drawable.ic_feed_following, "No posts from people you follow yet"),
+    SAVED(
+        "Saved", "Videos you have saved", R.drawable.ic_feed_saved,
+        "Saved videos will show here soon", hasApi = false
+    );
+
+    fun matches(post: Post): Boolean = when (this) {
+        ALL, TRENDING -> true
+        THOUGHTS -> post.asset_type?.uppercase() == ThoughtComposer.ASSET_TYPE_THOUGHT
+        FOLLOWING -> post.is_follow == 1
+        REPOSTS, SAVED -> false
+    }
+
+    fun arrange(posts: List<Post>): List<Post> {
+        val kept = posts.filter { matches(it) }
+        return if (this == TRENDING) {
+            kept.sortedByDescending { (it.likesCount ?: 0) + 2 * (it.commentsCount ?: 0) }
+        } else kept
+    }
+}
+
+object FeedChooser {
+
+    /** Shows the menu under [anchor]; [onPick] gets the chosen feed. */
+    fun show(
+        anchor: View,
+        current: FeedType,
+        onPick: (FeedType) -> Unit,
+        onClosed: () -> Unit = {}
+    ): PopupWindow {
+        val ctx = anchor.context
+        val root = LayoutInflater.from(ctx).inflate(R.layout.popup_choose_feed, null) as FrameLayout
+        val card = root.findViewById<LinearLayout>(R.id.feedMenuCard)
+        val rows = root.findViewById<LinearLayout>(R.id.feedMenuRows)
+        val dm = ctx.resources.displayMetrics
+
+        val popup = PopupWindow(
+            root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true
+        ).apply {
+            setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+            isClippingEnabled = false
+            animationStyle = android.R.style.Animation_Dialog
+            setOnDismissListener { onClosed() }
+        }
+
+        FeedType.values().forEach { type ->
+            val row = LayoutInflater.from(ctx).inflate(R.layout.item_choose_feed, rows, false)
+            val selected = type == current
+            row.findViewById<ImageView>(R.id.ivFeedIcon).setImageResource(type.icon)
+            row.findViewById<TextView>(R.id.tvFeedTitle).text = type.title
+            row.findViewById<TextView>(R.id.tvFeedSubtitle).text = type.subtitle
+            row.findViewById<View>(R.id.feedIconTile).setBackgroundResource(
+                if (selected) R.drawable.bg_feed_menu_tile_selected else R.drawable.bg_feed_menu_tile
+            )
+            row.findViewById<View>(R.id.ivFeedCheck).visibility =
+                if (selected) View.VISIBLE else View.INVISIBLE
+            if (selected) row.setBackgroundResource(R.drawable.bg_feed_menu_row_selected)
+            row.setOnClickListener {
+                popup.dismiss()
+                if (type != current) onPick(type)
+            }
+            rows.addView(row)
+        }
+
+        // Width from the screen (device independent): about two thirds, never too narrow.
+        val minW = (280 * dm.density).toInt()
+        val width = maxOf((dm.widthPixels * 0.68f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.density).toInt())
+        (card.layoutParams as FrameLayout.LayoutParams).apply {
+            this.width = width
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            val loc = IntArray(2)
+            anchor.getLocationOnScreen(loc)
+            topMargin = loc[1] + anchor.height + (4 * dm.density).toInt()
+            card.layoutParams = this
+        }
+        root.setOnClickListener { popup.dismiss() }
+        popup.showAtLocation(anchor.rootView, Gravity.TOP or Gravity.START, 0, 0)
+        return popup
+    }
+}

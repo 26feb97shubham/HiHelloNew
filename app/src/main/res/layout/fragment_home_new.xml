@@ -30,19 +30,44 @@
                     android:layout_marginStart="16dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/setting"
-                    app:layout_constraintBottom_toBottomOf="@+id/iv_logo"
+                    app:layout_constraintBottom_toBottomOf="@+id/feedSwitcher"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="@+id/iv_logo" />
+                    app:layout_constraintTop_toTopOf="@+id/feedSwitcher" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/iv_logo"
-                    android:layout_width="100dp"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="10dp"
-                    android:src="@drawable/login_app_logo"
+                <!-- Hihlo logo + chevron in the middle: opens the "Choose feed" menu
+                     (All / Thoughts / Reposts / Trending / Following / Saved). -->
+                <LinearLayout
+                    android:id="@+id/feedSwitcher"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="Choose feed"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/iv_setting"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/iv_logo"
+                        android:layout_width="94dp"
+                        android:layout_height="36dp"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/login_app_logo" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivFeedChevron"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="2dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_picker_chevron_down" />
+                </LinearLayout>
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/iv_notification"
@@ -109,6 +134,19 @@
                 tools:listitem="@layout/adapter_new_user_posts" />
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+        <!-- Shown when the chosen feed (e.g. Reposts, Saved) has nothing to show -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvFeedEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="@font/manrope_medium"
+            android:gravity="center"
+            android:paddingHorizontal="32dp"
+            android:textColor="#9A9AA0"
+            android:textSize="15sp"
+            android:visibility="gone" />
 
         <ProgressBar
             android:id="@+id/progress_bar"

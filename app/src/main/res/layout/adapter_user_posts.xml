@@ -316,11 +316,12 @@
                 android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="5dp"
                 android:visibility="gone"
-                app:spi_dotColor="#808080"
-                app:spi_dotSelectedColor="@color/theme"
-                app:spi_dotSize="4dp"
+                app:spi_dotColor="#8E8E93"
+                app:spi_dotSelectedColor="@color/carousel_dot_blue"
+                app:spi_dotSize="6dp"
                 app:spi_dotSelectedSize="7dp"
-                app:spi_dotSpacing="6dp"
+                app:spi_dotMinimumSize="4dp"
+                app:spi_dotSpacing="5dp"
                 app:spi_visibleDotCount="5" />
 
             <!-- X-style like burst animation -->

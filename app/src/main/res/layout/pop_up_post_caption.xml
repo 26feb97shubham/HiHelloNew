@@ -2,7 +2,10 @@
 <!-- New Post caption page, one screen with no scrolling (Ajay, tight spacing): the
      carousel of the post's photos/videos fills all the free height (selected one in the
      middle, neighbours peeking), then Caption, a short read-only caption box (opens the
-     full-screen editor) and Upload, always visible even on small phones. -->
+     full-screen editor) and Upload, always visible even on small phones. 
+     Ajay (2026-12-07): no big gap under the header. The preview, Caption and the box are
+     a packed chain pinned to the top (vertical bias 0); Upload stays pinned to the
+     bottom like Instagram's Share button. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -57,7 +60,8 @@
                     android:clipToPadding="false"
                     app:layout_constraintBottom_toTopOf="@id/tvMediaCounter"
                     app:layout_constraintTop_toBottomOf="@id/headerLayout"
-                    app:layout_constraintVertical_chainStyle="packed" />
+                    app:layout_constraintVertical_chainStyle="packed"
+                    app:layout_constraintVertical_bias="0" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvMediaCounter"
@@ -191,8 +195,7 @@
             app:iconTint="@color/white"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/captionBox" />
+            app:layout_constraintStart_toStartOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -29,6 +29,9 @@ open class HomeViewModel : ViewModel() {
 
     var postsCache: MutableList<Post> = mutableListOf()
 
+    /** Home "Choose feed" menu choice; kept while the app runs. */
+    var feedType: com.app.hihlo.ui.HomeNew.FeedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
+
     var myStory: MyStory? = null
     var stories: List<Story> = emptyList()
     var isStoryUploaded: Int = 0

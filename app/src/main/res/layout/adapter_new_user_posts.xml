@@ -411,6 +411,38 @@
                 android:clickable="true"
                 android:focusable="true" />
 
+            <!-- Feed video: tap to play / pause (Ajay, 2026-12-07). Same round play icon
+                 as Reels; shown while the video is paused. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/videoPlayPauseIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_reel_play_circle"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:padding="12dp"
+                android:src="@drawable/ic_reel_play"
+                android:visibility="gone" />
+
+            <!-- Very thin progress line at the bottom of a feed video -->
+            <FrameLayout
+                android:id="@+id/videoProgressTrack"
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom"
+                android:background="#40FFFFFF"
+                android:visibility="gone">
+
+                <View
+                    android:id="@+id/videoProgressFill"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/white"
+                    android:scaleX="0" />
+            </FrameLayout>
+
             <!-- Multi-image carousel (shown when multiple images) -->
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/postViewPager"
@@ -456,11 +488,12 @@
             android:layout_marginBottom="5dp"
             android:layout_marginTop="5dp"
             android:visibility="gone"
-            app:spi_dotColor="#808080"
-            app:spi_dotSelectedColor="@color/theme"
-            app:spi_dotSize="4dp"
+            app:spi_dotColor="#8E8E93"
+            app:spi_dotSelectedColor="@color/carousel_dot_blue"
+            app:spi_dotSize="6dp"
             app:spi_dotSelectedSize="7dp"
-            app:spi_dotSpacing="6dp"
+            app:spi_dotMinimumSize="4dp"
+            app:spi_dotSpacing="5dp"
             app:spi_visibleDotCount="5"
             app:layout_constraintTop_toBottomOf="@+id/postMediaContainer"
             app:layout_constraintStart_toStartOf="parent"

@@ -152,6 +152,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             binding.progressBar.indeterminateDrawable = ctx.createPinkProgressDrawable()
         }
         setupRecyclerView()
+        setupFeedChooser()
         binding.swipeRefresh.finishRefresh()
 
         setObserver()
@@ -978,6 +979,50 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    // ── Choose feed (Hihlo logo + chevron, Ajay 2026-12-07) ─────────────────
+    private var feedMenu: android.widget.PopupWindow? = null
+
+    private fun setupFeedChooser() {
+        postAdapter.onShownCountChanged = { count -> updateFeedEmpty(count) }
+        if (viewModel.feedType != FeedType.ALL) postAdapter.setFeedType(viewModel.feedType)
+        binding.feedSwitcher.setOnClickListener {
+            if (feedMenu?.isShowing == true) return@setOnClickListener
+            activeVideoHolder?.pauseVideo()
+            binding.ivFeedChevron.animate().rotation(180f).setDuration(150).start()
+            feedMenu = FeedChooser.show(
+                anchor = binding.feedSwitcher,
+                current = viewModel.feedType,
+                onPick = { type -> applyFeedType(type) },
+                onClosed = {
+                    feedMenu = null
+                    if (_binding == null) return@show
+                    binding.ivFeedChevron.animate().rotation(0f).setDuration(150).start()
+                    binding.rvPost.post { if (_binding != null && isResumed) updateActiveVideo() }
+                }
+            )
+        }
+    }
+
+    private fun applyFeedType(type: FeedType) {
+        viewModel.feedType = type
+        activeVideoHolder?.stopForScroll()
+        activeVideoHolder = null
+        postAdapter.setFeedType(type) {
+            if (_binding == null) return@setFeedType
+            (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
+            binding.appBar.setExpanded(true, false)
+            binding.rvPost.post { if (_binding != null && isResumed) updateActiveVideo() }
+        }
+    }
+
+    private fun updateFeedEmpty(shownCount: Int) {
+        val b = _binding ?: return
+        val type = viewModel.feedType
+        val show = type != FeedType.ALL && shownCount == 0 && (viewModel.isHomeDataLoaded || !type.hasApi)
+        b.tvFeedEmpty.text = type.emptyText
+        b.tvFeedEmpty.isVisible = show
+    }
+
     private fun onClick() {
         binding.ivSetting.setOnClickListener {
             activeVideoHolder?.pauseVideo()
@@ -1244,17 +1289,17 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             )?.payload?.userId.toString()
 
                             // Remove previous cover
-                            val oldCoverIndex = viewModel.postsCache.indexOfFirst { post ->
+                            // The feed can show only part of postsCache (Choose feed), so
+                            // posts are matched by object, not by index.
+                            val oldCover = viewModel.postsCache.firstOrNull { post ->
                                 post.user_id.toString() == loginUserId && post.is_cover == "TRUE"
                             }
-
-                            if (oldCoverIndex != -1) {
-                                viewModel.postsCache[oldCoverIndex].is_cover = "FALSE"
-                                postAdapter.updateCover(oldCoverIndex, "FALSE")
+                            if (oldCover != null) {
+                                oldCover.is_cover = "FALSE"
+                                postAdapter.refreshPost(oldCover)
                             }
 
-                            // Set new cover
-                            viewModel.postsCache[coverPostPosition].is_cover = coverPostIsCover
+                            // Set new cover (the shown post at that position; same object as in postsCache)
                             postAdapter.updateCover(coverPostPosition, coverPostIsCover)
                         }
                     }
@@ -1704,6 +1749,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     override fun onPause() {
         super.onPause()
+        feedMenu?.dismiss()
         Log.d(
             "EXO_DEBUG",
             "HOME onPause -> activeHolder=${activeVideoHolder?.hashCode()}"

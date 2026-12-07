@@ -234,7 +234,9 @@
 
                 </FrameLayout>
 
-                <!-- Tools: vertical rail on the right side of the photo -->
+                <!-- Tools: the SAME rail as the story editor (Ajay, 2026-12-07: Story, Post and
+                     Video show exactly the same options): Text, Stickers, Music, Effects,
+                     Draw, Save, each a label + 44dp circle. Edit and Ratio stay hidden. -->
                 <LinearLayout
                     android:id="@+id/llTopTools"
                     android:layout_width="wrap_content"
@@ -242,191 +244,292 @@
                     android:layout_marginTop="14dp"
                     android:layout_marginEnd="10dp"
                     android:elevation="12dp"
-                    android:gravity="center_horizontal"
+                    android:gravity="end"
                     android:orientation="vertical"
                     android:visibility="visible"
                     app:layout_constraintEnd_toEndOf="@id/pagerContainer"
                     app:layout_constraintTop_toTopOf="@id/pagerContainer">
 
                     <LinearLayout
-                        android:id="@+id/toolMusic"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
-                        android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
-                        android:clickable="true"
-                        android:contentDescription="Audio"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_post_tool_audio" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
-                            android:text="Audio"
-                            android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
                         android:id="@+id/toolText"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Text"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="22dp"
-                                android:fontFamily="@font/manrope_bold"
-                                android:gravity="center"
-                                android:includeFontPadding="false"
-                                android:text="Aa"
-                                android:textColor="#FFFFFF"
-                                android:textSize="17sp" />
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="8dp"
                             android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
                             android:text="Text"
                             android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_text" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/toolSticker"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
-                        android:contentDescription="Overlay"
+                        android:contentDescription="Stickers"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_post_tool_overlay" />
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="8dp"
                             android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
-                            android:text="Overlay"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Stickers"
                             android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_sticker" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolMusic"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Music"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Music"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_music" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/toolEffects"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
-                        android:contentDescription="Filter"
+                        android:contentDescription="Effects"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_post_tool_filter" />
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="8dp"
                             android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
-                            android:text="Filter"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Effects"
                             android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_effects" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolDraw"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Draw"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Draw"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_draw" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/toolSave"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Save"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:fontFamily="@font/manrope_semibold"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="Save"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_tool_save" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/toolEdit"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Edit"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:visibility="gone">
-
-                            <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_post_tool_edit" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="8dp"
                             android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
                             android:text="Edit"
                             android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_post_tool_edit" />
                     </LinearLayout>
 
-                    <!-- Ratio tool: removed from the rail (client, 2026-12-06); the chips stay. -->
                     <LinearLayout
                         android:id="@+id/toolRatio"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_post_tool_circle"
                         android:clickable="true"
                         android:contentDescription="Ratio"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="vertical"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:visibility="gone">
-
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_post_tool_ratio" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="8dp"
                             android:fontFamily="@font/manrope_semibold"
-                            android:includeFontPadding="false"
+                            android:shadowColor="#99000000"
+                            android:shadowDx="1"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
                             android:text="Ratio"
                             android:textColor="#FFFFFF"
-                            android:textSize="10sp" />
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/circle_shape"
+                            android:backgroundTint="#55000000"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_post_tool_ratio" />
                     </LinearLayout>
 
                 </LinearLayout>

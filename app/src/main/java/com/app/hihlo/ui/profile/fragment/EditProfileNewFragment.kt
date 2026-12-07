@@ -176,6 +176,8 @@ class EditProfileNewFragment : Fragment() {
                 }
             }, 200)
         }
+        // Last, so these taps replace the inline-typing listeners above.
+        setupFieldEditors()
         return binding.root
     }
 
@@ -324,6 +326,62 @@ class EditProfileNewFragment : Fragment() {
 //        }
 
 
+    }
+
+    /**
+     * Instagram-style Edit profile (Ajay, 2026-12-07): Name, Username and Bio open their
+     * own full-screen editor (ProfileFieldEditor) instead of typing on this page. The
+     * editor's check writes back into these same fields, so validation, the username
+     * check and Save work exactly as before.
+     */
+    private fun setupFieldEditors() {
+        fun asTapField(field: EditText, box: View, spec: () -> ProfileFieldEditor.Spec) {
+            field.isFocusable = false
+            field.isFocusableInTouchMode = false
+            field.isCursorVisible = false
+            field.isLongClickable = false
+            val open = View.OnClickListener {
+                if (!field.isEnabled) return@OnClickListener
+                ProfileFieldEditor.open(requireContext(), field, spec())
+            }
+            field.setOnClickListener(open)
+            box.setOnClickListener(open)
+        }
+        binding.apply {
+            asTapField(etName, llName) {
+                ProfileFieldEditor.Spec(
+                    title = "Name",
+                    label = "Name",
+                    help = "Help people discover your account by using the name you're known by: " +
+                        "either your full name, nickname, or business name."
+                )
+            }
+            asTapField(etUserName, llUserName) {
+                ProfileFieldEditor.Spec(
+                    title = "Username",
+                    label = "Username",
+                    help = "Your username is visible to everyone on Hihlo. Use letters, numbers, " +
+                        "underscores and periods.",
+                    normalize = { raw ->
+                        val clean = raw.trim().removePrefix("@").lowercase()
+                        "@$clean"
+                    }
+                )
+            }
+            asTapField(etAbout, llAbout) {
+                ProfileFieldEditor.Spec(
+                    title = "Bio",
+                    label = "Bio",
+                    help = "Your bio is visible to everyone on Hihlo.",
+                    counterMax = 150,
+                    counter = { getGraphemeCount(it) },
+                    multiLine = true
+                )
+            }
+            // "Edit picture" and the photo itself open the same picker as the camera badge.
+            changeProfilePicture.setOnClickListener { ivEditIcon.performClick() }
+            profileCardView.setOnClickListener { ivEditIcon.performClick() }
+        }
     }
 
     fun hitGenderList() {

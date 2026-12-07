@@ -52,7 +52,7 @@ class PostCaptionPage private constructor(
     data class Item(val uri: Uri, val isVideo: Boolean)
 
     private val view: View = LayoutInflater.from(activity).inflate(R.layout.pop_up_post_caption, null)
-    private val dialog = Dialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
+    private val dialog = androidx.activity.ComponentDialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
     private val pager: ViewPager2 = view.findViewById(R.id.mediaPager)
     private val tvCounter: TextView = view.findViewById(R.id.tvMediaCounter)
     private val tvCount: TextView = view.findViewById(R.id.tvCaptionCount)
@@ -103,12 +103,8 @@ class PostCaptionPage private constructor(
         view.findViewById<View>(R.id.btnCaptionHash).setOnClickListener { openEditor(StoryCaptionEditor.StartAction.HASHTAG) }
 
         view.findViewById<View>(R.id.ivBack).setOnClickListener { goBack() }
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                goBack()
-                true
-            } else keyCode == KeyEvent.KEYCODE_BACK
-        }
+        // Phone back = the back arrow (a key listener never sees it on Android 13+).
+        com.app.hihlo.utils.DialogBack.handle(dialog) { goBack() }
         dialog.setOnDismissListener { release() }
 
         btnUpload.setOnClickListener {

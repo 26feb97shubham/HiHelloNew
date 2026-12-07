@@ -2573,7 +2573,7 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun showStoryCaptionPage() {
         captionDialog?.dismiss()
         val dialogView = LayoutInflater.from(this).inflate(R.layout.pop_up_story_caption, null)
-        val dialog = Dialog(this, R.style.FullWidthDialog2).apply { setContentView(dialogView) }
+        val dialog = androidx.activity.ComponentDialog(this, R.style.FullWidthDialog2).apply { setContentView(dialogView) }
         captionDialog = dialog
         dialog.window?.apply {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -2762,12 +2762,7 @@ class ImageVideoConverter : AppCompatActivity() {
             goToStep(MediaStep.TEXT_OVERLAY)
         }
         ivDialogBack.setOnClickListener { backToEditor() }
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                backToEditor()
-                true
-            } else keyCode == KeyEvent.KEYCODE_BACK
-        }
+        com.app.hihlo.utils.DialogBack.handle(dialog) { backToEditor() }
         dialog.setOnDismissListener {
             releaseStoryPreviewPlayer()
             storyCaptionEditor?.dismiss()

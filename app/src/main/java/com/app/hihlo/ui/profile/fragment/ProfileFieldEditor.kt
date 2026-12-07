@@ -43,7 +43,7 @@ object ProfileFieldEditor {
     )
 
     fun open(context: Context, source: EditText, spec: Spec) {
-        val dialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val dialog = androidx.activity.ComponentDialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LayoutInflater.from(context).inflate(R.layout.dialog_profile_field_editor, null)
         dialog.setContentView(root)
         dialog.window?.apply {
@@ -119,14 +119,8 @@ object ProfileFieldEditor {
             }
             close()
         }
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == android.view.KeyEvent.KEYCODE_BACK &&
-                event.action == android.view.KeyEvent.ACTION_UP
-            ) {
-                tryClose()
-                true
-            } else keyCode == android.view.KeyEvent.KEYCODE_BACK
-        }
+        // Phone back asks to discard edits too (Android 13+ skips key listeners).
+        com.app.hihlo.utils.DialogBack.handle(dialog) { tryClose() }
         dialog.show()
         field.requestFocus()
         field.postDelayed({

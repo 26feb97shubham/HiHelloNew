@@ -38,7 +38,7 @@ class PostVideoEditSheet private constructor(
     private val onDone: (startMs: Long, endMs: Long, coverMs: Long) -> Unit
 ) {
     private val view: View = LayoutInflater.from(activity).inflate(R.layout.dialog_post_video_edit, null)
-    private val dialog = Dialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
+    private val dialog = androidx.activity.ComponentDialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
 
     private val playerView: PlayerView = view.findViewById(R.id.videoEditPlayer)
     private val playIcon: ImageView = view.findViewById(R.id.videoEditPlay)
@@ -125,10 +125,7 @@ class PostVideoEditSheet private constructor(
             onDone(trimStart, end, cover.coerceIn(trimStart, trimEnd))
             dialog.dismiss()
         }
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) dialog.dismiss()
-            keyCode == KeyEvent.KEYCODE_BACK
-        }
+        com.app.hihlo.utils.DialogBack.handle(dialog) { dialog.dismiss() }
         dialog.setOnDismissListener {
             handler.removeCallbacksAndMessages(null)
             playerView.player = null

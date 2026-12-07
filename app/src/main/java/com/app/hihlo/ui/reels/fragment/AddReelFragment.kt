@@ -427,6 +427,14 @@ class AddReelFragment : Fragment() {
     override fun onResume() {
         super.onResume()
 
+        // The caption page went away without its back step (e.g. closed by the system):
+        // never leave the bare "New Post" caption state on screen, go back to the editor.
+        if (inCaptionStep && isPostPhotoMode && !isPreparingUpload &&
+            postCaptionPage?.isShowing != true
+        ) {
+            exitPostPhotoCaptionStep()
+        }
+
         val isReel = UserPreference.selectedMediaToUpload == "reel"
         val isVideo = isReel || UserPreference.selectedMediaType == "V"
 

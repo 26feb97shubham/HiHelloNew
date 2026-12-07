@@ -338,6 +338,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Ajay (2026-12-07): no grey dim behind any bottom sheet opened from Profile.
+        childFragmentManager.registerFragmentLifecycleCallbacks(sheetNoDim, false)
+        requireActivity().supportFragmentManager.registerFragmentLifecycleCallbacks(sheetNoDim, false)
         Log.d("BACK_DELAY_DEBUG", "ProfileFragment onViewCreated: ${System.currentTimeMillis()}")
 
         Log.d("PROFILE_REFRESH_DEBUG", "ProfileFragment onViewCreated")
@@ -645,6 +648,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /** No grey dim behind our cover sheets (Ajay): the profile stays fully visible. */
+    /** Removes the dim of every bottom sheet (DialogFragment) as it starts. */
+    private val sheetNoDim = object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentStarted(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) {
+            if (f is com.google.android.material.bottomsheet.BottomSheetDialogFragment) {
+                f.dialog?.let { noDim(it) }
+            }
+        }
+    }
+
     private fun noDim(dialog: android.app.Dialog) {
         dialog.window?.apply {
             setDimAmount(0f)
@@ -2530,6 +2542,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     override fun onDestroyView() {
         Log.d("PROFILE_REFRESH_DEBUG", "ProfileFragment onDestroyView")
+        childFragmentManager.unregisterFragmentLifecycleCallbacks(sheetNoDim)
+        activity?.supportFragmentManager?.unregisterFragmentLifecycleCallbacks(sheetNoDim)
 
         pageChangeCallback?.let { callback ->
             binding.viewPager.unregisterOnPageChangeCallback(callback)

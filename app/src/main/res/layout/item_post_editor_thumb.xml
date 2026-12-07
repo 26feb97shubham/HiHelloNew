@@ -13,6 +13,19 @@
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.PostEditorThumb" />
 
+    <!-- Video: grey badge like the picker's; tapping the tile opens the trimmer -->
+    <ImageView
+        android:id="@+id/ivThumbVideo"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="3dp"
+        android:background="@drawable/bg_picker_type_circle"
+        android:importantForAccessibility="no"
+        android:padding="3dp"
+        android:src="@drawable/ic_picker_type_video"
+        android:visibility="gone" />
+
     <View
         android:id="@+id/thumbSelectedBorder"
         android:layout_width="match_parent"

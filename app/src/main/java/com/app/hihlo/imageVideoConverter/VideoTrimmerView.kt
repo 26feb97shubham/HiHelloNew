@@ -214,6 +214,21 @@ class VideoTrimmerView @JvmOverloads constructor(
         scrubListener = listener
     }
 
+    /** Starts with this part selected (trimming a clip again keeps its last trim). */
+    fun setSelection(start: Long, end: Long) {
+        if (videoDurationMs <= 0) return
+        val s0 = start.coerceIn(0L, videoDurationMs)
+        val e0 = end.coerceIn(s0, videoDurationMs)
+        if (e0 - s0 < minDurationMs) return
+        startMs = s0
+        endMs = minOf(e0, s0 + allowedTrimDuration())
+        progressMs = startMs
+        scrollMs = (startMs - (spanMs() - (endMs - startMs)) / 2).coerceIn(0L, maxOf(0L, maxScrollMs()))
+        onGeometryChanged()
+        invalidate()
+        trimListener?.invoke(startMs, endMs)
+    }
+
     fun getTrimStartMs(): Long = startMs
     fun getTrimEndMs(): Long = endMs
 

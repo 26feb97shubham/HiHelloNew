@@ -55,11 +55,12 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_logo"
-                        android:layout_width="84dp"
-                        android:layout_height="30dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
                         android:adjustViewBounds="true"
+                        android:contentDescription="Hihlo"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/login_app_logo" />
+                        android:src="@drawable/hihlo_logo_white" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivFeedChevron"

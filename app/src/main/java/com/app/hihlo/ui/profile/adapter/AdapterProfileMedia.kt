@@ -12,7 +12,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
 
 /**
- * Profile grid, Instagram style. Posts tab: every tile is the same square, whatever the
+ * Profile grid, Instagram style. Posts tab: every tile is the same 3:4 portrait rectangle, whatever the
  * post's ratio. Videos tab ([tallTiles] = true): every tile is a 9:16 rectangle.
  * Thin 1dp gap (0.5dp margin per tile), no rounded corners. Each tile shows the photo /
  * video icon top-left and, for videos, the length bottom-right (like the picker).
@@ -78,8 +78,8 @@ class AdapterProfileMedia(
                 urls = posts.data[position].asset_url?.split(",")?.map { it.trim() } ?: emptyList()
                 firstUrl = urls.firstOrNull() ?: posts.data[position].asset_url
             }
-            // Same size for every tile: square on Posts, 9:16 on Videos (Instagram).
-            image.updateLayoutParams { height = if (tallTiles) cellWidth(root) * 16 / 9 else cellWidth(root) }
+            // Same size for every tile: 3:4 portrait on Posts, 9:16 on Videos (Instagram).
+            image.updateLayoutParams { height = if (tallTiles) cellWidth(root) * 16 / 9 else cellWidth(root) * 4 / 3 }
             //____________________________________________________________________
             // Try every image the API may give for this post, in order, so a tile is never left black:
             // server thumbnail, per-media thumbnails, the locally cached cover, the Bunny thumbnail next to

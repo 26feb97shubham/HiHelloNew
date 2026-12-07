@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Profile grid tile, Instagram style: square (Posts tab) or tall 9:16 (Videos tab), set in
+<!-- Profile grid tile, Instagram style: 3:4 portrait (Posts tab) or tall 9:16 (Videos tab), set in
      code; 0.5dp margin on every side gives a thin 1dp gap and no rounded corners.
      Top-left: grey circle with the photo / video icon (same as the picker).
      Bottom-left: views pill. Bottom-right: video length in a grey pill (same as the picker). -->

@@ -351,6 +351,8 @@ class AddReelFragment : Fragment() {
                         val pagerAdapter = binding.imageViewPager.adapter as? PostImagePagerAdapter
                         pagerAdapter?.viewMap?.values?.forEach { it.isEditingEnabled = true }
                     } else {
+                        // Post with videos: back goes to the trimmer first (Ajay, 2026-12-07).
+                        if (openTrimmerOnBack()) return
                         isEnabled = false
                         RTVariable.REOPEN_GALLERY_ON_BACK = true
                         RTVariable.REOPEN_GALLERY_TYPE = UserPreference.selectedMediaToUpload
@@ -637,6 +639,8 @@ class AddReelFragment : Fragment() {
                     val pagerAdapter = imageViewPager.adapter as? PostImagePagerAdapter
                     pagerAdapter?.viewMap?.values?.forEach { it.isEditingEnabled = true }
                 } else {
+                    // Post with videos: back goes to the trimmer first (Ajay, 2026-12-07).
+                    if (openTrimmerOnBack()) return@setOnClickListener
                     RTVariable.REOPEN_GALLERY_ON_BACK = true
                     RTVariable.REOPEN_GALLERY_TYPE = UserPreference.selectedMediaToUpload
                     findNavController().popBackStack()
@@ -4318,6 +4322,63 @@ class AddReelFragment : Fragment() {
             photoThumbAdapter?.notifyItemChanged(position)
             binding.imageViewPager.setCurrentItem(position, false)
         }
+
+    // ----- Editor back with videos: the trimmer (the step before) ------------
+
+    private var backTrimPosition = -1
+
+    private val backTrimLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+            val position = backTrimPosition
+            backTrimPosition = -1
+            if (!isAdded || view == null) return@registerForActivityResult
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                // Next in the trimmer: back in the editor with the new trim.
+                val uri = com.app.hihlo.utils.PostTrimRegistry.record(result.data) ?: return@registerForActivityResult
+                val adapter = photoAdapter ?: return@registerForActivityResult
+                if (position !in adapter.photos.indices) return@registerForActivityResult
+                adapter.replaceAt(position, uri)
+                UserPreference.selectedMediaList = adapter.photos.map { it.uri }.toMutableList()
+                UserPreference.seletedUri = adapter.photos.first().uri
+                photoThumbAdapter?.notifyItemChanged(position)
+                binding.imageViewPager.setCurrentItem(position, false)
+                refreshPostPhotoChrome()
+            } else {
+                // Back in the trimmer too: leave the editor, like before (picker opens again).
+                RTVariable.REOPEN_GALLERY_ON_BACK = true
+                RTVariable.REOPEN_GALLERY_TYPE = UserPreference.selectedMediaToUpload
+                findNavController().popBackStack()
+            }
+        }
+
+    /**
+     * Back from the post editor when the post has videos: opens the trimmer of the
+     * current video (or the last one), the step before the editor. Returns false
+     * when there is no video, so the normal back runs.
+     */
+    private fun openTrimmerOnBack(): Boolean {
+        if (!isPostPhotoMode || inCaptionStep || backTrimPosition >= 0) return false
+        val photos = photoAdapter?.photos ?: return false
+        val current = binding.imageViewPager.currentItem
+        val position = if (photos.getOrNull(current)?.isVideo == true) current
+        else photos.indexOfLast { it.isVideo }
+        if (position < 0) return false
+        val photo = photos[position]
+        val entry = com.app.hihlo.utils.PostTrimRegistry.get(photo.uri)
+        backTrimPosition = position
+        val intent = android.content.Intent(
+            requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter1::class.java
+        ).apply {
+            putExtra("uri", (entry?.source ?: photo.uri).toString())
+            putExtra("isVideo", true)
+            if (entry != null && entry.endMs > entry.startMs) {
+                putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter1.EXTRA_TRIM_START_MS, entry.startMs)
+                putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter1.EXTRA_TRIM_END_MS, entry.endMs)
+            }
+        }
+        backTrimLauncher.launch(intent)
+        return true
+    }
 
     /** Scissors tool: Instagram-style Trim / Cover sheet for the video at [position]. */
     private fun openPostVideoEditSheet(position: Int) {

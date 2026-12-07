@@ -239,10 +239,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
         }
 
-    private fun startMultiTrim(selection: List<Uri>) {
+    private fun startMultiTrim(selection: List<Uri>, videos: Set<Uri> = selectedVideoUris) {
         UserPreference.selectedMediaToUpload = "post"
         trimSelection = selection
-        trimSources = selection.filter { it in selectedVideoUris }
+        trimSources = selection.filter { it in videos }
         trimResults.clear()
         launchTrimmer(0)
     }
@@ -516,6 +516,13 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             return
         }
         val item = previewItem ?: return
+        // One video: trimmer, then the same post editor as several items (strip with "+",
+        // scissors Edit), like Instagram (Ajay, 2026-12-07).
+        if (item.mediaType == "video" && multiListener != null) {
+            saveScrollPosition()
+            startMultiTrim(listOf(item.uri), setOf(item.uri))
+            return
+        }
         if (item.mediaType == "image" || addingToPost) {
             UserPreference.selectedMediaToUpload = "post"
             saveScrollPosition()

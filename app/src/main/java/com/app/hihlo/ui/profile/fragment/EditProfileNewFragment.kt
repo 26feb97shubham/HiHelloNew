@@ -419,13 +419,23 @@ class EditProfileNewFragment : Fragment() {
         init {
             content.findViewById<View>(R.id.etSearchCity).visibility =
                 if (showSearch) View.VISIBLE else View.GONE
-            // The list scrolls inside its card; outside it the page scrolls as usual.
-            content.findViewById<RecyclerView>(R.id.rvCities).isNestedScrollingEnabled = true
+            // Ajay (2026-12-07): the whole page must scroll while a list is open, even
+            // with the finger on the list. So the list has no scrolling of its own: all its
+            // rows are part of the page, and the page's scroll loads the next cities.
+            content.findViewById<RecyclerView>(R.id.rvCities).apply {
+                isNestedScrollingEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
         }
+
+        /** Called when the page is scrolled near the end of this list (City paging). */
+        var onReachEnd: (() -> Unit)? = null
 
         fun <T : View> findViewById(id: Int): T = content.findViewById(id)
 
         fun dismiss() {
+            if (openDropdown === this) binding.nestedScrollView.setOnScrollChangeListener(null as androidx.core.widget.NestedScrollView.OnScrollChangeListener?)
             (content.parent as? ViewGroup)?.removeView(content)
             if (openDropdown === this) openDropdown = null
             CommonUtils.hideKeyboard(requireActivity())
@@ -444,6 +454,13 @@ class EditProfileNewFragment : Fragment() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (6 * d).toInt() })
             openDropdown = this
+            binding.nestedScrollView.setOnScrollChangeListener(
+                androidx.core.widget.NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
+                    if (content.parent == null) return@OnScrollChangeListener
+                    val listBottom = content.bottom
+                    if (listBottom - (scrollY + v.height) < (120 * d).toInt()) onReachEnd?.invoke()
+                }
+            )
             // Bring the field and its list into view (only scrolls if needed).
             content.post {
                 if (!isAdded) return@post
@@ -1223,24 +1240,18 @@ class EditProfileNewFragment : Fragment() {
                 }
             }
         }
-        rvCities.addOnScrollListener(object :
-            RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val layoutManager = recyclerView.layoutManager as LinearLayoutManager?
-                if (layoutManager?.findLastVisibleItemPosition() == adapter.itemCount - 2) {
-                    Log.i("TAG", "onScrolled: " + "triggered")
-                    if (isLoading) {
-                        currentPage++
-                        viewModel.hitCitiesListDataApi(
-                            "",
-                            "10",
-                            currentPage.toString()
-                        )  // Call API with search + limit
-                    }
-                    isLoading = false
-                }
+        // The list grows inside the page (no own scrolling), so paging follows the page scroll.
+        dialog.onReachEnd = {
+            if (isLoading && etSearch.text.isNullOrEmpty()) {
+                isLoading = false
+                currentPage++
+                viewModel.hitCitiesListDataApi(
+                    "",
+                    "10",
+                    currentPage.toString()
+                )  // Call API with search + limit
             }
-        })
+        }
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {}
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

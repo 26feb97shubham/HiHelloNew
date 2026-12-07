@@ -390,52 +390,112 @@ class EditProfileNewFragment : Fragment() {
             llDOB.setOnClickListener { if (etDOB.isEnabled) etDOB.performClick() }
             llCity.setOnClickListener { if (spinCity.isEnabled) spinCity.performClick() }
             llTopic.setOnClickListener { if (spinTopic.isEnabled) spinTopic.performClick() }
-            llGender.setOnClickListener { if (spinGender.isEnabled) spinGender.performClick() }
+            // Gender: same in-page list as City / Topic (not the spinner's own popup).
+            llGender.setOnClickListener { if (spinGender.isEnabled) showGenderDropdown() }
+            spinGender.setOnTouchListener { _, e ->
+                if (e.action == MotionEvent.ACTION_UP && spinGender.isEnabled) showGenderDropdown()
+                true
+            }
             // "Edit picture" and the photo itself open the same picker as the camera badge.
             changeProfilePicture.setOnClickListener { ivEditIcon.performClick() }
             profileCardView.setOnClickListener { ivEditIcon.performClick() }
         }
     }
 
+    /** The dropdown open on this page right now (only one at a time). */
+    private var openDropdown: BelowFieldDropdown? = null
+
     /**
-     * City / Topic list that opens right UNDER its field (Ajay: dropdowns open below),
-     * as wide as the field, in the app's dark card style. First the page scrolls the
-     * field near the top so the list has room below it. Same calls as the old Dialog
-     * (findViewById / show / dismiss), so the list code didn't change.
+     * City / Topic / Gender list that opens right UNDER its field, inside the page
+     * (Ajay, 2026-12-07): it is part of the scrolling page, not a popup on top, so the
+     * whole screen still scrolls while it is open, and tapping the field again closes
+     * it (the old popup swallowed that second tap). Dark card style, field width.
+     * Same calls as the old Dialog (findViewById / show / dismiss).
      */
-    private inner class BelowFieldDropdown(private val anchor: View) {
+    private inner class BelowFieldDropdown(val anchor: View, showSearch: Boolean = true) {
         private val content: View = layoutInflater.inflate(R.layout.dialog_edit_profile_dropdown, null)
-        private val popup = android.widget.PopupWindow(
-            content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true
-        ).apply {
-            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-            elevation = 16 * resources.displayMetrics.density
-            inputMethodMode = android.widget.PopupWindow.INPUT_METHOD_NEEDED
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+        private val d = resources.displayMetrics.density
+
+        init {
+            content.findViewById<View>(R.id.etSearchCity).visibility =
+                if (showSearch) View.VISIBLE else View.GONE
+            // The list scrolls inside its card; outside it the page scrolls as usual.
+            content.findViewById<RecyclerView>(R.id.rvCities).isNestedScrollingEnabled = true
         }
 
         fun <T : View> findViewById(id: Int): T = content.findViewById(id)
 
-        fun dismiss() = popup.dismiss()
+        fun dismiss() {
+            (content.parent as? ViewGroup)?.removeView(content)
+            if (openDropdown === this) openDropdown = null
+            CommonUtils.hideKeyboard(requireActivity())
+        }
+
+        /** Short lists (Gender) wrap their rows instead of using the fixed list height. */
+        fun wrapList() {
+            content.findViewById<View>(R.id.rvCities).layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        }
 
         fun show() {
-            val d = resources.displayMetrics.density
-            val scroll = binding.nestedScrollView
-            // Field near the top of the page, so the list fits under it.
-            scroll.smoothScrollTo(0, (anchor.top - (8 * d).toInt()).coerceAtLeast(0))
-            anchor.postDelayed({
-                if (!isAdded || !anchor.isAttachedToWindow) return@postDelayed
-                val loc = IntArray(2)
-                anchor.getLocationOnScreen(loc)
-                val screenH = resources.displayMetrics.heightPixels
-                val below = screenH - (loc[1] + anchor.height) - (24 * d).toInt()
-                // Search box (40dp) + paddings (~30dp); list gets the rest, max 240dp.
-                val listH = (below - (70 * d).toInt()).coerceIn((120 * d).toInt(), (240 * d).toInt())
-                content.findViewById<View>(R.id.rvCities).layoutParams.height = listH
-                popup.width = anchor.width
-                popup.showAsDropDown(anchor, 0, (4 * d).toInt())
-            }, 260)
+            openDropdown?.dismiss()
+            val parent = anchor.parent as? ViewGroup ?: return
+            val index = parent.indexOfChild(anchor)
+            parent.addView(content, index + 1, android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * d).toInt() })
+            openDropdown = this
+            // Bring the field and its list into view (only scrolls if needed).
+            content.post {
+                if (!isAdded) return@post
+                val scroll = binding.nestedScrollView
+                val bottom = content.bottom + (12 * d).toInt()
+                val visibleBottom = scroll.scrollY + scroll.height
+                if (bottom > visibleBottom) {
+                    val target = minOf(bottom - scroll.height, anchor.top - (8 * d).toInt())
+                    scroll.smoothScrollTo(0, target.coerceAtLeast(0))
+                }
+            }
         }
+    }
+
+    /** Tapping a field whose list is open closes it; returns true then. */
+    private fun closeIfOpen(anchor: View): Boolean {
+        val open = openDropdown ?: return false
+        open.dismiss()
+        return open.anchor === anchor
+    }
+
+    /** Gender list in the same style as City / Topic (no search, short list). */
+    private var genderNames: List<String?> = emptyList()
+
+    private fun showGenderDropdown() {
+        if (closeIfOpen(binding.llGender)) return
+        if (genderNames.isEmpty()) return
+        val dropdown = BelowFieldDropdown(binding.llGender, showSearch = false)
+        dropdown.wrapList()
+        val rv = dropdown.findViewById<RecyclerView>(R.id.rvCities)
+        rv.layoutManager = LinearLayoutManager(requireContext())
+        val selected = binding.spinGender.selectedItemPosition
+        rv.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = genderNames.size
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val v = layoutInflater.inflate(R.layout.spinner_dropdown_item, parent, false)
+                return object : RecyclerView.ViewHolder(v) {}
+            }
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                val tv = holder.itemView as TextView
+                tv.text = genderNames[position] ?: ""
+                tv.setTextColor(
+                    if (position == selected) ContextCompat.getColor(requireContext(), R.color.theme)
+                    else Color.WHITE
+                )
+                tv.setOnClickListener {
+                    binding.spinGender.setSelection(holder.bindingAdapterPosition)
+                    dropdown.dismiss()
+                }
+            }
+        }
+        dropdown.show()
     }
 
     // ── Profile photo: Camera or Gallery ────────────────────────────────────
@@ -515,6 +575,11 @@ class EditProfileNewFragment : Fragment() {
         dialog.setContentView(root)
         (root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         dialog.show()
+        // No grey dim behind the sheet (Ajay).
+        dialog.window?.apply {
+            setDimAmount(0f)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
     }
 
     private fun openPhotoCamera() {
@@ -1029,6 +1094,7 @@ class EditProfileNewFragment : Fragment() {
         }
     }*/
     private fun loadTopicSpinner(intrestList: List<Interests>?, onSelected: (Interests) -> Unit) {
+        if (closeIfOpen(binding.llTopic)) return
         val dialog = BelowFieldDropdown(binding.llTopic)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
@@ -1104,6 +1170,7 @@ class EditProfileNewFragment : Fragment() {
         }
     }*/
     private fun showCitySelectionDialog(cityList: List<Cities>, onSelected: (Cities) -> Unit) {
+        if (closeIfOpen(binding.llCity)) return
         val dialog = BelowFieldDropdown(binding.llCity)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
@@ -1122,6 +1189,8 @@ class EditProfileNewFragment : Fragment() {
             "10",
             currentPage.toString()
         )  // Call API with search + limit
+        // One observer for the list that is open now (an old one would fill a closed list).
+        viewModel.getCitiesListLiveData().removeObservers(viewLifecycleOwner)
         viewModel.getCitiesListLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
@@ -1189,6 +1258,7 @@ class EditProfileNewFragment : Fragment() {
 
     private fun initGenderSpinner(gendeList: List<Gender>) {
         val genderNames = gendeList.map { it.gender_name }
+        this.genderNames = genderNames
         val selectedGenderId = gendeList.map { it.id }
 
         val adapter = object : ArrayAdapter<String>(

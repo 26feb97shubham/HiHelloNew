@@ -516,6 +516,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     cropVideoTransY = videoTransY
                 }
                 // ── Step 1: Video Trimming Only ──
+                findViewById<View>(R.id.postRatioRow)?.isVisible = false
                 // Trim bar and Next in one row at the bottom, as in the editor.
                 videoTrimmerView.visibility = View.VISIBLE
                 placeTrimBar()
@@ -553,6 +554,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 // Video trims right here, in one row with Next (post, reel). A story
                 // video was already trimmed in step 1, so only Next shows here.
                 val trimHere = isVideoMedia && !isStory && !isPostVideo
+                // Post video: this is the ratio page (chips under the card).
+                findViewById<View>(R.id.postRatioRow)?.isVisible = isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
                 if (trimHere) placeTrimBar()
                 tvTime.visibility = View.GONE
@@ -1478,15 +1481,150 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
 
+    /** Ratio code (PostRatio) picked on the post video ratio page. */
+    private var postRatioCode = com.app.hihlo.utils.PostRatio.PORTRAIT_4_5
+
     /**
-     * Post video. Ajay: every video is uploaded in 9:16, from any entry point, so the
-     * editor card stays 9:16 (layout default), the video fills it and the export is
-     * 9:16. The feed shows video posts at 9:16 (PostsAdapter). The ratio code sent with
-     * the post is the tall photo code, because the backend has no 9:16 code.
+     * Post video ratio page (Ajay, 2026-12-07): trimmer -> ratio page -> caption, like
+     * photos. The card starts at the ratio closest to the video's own shape, and the
+     * same 6 chips as the photo editor (16:9, 4:3, 1:1, 4:5, 3:4, 5:7) change it. The
+     * video fills the card (no black bars) and the export is cut to the card, so the
+     * post is uploaded in the picked ratio; that ratio is sent as postHeightSize and
+     * the feed shows the post in it.
      */
-    @Suppress("UNUSED_PARAMETER")
     private fun applyPostVideoFrame(uri: String) {
-        com.app.hihlo.preferences.UserPreference.selectedCropRatio = com.app.hihlo.utils.PostRatio.PORTRAIT_3_4
+        val retriever = MediaMetadataRetriever()
+        val aspect = try {
+            retriever.setDataSource(this, uri.toUri())
+            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 0f
+            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 0f
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (w <= 0f || h <= 0f) 0f
+            else if (rotation == 90 || rotation == 270) h / w else w / h
+        } catch (e: Exception) {
+            0f
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+        // Square corners like the photo ratio page, so the card is exactly what is uploaded.
+        mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        overlayContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        postRatioCode = com.app.hihlo.utils.PostRatio.closestTo(aspect)
+        Log.d("ImageVideoConverter", "Post video aspect $aspect -> ratio code $postRatioCode")
+        applyPostRatioFrame(postRatioCode, refit = false)
+        setupPostRatioChips()
+    }
+
+    /** Shapes the editor card to [code] and saves it as the post's ratio. */
+    private fun applyPostRatioFrame(code: Int, refit: Boolean) {
+        com.app.hihlo.preferences.UserPreference.selectedCropRatio = code
+        val d = resources.displayMetrics.density
+        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.dimensionRatio = com.app.hihlo.utils.PostRatio.ratioText(code)
+            // The card sits between the top bar and the ratio chips.
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.bottomToTop = R.id.postRatioRow
+            lp.bottomMargin = (12 * d).toInt()
+            // A wide card sits a bit lower, a tall one at the top (like Instagram).
+            lp.verticalBias = if (com.app.hihlo.utils.PostRatio.aspect(code) >= 1f) 0.3f else 0f
+            mediaContainer.layoutParams = lp
+        }
+        if (refit) {
+            // Fill the new card once it has its new size.
+            mediaContainer.post { playerView.post { refitPostVideoToCard() } }
+        }
+    }
+
+    /** After a ratio change: the video fills the new card again, centred. */
+    private fun refitPostVideoToCard() {
+        val size = player?.videoSize ?: return
+        val vw = size.width.toFloat()
+        val vh = size.height.toFloat()
+        val viewW = playerView.width.toFloat()
+        val viewH = playerView.height.toFloat()
+        if (vw <= 0f || vh <= 0f || viewW <= 0f || viewH <= 0f) return
+        // Displayed size under RESIZE_MODE_FIT (same as onVideoSizeChanged).
+        if (vw / vh > viewW / viewH) {
+            videoContentW = viewW
+            videoContentH = viewW * vh / vw
+        } else {
+            videoContentH = viewH
+            videoContentW = viewH * vw / vh
+        }
+        val inset = cropInsetPx
+        val frameW = (viewW - 2 * inset).coerceAtLeast(1f)
+        val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
+        val fillScale = maxOf(frameW / videoContentW, frameH / videoContentH)
+        minVideoScale = fillScale
+        currentVideoScale = fillScale
+        videoTransX = 0f
+        videoTransY = 0f
+        cropVideoScale = currentVideoScale
+        cropVideoTransX = 0f
+        cropVideoTransY = 0f
+        clampVideoTranslation()
+        videoFrameOverlay?.invalidate()
+    }
+
+    /** The 6 ratio chips under the card, built like the photo editor's (bg_post_ratio_chip). */
+    private fun setupPostRatioChips() {
+        val row = findViewById<LinearLayout>(R.id.postRatioRow) ?: return
+        row.removeAllViews()
+        val d = resources.displayMetrics.density
+        fun px(v: Int) = (v * d).toInt()
+        // Small box drawn in each chip, in dp (same sizes as fragment_add_reel.xml).
+        val boxes = mapOf(
+            com.app.hihlo.utils.PostRatio.WIDE_16_9 to (16 to 9),
+            com.app.hihlo.utils.PostRatio.LANDSCAPE_4_3 to (14 to 11),
+            com.app.hihlo.utils.PostRatio.SQUARE to (12 to 12),
+            com.app.hihlo.utils.PostRatio.PORTRAIT_4_5 to (11 to 14),
+            com.app.hihlo.utils.PostRatio.PORTRAIT_3_4 to (11 to 14),
+            com.app.hihlo.utils.PostRatio.PORTRAIT_5_7 to (10 to 14)
+        )
+        val codes = com.app.hihlo.utils.PostRatio.ALL
+        codes.forEachIndexed { index, code ->
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER
+                setBackgroundResource(R.drawable.bg_post_ratio_chip)
+                isClickable = true
+                isFocusable = true
+                tag = code
+                isSelected = code == postRatioCode
+            }
+            val (bw, bh) = boxes[code] ?: (12 to 12)
+            val boxHolder = FrameLayout(this)
+            boxHolder.addView(
+                View(this).apply { setBackgroundResource(R.drawable.bg_post_ratio_box) },
+                FrameLayout.LayoutParams(px(bw), px(bh), android.view.Gravity.CENTER)
+            )
+            chip.addView(boxHolder, LinearLayout.LayoutParams(px(20), px(16)))
+            chip.addView(TextView(this).apply {
+                text = com.app.hihlo.utils.PostRatio.ratioText(code)
+                setTextColor(Color.WHITE)
+                textSize = 11f
+                includeFontPadding = false
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = px(2) })
+            chip.setOnClickListener {
+                if (code == postRatioCode) return@setOnClickListener
+                postRatioCode = code
+                for (i in 0 until row.childCount) {
+                    row.getChildAt(i).isSelected = row.getChildAt(i).tag == code
+                }
+                applyPostRatioFrame(code, refit = true)
+            }
+            row.addView(chip, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (index < codes.size - 1) marginEnd = px(6)
+            })
+        }
+        row.isVisible = currentStep == MediaStep.TEXT_OVERLAY
+        row.bringToFront()
     }
 
     /**

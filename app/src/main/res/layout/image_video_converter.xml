@@ -822,6 +822,25 @@
         app:layout_constraintTop_toBottomOf="@id/videoTrimmerView"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Post video ratio page: the same 6 ratio chips as the photo post editor
+         (16:9, 4:3, 1:1, 4:5, 3:4, 5:7). Filled in code (ImageVideoConverter.setupPostRatioChips),
+         shown only for a Home post video. The post is uploaded and shown in the feed in
+         the picked ratio. -->
+    <LinearLayout
+        android:id="@+id/postRatioRow"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="14dp"
+        android:elevation="35dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/btnNextEdit"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
     <!-- Next button for CROP & EDIT step &#x2014; sits at bottom-right when trimmer is gone -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnNextEdit"

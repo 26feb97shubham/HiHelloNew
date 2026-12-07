@@ -233,10 +233,21 @@ class PostsAdapter(
         }
     }
 
-    /** Video posts are always 9:16 (Ajay: every video is uploaded in 9:16); photos keep their ratio. */
-    private fun mediaHeightFor(post: Post, width: Int): Int =
-        if (post.asset_type?.uppercase() == "V") (width * 16f / 9f).toInt()
-        else com.app.hihlo.utils.PostRatio.heightFor(post.post_height_size, width)
+    /**
+     * Every post (photo, carousel or video) is shown in the ratio it was uploaded in:
+     * the ratio picked on the ratio page is saved as post_height_size. A video post
+     * without a ratio code (older posts) is shown 4:5, like Instagram's tallest feed
+     * shape; a photo without one stays square as before.
+     */
+    private fun mediaHeightFor(post: Post, width: Int): Int {
+        val code = post.post_height_size
+        val known = code != null && code in com.app.hihlo.utils.PostRatio.ALL
+        return if (!known && post.asset_type?.uppercase() == "V") {
+            com.app.hihlo.utils.PostRatio.heightFor(com.app.hihlo.utils.PostRatio.PORTRAIT_4_5, width)
+        } else {
+            com.app.hihlo.utils.PostRatio.heightFor(code, width)
+        }
+    }
 
     private fun singleImageRequest(context: Context, raw: String, width: Int, height: Int) =
         Glide.with(context)

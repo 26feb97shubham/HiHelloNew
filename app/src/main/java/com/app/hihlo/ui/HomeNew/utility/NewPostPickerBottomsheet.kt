@@ -216,7 +216,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             if (_binding == null || trimSources.isEmpty()) return@registerForActivityResult
             val returned = result.data?.getStringExtra("uri").orEmpty()
             if (result.resultCode == Activity.RESULT_OK && returned.isNotEmpty()) {
-                trimResults.add(returned.toUri())
+                trimResults.add(com.app.hihlo.utils.PostTrimRegistry.record(result.data) ?: returned.toUri())
                 if (trimResults.size < trimSources.size) {
                     launchTrimmer(trimResults.size)
                 } else {

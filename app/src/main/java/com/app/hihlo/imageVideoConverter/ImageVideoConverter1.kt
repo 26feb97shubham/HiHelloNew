@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.doOnLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.core.net.toUri
@@ -221,6 +222,13 @@ class ImageVideoConverter1 : AppCompatActivity() {
             uri.toUri(),
             originalVideoDurationMs
         )
+
+        // Trimming a clip again (post editor): start from its last trim.
+        val presetStart = intent.getLongExtra(EXTRA_TRIM_START_MS, -1L)
+        val presetEnd = intent.getLongExtra(EXTRA_TRIM_END_MS, -1L)
+        if (presetStart >= 0L && presetEnd > presetStart) {
+            videoTrimmerView.doOnLayout { v -> v.post { videoTrimmerView.setSelection(presetStart, presetEnd) } }
+        }
 
         videoTrimmerView.setOnScrubChangedListener { ms ->
 
@@ -428,6 +436,11 @@ class ImageVideoConverter1 : AppCompatActivity() {
                 "type",
                 "video"
             )
+
+            // So the post editor can open this clip in the trimmer again.
+            putExtra(EXTRA_SOURCE_URI, originalVideoUri?.toString())
+            putExtra(EXTRA_TRIM_START_MS, trimStartMs)
+            putExtra(EXTRA_TRIM_END_MS, trimEndMs)
 
             addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -696,5 +709,9 @@ class ImageVideoConverter1 : AppCompatActivity() {
         /** Position (from 0) and count when several videos are trimmed in a row. */
         const val EXTRA_TRIM_INDEX = "trim_index"
         const val EXTRA_TRIM_TOTAL = "trim_total"
+        /** In and out: the picked (untrimmed) video and the chosen part. */
+        const val EXTRA_SOURCE_URI = "trim_source_uri"
+        const val EXTRA_TRIM_START_MS = "trim_start_ms"
+        const val EXTRA_TRIM_END_MS = "trim_end_ms"
     }
 }

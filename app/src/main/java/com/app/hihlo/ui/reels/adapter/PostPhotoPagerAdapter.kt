@@ -122,6 +122,14 @@ class PostPhotoPagerAdapter(
         bound.values.forEach { it.state = it.state }
     }
 
+    /** Trimmed again: the page shows the new clip (crop starts fresh). */
+    fun replaceAt(position: Int, uri: Uri) {
+        if (position !in photos.indices) return
+        photos[position] = Photo(uri, isVideo = isVideoOf(uri))
+        bound.remove(position)
+        notifyItemChanged(position)
+    }
+
     fun addPhotos(uris: List<Uri>) {
         val start = photos.size
         photos.addAll(uris.map { Photo(it, isVideo = isVideoOf(it)) })

@@ -196,7 +196,7 @@ class AddReelFragment : Fragment() {
             if (imeInset > 0) {
                 binding.btnOk.visibility = View.VISIBLE
                 isKeyboardOpen = true
-                if (binding.clCaptain.visibility == View.VISIBLE) {
+                if (inCaptionStep) {
                     binding.scrollContent.post {
                         if (isAdded) {
                             binding.scrollContent.smoothScrollTo(0, binding.tvCaption.top)
@@ -207,7 +207,7 @@ class AddReelFragment : Fragment() {
                 binding.btnOk.visibility = View.GONE
                 if (isKeyboardOpen) {
                     isKeyboardOpen = false
-                    if (binding.clCaptain.visibility == View.VISIBLE) {
+                    if (inCaptionStep) {
                         binding.scrollContent.post {
                             if (isAdded) {
                                 binding.scrollContent.smoothScrollTo(0, 0)
@@ -226,7 +226,7 @@ class AddReelFragment : Fragment() {
         binding.caption.isFocusableInTouchMode = false
         binding.caption.isCursorVisible = false
         binding.caption.setOnClickListener {
-            if (binding.clCaptain.visibility != View.VISIBLE) return@setOnClickListener
+            if (!inCaptionStep) return@setOnClickListener
             val title = when (UserPreference.selectedMediaToUpload) {
                 "reel", "video" -> "New Video"
                 "status" -> "New Story"
@@ -272,15 +272,16 @@ class AddReelFragment : Fragment() {
                         return
                     }
 
-                    if (binding.clCaptain.visibility == View.VISIBLE && isPostPhotoMode) {
+                    if (inCaptionStep && isPostPhotoMode) {
                         exitPostPhotoCaptionStep()
                         return
                     }
 
-                    if (binding.clCaptain.visibility == View.VISIBLE) {
+                    if (inCaptionStep) {
                         binding.scrollContent.scrollTo(0, 0)
                         binding.btnOk.visibility = View.GONE
                         binding.clCaptain.visibility = View.GONE
+                        inCaptionStep = false
                         binding.tvCaption.visibility = View.GONE
                         binding.uploadButton.visibility = View.GONE
                         binding.view.visibility = View.GONE
@@ -375,7 +376,7 @@ class AddReelFragment : Fragment() {
                     if (binding.scrollContent.paddingBottom < keyboardHeight) {
                         binding.scrollContent.setPadding(0, 0, 0, keyboardHeight)
                     }
-                    if (binding.clCaptain.visibility == View.VISIBLE) {
+                    if (inCaptionStep) {
                         binding.scrollContent.post {
                             if (isAdded) {
                                 binding.scrollContent.smoothScrollTo(0, binding.tvCaption.top)
@@ -555,15 +556,16 @@ class AddReelFragment : Fragment() {
                     return@setOnClickListener
                 }
 
-                if (clCaptain.visibility == View.VISIBLE && isPostPhotoMode) {
+                if (inCaptionStep && isPostPhotoMode) {
                     exitPostPhotoCaptionStep()
                     return@setOnClickListener
                 }
 
-                if (clCaptain.visibility == View.VISIBLE) {
+                if (inCaptionStep) {
                     scrollContent.scrollTo(0, 0)
                     btnOk.visibility = View.GONE
                     clCaptain.visibility = View.GONE
+                    inCaptionStep = false
                     tvCaption.visibility = View.GONE
                     uploadButton.visibility = View.GONE
                     view.visibility = View.GONE
@@ -832,11 +834,10 @@ class AddReelFragment : Fragment() {
                 selectedImageView.isRotationEnabled = false
                 videoPlayerView.isRotationEnabled = false
 
-                // Show caption / upload section (step 2)
-                view.visibility = View.VISIBLE
-                tvCaption.visibility = View.VISIBLE
-                clCaptain.visibility = View.VISIBLE
-                uploadButton.visibility = View.VISIBLE
+                // Caption step: the new caption page (the old in-screen caption
+                // section is never shown again, Ajay 2026-12-07).
+                inCaptionStep = true
+                showLegacyCaptionPage()
 
                 // Replace "Next" with "Upload"
                 btnNext.visibility = View.GONE
@@ -3380,6 +3381,46 @@ class AddReelFragment : Fragment() {
     private var photoAdapter: PostPhotoPagerAdapter? = null
     /** New Post caption page (carousel + caption editor + Upload) shown over this screen. */
     private var postCaptionPage: com.app.hihlo.imageVideoConverter.PostCaptionPage? = null
+
+    /**
+     * True while the caption page is on screen. It replaces the old in-screen caption
+     * section (clCaptain & co.), which is never made visible any more.
+     */
+    private var inCaptionStep = false
+
+    /** Caption page for the older editor path (reels / single media), same page as posts. */
+    private fun showLegacyCaptionPage() {
+        val media = UserPreference.selectedMediaList.ifEmpty { mutableListOf(UserPreference.seletedUri) }
+            .filter { it != Uri.EMPTY && it.toString().isNotEmpty() }
+        if (media.isEmpty()) return
+        val ctx = requireContext().applicationContext
+        val items = media.map {
+            com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(it, PostPhotoPagerAdapter.isVideoUri(ctx, it))
+        }
+        val frame = if (binding.selectedImageView.isVisible) binding.selectedImageView else binding.pagerContainer
+        postCaptionPage?.dismiss()
+        postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
+            activity = requireActivity(),
+            items = items,
+            ratio = if (frame.width > 0 && frame.height > 0) frame.width.toFloat() / frame.height else 0f,
+            startIndex = 0,
+            initialCaption = binding.caption.text?.toString().orEmpty(),
+            onBack = {
+                postCaptionPage = null
+                // Same as the screen's back: returns to the editor.
+                if (isAdded && view != null && inCaptionStep) {
+                    requireActivity().onBackPressedDispatcher.onBackPressed()
+                }
+            },
+            onUpload = { text ->
+                if (isAdded && view != null) {
+                    binding.caption.setText(text)
+                    binding.uploadButton.performClick()
+                    if (!isPreparingUpload) postCaptionPage?.setUploading(false)
+                }
+            }
+        )
+    }
     private var photoThumbAdapter: PostThumbAdapter? = null
     private var postFilterMatrix: ColorMatrix? = null
     private var postBrightness = 0
@@ -3629,7 +3670,7 @@ class AddReelFragment : Fragment() {
     private fun refreshPostPhotoChrome() {
         val count = photoAdapter?.itemCount ?: 0
         val current = binding.imageViewPager.currentItem
-        val editing = binding.clCaptain.visibility != View.VISIBLE
+        val editing = !inCaptionStep
 
         binding.btnRemovePhoto.isVisible = editing && count > 1
 
@@ -4088,13 +4129,9 @@ class AddReelFragment : Fragment() {
         b.musicPill.isVisible = false
         b.title.isVisible = true
 
-        b.view.isVisible = true
-        b.tvCaption.isVisible = true
-        b.clCaptain.isVisible = true
-        b.uploadButton.isVisible = true
-        b.uploadButton.text = "Share"
-        b.uploadButton.backgroundTintList = androidx.core.content.ContextCompat.getColorStateList(requireContext(), R.color.theme)
-        b.caption.hint = "Add a caption..."
+        // Only the caption page shows; the old in-screen caption section stays hidden
+        // (it blinked behind the page and showed on back, Ajay 2026-12-07).
+        inCaptionStep = true
 
         // The preview stays (swipe through the photos) but can't be edited.
         isEditingEnabled = false
@@ -4154,6 +4191,7 @@ class AddReelFragment : Fragment() {
         b.tvCaption.isVisible = false
         b.clCaptain.isVisible = false
         b.uploadButton.isVisible = false
+        inCaptionStep = false
 
         b.ratioContainerRow.isVisible = true
         b.llTopTools.isVisible = true
@@ -4250,6 +4288,44 @@ class AddReelFragment : Fragment() {
         }
     }
 
+    // ----- Trim a post video again from the thumbnail strip ----------------
+
+    private var retrimPosition = -1
+
+    private val retrimLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+            val position = retrimPosition
+            retrimPosition = -1
+            if (result.resultCode != android.app.Activity.RESULT_OK || !isAdded || view == null) return@registerForActivityResult
+            val uri = com.app.hihlo.utils.PostTrimRegistry.record(result.data) ?: return@registerForActivityResult
+            val adapter = photoAdapter ?: return@registerForActivityResult
+            if (position !in adapter.photos.indices) return@registerForActivityResult
+            adapter.replaceAt(position, uri)
+            UserPreference.selectedMediaList = adapter.photos.map { it.uri }.toMutableList()
+            UserPreference.seletedUri = adapter.photos.first().uri
+            photoThumbAdapter?.notifyItemChanged(position)
+            binding.imageViewPager.setCurrentItem(position, false)
+        }
+
+    /** Opens the trimmer for the video at [position], with the whole video and its last trim. */
+    private fun openPostVideoTrimmer(position: Int) {
+        val photo = photoAdapter?.photos?.getOrNull(position) ?: return
+        if (!photo.isVideo || retrimPosition >= 0) return
+        val entry = com.app.hihlo.utils.PostTrimRegistry.get(photo.uri)
+        retrimPosition = position
+        val intent = android.content.Intent(
+            requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter1::class.java
+        ).apply {
+            putExtra("uri", (entry?.source ?: photo.uri).toString())
+            putExtra("isVideo", true)
+            if (entry != null && entry.endMs > entry.startMs) {
+                putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter1.EXTRA_TRIM_START_MS, entry.startMs)
+                putExtra(com.app.hihlo.imageVideoConverter.ImageVideoConverter1.EXTRA_TRIM_END_MS, entry.endMs)
+            }
+        }
+        retrimLauncher.launch(intent)
+    }
+
     /** Bottom bar: one thumbnail per photo (current one outlined), then "+". */
     private inner class PostThumbAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -4285,11 +4361,15 @@ class AddReelFragment : Fragment() {
             val img = holder.itemView.findViewById<ImageView>(R.id.imgThumb)
             val border = holder.itemView.findViewById<View>(R.id.thumbSelectedBorder)
             Glide.with(img).load(photo.uri).centerCrop().into(img)
+            holder.itemView.findViewById<View>(R.id.ivThumbVideo).isVisible = photo.isVideo
             val active = binding.imageViewPager.currentItem == position
             border.isVisible = active
             holder.itemView.alpha = if (active) 1f else 0.7f
             holder.itemView.setOnClickListener {
-                binding.imageViewPager.setCurrentItem(holder.bindingAdapterPosition, true)
+                val pos = holder.bindingAdapterPosition
+                binding.imageViewPager.setCurrentItem(pos, true)
+                // Video card: trim it again (Ajay, 2026-12-07).
+                if (photoAdapter?.photos?.getOrNull(pos)?.isVideo == true) openPostVideoTrimmer(pos)
             }
         }
     }

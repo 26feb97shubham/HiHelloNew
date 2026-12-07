@@ -104,6 +104,16 @@ class ImageVideoConverter1 : AppCompatActivity() {
 
         originalVideoUri = uriString.toUri()
 
+        // Several videos picked for one post: they are trimmed one after another.
+        val trimTotal = intent.getIntExtra(EXTRA_TRIM_TOTAL, 0)
+        if (trimTotal > 1) {
+            val index = intent.getIntExtra(EXTRA_TRIM_INDEX, 0)
+            findViewById<android.widget.TextView>(R.id.tvTrimCounter).apply {
+                text = "Video ${index + 1}/$trimTotal"
+                visibility = android.view.View.VISIBLE
+            }
+        }
+
         setupVideo(uriString)
         showTrimUI()
     }
@@ -680,5 +690,11 @@ class ImageVideoConverter1 : AppCompatActivity() {
         player = null
 
         super.onDestroy()
+    }
+
+    companion object {
+        /** Position (from 0) and count when several videos are trimmed in a row. */
+        const val EXTRA_TRIM_INDEX = "trim_index"
+        const val EXTRA_TRIM_TOTAL = "trim_total"
     }
 }

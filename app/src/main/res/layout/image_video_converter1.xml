@@ -31,6 +31,24 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- "Video 1/3" when several videos are trimmed one after another -->
+    <TextView
+        android:id="@+id/tvTrimCounter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_feed_switcher_pill"
+        android:elevation="70dp"
+        android:fontFamily="@font/manrope_semibold"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/ivBack"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/ivBack" />
+
     <!-- Video area -->
     <FrameLayout
         android:id="@+id/mediaContainer"

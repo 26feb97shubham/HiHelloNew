@@ -32,7 +32,12 @@ class PostPhotoPagerAdapter(
         val uri: Uri,
         val crop: PostCropImageView.CropState = PostCropImageView.CropState(),
         val isVideo: Boolean = false
-    )
+    ) {
+        /** Video only (Edit sheet): posted part (end 0 = to the end) and the cover frame. */
+        var clipStartMs: Long = 0L
+        var clipEndMs: Long = 0L
+        var coverMs: Long = 0L
+    }
 
     val photos: MutableList<Photo> = uris.map { Photo(it, isVideo = isVideoOf(it)) }.toMutableList()
 
@@ -99,9 +104,10 @@ class PostPhotoPagerAdapter(
         holder.image.colorFilter = colorFilter
         holder.image.isEditingEnabled = isEditingEnabled
         holder.videoBadge.visibility = if (photo.isVideo) android.view.View.VISIBLE else android.view.View.GONE
-        // Glide reads the first frame of a local video.
+        // Glide reads a frame of a local video: the chosen cover (first frame by default).
         Glide.with(holder.image.context)
             .load(photo.uri)
+            .apply(com.bumptech.glide.request.RequestOptions.frameOf(if (photo.isVideo) photo.coverMs * 1000 else 0L))
             .override(PREVIEW_SIDE, PREVIEW_SIDE)
             .fitCenter()
             .into(holder.image)
@@ -115,6 +121,11 @@ class PostPhotoPagerAdapter(
     override fun getItemCount(): Int = photos.size
 
     fun viewAt(position: Int): PostCropImageView? = bound[position]
+
+    /** Trim / cover changed in the Edit sheet: show the new cover frame. */
+    fun refreshAt(position: Int) {
+        if (position in photos.indices) notifyItemChanged(position)
+    }
 
     /** New ratio: every photo starts again from a centre crop. */
     fun resetCrops() {
@@ -162,9 +173,10 @@ class PostPhotoPagerAdapter(
             colorFilter: ColorFilter?,
             overlay: Bitmap?,
             outFile: File,
-            isVideo: Boolean = false
+            isVideo: Boolean = false,
+            frameMs: Long = 0L
         ): File? {
-            val bitmap = (if (isVideo) decodeVideoFrame(context, uri)
+            val bitmap = (if (isVideo) decodeVideoFrame(context, uri, frameMs)
             else PostImagePagerAdapter.decodeUpright(context, uri)) ?: return null
             try {
                 val iw = bitmap.width.toFloat()
@@ -216,11 +228,15 @@ class PostPhotoPagerAdapter(
         }
 
         /** First frame of a video, upright, at most 1440 on the long side. */
-        fun decodeVideoFrame(context: Context, uri: Uri): Bitmap? {
+        fun decodeVideoFrame(context: Context, uri: Uri, timeMs: Long = 0L): Bitmap? {
             val retriever = android.media.MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(context, uri)
-                val frame = retriever.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                val frame = retriever.getFrameAtTime(
+                    timeMs * 1000,
+                    if (timeMs > 0) android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                    else android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                )
                     ?: return null
                 val longest = maxOf(frame.width, frame.height)
                 if (longest <= PREVIEW_SIDE) frame else {
@@ -279,7 +295,9 @@ class PostPhotoPagerAdapter(
             frameW: Int,
             frameH: Int,
             colorMatrix: android.graphics.ColorMatrix?,
-            overlay: Bitmap?
+            overlay: Bitmap?,
+            clipStartMs: Long = 0L,
+            clipEndMs: Long = 0L
         ): com.app.hihlo.upload.VideoExportSpec? {
             val (vw, vh) = uprightVideoSize(context, uri) ?: return null
             if (frameW <= 0 || frameH <= 0) return null
@@ -309,7 +327,9 @@ class PostPhotoPagerAdapter(
                 translateX = tx,
                 translateY = ty,
                 colorMatrix = colorMatrix,
-                overlayBitmap = scaledOverlay
+                overlayBitmap = scaledOverlay,
+                clipStartMs = clipStartMs.coerceAtLeast(0L),
+                clipEndMs = if (clipEndMs > clipStartMs) clipEndMs else 0L
             )
         }
     }

@@ -1024,6 +1024,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     private fun onClick() {
+        // Ajay's Home design: a very light, thin grey glow on the header icons.
+        listOf(binding.ivSetting, binding.ivLogo, binding.ivFeedChevron, binding.notification)
+            .forEach { com.app.hihlo.utils.ThinHalo.apply(it) }
         binding.ivSetting.setOnClickListener {
             activeVideoHolder?.pauseVideo()
 

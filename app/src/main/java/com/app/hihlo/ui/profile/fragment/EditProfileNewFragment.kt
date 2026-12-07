@@ -1112,6 +1112,11 @@ class EditProfileNewFragment : Fragment() {
     }*/
     private fun loadTopicSpinner(intrestList: List<Interests>?, onSelected: (Interests) -> Unit) {
         if (closeIfOpen(binding.llTopic)) return
+        // Topics not loaded (yet): ask again, the list opens on the next tap.
+        if (intrestList.isNullOrEmpty()) {
+            viewModel.hitInterestListDataApi()
+            return
+        }
         val dialog = BelowFieldDropdown(binding.llTopic)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
@@ -1186,79 +1191,86 @@ class EditProfileNewFragment : Fragment() {
            }
         }
     }*/
+    /**
+     * Cities already loaded (no search), kept between openings: the list shows them
+     * at once every time it opens (Ajay, 2026-12-07: the 2nd opening was empty), and
+     * the next pages load as the page scrolls.
+     */
+    private val cityCache: MutableList<Cities> = mutableListOf()
+    private var cityNextPage = 1
+    private var cityHasMore = true
+
     private fun showCitySelectionDialog(cityList: List<Cities>, onSelected: (Cities) -> Unit) {
         if (closeIfOpen(binding.llCity)) return
         val dialog = BelowFieldDropdown(binding.llCity)
         val etSearch = dialog.findViewById<EditText>(R.id.etSearchCity)
         val rvCities = dialog.findViewById<RecyclerView>(R.id.rvCities)
 
-        var isLoading = false
-        var currentPage = 1
-        val adapter = CityAdapter(listOf()) {
+        val adapter = CityAdapter(cityCache.toList()) {
             onSelected(it)
             dialog.dismiss()
         }
-        val cityList: MutableList<Cities> = mutableListOf()
         rvCities.layoutManager = LinearLayoutManager(requireContext())
         rvCities.adapter = adapter
-        viewModel.hitCitiesListDataApi(
-            "",
-            "10",
-            currentPage.toString()
-        )  // Call API with search + limit
+
+        // What the list is waiting for: null = nothing, "" = next page, text = a search.
+        // Answers for anything else (an old request, the LiveData's last value) are ignored.
+        var waitingFor: String? = null
+        fun loadNextPage() {
+            if (waitingFor != null || !cityHasMore) return
+            waitingFor = ""
+            viewModel.hitCitiesListDataApi("", "10", cityNextPage.toString())
+        }
+
         // One observer for the list that is open now (an old one would fill a closed list).
         viewModel.getCitiesListLiveData().removeObservers(viewLifecycleOwner)
         viewModel.getCitiesListLiveData().observe(viewLifecycleOwner) {
+            if (openDropdown !== dialog) return@observe
             when (it.status) {
                 Status.SUCCESS -> {
-                    Log.e("TAG", "cities success: ${Gson().toJson(it)}")
+                    val request = waitingFor ?: return@observe
+                    waitingFor = null
                     if (it.data?.status == 1 && it.data.code == 200) {
                         val newList = it.data.payload.cities
-                        if (etSearch.text.toString().isNotEmpty()) {
+                        if (request.isEmpty()) {
+                            if (newList.isEmpty()) cityHasMore = false
+                            cityCache.addAll(newList.filter { c -> cityCache.none { it.city_name == c.city_name } })
+                            cityNextPage++
+                            if (etSearch.text.isNullOrEmpty()) adapter.filterList(cityCache.toList())
+                        } else if (etSearch.text.toString().trim() == request) {
                             adapter.filterList(newList)
-                        } else {
-                            if (it.data.payload.cities.isNotEmpty() == true) {
-                                isLoading = true
-                                cityList.addAll(newList.toMutableList())
-                                if (currentPage == 1) {
-                                    adapter.filterList(cityList)
-                                } else {
-                                    adapter.filterList(cityList)
-                                }
-                            }
-
                         }
                     }
                 }
 
                 Status.ERROR -> {
-                    Toast.makeText(requireContext(), it.message, Toast.LENGTH_SHORT).show()
+                    if (waitingFor != null) {
+                        waitingFor = null
+                        Toast.makeText(requireContext(), it.message, Toast.LENGTH_SHORT).show()
+                    }
                 }
 
-                Status.LOADING -> {
-                    // Optional: show progress inside dialog
-                }
+                Status.LOADING -> Unit
             }
         }
+        // First opening (or nothing cached yet): load page 1.
+        if (cityCache.isEmpty()) loadNextPage()
+
         // The list grows inside the page (no own scrolling), so paging follows the page scroll.
         dialog.onReachEnd = {
-            if (isLoading && etSearch.text.isNullOrEmpty()) {
-                isLoading = false
-                currentPage++
-                viewModel.hitCitiesListDataApi(
-                    "",
-                    "10",
-                    currentPage.toString()
-                )  // Call API with search + limit
-            }
+            if (etSearch.text.isNullOrEmpty()) loadNextPage()
         }
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {}
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                currentPage = 1
-                cityList.clear()
                 val query = s.toString().trim()
+                if (query.isEmpty()) {
+                    waitingFor = null
+                    adapter.filterList(cityCache.toList())
+                    return
+                }
+                waitingFor = query
                 viewModel.hitCitiesListDataApi(query, "10")  // Call API with search + limit
             }
         })

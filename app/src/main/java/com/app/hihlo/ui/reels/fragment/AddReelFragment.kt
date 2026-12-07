@@ -1979,7 +1979,14 @@ class AddReelFragment : Fragment() {
             editingTextView = null
         }
 
+        // Back: close the text editor without adding / changing the text
+        // (an edited text comes back unchanged in onDismiss).
+        btnClose.isVisible = true
+        btnClose.bringToFront()
         btnClose.setOnClickListener {
+            (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                as? android.view.inputmethod.InputMethodManager)
+                ?.hideSoftInputFromWindow(etText.windowToken, 0)
             dialog.dismiss()
         }
 

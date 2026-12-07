@@ -2433,7 +2433,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
      */
     private fun openPostEditor(uri: Uri, isVideo: Boolean) {
         UserPreference.selectedMediaToUpload = "post"
-        // Posts made in the 9:16 editor are tall: use the tallest feed size (3:4).
+        // Default only: a post video picks its ratio on the ratio page (ImageVideoConverter).
         UserPreference.selectedCropRatio = 3
         val intent = Intent(requireContext(), com.app.hihlo.imageVideoConverter.ImageVideoConverter::class.java).apply {
             putExtra("uri", uri.toString())

@@ -627,7 +627,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         if (first != null && first.mediaType == "image" && maxSelection > 0) {
             selectedUris.add(first.uri)
         }
-        mediaAdapter?.notifyDataSetChanged()
+        refreshSelectionBadges()
         updateSelectionUI()
         refreshPreviewCarousel(first?.uri)
     }
@@ -635,9 +635,18 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun exitMultiSelectMode() {
         isMultiSelectMode = false
         selectedUris.clear()
-        mediaAdapter?.notifyDataSetChanged()
+        refreshSelectionBadges()
         updateSelectionUI()
         refreshPreviewCarousel(previewItem?.uri)
+    }
+
+    /**
+     * Redraws only the selection border / number of each tile (payload bind), so the
+     * grid keeps its scroll position. A full notifyDataSetChanged() relaid every row.
+     */
+    private fun refreshSelectionBadges() {
+        val adapter = mediaAdapter ?: return
+        adapter.notifyItemRangeChanged(0, adapter.itemCount, PAYLOAD_SELECTION)
     }
 
     // ---------------------------------------------------------
@@ -1213,7 +1222,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
             holder.itemView.setOnLongClickListener {
                 if (isPostMode && !isMultiSelectMode && !isVideo) {
-                    showPreview(item)
+                    // Long press turns on multi-select where the finger is. It used to call
+                    // showPreview(), which re-expanded the preview (setExpanded) and rebound
+                    // the whole grid, so the grid slid down by itself (Ajay). Now only the
+                    // borders / numbers change and the grid stays exactly where it is.
+                    recyclerView.stopScroll()
+                    previewItem = item
                     enterMultiSelectMode(item)
                 }
                 true

@@ -419,31 +419,75 @@ class EditProfileNewFragment : Fragment() {
         init {
             content.findViewById<View>(R.id.etSearchCity).visibility =
                 if (showSearch) View.VISIBLE else View.GONE
-            // Ajay (2026-12-07): the whole page must scroll while a list is open, even
-            // with the finger on the list. So the list has no scrolling of its own: all its
-            // rows are part of the page, and the page's scroll loads the next cities.
+            // Ajay (2026-12-07): the list has a fixed height and scrolls inside it, and the
+            // whole page still scrolls: a drag on the list moves the list while it can move
+            // that way; at its top / bottom (or outside it) the drag moves the page.
             content.findViewById<RecyclerView>(R.id.rvCities).apply {
                 isNestedScrollingEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER
-                layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                layoutParams.height = fixedListHeight()
+                addOnItemTouchListener(ListOrPageScroll())
+                addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                        val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                        val count = recyclerView.adapter?.itemCount ?: 0
+                        if (dy > 0 && count > 0 && lm.findLastVisibleItemPosition() >= count - 3) onReachEnd?.invoke()
+                    }
+                })
             }
         }
 
-        /** Called when the page is scrolled near the end of this list (City paging). */
+        /** Fixed list height: 240dp, but never more than 35% of the screen (small phones). */
+        private fun fixedListHeight(): Int =
+            minOf((240 * d).toInt(), (resources.displayMetrics.heightPixels * 0.35f).toInt())
+
+        /**
+         * Hands the drag to the page when the list can't move that way any more. The page
+         * (NestedScrollView) only takes over a drag when the child lets it intercept.
+         */
+        private inner class ListOrPageScroll : RecyclerView.SimpleOnItemTouchListener() {
+            private var downY = 0f
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downY = e.y
+                        rv.parent?.requestDisallowInterceptTouchEvent(
+                            rv.canScrollVertically(1) || rv.canScrollVertically(-1)
+                        )
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dy = e.y - downY
+                        // Finger up = list wants to go down (+1); finger down = list wants to go up (-1).
+                        val listCanMove = if (dy < 0) rv.canScrollVertically(1) else rv.canScrollVertically(-1)
+                        if (!listCanMove) rv.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                }
+                return false
+            }
+        }
+
+        /** Called when the list is scrolled near its end (City paging). */
+
         var onReachEnd: (() -> Unit)? = null
 
         fun <T : View> findViewById(id: Int): T = content.findViewById(id)
 
         fun dismiss() {
-            if (openDropdown === this) binding.nestedScrollView.setOnScrollChangeListener(null as androidx.core.widget.NestedScrollView.OnScrollChangeListener?)
             (content.parent as? ViewGroup)?.removeView(content)
             if (openDropdown === this) openDropdown = null
             CommonUtils.hideKeyboard(requireActivity())
         }
 
-        /** Short lists (Gender) wrap their rows instead of using the fixed list height. */
+        /** Short lists (Gender): as tall as their rows, at most the fixed height. */
         fun wrapList() {
-            content.findViewById<View>(R.id.rvCities).layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            val rv = content.findViewById<RecyclerView>(R.id.rvCities)
+            rv.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            rv.post {
+                if (rv.height > fixedListHeight()) {
+                    rv.layoutParams.height = fixedListHeight()
+                    rv.requestLayout()
+                }
+            }
         }
 
         fun show() {
@@ -454,13 +498,6 @@ class EditProfileNewFragment : Fragment() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (6 * d).toInt() })
             openDropdown = this
-            binding.nestedScrollView.setOnScrollChangeListener(
-                androidx.core.widget.NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
-                    if (content.parent == null) return@OnScrollChangeListener
-                    val listBottom = content.bottom
-                    if (listBottom - (scrollY + v.height) < (120 * d).toInt()) onReachEnd?.invoke()
-                }
-            )
             // Bring the field and its list into view (only scrolls if needed).
             content.post {
                 if (!isAdded) return@post
@@ -1256,7 +1293,7 @@ class EditProfileNewFragment : Fragment() {
         // First opening (or nothing cached yet): load page 1.
         if (cityCache.isEmpty()) loadNextPage()
 
-        // The list grows inside the page (no own scrolling), so paging follows the page scroll.
+        // Next cities when the list is scrolled near its end.
         dialog.onReachEnd = {
             if (etSearch.text.isNullOrEmpty()) loadNextPage()
         }

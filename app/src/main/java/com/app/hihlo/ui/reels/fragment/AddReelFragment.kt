@@ -252,6 +252,7 @@ class AddReelFragment : Fragment() {
                     // The post video render uses this screen's player; leaving
                     // now would break it.
                     if (isPreparingUpload) return
+                    if (isPostDrawing()) { stopPostDrawing(); return }
 
                     val isKeyboardUp = isKeyboardOpen ||
                             binding.btnOk.visibility == View.VISIBLE ||
@@ -534,6 +535,7 @@ class AddReelFragment : Fragment() {
         binding.apply {
             backButton.setOnClickListener {
                 if (isPreparingUpload) return@setOnClickListener
+                if (isPostDrawing()) { stopPostDrawing(); return@setOnClickListener }
 
                 val isKeyboardUp = isKeyboardOpen ||
                         btnOk.visibility == View.VISIBLE ||
@@ -1711,8 +1713,198 @@ class AddReelFragment : Fragment() {
                     if (rvFilters.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             }
 
+            // Draw and Save: same tools as the story editor (Ajay, 2026-12-07).
+            toolDraw.setOnClickListener { startPostDrawing() }
+            toolSave.setOnClickListener { savePostPhotoToGallery() }
+
             setupFilters()
         }
+    }
+
+    // ── Draw (same as the story editor's Draw) ──────────────────────────────
+    private var activeDrawView: com.app.hihlo.imageVideoConverter.StoryDrawView? = null
+    private var drawBar: LinearLayout? = null
+    private var postDrawColor = Color.WHITE
+    private val postDrawPalette = intArrayOf(
+        Color.WHITE, Color.BLACK, Color.parseColor("#E1306C"), Color.parseColor("#FFD60A"),
+        Color.parseColor("#19D9F7"), Color.parseColor("#34C759"), Color.parseColor("#FF3B30"),
+        Color.parseColor("#9B30FF")
+    )
+
+    private fun isPostDrawing(): Boolean = activeDrawView?.drawingEnabled == true
+
+    /** Draws on the current photo. Strokes belong to that photo, like its text and stickers. */
+    private fun startPostDrawing() {
+        val overlays = binding.overlayContainer
+        val page = if (isPostPhotoMode) binding.imageViewPager.currentItem else -1
+        var view = (0 until overlays.childCount).map { overlays.getChildAt(it) }
+            .filterIsInstance<com.app.hihlo.imageVideoConverter.StoryDrawView>()
+            .firstOrNull { !isPostPhotoMode || (it.getTag(R.id.tag_post_photo_page) as? Int) == page }
+        if (view == null) {
+            view = com.app.hihlo.imageVideoConverter.StoryDrawView(requireContext())
+            if (isPostPhotoMode) view.setTag(R.id.tag_post_photo_page, page)
+            overlays.addView(
+                view, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        view.color = postDrawColor
+        view.drawingEnabled = true
+        view.visibility = View.VISIBLE
+        view.bringToFront()
+        activeDrawView = view
+        binding.llTopTools.isVisible = false
+        binding.rvFilters.isVisible = false
+        binding.editPanel.isVisible = false
+        // A swipe would change the photo instead of drawing.
+        binding.imageViewPager.isUserInputEnabled = false
+        showDrawBar()
+    }
+
+    private fun stopPostDrawing() {
+        activeDrawView?.let { v ->
+            v.drawingEnabled = false
+            if (!v.hasStrokes) binding.overlayContainer.removeView(v)
+        }
+        activeDrawView = null
+        drawBar?.isVisible = false
+        binding.imageViewPager.isUserInputEnabled = true
+        binding.llTopTools.isVisible = true
+        binding.llTopTools.bringToFront()
+    }
+
+    /** Undo, colours and Done, like the story editor's draw controls. */
+    private fun showDrawBar() {
+        val root = binding.root as? androidx.constraintlayout.widget.ConstraintLayout ?: return
+        val bar = drawBar ?: LinearLayout(requireContext()).also { bar ->
+            bar.id = View.generateViewId()
+            bar.orientation = LinearLayout.HORIZONTAL
+            bar.gravity = Gravity.CENTER_VERTICAL
+            bar.elevation = dpToPx(72).toFloat()
+            val undo = ImageView(requireContext()).apply {
+                setBackgroundResource(R.drawable.circle_shape)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#55000000"))
+                setPadding(dpToPx(10), dpToPx(10), dpToPx(10), dpToPx(10))
+                setImageResource(R.drawable.ic_tool_undo)
+                contentDescription = "Undo"
+                setOnClickListener { activeDrawView?.undo() }
+            }
+            bar.addView(undo, LinearLayout.LayoutParams(dpToPx(44), dpToPx(44)))
+            val colors = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val size = dpToPx(26)
+            postDrawPalette.forEach { color ->
+                val dot = View(requireContext()).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(color)
+                        setStroke(dpToPx(2), Color.WHITE)
+                    }
+                }
+                dot.setOnClickListener {
+                    postDrawColor = color
+                    activeDrawView?.color = color
+                    for (i in 0 until colors.childCount) {
+                        val d = colors.getChildAt(i)
+                        val sel = d === dot
+                        d.scaleX = if (sel) 1.25f else 1f
+                        d.scaleY = if (sel) 1.25f else 1f
+                    }
+                }
+                colors.addView(dot, LinearLayout.LayoutParams(size, size).apply {
+                    marginStart = dpToPx(5)
+                    marginEnd = dpToPx(5)
+                })
+                if (color == postDrawColor) { dot.scaleX = 1.25f; dot.scaleY = 1.25f }
+            }
+            bar.addView(colors, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val done = TextView(requireContext()).apply {
+                setBackgroundResource(R.drawable.bg_story_share_pill)
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.manrope_bold)
+                gravity = Gravity.CENTER
+                setPadding(dpToPx(18), 0, dpToPx(18), 0)
+                text = "Done"
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setOnClickListener { stopPostDrawing() }
+            }
+            bar.addView(done, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(44)))
+            root.addView(bar, androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
+                0, androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                marginStart = dpToPx(12)
+                marginEnd = dpToPx(12)
+                bottomMargin = dpToPx(40)
+            })
+            drawBar = bar
+        }
+        bar.isVisible = true
+        bar.bringToFront()
+    }
+
+    // ── Save (same as the story editor's Save) ─────────────────────────────
+    /** Saves the current photo, cropped, filtered, with its text, stickers and drawing. */
+    private fun savePostPhotoToGallery() {
+        val adapter = photoAdapter
+        if (!isPostPhotoMode || adapter == null || adapter.itemCount == 0) {
+            Toast.makeText(requireContext(), "Couldn't save", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val frameW = binding.pagerContainer.width
+        val frameH = binding.pagerContainer.height
+        if (frameW <= 0 || frameH <= 0) return
+        val index = binding.imageViewPager.currentItem.coerceIn(0, adapter.itemCount - 1)
+        val photo = adapter.photos[index]
+        val crop = PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy)
+        val overlay = captureOverlayForPage(index, frameW, frameH)
+        val filter = currentPostColorFilter()
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val file = PostPhotoPagerAdapter.renderPhoto(
+                        ctx, photo.uri, crop, frameW, frameH, filter, overlay,
+                        File(ctx.cacheDir, "save_post_${System.currentTimeMillis()}.jpg")
+                    ) ?: return@withContext false
+                    copyImageToGallery(ctx, file)
+                    file.delete()
+                    true
+                } catch (e: Throwable) {
+                    Log.e("PostPhotoEditor", "save to gallery failed", e)
+                    false
+                } finally {
+                    overlay?.recycle()
+                }
+            }
+            if (!isAdded) return@launch
+            Toast.makeText(
+                requireContext(), if (ok) "Saved to gallery" else "Couldn't save", Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun copyImageToGallery(ctx: android.content.Context, file: File) {
+        val name = "HiHlo_${System.currentTimeMillis()}.jpg"
+        val resolver = ctx.contentResolver
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/HiHlo")
+            put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("insert failed")
+        resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+            ?: throw IllegalStateException("no output stream")
+        values.clear()
+        values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
     }
 
     private fun setupFilters() {
@@ -3238,7 +3430,8 @@ class AddReelFragment : Fragment() {
         b.selectedMusicBadge.isVisible = false
         b.ratioContainerRow.isVisible = true
         b.ratioScrollView.isVisible = true
-        b.toolEdit.isVisible = true
+        // Same rail as the story editor: no Edit tool (Ajay, 2026-12-07).
+        b.toolEdit.isVisible = false
         // The right-side Ratio tool is removed; the ratio chips under the photo stay.
         b.toolRatio.isVisible = false
         b.btnAddPhoto.isVisible = false

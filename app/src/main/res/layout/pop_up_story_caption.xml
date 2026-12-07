@@ -2,7 +2,10 @@
 <!-- New Story / Video / post-video caption page (after the editor's Next). One screen,
      no scrolling (Ajay, tight spacing): header, the preview card filling all the free
      height (keeps its ratio, so it shrinks on small phones), Caption label, a short
-     read-only caption box (opens the full-screen editor) and Upload always visible. -->
+     read-only caption box (opens the full-screen editor) and Upload always visible. 
+     Ajay (2026-12-07): no big gap under the header. The preview, Caption and the box are
+     a packed chain pinned to the top (vertical bias 0); Upload stays pinned to the
+     bottom like Instagram's Share button. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -60,7 +63,8 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/headerLayout"
-                    app:layout_constraintVertical_chainStyle="packed">
+                    app:layout_constraintVertical_chainStyle="packed"
+                    app:layout_constraintVertical_bias="0">
 
                     <androidx.cardview.widget.CardView
                         android:id="@+id/previewCard"
@@ -268,8 +272,7 @@
             app:iconTint="@color/white"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/captionBox" />
+            app:layout_constraintStart_toStartOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

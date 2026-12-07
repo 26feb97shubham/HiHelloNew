@@ -171,22 +171,50 @@ class PostsAdapter(
     fun getMyStoriesList(): List<MyStory> = my_storiesList.toList()
     fun getStoriesList(): List<Story> = storiesList.toList()
 
+    // ── Choose feed (Home logo menu) ───────────────────────────────────────
+    /** Every loaded post; the list shown is [feedType]'s part of it. */
+    private val allPosts = mutableListOf<Post>()
+
+    var feedType: com.app.hihlo.ui.HomeNew.FeedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
+        private set
+
+    /** Called with the number of posts shown after each change (empty state). */
+    var onShownCountChanged: ((Int) -> Unit)? = null
+
+    private fun submitShown(list: List<Post>, onDone: (() -> Unit)? = null) {
+        differ.submitList(list) {
+            onShownCountChanged?.invoke(differ.currentList.size)
+            onDone?.invoke()
+        }
+    }
+
+    fun setFeedType(type: com.app.hihlo.ui.HomeNew.FeedType, onDone: (() -> Unit)? = null) {
+        feedType = type
+        submitShown(type.arrange(allPosts), onDone)
+    }
+
     fun setPosts(newPosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
         isLoadingFooter = false
         my_storiesList.clear()
         storiesList.clear()
         my_storiesList.addAll(my_story)
         storiesList.addAll(stories_List)
-        differ.submitList(newPosts.toList())
-        prebufferFirstVideo(newPosts)
+        allPosts.clear()
+        allPosts.addAll(newPosts)
+        val shown = feedType.arrange(allPosts)
+        submitShown(shown)
+        prebufferFirstVideo(shown)
     }
 
     fun addPosts(morePosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
         isLoadingFooter = false
-        val merged = differ.currentList.toMutableList().apply { addAll(morePosts) }
+        allPosts.addAll(morePosts)
+        val merged = if (feedType == com.app.hihlo.ui.HomeNew.FeedType.ALL) {
+            differ.currentList.toMutableList().apply { addAll(morePosts) }
+        } else feedType.arrange(allPosts)
         my_storiesList.addAll(my_story)
         storiesList.addAll(stories_List)
-        differ.submitList(merged)
+        submitShown(merged)
     }
 
     fun updateStories(newStories: List<Story>) {
@@ -198,7 +226,10 @@ class PostsAdapter(
         }
     }
 
-    fun clearList() { differ.submitList(emptyList()) }
+    fun clearList() {
+        allPosts.clear()
+        differ.submitList(emptyList())
+    }
 
     private var lastPreloadedFrom = -1
 
@@ -309,8 +340,15 @@ class PostsAdapter(
     }
 
     fun updateCover(position: Int, isCover: String) {
-        postsList[position].is_cover = isCover
+        val post = postsList.getOrNull(position) ?: return
+        post.is_cover = isCover
         notifyItemChanged(position)
+    }
+
+    /** Redraws [post] if it is shown in the current feed. */
+    fun refreshPost(post: Post) {
+        val i = postsList.indexOfFirst { it === post }
+        if (i >= 0) notifyItemChanged(i)
     }
 
     fun updateCommentCount(position: Int) {
@@ -421,7 +459,8 @@ class PostsAdapter(
                         if (position == RecyclerView.NO_POSITION) return true
                         val post = postsList.getOrNull(position) ?: return true
                         if (post.asset_type?.uppercase() == "V") {
-                            actionListener?.onPostAction(post, PostClickAction.VIDEO_CLICK, position, binding.postVideo)
+                            // Ajay (2026-12-07): a tap plays / pauses the feed video.
+                            togglePlayPause()
                         } else {
                             binding.postImage.performClick()
                         }
@@ -516,6 +555,9 @@ class PostsAdapter(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_BUFFERING) showBufferingUI() else hideBufferingUI()
             }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) startProgress()
+            }
             override fun onRenderedFirstFrame() {
                 binding.postVideo.alpha = 1f
                 binding.postImage.visibility = View.GONE
@@ -537,9 +579,68 @@ class PostsAdapter(
         private fun setupVideo(post: Post) {
             boundPost = post
             val playingThis = FeedPlayer.owner === this && activePostId == post.id.toString()
-            if (!playingThis) showThumbnail(post)
+            if (!playingThis) {
+                showThumbnail(post)
+                userPaused = false
+                setProgress(0f)
+            }
+            binding.videoProgressTrack.visibility = View.VISIBLE
+            binding.videoPlayPauseIcon.isVisible = playingThis && userPaused
             binding.videoMuteButton.visibility = View.VISIBLE
             updateMuteIcon()
+        }
+
+        // ── Tap to play / pause + thin progress line (Ajay, 2026-12-07) ──────────
+        /** The user paused this video with a tap; scrolling back to it doesn't restart it. */
+        private var userPaused = false
+
+        private val progressTick = object : Runnable {
+            override fun run() {
+                if (FeedPlayer.owner !== this@PostViewHolder) return
+                val p = FeedPlayer.peek() ?: return
+                val dur = p.duration
+                if (dur > 0) setProgress(p.currentPosition.toFloat() / dur)
+                if (p.playWhenReady) binding.videoProgressTrack.postOnAnimation(this)
+            }
+        }
+
+        private fun setProgress(ratio: Float) {
+            val fill = binding.videoProgressFill
+            fill.pivotX = 0f
+            fill.scaleX = ratio.coerceIn(0f, 1f)
+        }
+
+        private fun startProgress() {
+            binding.videoProgressTrack.removeCallbacks(progressTick)
+            binding.videoProgressTrack.postOnAnimation(progressTick)
+        }
+
+        private fun stopProgress() {
+            binding.videoProgressTrack.removeCallbacks(progressTick)
+        }
+
+        fun togglePlayPause() {
+            val post = getPost() ?: return
+            if (post.asset_type?.uppercase() != "V") return
+            val p = FeedPlayer.peek()
+            if (FeedPlayer.owner !== this || p == null || activePostId != post.id.toString()) {
+                userPaused = false
+                resumeVideo()
+                return
+            }
+            if (p.isPlaying || p.playWhenReady) {
+                userPaused = true
+                p.pause()
+                activePostId?.let { videoPositions[it] = p.currentPosition }
+                stopProgress()
+                binding.videoPlayPauseIcon.isVisible = true
+            } else {
+                userPaused = false
+                applyMute()
+                p.play()
+                binding.videoPlayPauseIcon.isVisible = false
+                startProgress()
+            }
         }
 
         // FIX #1: never expose an empty PlayerView — keep a dark image there instead
@@ -582,7 +683,15 @@ class PostsAdapter(
 
             if (FeedPlayer.owner === this && activePostId == id) {
                 applyMute()
+                if (userPaused) {
+                    // Paused with a tap: stay paused until the next tap.
+                    FeedPlayer.peek()?.pause()
+                    binding.videoPlayPauseIcon.isVisible = true
+                    return
+                }
                 FeedPlayer.peek()?.play()
+                binding.videoPlayPauseIcon.isVisible = false
+                startProgress()
                 return
             }
 
@@ -603,7 +712,10 @@ class PostsAdapter(
             binding.postVideo.player = player
 
             applyMute()
+            userPaused = false
+            binding.videoPlayPauseIcon.isVisible = false
             player.play()
+            startProgress()
             preloadNext()
         }
 
@@ -613,6 +725,7 @@ class PostsAdapter(
                 activePostId?.let { videoPositions[it] = p.currentPosition }
                 p.pause()
             }
+            stopProgress()
         }
 
         /**
@@ -627,6 +740,11 @@ class PostsAdapter(
                 if (p.currentPosition > 0L) p.seekTo(0L)
             }
             activePostId?.let { videoPositions[it] = 0L }
+            // Like Instagram it starts again from 0 when it comes back, so the tap-pause ends.
+            userPaused = false
+            stopProgress()
+            setProgress(0f)
+            binding.videoPlayPauseIcon.isVisible = false
         }
 
         fun giveUpPlayer(restoreThumb: Boolean = true, restart: Boolean = false) {
@@ -641,7 +759,15 @@ class PostsAdapter(
             if (currentViewHolder === this) currentViewHolder = null
             activePostId = null
             hideBufferingUI()
+            resetTapState()
             if (restoreThumb) boundPost?.let { showThumbnail(it) }
+        }
+
+        private fun resetTapState() {
+            userPaused = false
+            stopProgress()
+            setProgress(0f)
+            binding.videoPlayPauseIcon.isVisible = false
         }
 
         fun detachPlayer(restoreThumb: Boolean = true) {
@@ -656,6 +782,7 @@ class PostsAdapter(
             if (currentViewHolder === this) currentViewHolder = null
             activePostId = null
             hideBufferingUI()
+            resetTapState()
             if (restoreThumb) boundPost?.let { showThumbnail(it) }
         }
 
@@ -808,6 +935,8 @@ class PostsAdapter(
                     postDotIndicator.visibility = View.GONE
                     postVideo.visibility = View.GONE
                     videoMuteButton.visibility = View.GONE
+                    videoPlayPauseIcon.visibility = View.GONE
+                    videoProgressTrack.visibility = View.GONE
                 } else if (assetType == "V") {
                     postImage.visibility = View.GONE
                     postViewPager.visibility = View.GONE
@@ -819,6 +948,8 @@ class PostsAdapter(
                 } else {
                     postVideo.visibility = View.GONE
                     videoMuteButton.visibility = View.GONE
+                    videoPlayPauseIcon.visibility = View.GONE
+                    videoProgressTrack.visibility = View.GONE
                     if (mediaUrls.size > 1) {
                         postImage.visibility = View.GONE
                         postViewPager.visibility = View.VISIBLE

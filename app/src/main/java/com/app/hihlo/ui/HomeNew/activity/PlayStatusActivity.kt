@@ -449,7 +449,9 @@ class PlayStatusActivity : AppCompatActivity() {
         bar.removeAllViews()
         // Sits ON the bottom of the story card (client, 2026-12-08).
         bar.setPadding(dpToPx(14), 0, dpToPx(14), 0)
-        bar.gravity = android.view.Gravity.BOTTOM
+        // TOP + every button reserves its label line: both circles stay on one line
+        // whether or not the eye shows a count (Ajay, 2026-12-08).
+        bar.gravity = android.view.Gravity.TOP
         // Only two buttons: views (eye + count) on the left, 3 dots on the right.
         // The views button only shows the count; tapping it does nothing (Ajay).
         ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0", null)
@@ -488,9 +490,11 @@ class PlayStatusActivity : AppCompatActivity() {
             layoutParams = FrameLayout.LayoutParams(dpToPx(22), dpToPx(22), android.view.Gravity.CENTER)
         })
         item.addView(circle)
-        val labelView = label?.let {
+        val labelView = (label ?: "0").let {
             TextView(this).apply {
                 text = it
+                // No label: an invisible one keeps the same height, so circles line up.
+                visibility = if (label == null) View.INVISIBLE else View.VISIBLE
                 setTextColor(Color.WHITE)
                 textSize = 13f
                 maxLines = 1
@@ -502,9 +506,9 @@ class PlayStatusActivity : AppCompatActivity() {
                 ).apply { topMargin = dpToPx(5) }
             }
         }
-        labelView?.let { item.addView(it) }
+        item.addView(labelView)
         bar.addView(item)
-        return labelView
+        return if (label != null) labelView else null
     }
 
     private fun comingSoon(feature: String) {

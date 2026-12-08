@@ -410,6 +410,7 @@ class AddReelFragment : Fragment() {
         super.onPause()
         statusMediaPlayer?.pause()
         videoPlayer?.pause()
+        photoAdapter?.pausePreview()
     }
 
 //    override fun onResume() {
@@ -426,6 +427,7 @@ class AddReelFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        if (!inCaptionStep) photoAdapter?.resumePreview()
 
         // The caption page went away without its back step (e.g. closed by the system):
         // never leave the bare "New Post" caption state on screen, go back to the editor.
@@ -453,6 +455,7 @@ class AddReelFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        photoAdapter?.releasePreview()
         postCaptionPage?.dismiss()
         postCaptionPage = null
         postClipHandler.removeCallbacks(postClipLoop)
@@ -4146,6 +4149,7 @@ class AddReelFragment : Fragment() {
     private fun enterPostPhotoCaptionStep() {
         val b = binding
         statusMediaPlayer?.pause()
+        photoAdapter?.pausePreview()
         b.ratioContainerRow.isVisible = false
         b.llTopTools.isVisible = false
         b.rvFilters.isVisible = false
@@ -4207,6 +4211,7 @@ class AddReelFragment : Fragment() {
     private fun exitPostPhotoCaptionStep() {
         val b = binding
         if (isPreparingUpload) return
+        photoAdapter?.resumePreview()
         postCaptionPage?.let {
             postCaptionPage = null
             it.dismiss()

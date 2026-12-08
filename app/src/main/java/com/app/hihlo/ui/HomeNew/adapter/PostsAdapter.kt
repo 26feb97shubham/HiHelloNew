@@ -111,10 +111,18 @@ class PostsAdapter(
         /** Thought posts show this many lines before "See more". */
         private const val THOUGHT_LINES = 6
 
-        /** Feed cards have 2dp side margins, so the media is the screen width minus 4dp. */
+        /**
+         * Feed cards are the FULL screen width on every phone (Ajay, 2026-12-08), with rounded
+         * corners; the media is as wide as the window.
+         */
         fun cardMediaWidth(context: Context): Int {
-            val dm = context.resources.displayMetrics
-            return dm.widthPixels - (4 * dm.density).toInt()
+            val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+                .filterIsInstance<android.app.Activity>().firstOrNull()
+            if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                val w = activity.windowManager.currentWindowMetrics.bounds.width()
+                if (w > 0) return w
+            }
+            return context.resources.displayMetrics.widthPixels
         }
 
         @Volatile

@@ -104,6 +104,11 @@ class PostPhotoPagerAdapter(
         holder.image.colorFilter = colorFilter
         holder.image.isEditingEnabled = isEditingEnabled
         holder.videoBadge.visibility = if (photo.isVideo) android.view.View.VISIBLE else android.view.View.GONE
+        holder.image.setOnClickListener(null)
+        holder.image.onDrawMatrixChanged = null
+        // Single-video post (Ajay, 2026-12-08): no play button at the start; the clip plays
+        // on a loop right in the frame until tapped. Several items keep the cover + play badge.
+        if (photo.isVideo && photos.size == 1) startInlinePlayer(holder, photo) else stopInlinePlayer()
         // Glide reads a frame of a local video: the chosen cover (first frame by default).
         Glide.with(holder.image.context)
             .load(photo.uri)
@@ -111,6 +116,97 @@ class PostPhotoPagerAdapter(
             .override(PREVIEW_SIDE, PREVIEW_SIDE)
             .fitCenter()
             .into(holder.image)
+    }
+
+    // ----- Single-video preview player -----------------------------------------------
+
+    private var inlinePlayer: androidx.media3.exoplayer.ExoPlayer? = null
+    private var inlineTexture: android.view.TextureView? = null
+    private var inlineUri: Uri? = null
+    /** The user tapped to stop it: stays stopped until tapped again. */
+    private var userPaused = false
+
+    private fun startInlinePlayer(holder: PageHolder, photo: Photo) {
+        val ctx = holder.container.context
+        val texture = inlineTexture?.takeIf { it.parent === holder.container }
+            ?: android.view.TextureView(ctx).also { tv ->
+                (inlineTexture?.parent as? android.view.ViewGroup)?.removeView(inlineTexture)
+                tv.layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                // Not clickable: touches go on to the crop view below (pan / pinch / tap).
+                tv.isClickable = false
+                tv.isFocusable = false
+                holder.container.addView(tv, 1) // above the cover frame, below the badge
+                // New size (ratio change): map the video again.
+                tv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    holder.image.state = holder.image.state
+                }
+                inlineTexture = tv
+            }
+        val player = inlinePlayer ?: androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().also {
+            it.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ALL
+            inlinePlayer = it
+        }
+        player.setVideoTextureView(texture)
+        if (inlineUri != photo.uri) {
+            inlineUri = photo.uri
+            val clip = androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionMs(photo.clipStartMs)
+                .apply { if (photo.clipEndMs > photo.clipStartMs) setEndPositionMs(photo.clipEndMs) }
+                .build()
+            player.setMediaItem(
+                androidx.media3.common.MediaItem.Builder().setUri(photo.uri).setClippingConfiguration(clip).build()
+            )
+            player.prepare()
+        }
+        player.playWhenReady = !userPaused
+        holder.videoBadge.visibility = if (userPaused) android.view.View.VISIBLE else android.view.View.GONE
+        // The video follows the frame's crop exactly: same matrix as the cover image.
+        // TextureView first stretches the video to the view, so map view -> drawable first.
+        fun follow(m: android.graphics.Matrix, iw: Float, ih: Float) {
+            val w = texture.width.toFloat()
+            val h = texture.height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            val t = android.graphics.Matrix()
+            t.setScale(iw / w, ih / h)
+            t.postConcat(m)
+            texture.setTransform(t)
+        }
+        holder.image.onDrawMatrixChanged = { m, iw, ih -> follow(m, iw, ih) }
+        holder.image.state = holder.image.state // apply once now
+        holder.image.setOnClickListener {
+            val p = inlinePlayer ?: return@setOnClickListener
+            p.playWhenReady = !p.playWhenReady
+            userPaused = !p.playWhenReady
+            holder.videoBadge.visibility =
+                if (p.playWhenReady) android.view.View.GONE else android.view.View.VISIBLE
+        }
+    }
+
+    private fun stopInlinePlayer() {
+        inlinePlayer?.release()
+        inlinePlayer = null
+        inlineUri = null
+        (inlineTexture?.parent as? android.view.ViewGroup)?.removeView(inlineTexture)
+        inlineTexture = null
+    }
+
+    /** Editor paused / caption step: pause the single-video preview. */
+    fun pausePreview() { inlinePlayer?.playWhenReady = false }
+
+    /** Back on the editor: play it again (only if it was not stopped by a tap). */
+    fun resumePreview() {
+        val p = inlinePlayer ?: return
+        if (inlineTexture?.parent != null && !userPaused) p.playWhenReady = true
+    }
+
+    /** Editor closed: free the player. */
+    fun releasePreview() = stopInlinePlayer()
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        stopInlinePlayer()
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 
     override fun onViewRecycled(holder: PageHolder) {
@@ -124,6 +220,7 @@ class PostPhotoPagerAdapter(
 
     /** Trim / cover changed in the Edit sheet: show the new cover frame. */
     fun refreshAt(position: Int) {
+        inlineUri = null // trim may have changed: reload the single-video preview
         if (position in photos.indices) notifyItemChanged(position)
     }
 
@@ -138,6 +235,7 @@ class PostPhotoPagerAdapter(
         if (position !in photos.indices) return
         photos[position] = Photo(uri, isVideo = isVideoOf(uri))
         bound.remove(position)
+        if (inlineUri != null) inlineUri = null // new clip: load it again
         notifyItemChanged(position)
     }
 
@@ -145,6 +243,8 @@ class PostPhotoPagerAdapter(
         val start = photos.size
         photos.addAll(uris.map { Photo(it, isVideo = isVideoOf(it)) })
         notifyItemRangeInserted(start, uris.size)
+        // No longer a single video: page 0 goes back to cover + play badge.
+        if (start == 1 && inlinePlayer != null) notifyItemChanged(0)
     }
 
     fun removePhoto(position: Int) {

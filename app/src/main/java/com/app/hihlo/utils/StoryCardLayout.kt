@@ -33,13 +33,17 @@ object StoryCardLayout {
     /** Room under the card for the one-line caption (reference: ~48dp). */
     const val CAPTION_AREA_DP = 48
 
-    /** No curve on the story card (client, 2026-12-08). Viewer and editor. */
-    const val RADIUS_DP = 0
+    /** Slight curve on all 4 corners (Ajay, 2026-12-08, replaces "no curve"). Viewer and editor. */
+    const val RADIUS_DP = 12
 
-    /** Progress line: 2dp tall, 3dp above the card when there is a top gap. */
-    private const val PROGRESS_ABOVE_CARD_DP = 5
-    private const val PROGRESS_INSIDE_CARD_DP = 6
-    private const val MIN_GAP_FOR_PROGRESS_ABOVE_DP = 10
+    /** Progress line: 2dp tall, its top 6dp above the card (4dp clear gap). */
+    private const val PROGRESS_ABOVE_CARD_DP = 6
+
+    /**
+     * Smallest gap status bar -> card: room for the progress line ABOVE the card. The
+     * progress line never sits on the story any more (Ajay, 2026-12-08).
+     */
+    private const val MIN_TOP_GAP_DP = 10
 
     data class Frame(
         val width: Int,
@@ -67,6 +71,7 @@ object StoryCardLayout {
         }
         val avail = screenH - statusTop - navBottom
         val topGap = dp(TOP_GAP_DP)
+        val minGap = dp(MIN_TOP_GAP_DP)
         val captionArea = dp(CAPTION_AREA_DP)
         val top: Int
         val captionInside: Boolean
@@ -75,25 +80,24 @@ object StoryCardLayout {
                 top = statusTop + topGap
                 captionInside = false
             }
-            h + captionArea <= avail -> {
+            h + minGap + captionArea <= avail -> {
                 top = statusTop + (avail - captionArea - h)
                 captionInside = false
             }
-            h <= avail -> {
+            h + minGap <= avail -> {
                 top = statusTop + (avail - h)
                 captionInside = true
             }
             else -> {
-                top = maxOf(0, screenH - navBottom - h)
+                // Very short screens: the card gets a bit smaller (still 9:16, centred)
+                // so the progress line stays above it instead of on the story.
+                h = maxOf(1, avail - minGap)
+                w = Math.round(h * 9f / 16f)
+                top = statusTop + minGap
                 captionInside = true
             }
         }
-        val gap = top - statusTop
-        val progressTop = if (gap >= dp(MIN_GAP_FOR_PROGRESS_ABOVE_DP)) {
-            top - dp(PROGRESS_ABOVE_CARD_DP)
-        } else {
-            maxOf(top, statusTop) + dp(PROGRESS_INSIDE_CARD_DP)
-        }
+        val progressTop = top - dp(PROGRESS_ABOVE_CARD_DP)
         return Frame(w, h, top, progressTop, captionInside)
     }
 

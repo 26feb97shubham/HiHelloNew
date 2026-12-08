@@ -166,9 +166,16 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // 9:16 story card with square corners (client: no curve); photos and videos
-        // are clipped to its exact bounds.
-        binding.storyFrame.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        // 9:16 story card with a slight curve on all 4 corners (Ajay, 2026-12-08); photos
+        // and videos are clipped to it.
+        binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(
+                    0, 0, view.width, view.height,
+                    com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.density
+                )
+            }
+        }
         binding.storyFrame.clipToOutline = true
         binding.root.setBackgroundColor(Color.BLACK)
         // The card's size and place come from the real window size (see applyStoryFrame).
@@ -442,7 +449,9 @@ class PlayStatusActivity : AppCompatActivity() {
         bar.removeAllViews()
         // Sits ON the bottom of the story card (client, 2026-12-08).
         bar.setPadding(dpToPx(14), 0, dpToPx(14), 0)
-        bar.gravity = android.view.Gravity.BOTTOM
+        // TOP + every button reserves its label line: both circles stay on one line
+        // whether or not the eye shows a count (Ajay, 2026-12-08).
+        bar.gravity = android.view.Gravity.TOP
         // Only two buttons: views (eye + count) on the left, 3 dots on the right.
         // The views button only shows the count; tapping it does nothing (Ajay).
         ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0", null)
@@ -481,9 +490,11 @@ class PlayStatusActivity : AppCompatActivity() {
             layoutParams = FrameLayout.LayoutParams(dpToPx(22), dpToPx(22), android.view.Gravity.CENTER)
         })
         item.addView(circle)
-        val labelView = label?.let {
+        val labelView = (label ?: "0").let {
             TextView(this).apply {
                 text = it
+                // No label: an invisible one keeps the same height, so circles line up.
+                visibility = if (label == null) View.INVISIBLE else View.VISIBLE
                 setTextColor(Color.WHITE)
                 textSize = 13f
                 maxLines = 1
@@ -495,9 +506,9 @@ class PlayStatusActivity : AppCompatActivity() {
                 ).apply { topMargin = dpToPx(5) }
             }
         }
-        labelView?.let { item.addView(it) }
+        item.addView(labelView)
         bar.addView(item)
-        return labelView
+        return if (label != null) labelView else null
     }
 
     private fun comingSoon(feature: String) {

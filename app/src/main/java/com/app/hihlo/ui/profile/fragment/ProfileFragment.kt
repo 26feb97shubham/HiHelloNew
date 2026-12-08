@@ -524,7 +524,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     private fun setCountData(postsCount: Int?, reelsCount: Int?, followersCount: Int?, followingCount: Int?) {
         binding.apply {
             post.text = statText(postsCount, "Post")
-            reels.text = statText(reelsCount, "Reels")
+            reels.text = statText(reelsCount, "Clips")
             // No icons on Followers / Following (Ajay, 2026-12-08), same as Post / Reels.
             followers.text = statText(followersCount, "Followers")
             following.text = statText(followingCount, "Following")
@@ -533,28 +533,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     // ───────────── Cover (profile design) ─────────────
 
-    private var coverExpanded = false
     private var coverAnimator: android.animation.ValueAnimator? = null
-
-    /** Tap on the cover: grow to the photo's full height, tap again: back to 150dp. */
-    private fun toggleCoverExpanded() {
-        val cover = binding.coverPhoto
-        val small = (150 * resources.displayMetrics.density).toInt()
-        val target = if (coverExpanded) {
-            small
-        } else {
-            val d = cover.drawable
-            val w = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            val full = if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
-                w * d.intrinsicHeight / d.intrinsicWidth
-            } else w
-            // Same on every profile (yours or someone else's): always opens up, at least to a
-            // square, never taller than most of the screen.
-            full.coerceAtLeast(w).coerceAtMost((resources.displayMetrics.heightPixels * 0.8f).toInt())
-        }
-        coverExpanded = !coverExpanded
-        setCoverHeight(target, animate = true)
-    }
 
     private fun setCoverHeight(target: Int, animate: Boolean) {
         val cover = binding.coverPhoto
@@ -571,82 +550,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             addUpdateListener { if (_binding != null) apply(it.animatedValue as Int) }
             start()
         }
-    }
-
-    /**
-     * Camera on the cover (own profile): pick one of your photo posts as the cover.
-     * The backend's cover is always one of your posts (set-cover-photo), so this lists them.
-     */
-    private fun openCoverPicker() {
-        val ctx = requireContext()
-        val photos = if (::profileMediaViewPager.isInitialized) {
-            profileMediaViewPager.posts.data.filter { !it.asset_type.equals("V", true) && !it.asset_url.isNullOrBlank() }
-        } else emptyList()
-        if (photos.isEmpty()) {
-            Toast.makeText(ctx, "Post a photo first, then you can set it as your cover", Toast.LENGTH_LONG).show()
-            return
-        }
-        val dm = resources.displayMetrics
-        fun dp(v: Int) = (v * dm.density).toInt()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-        val root = android.widget.LinearLayout(ctx).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(16))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF1C1C1C.toInt())
-                val r = dp(20).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            }
-        }
-        root.addView(View(ctx).apply {
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF4A4A52.toInt()); cornerRadius = dp(3).toFloat() }
-        }, android.widget.LinearLayout.LayoutParams(dp(44), dp(5)).apply {
-            gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
-        })
-        root.addView(android.widget.TextView(ctx).apply {
-            text = "Choose cover photo"
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = 17f
-            typeface = resources.getFont(R.font.manrope_semibold)
-            setPadding(dp(4), 0, 0, dp(10))
-        })
-        val cell = (dm.widthPixels - dp(24) - dp(6)) / 3
-        val grid = androidx.recyclerview.widget.RecyclerView(ctx).apply {
-            layoutManager = androidx.recyclerview.widget.GridLayoutManager(ctx, 3)
-            adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
-                override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int) =
-                    object : androidx.recyclerview.widget.RecyclerView.ViewHolder(
-                        android.widget.ImageView(parent.context).apply {
-                            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                            layoutParams = android.view.ViewGroup.MarginLayoutParams(-1, cell * 4 / 3).apply {
-                                setMargins(dp(1), dp(1), dp(1), dp(1))
-                            }
-                            clipToOutline = true
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                setColor(0xFF151518.toInt()); cornerRadius = dp(4).toFloat()
-                            }
-                        }
-                    ) {}
-
-                override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
-                    val post = photos[position]
-                    val url = coverUrlOf(post.asset_url)
-                    Glide.with(holder.itemView).load(url).centerCrop().into(holder.itemView as android.widget.ImageView)
-                    holder.itemView.setOnClickListener {
-                        dialog.dismiss()
-                        setCoverFromPost(post, url)
-                    }
-                }
-
-                override fun getItemCount() = photos.size
-            }
-        }
-        root.addView(grid, android.widget.LinearLayout.LayoutParams(-1, (dm.heightPixels * 0.55f).toInt()))
-        dialog.setContentView(root)
-        (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        dialog.show()
-        // No dim and no white behind the sheet's corners / nav bar (Ajay, 2026-12-07).
-        com.app.hihlo.utils.SheetChrome.clean(dialog)
     }
 
     /** No grey dim behind our cover sheets (Ajay): the profile stays fully visible. */
@@ -666,69 +569,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
-    // ───────────── Cover: Camera / Gallery ─────────────
-
-    /** Camera icon on the cover: choose Camera or Gallery first. */
-    private fun openCoverOptions() {
-        val ctx = requireContext()
-        val dm = resources.displayMetrics
-        fun dp(v: Int) = (v * dm.density).toInt()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-        val root = android.widget.LinearLayout(ctx).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(16))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF1C1C1C.toInt())
-                val r = dp(20).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            }
-        }
-        root.addView(View(ctx).apply {
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF4A4A52.toInt()); cornerRadius = dp(3).toFloat() }
-        }, android.widget.LinearLayout.LayoutParams(dp(44), dp(5)).apply {
-            gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
-        })
-        root.addView(android.widget.TextView(ctx).apply {
-            text = "Change cover photo"
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = 17f
-            typeface = resources.getFont(R.font.manrope_semibold)
-            setPadding(dp(4), 0, 0, dp(6))
-        })
-        fun row(icon: Int, label: String, onClick: () -> Unit) {
-            root.addView(android.widget.LinearLayout(ctx).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(dp(4), 0, dp(4), 0)
-                val ta = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
-                background = ta.getDrawable(0)
-                ta.recycle()
-                addView(android.widget.ImageView(ctx).apply {
-                    setImageResource(icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
-                }, android.widget.LinearLayout.LayoutParams(dp(24), dp(24)))
-                addView(android.widget.TextView(ctx).apply {
-                    text = label
-                    setTextColor(android.graphics.Color.WHITE)
-                    textSize = 15f
-                    typeface = resources.getFont(R.font.manrope_medium)
-                }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
-                setOnClickListener {
-                    dialog.dismiss()
-                    onClick()
-                }
-            }, android.widget.LinearLayout.LayoutParams(-1, dp(52)))
-        }
-        row(R.drawable.ic_cover_camera, "Camera") { openCoverCamera() }
-        row(R.drawable.ic_cover_gallery, "Gallery") { openCoverPicker() }
-        dialog.setContentView(root)
-        (root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        dialog.show()
-        // No dim and no white behind the sheet's corners / nav bar (Ajay, 2026-12-07).
-        com.app.hihlo.utils.SheetChrome.clean(dialog)
-    }
-
-    private var pendingCoverPhoto: File? = null
 
     // ───────────── Cover: gallery picker -> ratio cropper -> set (Ajay, 2026-12-08) ─────────────
 
@@ -754,6 +594,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val file = pendingCoverCrop
             pendingCoverCrop = null
+            if (result.resultCode == UCrop.RESULT_CHANGE_PHOTO && _binding != null) {
+                // "Change photo" in the cropper: back to the picker.
+                file?.delete()
+                openCoverGallery()
+                return@registerForActivityResult
+            }
             if (result.resultCode != android.app.Activity.RESULT_OK || file == null || _binding == null) {
                 return@registerForActivityResult
             }
@@ -761,13 +607,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val cropped = out?.path?.let { File(it) }?.takeIf { it.exists() && it.length() > 0 }
                 ?: file.takeIf { it.exists() && it.length() > 0 }
                 ?: return@registerForActivityResult
-            uploadCameraCover(cropped)
+            saveCover(cropped)
         }
 
     /**
-     * Ratio page for the cover. The cover shows full width and 150dp tall (about 2.4:1
-     * on a phone) and opens to the whole photo on tap, so wide ratios fit best:
-     * 3:1 (default, like Facebook / X covers), 2:1, 16:9 (YouTube), 4:3.
+     * Cover cropper (Ajay's design, 2026-12-08): Cancel / Cover photo / Save header,
+     * drag + pinch, ratios 1:1, 3:4, 5:7 only, Change photo / Rotate / Reset.
      */
     private fun openCoverCropper(source: Uri) {
         try {
@@ -777,20 +622,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val pink = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.theme)
             val options = UCrop.Options().apply {
                 setFreeStyleCropEnabled(false)
+                // Ajay: only 1:1 (min), 3:4 and 5:7 (max).
                 setAspectRatioOptions(
                     0,
-                    AspectRatio("3:1", 3f, 1f),
-                    AspectRatio("2:1", 2f, 1f),
-                    AspectRatio("16:9", 16f, 9f),
-                    AspectRatio("4:3", 4f, 3f)
+                    AspectRatio("1:1", 1f, 1f),
+                    AspectRatio("3:4", 3f, 4f),
+                    AspectRatio("5:7", 5f, 7f)
                 )
+                setSimpleRatioBar(true)
                 setToolbarTitle("Cover photo")
                 setToolbarColor(android.graphics.Color.BLACK)
                 setToolbarWidgetColor(android.graphics.Color.WHITE)
-                // Back arrow + save check, both white on the black bar (Ajay: they were
-                // invisible: uCrop drew "Crop" in black), and light status-bar icons.
-                setToolbarCancelDrawable(R.drawable.ic_story_back_arrow)
-                setToolbarCropDrawable(R.drawable.ic_check)
                 setStatusBarLight(false)
                 setRootViewBackgroundColor(android.graphics.Color.BLACK)
                 setActiveControlsWidgetColor(pink)
@@ -809,122 +651,60 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
-    /** After a camera cover is uploaded: the next profile load makes the newest photo post the cover. */
-    private var setNewestPhotoAsCover = false
-
-    private val coverCameraPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) launchCoverCamera()
-            else Toast.makeText(requireContext(), "Camera permission is needed", Toast.LENGTH_SHORT).show()
-        }
-
-    private val coverTakePicture =
-        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-            val file = pendingCoverPhoto
-            pendingCoverPhoto = null
-            if (!saved || file == null || !file.exists() || file.length() == 0L || _binding == null) return@registerForActivityResult
-            uploadCameraCover(file)
-        }
-
-    private fun openCoverCamera() {
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-            requireContext(), android.Manifest.permission.CAMERA
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) launchCoverCamera() else coverCameraPermission.launch(android.Manifest.permission.CAMERA)
-    }
-
-    private fun launchCoverCamera() {
-        try {
-            val dir = File(requireContext().cacheDir, "camera").apply { mkdirs() }
-            val file = File(dir, "cover_camera_${System.currentTimeMillis()}.jpg")
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                requireContext(), "${requireContext().packageName}.provider", file
-            )
-            pendingCoverPhoto = file
-            coverTakePicture.launch(uri)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(requireContext(), "Can't open the camera", Toast.LENGTH_SHORT).show()
-        }
-    }
+    private fun myUserIdForCover(): String =
+        Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.userId?.toString() ?: ""
 
     /**
-     * There is no "upload cover" API: the cover must be one of your photo posts
-     * (set-cover-photo takes a post id). So the camera photo is shown as the cover
-     * right away, posted as a photo post, and once the profile reloads the newest
-     * photo post is set as the cover.
+     * Cover rules (Ajay, 2026-12-08): full screen width, height from its ratio (1:1 to 5:7),
+     * never a post, no default logo: blank until a cover is set.
+     * Own cover is stored on this phone (CoverStore); others' covers come only from the
+     * backend's cover field, which doesn't exist yet, so they stay blank.
      */
-    private fun uploadCameraCover(file: File) {
-        coverExpanded = false
-        setCoverHeight((150 * resources.displayMetrics.density).toInt(), animate = false)
-        Glide.with(this).load(file).centerCrop().into(binding.coverPhoto)
-        val appContext = requireContext().applicationContext
-        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-            appContext, LOGIN_DATA
-        )?.payload?.authToken
-        lifecycleScope.launch {
-            val ok = try {
-                val thumb = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    ImageThumbnailUtils.createImageThumbnail(appContext, file)
-                } ?: File("")
-                val r = com.app.hihlo.network_call.repository.ApiRepository().addPostApiMultiPart(
-                    token, "I", "", coverRatioCode(file), thumb, listOf(file)
-                )
-                r.status == 1
-            } catch (e: Exception) {
-                e.printStackTrace()
-                false
+    private fun applyCover(details: UserDetailsX? = null) {
+        if (_binding == null) return
+        val ctx = context ?: return
+        val width = binding.coverPhoto.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val blankHeight = (150 * resources.displayMetrics.density).toInt()
+        val own = isMyProfile == "1"
+        val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myUserIdForCover()) else null
+        val remote = details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+        when {
+            local != null -> {
+                val ratio = local.ratio.coerceIn(1f, 1.4f)
+                setCoverHeight((width * ratio).toInt(), animate = false)
+                Glide.with(this).load(local.file)
+                    .placeholder(binding.coverPhoto.drawable)
+                    .centerCrop()
+                    .into(binding.coverPhoto)
             }
-            if (!ok) {
-                Toast.makeText(appContext, "Couldn't update the cover", Toast.LENGTH_SHORT).show()
-                return@launch
+            remote != null -> {
+                val ratio = details.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
+                    ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
+                setCoverHeight((width * ratio.coerceIn(1f, 1.4f)).toInt(), animate = false)
+                Glide.with(this).load(remote)
+                    .placeholder(binding.coverPhoto.drawable)
+                    .centerCrop()
+                    .into(binding.coverPhoto)
             }
-            if (_binding == null) return@launch
-            setNewestPhotoAsCover = true
-            forceMyProfileMediaRefresh = true
-            viewModel.hitProfileDataApi(token, "1", "14")
+            else -> {
+                setCoverHeight(blankHeight, animate = false)
+                Glide.with(this).clear(binding.coverPhoto)
+                binding.coverPhoto.setImageDrawable(null)
+            }
         }
     }
 
-    /** Post ratio closest to the cover photo's own shape (a cropped wide cover isn't 3:4). */
-    private fun coverRatioCode(file: File): Int {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(file.absolutePath, o)
-        return if (o.outWidth > 0 && o.outHeight > 0) {
-            com.app.hihlo.utils.PostRatio.closestTo(o.outWidth.toFloat() / o.outHeight)
-        } else com.app.hihlo.utils.PostRatio.PORTRAIT_3_4
-    }
-
-    private fun coverUrlOf(assetUrl: String?): String? {
-        val raw = assetUrl?.split(",")?.firstOrNull()?.trim()
-        return if (!raw.isNullOrEmpty() && !raw.startsWith("http://") && !raw.startsWith("https://")) "https://$raw" else raw
-    }
-
-    private fun setCoverFromPost(post: com.app.hihlo.model.get_profile.Data, url: String?) {
-        val postId = post.id ?: return
-        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-            requireContext(), LOGIN_DATA
-        )?.payload?.authToken
-        // Show it right away; the server call makes it stick.
-        if (::profileMediaViewPager.isInitialized) {
-            profileMediaViewPager.posts.data.forEach { if (it.is_cover == "TRUE") it.is_cover = "FALSE" }
+    /** The cropped cover becomes your cover; nothing is posted or uploaded. */
+    private fun saveCover(cropped: File) {
+        val ctx = context ?: return
+        val saved = com.app.hihlo.utils.CoverStore.save(ctx, myUserIdForCover(), cropped)
+        if (saved == null) {
+            Toast.makeText(ctx, "Couldn't update the cover", Toast.LENGTH_SHORT).show()
+            return
         }
-        post.is_cover = "TRUE"
-        coverExpanded = false
-        setCoverHeight((150 * resources.displayMetrics.density).toInt(), animate = false)
-        Glide.with(this).load(url).placeholder(binding.coverPhoto.drawable).centerCrop().into(binding.coverPhoto)
-        // Called directly (not through the shared HomeViewModel) so Home's own
-        // set-cover observer doesn't react to it.
-        val appContext = requireContext().applicationContext
-        lifecycleScope.launch {
-            val ok = try {
-                com.app.hihlo.network_call.repository.ApiRepository()
-                    .setRemoveCoverApi(token, postId.toString(), "TRUE").status == 1
-            } catch (e: Exception) {
-                false
-            }
-            if (!ok) Toast.makeText(appContext, "Couldn't update the cover", Toast.LENGTH_SHORT).show()
-        }
+        applyCover()
     }
 
     /**
@@ -1357,56 +1137,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.viewPager.setCurrentItem(tabToRestore, false)
         updateTabIndicators(tabToRestore)
 
-        // Use the retained posts for the cover when reusing the adapter.
-        val postsForCover = if (reuseExistingAdapter) {
-            profileMediaViewPager.posts
-        } else {
-            posts
-        }
-
-        var coverHandled = false
-        if (setNewestPhotoAsCover) {
-            setNewestPhotoAsCover = false
-            postsForCover.data.firstOrNull { !it.asset_type.equals("V", true) && !it.asset_url.isNullOrBlank() }
-                ?.let { newest ->
-                    setCoverFromPost(newest, coverUrlOf(newest.asset_url))
-                    coverHandled = true
-                }
-        }
-
-        val coverPost = postsForCover.data.firstOrNull { post ->
-            post.is_cover?.equals("TRUE", ignoreCase = true) == true ||
-                    post.is_cover == "1" ||
-                    post.is_cover?.equals("true", ignoreCase = true) == true ||
-                    post.is_cover?.equals("Y", ignoreCase = true) == true
-        }
-
-        val rawCoverUrl = coverPost?.asset_url?.split(",")?.firstOrNull()?.trim()
-        val coverImageUrl = if (!rawCoverUrl.isNullOrEmpty() && !rawCoverUrl.startsWith("http://") && !rawCoverUrl.startsWith("https://")) {
-            "https://$rawCoverUrl"
-        } else {
-            rawCoverUrl
-        }
-
-        if (coverHandled) {
-            // The camera cover was just set from the newest post (setCoverFromPost).
-        } else if (!coverImageUrl.isNullOrEmpty()) {
-            Glide.with(this)
-                .load(coverImageUrl)
-                .placeholder(R.drawable.app_logo)
-                .error(R.drawable.app_logo)
-                .centerCrop()
-                .into(binding.coverPhoto)
-        } else {
-            // No cover photo set — use the user's profile picture (DP) as the cover
-            val dpUrl = userDetails.profile_image?.takeIf { it.isNotBlank() }
-            Glide.with(this)
-                .load(dpUrl ?: R.drawable.app_logo)
-                .placeholder(R.drawable.app_logo)
-                .error(R.drawable.app_logo)
-                .centerCrop()
-                .into(binding.coverPhoto)
-        }
+        applyCover(userDetails)
 
         lifecycleScope.launch {
             delay(300)
@@ -2415,9 +2146,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             shareApp()
         }
         // Social links
-        binding.addSocialLinkBtn.setOnClickListener { openSocialLinksSheet() }
+        binding.addSocialLinkBtn.setOnClickListener {
+            // Others' profile: Link button only for now (Ajay will define what it opens).
+            if (isOwnLinks) openSocialLinksSheet()
+        }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
-        binding.coverPhoto.setOnClickListener { toggleCoverExpanded() }
+        // Show the stored cover (or blank) right away, never a logo flash.
+        applyCover()
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
         binding.repostTab.setOnClickListener(null)
         binding.savedTab.setOnClickListener(null)
@@ -2525,6 +2260,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     private var socialCarouselAdapter: SocialCarouselAdapter? = null
+    private var isOwnLinks = true
 
     private fun refreshSocialLinks() {
         val ctx = context ?: return
@@ -2532,18 +2268,22 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val myUserId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId?.toString() ?: ""
         val isOwn = isMyProfile == "1" || (effectiveId.isNotEmpty() && effectiveId == myUserId)
         val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
+        isOwnLinks = isOwn
 
-        if (links.isEmpty()) {
-            if (isOwn) {
-                binding.socialLinksContainerLayout.isVisible = true
-                binding.socialIconsRecycler.isVisible = false
-                binding.addSocialLinkBtn.isVisible = true
-                binding.editSocialLinksBtn.setImageResource(R.drawable.ic_plus_white)
-                binding.addSocialLinkText.text = "Link"
-            } else {
-                binding.socialLinksContainerLayout.isVisible = false
-                binding.addSocialLinkBtn.isVisible = false
-            }
+        if (!isOwn) {
+            // Ajay (2026-12-08): others' profile always shows a Link button; what it opens
+            // comes later (links aren't on the server yet).
+            binding.socialLinksContainerLayout.isVisible = true
+            binding.socialIconsRecycler.isVisible = false
+            binding.addSocialLinkBtn.isVisible = true
+            binding.editSocialLinksBtn.setImageResource(R.drawable.ic_social_link)
+            binding.addSocialLinkText.text = "Link"
+        } else if (links.isEmpty()) {
+            binding.socialLinksContainerLayout.isVisible = true
+            binding.socialIconsRecycler.isVisible = false
+            binding.addSocialLinkBtn.isVisible = true
+            binding.editSocialLinksBtn.setImageResource(R.drawable.ic_plus_white)
+            binding.addSocialLinkText.text = "Link"
         } else {
             binding.socialLinksContainerLayout.isVisible = true
             binding.socialIconsRecycler.isVisible = true

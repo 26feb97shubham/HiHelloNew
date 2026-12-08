@@ -840,8 +840,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             onOption1Click = {
                 showCustomDialogWithBinding(
                     requireContext(),
-                    title = "Delete Reel",
-                    description = "Are you sure you want to delete this reel?",
+                    title = "Delete Clip",
+                    description = "Are you sure you want to delete this clip?",
                     btnYes = "Delete",
                     btnNo = "Cancel",
                     onYes = {

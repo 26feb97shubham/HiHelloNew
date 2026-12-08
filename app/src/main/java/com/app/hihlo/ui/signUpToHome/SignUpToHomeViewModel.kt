@@ -51,6 +51,15 @@ class SignUpToHomeViewModel : BaseViewModel() {
 
     val registerUserResponse = MutableLiveData<LiveDataEvent<LoginResponse>>()
 
+    /** usernameAvailable for [username] (1 = free, 2/3 = taken), null if the call failed. */
+    suspend fun usernameAvailable(username: String): Int? = try {
+        withContext(Dispatchers.IO) {
+            apiService.checkUsernameApi(checkUserNameRequest = CheckUserNameRequest(username = username))
+        }.payload.usernameAvailable
+    } catch (e: Exception) {
+        null
+    }
+
     fun checkUsernameApi() {
         viewModelScope.launch {
             try {

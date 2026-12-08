@@ -2,6 +2,7 @@ package com.app.hihlo.model.get_profile
 
 import android.os.Parcelable
 import com.app.hihlo.model.get_recent_chat.response.MyStory
+import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
@@ -22,6 +23,11 @@ data class UserDetailsX(
     val posts_count: Int?=null,
     val blockStatus: BlockStatus?=null,
     val profile_image: String?=null,
+    // Profile cover image, once the backend sends one (no cover API yet, 2026-12-08).
+    @SerializedName("cover_image", alternate = ["coverImage", "cover_image_url", "coverImageUrl", "cover_photo", "coverPhoto"])
+    val cover_image: String?=null,
+    @SerializedName("cover_ratio", alternate = ["coverRatio"])
+    val cover_ratio: String?=null,
     var profileImage: String?=null,
     val reels_count: Int?=null,
     val is_following: Int?=null,

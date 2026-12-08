@@ -40,7 +40,14 @@ object ProfileFieldEditor {
         val multiLine: Boolean = false,
         /** Final clean-up of the text before it is copied back (e.g. username "@"). */
         val normalize: (String) -> String = { it }
-    )
+    ) {
+        /**
+         * Username page only (Ajay, 2026-12-08, reference design): "@" prefix, rules and a
+         * live availability check. Called with the name (no "@"); answer with the API's
+         * usernameAvailable (1 = free, 2/3 = taken) or null when the check failed.
+         */
+        var usernameCheck: ((String, (Int?) -> Unit) -> Unit)? = null
+    }
 
     fun open(context: Context, source: EditText, spec: Spec) {
         val dialog = androidx.activity.ComponentDialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
@@ -78,7 +85,10 @@ object ProfileFieldEditor {
         } else {
             field.setSingleLine(true)
         }
-        val original = source.text?.toString().orEmpty()
+        val usernameMode = spec.usernameCheck != null
+        val original = source.text?.toString().orEmpty().let {
+            if (usernameMode) it.trim().removePrefix("@") else it
+        }
         field.setText(original)
         field.setSelection(field.text?.length ?: 0)
 
@@ -110,15 +120,25 @@ object ProfileFieldEditor {
             else showDiscardDialog(context) { close() }
         }
 
+        val saveTop = root.findViewById<View>(R.id.btnFieldSave)
+        val saveBottom = root.findViewById<View>(R.id.btnFieldSaveBottom)
+        fun setSaveEnabled(on: Boolean) {
+            listOf(saveTop, saveBottom).forEach { it.isEnabled = on; it.alpha = if (on) 1f else 0.45f }
+        }
+        if (usernameMode) setupUsername(root, field, original, spec, help, ::setSaveEnabled)
+
         root.findViewById<View>(R.id.btnFieldClose).setOnClickListener { tryClose() }
-        root.findViewById<View>(R.id.btnFieldSave).setOnClickListener {
+        // Pink check on top and the Save button at the bottom do the same (Ajay, 2026-12-08).
+        val save = View.OnClickListener {
             val text = spec.normalize(field.text?.toString().orEmpty())
-            if (text != original) {
+            if (text != source.text?.toString().orEmpty()) {
                 source.setText(text)
                 source.setSelection(source.text?.length ?: 0)
             }
             close()
         }
+        saveTop.setOnClickListener(save)
+        saveBottom.setOnClickListener(save)
         // Phone back asks to discard edits too (Android 13+ skips key listeners).
         com.app.hihlo.utils.DialogBack.handle(dialog) { tryClose() }
         dialog.show()
@@ -127,6 +147,117 @@ object ProfileFieldEditor {
             (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
                 ?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
         }, 150)
+    }
+
+    /**
+     * Username page (reference design): "@" in front, glowing pink box, a status icon, then
+     * "Username is available" (green) / "not available" (red) and three rules that tick
+     * pink when met. Save works only when the rules are met and the name is free (or is
+     * still the user's own name).
+     */
+    private fun setupUsername(
+        root: View,
+        field: EditText,
+        own: String,
+        spec: Spec,
+        help: TextView,
+        setSaveEnabled: (Boolean) -> Unit
+    ) {
+        val ctx = root.context
+        val pink = ctx.getColor(R.color.theme)
+        val green = Color.parseColor("#22C55E")
+        val red = Color.parseColor("#EF4444")
+        val grey = Color.parseColor("#6E6E76")
+        root.findViewById<View>(R.id.tvFieldPrefix).visibility = View.VISIBLE
+        root.findViewById<View>(R.id.fieldBox).setBackgroundResource(R.drawable.bg_username_field_active)
+        root.findViewById<View>(R.id.tvFieldLabel).visibility = View.GONE
+        help.visibility = View.GONE
+        root.findViewById<View>(R.id.usernameRules).visibility = View.VISIBLE
+        field.filters = arrayOf(android.text.InputFilter.LengthFilter(30))
+        field.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+            android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+            android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        field.setSingleLine(true)
+        field.textSize = 18f
+
+        val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
+        val progress = root.findViewById<View>(R.id.pbFieldStatus)
+        val statusRow = root.findViewById<View>(R.id.rowUsernameStatus)
+        val statusRowIcon = root.findViewById<android.widget.ImageView>(R.id.ivUsernameStatus)
+        val statusText = root.findViewById<TextView>(R.id.tvUsernameStatus)
+        fun rule(id: Int, ok: Boolean) {
+            val row = root.findViewById<ViewGroup>(id)
+            (row.getChildAt(0) as? android.widget.ImageView)?.imageTintList =
+                android.content.res.ColorStateList.valueOf(if (ok) pink else grey)
+        }
+        fun showStatus(icon: Int?, text: String?, color: Int) {
+            progress.visibility = View.GONE
+            statusIcon.visibility = if (icon != null) View.VISIBLE else View.GONE
+            icon?.let { statusIcon.setImageResource(it) }
+            statusRow.visibility = if (text != null) View.VISIBLE else View.GONE
+            statusText.text = text
+            statusText.setTextColor(color)
+            statusRowIcon.imageTintList = android.content.res.ColorStateList.valueOf(color)
+        }
+
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var pending: Runnable? = null
+        var generation = 0
+        fun evaluate() {
+            val name = field.text?.toString().orEmpty()
+            val lengthOk = name.length in 5..25
+            val charsOk = name.isNotEmpty() && name.all { it.isLetterOrDigit() || it == '_' } &&
+                name.all { it.code < 128 }
+            val noSpecial = name.none { it.isWhitespace() } && name.all { it.isLetterOrDigit() || it == '_' }
+            rule(R.id.ruleLength, lengthOk)
+            rule(R.id.ruleChars, charsOk)
+            rule(R.id.ruleNoSpecial, name.isNotEmpty() && noSpecial)
+            pending?.let { handler.removeCallbacks(it) }
+            val gen = ++generation
+            when {
+                name.isEmpty() -> { showStatus(null, null, grey); setSaveEnabled(false) }
+                !(lengthOk && charsOk && noSpecial) -> {
+                    showStatus(R.drawable.ic_username_taken, null, red); setSaveEnabled(false)
+                }
+                name.equals(own, ignoreCase = true) -> {
+                    showStatus(R.drawable.ic_username_ok, "This is your username", green)
+                    setSaveEnabled(true)
+                }
+                else -> {
+                    setSaveEnabled(false)
+                    statusIcon.visibility = View.GONE
+                    progress.visibility = View.VISIBLE
+                    statusRow.visibility = View.GONE
+                    val r = Runnable {
+                        spec.usernameCheck?.invoke(name.lowercase()) { available ->
+                            if (gen != generation) return@invoke
+                            when (available) {
+                                1 -> {
+                                    showStatus(R.drawable.ic_username_ok, "Username is available", green)
+                                    setSaveEnabled(true)
+                                }
+                                null -> {
+                                    showStatus(null, "Couldn't check the username. Try again.", grey)
+                                    setSaveEnabled(false)
+                                }
+                                else -> {
+                                    showStatus(R.drawable.ic_username_taken, "Username is not available", red)
+                                    setSaveEnabled(false)
+                                }
+                            }
+                        }
+                    }
+                    pending = r
+                    handler.postDelayed(r, 400)
+                }
+            }
+        }
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, c: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = evaluate()
+        })
+        evaluate()
     }
 
     /** Instagram's "Discard changes?" box, in the app's dark card style. */

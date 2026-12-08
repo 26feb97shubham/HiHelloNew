@@ -119,6 +119,6 @@ class UploadMediaBottomSheet(
         // Assuming these lists are defined elsewhere in your codebase
         val homeUploadStoryOptionsList = listOf("Gallery", "Cancel")
         val uploadType = listOf("Photo", "Video")
-        val uploadReelList = listOf("Post", "Reel")
+        val uploadReelList = listOf("Post", "Clip")
     }
 }

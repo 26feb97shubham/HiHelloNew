@@ -125,7 +125,7 @@ class AdapterNotification(
             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        b.description.text = spannable
+        b.description.text = com.app.hihlo.utils.ClipWording.of(spannable)
         b.description.movementMethod = LinkMovementMethod.getInstance()
         b.description.setOnTouchListener { v, event ->
             val tv = v as TextView
@@ -147,7 +147,7 @@ class AdapterNotification(
             false
         }
 
-        b.title.text = item.title
+        b.title.text = com.app.hihlo.utils.ClipWording.of(item.title)
         b.time.text = timeText
 
         val actors = item.actors.orEmpty()
@@ -1226,7 +1226,7 @@ class AdapterNotification(
                     val messageText = payload.message.trim().trimEnd('.', '!')
 
                     val spannableMsg = buildMessageSpannable(item, timeText, context = holder.itemView.context)
-                    description.text = spannableMsg
+                    description.text = com.app.hihlo.utils.ClipWording.of(spannableMsg)
                     description.setOnTouchListener { v, event ->
                         val widget = v as TextView
                         val text = widget.text
@@ -1253,7 +1253,7 @@ class AdapterNotification(
                         false
                     }
 
-                    title.text = payload.title
+                    title.text = com.app.hihlo.utils.ClipWording.of(payload.title)
                     time.text = timeText
 
                     val resolvedAvatar1 = getKnownAvatar(u1)

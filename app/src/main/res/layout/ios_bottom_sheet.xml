@@ -69,7 +69,7 @@
                 android:id="@+id/btnUploadReel"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:text="Upload Reel"
+                android:text="Upload Clip"
                 android:textColor="@android:color/white"
                 android:textSize="18sp"
                 android:textStyle="normal"

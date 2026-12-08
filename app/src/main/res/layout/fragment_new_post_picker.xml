@@ -357,7 +357,7 @@
                     android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:letterSpacing="0.06"
-                    android:text="VIDEO"
+                    android:text="CLIP"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp" />
             </LinearLayout>

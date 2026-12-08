@@ -7,13 +7,13 @@
 
     </data>
 
-    <!-- FB-style card: dark card with a small 6dp curve, 4dp black gap between posts.
+    <!-- Feed card: FULL screen width (no side margins) with 14dp rounded corners (Ajay,
+         2026-12-08), 4dp black gap between posts.
          PostsAdapter turns on clipToOutline so the media follows the corners. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/postCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="2dp"
         android:layout_marginBottom="4dp"
         android:clipChildren="false"
         android:clipToPadding="false"

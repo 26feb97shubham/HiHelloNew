@@ -34,6 +34,8 @@ public class UCrop {
 
     public static final int REQUEST_CROP = 69;
     public static final int RESULT_ERROR = 96;
+    /** Simple cover cropper: the person tapped "Change photo"; reopen the picker. */
+    public static final int RESULT_CHANGE_PHOTO = 97;
     public static final int MIN_SIZE = 10;
 
     private static final String EXTRA_PREFIX = BuildConfig.LIBRARY_PACKAGE_NAME;
@@ -306,6 +308,7 @@ public class UCrop {
         public static final String EXTRA_UCROP_LOGO_COLOR = EXTRA_PREFIX + ".UcropLogoColor";
 
         public static final String EXTRA_HIDE_BOTTOM_CONTROLS = EXTRA_PREFIX + ".HideBottomControls";
+        public static final String EXTRA_SIMPLE_RATIO_BAR = EXTRA_PREFIX + ".SimpleRatioBar";
         public static final String EXTRA_FREE_STYLE_CROP = EXTRA_PREFIX + ".FreeStyleCrop";
 
         public static final String EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT = EXTRA_PREFIX + ".AspectRatioSelectedByDefault";
@@ -520,6 +523,14 @@ public class UCrop {
          */
         public void setHideBottomControls(boolean hide) {
             mOptionBundle.putBoolean(EXTRA_HIDE_BOTTOM_CONTROLS, hide);
+        }
+
+        /**
+         * Simple cover cropper: header with Cancel / title / Save, ratio tiles from the aspect
+         * ratio options, Change photo / Rotate / Reset (see UCropActivity.setupSimpleRatioBar).
+         */
+        public void setSimpleRatioBar(boolean simple) {
+            mOptionBundle.putBoolean(EXTRA_SIMPLE_RATIO_BAR, simple);
         }
 
         /**

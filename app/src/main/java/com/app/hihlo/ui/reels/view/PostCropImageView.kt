@@ -51,6 +51,12 @@ class PostCropImageView @JvmOverloads constructor(
     /** Called on every change so the owner can keep its own copy if it wants. */
     var onStateChanged: (() -> Unit)? = null
 
+    /**
+     * Drawable -> view matrix after every change, with the drawable's size. A playing
+     * video on top (single-video post) uses it to show exactly the same crop.
+     */
+    var onDrawMatrixChanged: ((Matrix, Float, Float) -> Unit)? = null
+
     private val drawMatrix = Matrix()
     private var showGrid = false
     private var settleAnimator: ValueAnimator? = null
@@ -126,6 +132,7 @@ class PostCropImageView @JvmOverloads constructor(
         imageMatrix = drawMatrix
         invalidate()
         onStateChanged?.invoke()
+        onDrawMatrixChanged?.invoke(drawMatrix, iw, ih)
     }
 
     /** Scale >= 1 and no gap between the photo and the frame edges. */
@@ -239,10 +246,16 @@ class PostCropImageView @JvmOverloads constructor(
                 invalidate()
                 parent?.requestDisallowInterceptTouchEvent(false)
                 settle()
+                // A tap (no pan, no pinch) is a click: a playing video pauses / resumes.
+                if (event.actionMasked == MotionEvent.ACTION_UP && !directionDecided &&
+                    !scaleDetector.isInProgress
+                ) performClick()
             }
         }
         return true
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)

@@ -5,7 +5,7 @@ object StaticLists {
     val homeUploadStoryOptionsList = listOf("Upload from Media", "Cancel")
     val homeGendersList = listOf("All", "Male", "Female")
     val uploadReelList = listOf("Upload Photo", "Upload Video")
-    val uploadType = listOf("Upload Post", "Upload Reel")
+    val uploadType = listOf("Upload Post", "Upload Clip")
     val callTypeList = listOf("Audio Call", "Video Call")
     val longPressMessageList = listOf("Delete", "Cancel")
 }

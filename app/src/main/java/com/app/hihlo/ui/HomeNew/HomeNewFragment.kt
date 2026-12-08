@@ -208,6 +208,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             // Re-tapping Home when already on Home -> ensure header is visible and scroll to top
             isHeaderHidden = false
             binding.appBar.setExpanded(true, true)
+            binding.appBar.animate().translationY(0f).setDuration(150).start()
             binding.clHeader.animate().translationY(0f).setDuration(150).start()
             (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
             binding.rvPost.scrollToPosition(0)
@@ -324,6 +325,29 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    /**
+     * Instagram-style header (Ajay, 2026-12-08, replaces "sticky"): it slides away while the
+     * feed scrolls down and comes back as soon as it scrolls up, and always at the very top.
+     * The header stays transparent and over the feed.
+     */
+    private fun updateHeaderOnScroll(rv: RecyclerView, dy: Int) {
+        val b = _binding ?: return
+        val atTop = !rv.canScrollVertically(-1)
+        val hide = when {
+            atTop -> false
+            dy > 6 -> true
+            dy < -6 -> false
+            else -> return
+        }
+        if (hide == isHeaderHidden) return
+        isHeaderHidden = hide
+        b.appBar.animate().cancel()
+        b.appBar.animate()
+            .translationY(if (hide) -b.appBar.height.toFloat() else 0f)
+            .setDuration(180)
+            .start()
+    }
+
     private fun setupScrollListener() {
         binding.rvPost.clearOnScrollListeners()
         binding.rvPost.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -334,6 +358,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
 
                 updateActiveVideo()
+                updateHeaderOnScroll(recyclerView, dy)
 
                 val firstVisible = layoutManager.findFirstVisibleItemPosition()
 

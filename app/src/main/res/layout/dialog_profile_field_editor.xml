@@ -3,6 +3,7 @@
      X, title, pink round check; outlined field with the label inside; help text.
      Inflated directly by ProfileFieldEditor (no Binding). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/fieldEditorRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -86,19 +87,56 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/etField"
+        <!-- "@" prefix and status icon are shown only for Username (reference design). -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:background="@null"
-            android:fontFamily="@font/manrope_medium"
-            android:includeFontPadding="false"
-            android:padding="0dp"
-            android:textColor="@color/white"
-            android:textColorHint="#6E6E76"
-            android:textCursorDrawable="@null"
-            android:textSize="16sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvFieldPrefix"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:fontFamily="@font/manrope_semibold"
+                android:includeFontPadding="false"
+                android:text="@"
+                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/etField"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:fontFamily="@font/manrope_medium"
+                android:includeFontPadding="false"
+                android:padding="0dp"
+                android:textColor="@color/white"
+                android:textColorHint="#6E6E76"
+                android:textCursorDrawable="@null"
+                android:textSize="16sp" />
+
+            <ProgressBar
+                android:id="@+id/pbFieldStatus"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="8dp"
+                android:indeterminateTint="#9A9AA0"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivFieldStatus"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatTextView
@@ -111,4 +149,96 @@
         android:lineSpacingExtra="3dp"
         android:textColor="#A6A6AB"
         android:textSize="13sp" />
+
+    <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
+    <LinearLayout
+        android:id="@+id/usernameRules"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginTop="14dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/rowUsernameStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivUsernameStatus"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_rule_check_circle" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvUsernameStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:fontFamily="@font/manrope_bold"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ruleLength"
+            style="@style/UsernameRuleRow">
+
+            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/UsernameRuleText"
+                android:text="5 – 25 characters" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ruleChars"
+            style="@style/UsernameRuleRow">
+
+            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/UsernameRuleText"
+                android:text="Use letters, numbers and underscores (_)" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ruleNoSpecial"
+            style="@style/UsernameRuleRow">
+
+            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/UsernameRuleText"
+                android:text="No spaces or special characters" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Save on every field page (Ajay, 2026-12-08): same 48dp pink button as Edit profile. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnFieldSaveBottom"
+        style="@style/MyButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="16dp"
+        android:fontFamily="@font/manrope_semibold"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="Save"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        app:backgroundTint="@color/theme" />
 </LinearLayout>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Username rule rows (reference, Ajay 2026-12-08): circle-check icon + text. -->
+<resources>
+    <style name="UsernameRuleRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="UsernameRuleIcon">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:src">@drawable/ic_rule_check_circle</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="UsernameRuleText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:fontFamily">@font/manrope_medium</item>
+        <item name="android:textColor">#E4E4E7</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+</resources>

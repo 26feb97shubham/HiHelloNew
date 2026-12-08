@@ -166,9 +166,16 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // 9:16 story card with square corners (client: no curve); photos and videos
-        // are clipped to its exact bounds.
-        binding.storyFrame.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        // 9:16 story card with a slight curve on all 4 corners (Ajay, 2026-12-08); photos
+        // and videos are clipped to it.
+        binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(
+                    0, 0, view.width, view.height,
+                    com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.density
+                )
+            }
+        }
         binding.storyFrame.clipToOutline = true
         binding.root.setBackgroundColor(Color.BLACK)
         // The card's size and place come from the real window size (see applyStoryFrame).

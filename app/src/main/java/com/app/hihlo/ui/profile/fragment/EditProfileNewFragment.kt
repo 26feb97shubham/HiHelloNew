@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Activity.RESULT_OK
@@ -361,13 +363,19 @@ class EditProfileNewFragment : Fragment() {
                 ProfileFieldEditor.Spec(
                     title = "Username",
                     label = "Username",
-                    help = "Your username is visible to everyone on Hihlo. Use letters, numbers, " +
-                        "underscores and periods.",
+                    help = "Your username is visible to everyone on Hihlo.",
                     normalize = { raw ->
                         val clean = raw.trim().removePrefix("@").lowercase()
                         "@$clean"
                     }
-                )
+                ).apply {
+                    // Live "is it free?" check while typing (Ajay, 2026-12-08), same API as signup.
+                    usernameCheck = { name, done ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            done(mViewModel.usernameAvailable(name))
+                        }
+                    }
+                }
             }
             asTapField(etAbout, llAbout) {
                 ProfileFieldEditor.Spec(

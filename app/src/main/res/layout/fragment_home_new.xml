@@ -50,7 +50,7 @@
                 android:paddingTop="@dimen/dp_36"
                 android:paddingBottom="6dp"
                 app:layout_scrollFlags="noScroll">
-                <!-- Sticky header (Ajay, 2026-12-08): never hides on scroll. -->
+                <!-- Header (Ajay, 2026-12-08): hides while the feed scrolls down, back on scroll up (HomeNewFragment.updateHeaderOnScroll). -->
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_setting"

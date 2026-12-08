@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profile "Add link" / "Edit link" page (Ajay's Instagram screenshot, 2026-12-08), app theme:
+     back, title, pink round check; outlined URL and Title fields; Delete when editing. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_background_black"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="12dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/btnAddLinkBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="12dp"
+            android:src="@drawable/ic_story_back_arrow" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvAddLinkTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/manrope_semibold"
+            android:text="Add link"
+            android:textColor="@color/white"
+            android:textSize="22sp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/btnAddLinkSave"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_edit_profile_check"
+            android:contentDescription="Save"
+            android:padding="9dp"
+            android:src="@drawable/ic_check" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/etLinkUrl"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_edit_profile_field"
+        android:fontFamily="@font/manrope_medium"
+        android:hint="URL"
+        android:imeOptions="actionNext"
+        android:inputType="textUri"
+        android:maxLines="1"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/white"
+        android:textColorHint="#8E8E93"
+        android:textCursorDrawable="@null"
+        android:textSize="16sp" />
+
+    <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/etLinkTitle"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_edit_profile_field"
+        android:fontFamily="@font/manrope_medium"
+        android:hint="Title"
+        android:imeOptions="actionDone"
+        android:inputType="textCapSentences"
+        android:maxLength="60"
+        android:maxLines="1"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/white"
+        android:textColorHint="#8E8E93"
+        android:textCursorDrawable="@null"
+        android:textSize="16sp" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/btnDeleteLink"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/manrope_semibold"
+        android:gravity="center_vertical"
+        android:text="Delete link"
+        android:textColor="#FF4D4F"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</LinearLayout>

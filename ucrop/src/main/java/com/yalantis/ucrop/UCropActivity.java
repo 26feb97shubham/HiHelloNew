@@ -217,10 +217,23 @@ public class UCropActivity extends AppCompatActivity {
         }
 
         MenuItem menuItemCrop = menu.findItem(R.id.menu_crop);
-        SpannableString title = new SpannableString(getString(R.string.ucrop_menu_crop));
-        title.setSpan(new TextAppearanceSpan(this, androidx.appcompat.R.style.TextAppearance_Widget_AppCompat_Toolbar_Title), 0, title.length(), 0);
-        title.setSpan(new ForegroundColorSpan(Color.BLACK), 0, title.length(), 0);
-        menuItemCrop.setTitle(title);
+        // A caller that passes its own crop drawable gets an icon (e.g. the profile cover:
+        // white check on a dark bar). Others keep the "Crop" text, now in the toolbar
+        // widget colour so it never disappears on a dark toolbar (was always black).
+        Drawable customCropIcon = getIntent().hasExtra(UCrop.Options.EXTRA_UCROP_WIDGET_CROP_DRAWABLE)
+                ? ContextCompat.getDrawable(this, mToolbarCropDrawable) : null;
+        if (customCropIcon != null) {
+            customCropIcon = customCropIcon.mutate();
+            customCropIcon.setColorFilter(mToolbarWidgetColor, PorterDuff.Mode.SRC_ATOP);
+            menuItemCrop.setIcon(customCropIcon);
+            menuItemCrop.setTitle(getString(R.string.ucrop_menu_crop));
+            menuItemCrop.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        } else {
+            SpannableString title = new SpannableString(getString(R.string.ucrop_menu_crop));
+            title.setSpan(new TextAppearanceSpan(this, androidx.appcompat.R.style.TextAppearance_Widget_AppCompat_Toolbar_Title), 0, title.length(), 0);
+            title.setSpan(new ForegroundColorSpan(mToolbarWidgetColor), 0, title.length(), 0);
+            menuItemCrop.setTitle(title);
+        }
         /*Drawable menuItemCropIcon = ContextCompat.getDrawable(this, mToolbarCropDrawable);
         if (menuItemCropIcon != null) {
             menuItemCropIcon.mutate();

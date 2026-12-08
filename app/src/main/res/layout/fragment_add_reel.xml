@@ -587,14 +587,14 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/pagerContainer" />
 
-                <!-- Lowest of: photo dots, tool rail. Rows below never go under the rail. -->
+                <!-- Lowest of: photo frame, photo dots, tool rail. Rows below never cover the media or the rail. -->
                 <androidx.constraintlayout.widget.Barrier
                     android:id="@+id/railBottomBarrier"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     app:barrierAllowsGoneWidgets="false"
                     app:barrierDirection="bottom"
-                    app:constraint_referenced_ids="dotIndicator,llTopTools" />
+                    app:constraint_referenced_ids="pagerContainer,dotIndicator,llTopTools" />
 
                 <!-- Ratio chips -->
                 <androidx.constraintlayout.widget.ConstraintLayout

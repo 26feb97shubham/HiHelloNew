@@ -787,6 +787,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 setToolbarTitle("Cover photo")
                 setToolbarColor(android.graphics.Color.BLACK)
                 setToolbarWidgetColor(android.graphics.Color.WHITE)
+                // Back arrow + save check, both white on the black bar (Ajay: they were
+                // invisible: uCrop drew "Crop" in black), and light status-bar icons.
+                setToolbarCancelDrawable(R.drawable.ic_story_back_arrow)
+                setToolbarCropDrawable(R.drawable.ic_check)
+                setStatusBarLight(false)
                 setRootViewBackgroundColor(android.graphics.Color.BLACK)
                 setActiveControlsWidgetColor(pink)
                 setCompressionFormat(android.graphics.Bitmap.CompressFormat.JPEG)
@@ -2614,18 +2619,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         if (!isAdded) return
         val ctx = context ?: return
         val effectiveId = getEffectiveUserId()
-        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
-
-        if (links.isEmpty()) {
-            val addSheet = AddEditLinkBottomSheet.newInstance(effectiveId)
-            addSheet.onSaved = { refreshSocialLinks() }
-            addSheet.onDeleted = { refreshSocialLinks() }
-            addSheet.show(childFragmentManager, "AddEditLinkBottomSheet")
-        } else {
-            val sheet = LinksBottomSheet.newInstance(effectiveId)
-            sheet.onLinksChanged = { refreshSocialLinks() }
-            sheet.show(childFragmentManager, "LinksBottomSheet")
-        }
+        // Instagram-style full pages: "Links" list -> "Add link" (Ajay, 2026-12-08).
+        ProfileLinksScreen.open(ctx, effectiveId) { if (_binding != null) refreshSocialLinks() }
     }
 
 //    override fun onDestroyView() {

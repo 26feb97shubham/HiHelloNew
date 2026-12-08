@@ -262,6 +262,7 @@ class ImageVideoConverter : AppCompatActivity() {
             )
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             storyNavBarInset = navBarInset
+            storyStatusBarInset = statusBarInset
             if (isStory) matchStoryViewerCardPosition()
 
             // Semi-transparent scrim over status bar so system icons are readable
@@ -303,7 +304,13 @@ class ImageVideoConverter : AppCompatActivity() {
             .let { it == "status" || it == "story" }
         isPostVideo = isVideoMedia && !isStory &&
             com.app.hihlo.preferences.UserPreference.selectedMediaToUpload == "post"
-        if (isStory) matchStoryViewerCardPosition()
+        if (isStory) {
+            matchStoryViewerCardPosition()
+            // The card size comes from the real window size: redo it once it is known.
+            findViewById<View>(R.id.rootLayout).addOnLayoutChangeListener { v, l, t, r, b, oldL, oldT, oldR, oldB ->
+                if (r - l != oldR - oldL || b - t != oldB - oldT) v.post { matchStoryViewerCardPosition() }
+            }
+        }
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -1646,17 +1653,34 @@ class ImageVideoConverter : AppCompatActivity() {
      * watching it.
      */
     private var storyNavBarInset = 0
+    private var storyStatusBarInset = 0
 
+    /**
+     * Full screen width, exactly 9:16, at the same top as the viewer (StoryCardLayout.compute).
+     * The card used to be squeezed between fixed gaps, which made it narrower than the
+     * screen (side margins) on many phones; the captured photo / video then had the
+     * size of that narrower card too.
+     */
     private fun matchStoryViewerCardPosition() {
         if (!::mediaContainer.isInitialized) return
+        val root = findViewById<View>(R.id.rootLayout) ?: return
+        if (root.width <= 0 || root.height <= 0) return
+        val f = com.app.hihlo.utils.StoryCardLayout.compute(
+            root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.density
+        )
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            val top = dpToPx(com.app.hihlo.utils.StoryCardLayout.TOP_GAP_DP)
-            val bottom = dpToPx(com.app.hihlo.utils.StoryCardLayout.BOTTOM_GAP_DP) + storyNavBarInset
-            if (lp.topMargin != top || lp.bottomMargin != bottom) {
-                lp.topMargin = top
-                lp.bottomMargin = bottom
-                mediaContainer.layoutParams = lp
-            }
+            if (lp.width == f.width && lp.height == f.height && lp.topMargin == f.top &&
+                lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID
+            ) return
+            lp.dimensionRatio = null
+            lp.width = f.width
+            lp.height = f.height
+            lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.topMargin = f.top
+            lp.bottomMargin = 0
+            mediaContainer.layoutParams = lp
         }
     }
 

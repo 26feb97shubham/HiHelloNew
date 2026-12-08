@@ -166,16 +166,15 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         binding = ActivityPlayStatusBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // Rounded 9:16 story card; the media is clipped to its corners.
-        // Explicit rounded outline (all four corners), so the curve stays even if the
-        // card's background is changed for a story; photos and videos are clipped to it.
-        binding.storyFrame.outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, dpToPx(com.app.hihlo.utils.StoryCardLayout.RADIUS_DP).toFloat())
-            }
-        }
+        // 9:16 story card with square corners (client: no curve); photos and videos
+        // are clipped to its exact bounds.
+        binding.storyFrame.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
         binding.storyFrame.clipToOutline = true
         binding.root.setBackgroundColor(Color.BLACK)
+        // The card's size and place come from the real window size (see applyStoryFrame).
+        binding.root.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (r - l != oldR - oldL || b - t != oldB - oldT) binding.root.post { applyStoryFrame() }
+        }
 
         val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
         val initialStatusHeight = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
@@ -321,24 +320,11 @@ class PlayStatusActivity : AppCompatActivity() {
             }
             val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val navHeight = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            // 9:16 card ends above the navigation bar (3-button bars on older phones,
-            // gesture pill on new ones), so the emoji row below it never sits on them.
-            // ConstraintLayout keeps 9:16 and narrows the card on short screens.
-            // Keep in sync with the story editor: see StoryCardLayout.
-            val cardBottom = dpToPx(com.app.hihlo.utils.StoryCardLayout.BOTTOM_GAP_DP) +
-                insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            (binding.storyFrame.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { fl ->
-                if (fl.bottomMargin != cardBottom) {
-                    fl.bottomMargin = cardBottom
-                    binding.storyFrame.layoutParams = fl
-                }
-            }
-            val bottomMargin = if (navHeight > 0) navHeight + dpToPx(8) else dpToPx(48)
-            val bottomLp = binding.bottomLayout.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            if (bottomLp != null && bottomLp.bottomMargin != bottomMargin) {
-                bottomLp.bottomMargin = bottomMargin
-                binding.bottomLayout.layoutParams = bottomLp
-            }
+            // Full-width 9:16 card under the status bar, caption under it, all above
+            // the navigation bar. Same maths as the story editor: see StoryCardLayout.
+            storyStatusInset = statusBarHeight
+            storyNavInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            applyStoryFrame()
             val keyboardVisible = imeHeight > navHeight
             // Keyboard closed with nothing typed: leave typing mode (smiley + gift come back).
             if (!keyboardVisible && isKeyboardVisible && binding.sendEditText.text.isNullOrBlank()) {
@@ -363,6 +349,87 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     // =========================================================================
+    // Story card size / place (client reference, 2026-12-08)
+    // =========================================================================
+
+    private var storyStatusInset = 0
+    private var storyNavInset = 0
+    private var storyFrameSpec: com.app.hihlo.utils.StoryCardLayout.Frame? = null
+    private var isCaptionExpanded = false
+    private var isOwnStoryShown = false
+
+    /**
+     * Full screen width, exactly 9:16, never narrower (that was the "side margin"):
+     * see StoryCardLayout.compute. The story editor uses the same numbers, so a story
+     * sits in the same place while adding it and while watching it.
+     */
+    private fun applyStoryFrame() {
+        val w = binding.root.width
+        val h = binding.root.height
+        if (w <= 0 || h <= 0) return
+        val f = com.app.hihlo.utils.StoryCardLayout.compute(
+            w, h, storyStatusInset, storyNavInset, resources.displayMetrics.density
+        )
+        if (f == storyFrameSpec) return
+        storyFrameSpec = f
+        (binding.storyFrame.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.dimensionRatio = null
+            lp.width = f.width
+            lp.height = f.height
+            lp.topMargin = f.top
+            binding.storyFrame.layoutParams = lp
+        }
+        (binding.storyProgressContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.topMargin = f.progressTop
+            binding.storyProgressContainer.layoutParams = lp
+        }
+        applyCaptionPosition()
+    }
+
+    /**
+     * Caption just UNDER the card (reference). On short phones with no room under the
+     * card it sits on the card above the bottom row, over a soft dark fade. When it is
+     * opened in full it rises from the bottom of the screen.
+     * The mute button sits above whatever is at the bottom of the card.
+     */
+    private fun applyCaptionPosition() {
+        val unset = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+        val parentId = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+        val inside = storyFrameSpec?.captionInside == true
+        val bottomRow = if (isOwnStoryShown) binding.bottomLayout.id else binding.replyBar.id
+        (binding.captionContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.topToBottom = unset
+            lp.topToTop = unset
+            lp.bottomToTop = unset
+            lp.bottomToBottom = unset
+            lp.topMargin = 0
+            lp.bottomMargin = 0
+            when {
+                isCaptionExpanded -> {
+                    lp.bottomToBottom = parentId
+                    lp.bottomMargin = storyNavInset
+                }
+                inside -> {
+                    lp.bottomToTop = bottomRow
+                    lp.bottomMargin = dpToPx(2)
+                }
+                else -> lp.topToBottom = binding.storyFrame.id
+            }
+            binding.captionContainer.layoutParams = lp
+        }
+        binding.replyScrim.isVisible = inside && !isCaptionExpanded
+        (binding.btnMuteUnmute.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            val anchor = if (inside) binding.captionContainer.id else bottomRow
+            if (lp.bottomToTop != anchor || lp.bottomMargin != dpToPx(12)) {
+                lp.bottomToTop = anchor
+                lp.bottomToBottom = unset
+                lp.bottomMargin = dpToPx(12)
+                binding.btnMuteUnmute.layoutParams = lp
+            }
+        }
+    }
+
+    // =========================================================================
     // Own story actions (Instagram style): Activity, Share to, Share on...,
     // Boost, Mention, More — white icons in gray circles with labels.
     // =========================================================================
@@ -373,8 +440,9 @@ class PlayStatusActivity : AppCompatActivity() {
     private fun setupOwnStoryBar() {
         val bar = binding.ownStoryBar
         bar.removeAllViews()
-        bar.setPadding(dpToPx(18), 0, dpToPx(18), 0)
-        bar.gravity = android.view.Gravity.TOP
+        // Sits ON the bottom of the story card (client, 2026-12-08).
+        bar.setPadding(dpToPx(14), 0, dpToPx(14), 0)
+        bar.gravity = android.view.Gravity.BOTTOM
         // Only two buttons: views (eye + count) on the left, 3 dots on the right.
         // The views button only shows the count; tapping it does nothing (Ajay).
         ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0", null)
@@ -420,6 +488,8 @@ class PlayStatusActivity : AppCompatActivity() {
                 textSize = 13f
                 maxLines = 1
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
+                // On the photo now: a soft shadow keeps it readable on bright stories.
+                setShadowLayer(4f, 0f, 0f, Color.BLACK)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dpToPx(5) }
@@ -964,15 +1034,9 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.replyScrim.visibility = View.GONE
             binding.ivMenu.visibility = View.VISIBLE
         }
-        // Caption sits just above the Message box on someone else's story, and above
-        // the bottom bar on your own.
-        (binding.captionContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            val anchor = if (isMyStory) binding.bottomLayout.id else binding.replyBar.id
-            if (lp.bottomToTop != anchor) {
-                lp.bottomToTop = anchor
-                binding.captionContainer.layoutParams = lp
-            }
-        }
+        // Own story: views + 3 dots on the card bottom; someone else's: the Message
+        // row on the card bottom. The caption is under the card in both cases.
+        isOwnStoryShown = isMyStory
         setupCaption(story.caption)
     }
 
@@ -1229,6 +1293,8 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.captionExpanded.text = ""
             binding.moreLessText.visibility = View.GONE
             binding.captionContainer.setBackgroundColor(Color.TRANSPARENT)
+            isCaptionExpanded = false
+            applyCaptionPosition()
             return
         }
 
@@ -1241,7 +1307,7 @@ class PlayStatusActivity : AppCompatActivity() {
                         .setTopRightCorner(CornerFamily.ROUNDED, cornerRadius)
                         .build()
                 )
-                shapeDrawable.fillColor = ColorStateList.valueOf(Color.parseColor("#70000000"))
+                shapeDrawable.fillColor = ColorStateList.valueOf(Color.parseColor("#CC000000"))
                 binding.captionContainer.background = shapeDrawable
             } else {
                 binding.captionContainer.setBackgroundColor(Color.TRANSPARENT)
@@ -1254,7 +1320,9 @@ class PlayStatusActivity : AppCompatActivity() {
         binding.captionCollapsed.visibility = View.VISIBLE
         binding.captionExpanded.visibility = View.GONE
         binding.moreLessText.visibility = View.GONE
-        binding.moreLessText.text = "More"
+        binding.moreLessText.rotation = 0f
+        isCaptionExpanded = false
+        applyCaptionPosition()
 
         setCaptionBackground(false)
 
@@ -1267,53 +1335,39 @@ class PlayStatusActivity : AppCompatActivity() {
             }
         }
 
-        binding.moreLessText.setOnClickListener {
-            pauseStory()
-            setCaptionBackground(true)
-
-            binding.captionCollapsed.visibility = View.GONE
-            binding.moreLessText.visibility = View.GONE
-            binding.captionExpanded.visibility = View.VISIBLE
-
-            val spannable = SpannableStringBuilder(fullText)
-            val lessText = " Less"
-            spannable.append(lessText)
-
-            val start = fullText.length
-            val end = spannable.length
-
-            val typeface = ResourcesCompat.getFont(this, R.font.manrope_bold)
-            typeface?.let {
-                spannable.setSpan(
-                    PostsAdapter.CustomTypefaceSpan(it),
-                    start,
-                    end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
-
-            val clickableSpan = object : ClickableSpan() {
-                override fun onClick(widget: View) {
-                    binding.captionExpanded.visibility = View.GONE
-                    binding.captionCollapsed.visibility = View.VISIBLE
-                    binding.moreLessText.visibility = View.VISIBLE
-                    setCaptionBackground(false)
-                    resumeStory()
-                }
-
-                override fun updateDrawState(ds: TextPaint) {
-                    ds.isUnderlineText = false
-                    ds.color = getColor(R.color.theme)
-                }
-            }
-            spannable.setSpan(clickableSpan, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-
-            binding.captionExpanded.text = spannable
-            binding.captionExpanded.movementMethod = ScrollingMovementMethod()
-            binding.captionExpanded.highlightColor = Color.TRANSPARENT
+        fun collapse() {
+            if (!isCaptionExpanded) return
+            isCaptionExpanded = false
+            binding.captionExpanded.visibility = View.GONE
+            binding.captionCollapsed.visibility = View.VISIBLE
+            binding.moreLessText.rotation = 0f
+            binding.moreLessText.contentDescription = "Show full caption"
+            setCaptionBackground(false)
+            applyCaptionPosition()
+            resumeStory()
         }
 
-        // Touch conflict fix
+        // Chevron box (reference): opens the full caption from the bottom of the
+        // screen over the story; tap the box or the text again to close it.
+        binding.moreLessText.setOnClickListener {
+            if (isCaptionExpanded) {
+                collapse()
+                return@setOnClickListener
+            }
+            pauseStory()
+            isCaptionExpanded = true
+            setCaptionBackground(true)
+            binding.captionCollapsed.visibility = View.GONE
+            binding.captionExpanded.visibility = View.VISIBLE
+            binding.captionExpanded.text = fullText
+            binding.captionExpanded.movementMethod = ScrollingMovementMethod()
+            binding.captionExpanded.highlightColor = Color.TRANSPARENT
+            binding.moreLessText.rotation = 180f
+            binding.moreLessText.contentDescription = "Hide full caption"
+            applyCaptionPosition()
+        }
+
+        // Touch conflict fix: a tap (not a scroll) on the open caption closes it.
         var isScrolling = false
         var downY = 0f
         binding.captionExpanded.setOnTouchListener { _, event ->
@@ -1328,13 +1382,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    if (!isScrolling) {
-                        binding.captionExpanded.visibility = View.GONE
-                        binding.captionCollapsed.visibility = View.VISIBLE
-                        binding.moreLessText.visibility = View.VISIBLE
-                        setCaptionBackground(false)
-                        resumeStory()
-                    }
+                    if (!isScrolling) collapse()
                 }
             }
             false

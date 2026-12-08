@@ -7,22 +7,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Story card: always 9:16 with rounded corners (Instagram style).
-             Photos and videos fill it (centre crop), so a story looks exactly
-             like the 9:16 frame it was placed in, in the story editor. -->
+        <!-- Story card: full screen width, exactly 9:16, square corners (client
+             reference, 2026-12-08). Its size and top are set in code from
+             StoryCardLayout.compute (PlayStatusActivity.applyStoryFrame), so it never
+             shrinks into side margins. Photos and videos fill it (centre crop), so a
+             story looks exactly like the 9:16 frame it was placed in, in the editor. -->
         <FrameLayout
             android:id="@+id/storyFrame"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="62dp"
             android:background="@drawable/bg_story_frame"
-            app:layout_constraintDimensionRatio="9:16"
-            app:layout_constraintTop_toBottomOf="@id/view"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintDimensionRatio="H,9:16"
+            app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintVertical_bias="0">
+            app:layout_constraintEnd_toEndOf="parent">
 
             <!-- Background behind the media inside the card -->
             <View
@@ -56,8 +54,8 @@
 
         </FrameLayout>
 
-        <!-- Someone else's story: dark fade on the photo bottom behind the
-             caption and Message box (shown with the reply bar). -->
+        <!-- Dark fade on the photo bottom, only when the caption has to sit on the
+             card (short phones, StoryCardLayout.Frame.captionInside). -->
         <View
             android:id="@+id/replyScrim"
             android:layout_width="0dp"
@@ -81,13 +79,13 @@
             android:id="@+id/storyProgressContainer"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:layout_marginStart="6dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:elevation="11dp"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="@id/storyFrame"
             app:layout_constraintStart_toStartOf="@id/storyFrame"
-            app:layout_constraintTop_toBottomOf="@+id/view" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
@@ -271,68 +269,76 @@
             android:padding="7dp"
             android:src="@drawable/un_mute_icon"
             app:tint="@color/white"
-            app:layout_constraintBottom_toTopOf="@id/captionContainer"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintBottom_toTopOf="@id/replyBar"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame" />
 
+        <!-- Caption just UNDER the 9:16 card (reference). On short phones it moves
+             onto the card, above the bottom row (PlayStatusActivity.applyCaptionPosition). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/captionContainer"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
             android:background="@android:color/transparent"
-            app:layout_constraintBottom_toTopOf="@id/bottomLayout">
+            android:elevation="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/storyFrame">
 
             <!-- Collapsed version -->
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="8dp"
+                android:layout_marginVertical="12dp"
                 android:layout_marginStart="16dp"
+                android:layout_marginEnd="10dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/manrope_medium"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed" />
 
-            <!-- "More" button -->
-            <androidx.appcompat.widget.AppCompatTextView
+            <!-- Expand / collapse: white outlined box with a chevron (reference).
+                 Shown only when the caption does not fit on one line. -->
+            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_width="26dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_story_caption_toggle"
                 android:clickable="true"
+                android:contentDescription="Show full caption"
                 android:focusable="true"
-                android:fontFamily="@font/manrope_bold"
-                android:padding="4dp"
-                android:text="More"
-                android:textColor="@color/theme"
-                android:textSize="13sp"
+                android:padding="2dp"
+                android:src="@drawable/ic_story_caption_chevron"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/captionCollapsed"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/captionCollapsed"
-                tools:text="moreLessText" />
+                app:layout_constraintTop_toTopOf="@id/captionCollapsed" />
 
             <!-- Expanded version (single TextView) -->
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/captionExpanded"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginVertical="12dp"
-                android:fontFamily="@font/manrope_regular"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="14dp"
+                android:fontFamily="@font/manrope_medium"
                 android:maxLines="10"
+                android:scrollbars="vertical"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/moreLessText"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
@@ -343,14 +349,13 @@
             android:id="@+id/bottomLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="48dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
+            android:layout_marginBottom="12dp"
+            app:layout_constraintBottom_toBottomOf="@id/storyFrame"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame">
 
-            <!-- Own story: Instagram-style action row (gray circles + labels),
-                 filled in PlayStatusActivity.setupOwnStoryBar() -->
+            <!-- Own story: views (eye + count) and 3 dots, ON the bottom of the card
+                 (client, 2026-12-08). Filled in PlayStatusActivity.setupOwnStoryBar(). -->
             <LinearLayout
                 android:id="@+id/ownStoryBar"
                 android:layout_width="match_parent"
@@ -403,19 +408,20 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-        <!-- Someone else's story, UNDER the 9:16 photo (Ajay, round 6): Message box, a
-             smiley (opens the quick reactions) and gift. While typing, the smiley
-             and gift hide, the box grows and Send shows (PlayStatusActivity.setTyping). -->
+        <!-- Someone else's story, ON the bottom of the 9:16 photo (client reference,
+             2026-12-08; the caption is under the card): Message box, a smiley (opens
+             the quick reactions) and gift. While typing, the smiley and gift hide,
+             the box grows and Send shows (PlayStatusActivity.setTyping). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/replyBar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="12dp"
-            app:layout_constraintTop_toBottomOf="@id/storyFrame"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="10dp"
+            app:layout_constraintBottom_toBottomOf="@id/storyFrame"
+            app:layout_constraintEnd_toEndOf="@id/storyFrame"
+            app:layout_constraintStart_toStartOf="@id/storyFrame">
 
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/sendEditText"
@@ -427,9 +433,9 @@
                 android:hint="Message..."
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="5"
-                android:minHeight="40dp"
+                android:minHeight="44dp"
                 android:paddingHorizontal="18dp"
-                android:paddingVertical="9dp"
+                android:paddingVertical="11dp"
                 android:textColor="@color/white"
                 android:textColorHint="@color/white"
                 android:textSize="14sp"

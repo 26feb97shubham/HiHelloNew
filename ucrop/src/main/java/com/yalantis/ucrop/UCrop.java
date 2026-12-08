@@ -306,6 +306,7 @@ public class UCrop {
         public static final String EXTRA_UCROP_LOGO_COLOR = EXTRA_PREFIX + ".UcropLogoColor";
 
         public static final String EXTRA_HIDE_BOTTOM_CONTROLS = EXTRA_PREFIX + ".HideBottomControls";
+        public static final String EXTRA_SIMPLE_RATIO_BAR = EXTRA_PREFIX + ".SimpleRatioBar";
         public static final String EXTRA_FREE_STYLE_CROP = EXTRA_PREFIX + ".FreeStyleCrop";
 
         public static final String EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT = EXTRA_PREFIX + ".AspectRatioSelectedByDefault";
@@ -520,6 +521,14 @@ public class UCrop {
          */
         public void setHideBottomControls(boolean hide) {
             mOptionBundle.putBoolean(EXTRA_HIDE_BOTTOM_CONTROLS, hide);
+        }
+
+        /**
+         * Simple cropper: a row of the given aspect ratio chips plus one full-width Save
+         * button at the bottom (in the active controls colour), no crop item in the toolbar.
+         */
+        public void setSimpleRatioBar(boolean simple) {
+            mOptionBundle.putBoolean(EXTRA_SIMPLE_RATIO_BAR, simple);
         }
 
         /**

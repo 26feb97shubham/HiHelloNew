@@ -128,6 +128,10 @@ public class UCropActivity extends AppCompatActivity {
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
     }
 
+    private boolean mSimpleRatioBar;
+    private TextView mSimpleSaveButton;
+    private final List<TextView> mSimpleRatioChips = new ArrayList<>();
+
     private TextView rotationTooltip;
     private TextView rotationClose;
     private FrameLayout ucropFrame;
@@ -145,6 +149,101 @@ public class UCropActivity extends AppCompatActivity {
         setImageData(intent);
         setInitialState();
         addBlockingView();
+        if (mSimpleRatioBar) setupSimpleRatioBar(intent);
+    }
+
+    /**
+     * Simple cropper bottom bar: ratio chips (from the aspect ratio options) above one
+     * full-width 48dp Save button. The crop frame sits above the bar.
+     */
+    private void setupSimpleRatioBar(@NonNull Intent intent) {
+        RelativeLayout root = findViewById(R.id.ucrop_photobox);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setId(View.generateViewId());
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackgroundColor(Color.BLACK);
+        final int side = dpToPx(16);
+        bar.setPadding(side, dpToPx(12), side, dpToPx(12));
+
+        ArrayList<AspectRatio> ratios = intent.getParcelableArrayListExtra(UCrop.Options.EXTRA_ASPECT_RATIO_OPTIONS);
+        int selected = intent.getIntExtra(UCrop.Options.EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT, 0);
+        if (ratios != null && !ratios.isEmpty()) {
+            if (selected < 0 || selected >= ratios.size()) selected = 0;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER);
+            for (int i = 0; i < ratios.size(); i++) {
+                final AspectRatio ratio = ratios.get(i);
+                TextView chip = new TextView(this);
+                chip.setText(ratio.getAspectRatioTitle() != null ? ratio.getAspectRatioTitle()
+                        : String.format(Locale.US, "%d:%d", (int) ratio.getAspectRatioX(), (int) ratio.getAspectRatioY()));
+                chip.setTextSize(14f);
+                chip.setTypeface(null, Typeface.BOLD);
+                chip.setGravity(Gravity.CENTER);
+                chip.setMinWidth(dpToPx(64));
+                chip.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(34));
+                clp.setMarginStart(dpToPx(6));
+                clp.setMarginEnd(dpToPx(6));
+                chip.setLayoutParams(clp);
+                chip.setOnClickListener(v -> {
+                    selectSimpleChip((TextView) v);
+                    mGestureCropImageView.setTargetAspectRatio(ratio.getAspectRatioX() / ratio.getAspectRatioY());
+                    mGestureCropImageView.setImageToWrapCropBounds();
+                });
+                mSimpleRatioChips.add(chip);
+                row.addView(chip);
+            }
+            bar.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            selectSimpleChip(mSimpleRatioChips.get(selected));
+        }
+
+        mSimpleSaveButton = new TextView(this);
+        mSimpleSaveButton.setText("Save");
+        mSimpleSaveButton.setTextColor(Color.WHITE);
+        mSimpleSaveButton.setTextSize(16f);
+        mSimpleSaveButton.setTypeface(null, Typeface.BOLD);
+        mSimpleSaveButton.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable saveBg = new android.graphics.drawable.GradientDrawable();
+        saveBg.setColor(mActiveControlsWidgetColor);
+        saveBg.setCornerRadius(dpToPx(10));
+        mSimpleSaveButton.setBackground(saveBg);
+        mSimpleSaveButton.setOnClickListener(v -> { if (!mShowLoader) cropAndSaveImage(); });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
+        slp.topMargin = mSimpleRatioChips.isEmpty() ? 0 : dpToPx(12);
+        bar.addView(mSimpleSaveButton, slp);
+        mSimpleSaveButton.setEnabled(!mShowLoader);
+        mSimpleSaveButton.setAlpha(mShowLoader ? 0.5f : 1f);
+
+        RelativeLayout.LayoutParams blp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        root.addView(bar, blp);
+        final int barPad = dpToPx(12);
+        ViewCompat.setOnApplyWindowInsetsListener(bar, (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(side + insets.left, barPad, side + insets.right, barPad + insets.bottom);
+            return windowInsets;
+        });
+
+        View frame = findViewById(R.id.ucrop_frame);
+        RelativeLayout.LayoutParams flp = (RelativeLayout.LayoutParams) frame.getLayoutParams();
+        flp.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        flp.addRule(RelativeLayout.ABOVE, bar.getId());
+        frame.setLayoutParams(flp);
+        // The blocking view must not cover the bar's Save button differently from the frame.
+        if (mBlockingView != null) mBlockingView.bringToFront();
+        supportInvalidateOptionsMenu();
+    }
+
+    private void selectSimpleChip(TextView selected) {
+        for (TextView chip : mSimpleRatioChips) {
+            boolean on = chip == selected;
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(dpToPx(17));
+            bg.setColor(on ? mActiveControlsWidgetColor : Color.parseColor("#2A2A2A"));
+            chip.setBackground(bg);
+            chip.setTextColor(on ? Color.WHITE : Color.parseColor("#CCCCCC"));
+        }
     }
 
     private void setupRotationTooltip() {
@@ -246,8 +345,12 @@ public class UCropActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        menu.findItem(R.id.menu_crop).setVisible(!mShowLoader);
+        menu.findItem(R.id.menu_crop).setVisible(!mShowLoader && !mSimpleRatioBar);
         menu.findItem(R.id.menu_loader).setVisible(mShowLoader);
+        if (mSimpleSaveButton != null) {
+            mSimpleSaveButton.setEnabled(!mShowLoader);
+            mSimpleSaveButton.setAlpha(mShowLoader ? 0.5f : 1f);
+        }
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -365,7 +468,10 @@ public class UCropActivity extends AppCompatActivity {
             mGestureCropImageView.setMaxResultImageSizeY(maxSizeY);
         }
 
-        mGestureCropImageView.setTargetAspectRatio(1f);
+        // The app's old crops are always square; the simple ratio bar keeps the chosen ratio.
+        if (!intent.getBooleanExtra(UCrop.Options.EXTRA_SIMPLE_RATIO_BAR, false)) {
+            mGestureCropImageView.setTargetAspectRatio(1f);
+        }
     }
 
     private void setupSystemBars(@NonNull Intent intent) {
@@ -393,6 +499,7 @@ public class UCropActivity extends AppCompatActivity {
         mToolbarTitle = mToolbarTitle != null ? mToolbarTitle : getResources().getString(R.string.ucrop_label_edit_photo);
         mLogoColor = intent.getIntExtra(UCrop.Options.EXTRA_UCROP_LOGO_COLOR, ContextCompat.getColor(this, R.color.ucrop_color_default_logo));
         mShowBottomControls = !intent.getBooleanExtra(UCrop.Options.EXTRA_HIDE_BOTTOM_CONTROLS, false);
+        mSimpleRatioBar = intent.getBooleanExtra(UCrop.Options.EXTRA_SIMPLE_RATIO_BAR, false);
         mRootViewBackgroundColor = intent.getIntExtra(UCrop.Options.EXTRA_UCROP_ROOT_VIEW_BACKGROUND_COLOR, ContextCompat.getColor(this, R.color.ucrop_color_crop_background));
 
         setupAppBar();

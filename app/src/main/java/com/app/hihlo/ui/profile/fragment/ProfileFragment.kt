@@ -777,20 +777,20 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val pink = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.theme)
             val options = UCrop.Options().apply {
                 setFreeStyleCropEnabled(false)
+                // Ajay: simple cropper, only 1:1 (min) to 5:7 (max), rotate allowed,
+                // just a Save button at the bottom.
                 setAspectRatioOptions(
                     0,
-                    AspectRatio("3:1", 3f, 1f),
-                    AspectRatio("2:1", 2f, 1f),
-                    AspectRatio("16:9", 16f, 9f),
-                    AspectRatio("4:3", 4f, 3f)
+                    AspectRatio("1:1", 1f, 1f),
+                    AspectRatio("3:4", 3f, 4f),
+                    AspectRatio("5:7", 5f, 7f)
                 )
+                setSimpleRatioBar(true)
                 setToolbarTitle("Cover photo")
                 setToolbarColor(android.graphics.Color.BLACK)
                 setToolbarWidgetColor(android.graphics.Color.WHITE)
-                // Back arrow + save check, both white on the black bar (Ajay: they were
-                // invisible: uCrop drew "Crop" in black), and light status-bar icons.
+                // White back arrow on the black bar; saving is the bottom Save button.
                 setToolbarCancelDrawable(R.drawable.ic_story_back_arrow)
-                setToolbarCropDrawable(R.drawable.ic_check)
                 setStatusBarLight(false)
                 setRootViewBackgroundColor(android.graphics.Color.BLACK)
                 setActiveControlsWidgetColor(pink)

@@ -525,8 +525,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.apply {
             post.text = statText(postsCount, "Post")
             reels.text = statText(reelsCount, "Reels")
-            followers.text = statText(followersCount, "Followers", R.drawable.ic_profile_followers)
-            following.text = statText(followingCount, "Following", R.drawable.ic_profile_following)
+            // No icons on Followers / Following (Ajay, 2026-12-08), same as Post / Reels.
+            followers.text = statText(followersCount, "Followers")
+            following.text = statText(followingCount, "Following")
         }
     }
 
@@ -729,6 +730,80 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private var pendingCoverPhoto: File? = null
 
+    // ───────────── Cover: gallery picker -> ratio cropper -> set (Ajay, 2026-12-08) ─────────────
+
+    /**
+     * Camera icon on the cover: the same picker as upload (photos only, one pick; its
+     * camera tile still takes a new photo), then the ratio cropper, then the cover is set.
+     */
+    private fun openCoverGallery() {
+        val picker = com.app.hihlo.ui.HomeNew.utility.NewPostPickerBottomsheet()
+        picker.coverMode = true
+        picker.maxSelection = 1
+        picker.setOnMultiMediaSelectedListener { uris ->
+            val uri = uris.firstOrNull() ?: return@setOnMultiMediaSelectedListener
+            if (_binding == null) return@setOnMultiMediaSelectedListener
+            openCoverCropper(uri)
+        }
+        picker.show(childFragmentManager, "CoverPicker")
+    }
+
+    private var pendingCoverCrop: File? = null
+
+    private val coverCropLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val file = pendingCoverCrop
+            pendingCoverCrop = null
+            if (result.resultCode != android.app.Activity.RESULT_OK || file == null || _binding == null) {
+                return@registerForActivityResult
+            }
+            val out = result.data?.let { UCrop.getOutput(it) }
+            val cropped = out?.path?.let { File(it) }?.takeIf { it.exists() && it.length() > 0 }
+                ?: file.takeIf { it.exists() && it.length() > 0 }
+                ?: return@registerForActivityResult
+            uploadCameraCover(cropped)
+        }
+
+    /**
+     * Ratio page for the cover. The cover shows full width and 150dp tall (about 2.4:1
+     * on a phone) and opens to the whole photo on tap, so wide ratios fit best:
+     * 3:1 (default, like Facebook / X covers), 2:1, 16:9 (YouTube), 4:3.
+     */
+    private fun openCoverCropper(source: Uri) {
+        try {
+            val dir = File(requireContext().cacheDir, "cover").apply { mkdirs() }
+            val out = File(dir, "cover_${System.currentTimeMillis()}.jpg")
+            pendingCoverCrop = out
+            val pink = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.theme)
+            val options = UCrop.Options().apply {
+                setFreeStyleCropEnabled(false)
+                setAspectRatioOptions(
+                    0,
+                    AspectRatio("3:1", 3f, 1f),
+                    AspectRatio("2:1", 2f, 1f),
+                    AspectRatio("16:9", 16f, 9f),
+                    AspectRatio("4:3", 4f, 3f)
+                )
+                setToolbarTitle("Cover photo")
+                setToolbarColor(android.graphics.Color.BLACK)
+                setToolbarWidgetColor(android.graphics.Color.WHITE)
+                setRootViewBackgroundColor(android.graphics.Color.BLACK)
+                setActiveControlsWidgetColor(pink)
+                setCompressionFormat(android.graphics.Bitmap.CompressFormat.JPEG)
+                setCompressionQuality(92)
+                setShowCropGrid(true)
+            }
+            val intent = UCrop.of(source, Uri.fromFile(out))
+                .withOptions(options)
+                .getIntent(requireContext())
+            coverCropLauncher.launch(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            pendingCoverCrop = null
+            Toast.makeText(requireContext(), "Can't open the cropper", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** After a camera cover is uploaded: the next profile load makes the newest photo post the cover. */
     private var setNewestPhotoAsCover = false
 
@@ -788,7 +863,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                     ImageThumbnailUtils.createImageThumbnail(appContext, file)
                 } ?: File("")
                 val r = com.app.hihlo.network_call.repository.ApiRepository().addPostApiMultiPart(
-                    token, "I", "", com.app.hihlo.utils.PostRatio.PORTRAIT_3_4, thumb, listOf(file)
+                    token, "I", "", coverRatioCode(file), thumb, listOf(file)
                 )
                 r.status == 1
             } catch (e: Exception) {
@@ -804,6 +879,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             forceMyProfileMediaRefresh = true
             viewModel.hitProfileDataApi(token, "1", "14")
         }
+    }
+
+    /** Post ratio closest to the cover photo's own shape (a cropped wide cover isn't 3:4). */
+    private fun coverRatioCode(file: File): Int {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, o)
+        return if (o.outWidth > 0 && o.outHeight > 0) {
+            com.app.hihlo.utils.PostRatio.closestTo(o.outWidth.toFloat() / o.outHeight)
+        } else com.app.hihlo.utils.PostRatio.PORTRAIT_3_4
     }
 
     private fun coverUrlOf(assetUrl: String?): String? {
@@ -865,14 +949,23 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /** "Bio : " in bold, then the bio, so wrapped lines start at the left edge like the design. */
-    private fun bioText(about: String?): CharSequence {
-        val text = about?.trim().orEmpty()
-        if (text.isEmpty()) return ""
-        val label = "Bio : "
-        return android.text.SpannableStringBuilder(label).apply {
-            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            append(text)
+    /** Bio as plain text, no "Bio :" label (reference 2026-12-08). */
+    private fun bioText(about: String?): CharSequence = about?.trim().orEmpty()
+
+    /**
+     * Detail chips like the reference: "Male", pin + "Delhi, India", "Art".
+     * Empty / "null" values are left out.
+     */
+    private fun profileDetailChips(u: UserDetailsX): List<com.app.hihlo.model.staticModel.ProfileDetailModel> {
+        fun clean(v: String?) = v?.trim()?.takeUnless { it.isEmpty() || it.equals("null", true) }
+        val chips = mutableListOf<com.app.hihlo.model.staticModel.ProfileDetailModel>()
+        clean(u.gender)?.let { chips.add(com.app.hihlo.model.staticModel.ProfileDetailModel(0, it)) }
+        val place = listOfNotNull(clean(u.city), clean(u.country)).joinToString(", ")
+        if (place.isNotEmpty()) {
+            chips.add(com.app.hihlo.model.staticModel.ProfileDetailModel(R.drawable.ic_location_pin, place))
         }
+        clean(u.interest_name)?.let { chips.add(com.app.hihlo.model.staticModel.ProfileDetailModel(0, it)) }
+        return chips
     }
 
     /** The page draws under the status bar (edge to edge), so pad the top by its height. */
@@ -1208,12 +1301,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             }
             bioEditText.text = bioText(userDetails.about)
             bioEditText.isVisible = !userDetails.about.isNullOrBlank()
-            var list = profileDetailList
-            list[0].title = userDetails.gender.toString()
-            list[1].title = userDetails.city ?: ""
-            list[2].title = userDetails.country ?: ""
-            list[3].title = userDetails.interest_name.toString()
-            binding.profileDetailsRecycler.adapter = ShowProfileDetailsAdapter(list)
+            com.app.hihlo.utils.MoreTextSheet.bindChevron(
+                bioEditText, bioMoreChevron, "Bio", userDetails.about?.trim()
+            )
+            binding.profileDetailsRecycler.adapter = ShowProfileDetailsAdapter(profileDetailChips(userDetails))
             Glide.with(requireContext()).load(userDetails.profile_image)
                 .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
                 .into(profileImage)
@@ -2321,7 +2412,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         // Social links
         binding.addSocialLinkBtn.setOnClickListener { openSocialLinksSheet() }
-        binding.coverCameraButton.setOnClickListener { openCoverOptions() }
+        binding.coverCameraButton.setOnClickListener { openCoverGallery() }
         binding.coverPhoto.setOnClickListener { toggleCoverExpanded() }
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
         binding.repostTab.setOnClickListener(null)

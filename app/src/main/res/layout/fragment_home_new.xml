@@ -21,13 +21,17 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/dp_36"
                 android:paddingBottom="6dp"
-                app:layout_scrollFlags="scroll|enterAlways">
+                app:layout_scrollFlags="noScroll">
+                <!-- Sticky header (Ajay, 2026-12-08): never hides on scroll. -->
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_setting"
-                    android:layout_width="23dp"
-                    android:layout_height="20dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="16dp"
+                    android:background="@drawable/bg_home_header_icon_circle"
+                    android:contentDescription="Settings"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/setting"
                     app:layout_constraintBottom_toBottomOf="@+id/feedSwitcher"
@@ -82,8 +86,11 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/notification"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_home_header_icon_circle"
+                        android:contentDescription="Notifications"
+                        android:padding="8dp"
                         android:src="@drawable/ic_notification_bell_custom"
                         android:tint="@color/white"
                         app:layout_constraintEnd_toEndOf="parent"

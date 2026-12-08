@@ -21,12 +21,14 @@
     </style>
 
     <!-- 24 x 17dp outlined box with a thin down chevron, at the end of a one-line caption. -->
+    <!-- App-wide "more" (Ajay, 2026-12-08): the SAME chevron box as the story caption. -->
     <style name="CaptionMoreButton">
-        <item name="android:layout_width">24dp</item>
-        <item name="android:layout_height">17dp</item>
+        <item name="android:layout_width">26dp</item>
+        <item name="android:layout_height">20dp</item>
         <item name="android:layout_marginStart">8dp</item>
-        <item name="android:background">@drawable/bg_caption_more_box</item>
-        <item name="android:src">@drawable/ic_caption_more_chevron</item>
+        <item name="android:padding">2dp</item>
+        <item name="android:background">@drawable/bg_story_caption_toggle</item>
+        <item name="android:src">@drawable/ic_story_caption_chevron</item>
         <item name="android:scaleType">centerInside</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>

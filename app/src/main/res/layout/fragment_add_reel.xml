@@ -237,34 +237,21 @@
                 <!-- Tools: the SAME rail as the story editor (Ajay, 2026-12-07: Story, Post and
                      Video show exactly the same options): Text, Stickers, Music, Effects,
                      Draw, Save, each a label + 44dp circle. Edit and Ratio stay hidden. -->
-                <!-- The rail stays INSIDE the photo frame (top and bottom tied to pagerContainer).
-                     On a short frame (16:9, 4:3) it scrolls instead of hanging over the ratio
-                     chips, the thumbnail strip and Next below the photo. -->
-                <androidx.core.widget.NestedScrollView
-                    android:id="@+id/postToolRailScroll"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_marginBottom="8dp"
-                    android:elevation="12dp"
-                    android:fadingEdgeLength="16dp"
-                    android:overScrollMode="never"
-                    android:requiresFadingEdge="vertical"
-                    android:scrollbars="none"
-                    app:layout_constrainedHeight="true"
-                    app:layout_constraintBottom_toBottomOf="@id/pagerContainer"
-                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
-                    app:layout_constraintTop_toTopOf="@id/pagerContainer"
-                    app:layout_constraintVertical_bias="0">
-
+                <!-- Rail is FIXED (Ajay, 2026-12-08): never scrolls, all buttons always visible for
+                     every ratio. On short frames it runs past the photo; railBottomBarrier then
+                     pushes the ratio chips and thumbnail strip below the rail's last button. -->
                 <LinearLayout
                     android:id="@+id/llTopTools"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:elevation="12dp"
                     android:gravity="end"
                     android:orientation="vertical"
-                    android:visibility="visible">
+                    android:visibility="visible"
+                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
+                    app:layout_constraintTop_toTopOf="@id/pagerContainer">
 
                     <LinearLayout
                         android:id="@+id/toolText"
@@ -586,7 +573,6 @@
                     </LinearLayout>
 
                 </LinearLayout>
-                </androidx.core.widget.NestedScrollView>
 
                 <!-- Dot page indicator -->
                 <LinearLayout
@@ -601,6 +587,15 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/pagerContainer" />
 
+                <!-- Lowest of: photo dots, tool rail. Rows below never go under the rail. -->
+                <androidx.constraintlayout.widget.Barrier
+                    android:id="@+id/railBottomBarrier"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:barrierAllowsGoneWidgets="false"
+                    app:barrierDirection="bottom"
+                    app:constraint_referenced_ids="dotIndicator,llTopTools" />
+
                 <!-- Ratio chips -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/ratioContainerRow"
@@ -608,7 +603,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:paddingHorizontal="12dp"
-                    app:layout_constraintTop_toBottomOf="@id/dotIndicator">
+                    app:layout_constraintTop_toBottomOf="@id/railBottomBarrier">
 
                     <LinearLayout
                         android:id="@+id/ratioScrollView"

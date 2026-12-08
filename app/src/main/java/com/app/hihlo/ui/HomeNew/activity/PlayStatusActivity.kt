@@ -598,6 +598,15 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
+    /** Full story caption in the app's "more" sheet; transparent backdrop (no dim), story paused. */
+    private fun showCaptionSheet(fullText: String) {
+        com.app.hihlo.utils.MoreTextSheet.show(
+            this, "Caption", fullText, binding.moreLessText,
+            onShown = { pauseStory() },
+            onClosed = { resumeStory() }
+        )
+    }
+
     /** "More" sheet, same options as Instagram's own-story menu (icons + dividers). */
     private fun showOwnStoryMoreSheet() {
         pauseStory()
@@ -1347,25 +1356,9 @@ class PlayStatusActivity : AppCompatActivity() {
             resumeStory()
         }
 
-        // Chevron box (reference): opens the full caption from the bottom of the
-        // screen over the story; tap the box or the text again to close it.
-        binding.moreLessText.setOnClickListener {
-            if (isCaptionExpanded) {
-                collapse()
-                return@setOnClickListener
-            }
-            pauseStory()
-            isCaptionExpanded = true
-            setCaptionBackground(true)
-            binding.captionCollapsed.visibility = View.GONE
-            binding.captionExpanded.visibility = View.VISIBLE
-            binding.captionExpanded.text = fullText
-            binding.captionExpanded.movementMethod = ScrollingMovementMethod()
-            binding.captionExpanded.highlightColor = Color.TRANSPARENT
-            binding.moreLessText.rotation = 180f
-            binding.moreLessText.contentDescription = "Hide full caption"
-            applyCaptionPosition()
-        }
+        // Chevron box: opens the full caption in a bottom sheet with NO grey dim behind it
+        // (Ajay, 2026-12-08). The story stays paused while the sheet is open.
+        binding.moreLessText.setOnClickListener { showCaptionSheet(fullText) }
 
         // Touch conflict fix: a tap (not a scroll) on the open caption closes it.
         var isScrolling = false

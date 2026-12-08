@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.utils.showFollowState
 import com.app.hihlo.databinding.AdapterNewUserPostBinding
 import com.app.hihlo.model.home.response.MyStory
 import com.app.hihlo.model.home.response.Post
@@ -592,7 +593,6 @@ class PostsAdapter(
                     actionListener?.onPostAction(post, PostClickAction.POST_UNFOLLOW, adapterPosition, binding.sideOptions)
                 }
             }
-            binding.followButtonImage.setOnClickListener(followClickListener)
             binding.followButtonLayout.setOnClickListener(followClickListener)
 
             binding.sideOptions.setOnClickListener {
@@ -983,13 +983,8 @@ class PostsAdapter(
                 if (post.creatorDetail?.username == user) {
                     followButtonLayout.isVisible = false
                 } else {
-                    if (post.is_follow != 1) {
-                        followButtonLayout.isVisible = true
-                        followButtonImage.setImageResource(R.drawable.ic_follow_user)
-                    } else {
-                        followButtonImage.setImageResource(R.drawable.ic_following_user)
-                        followButtonLayout.isVisible = true
-                    }
+                    followButtonLayout.isVisible = true
+                    followButtonText.showFollowState(post.is_follow == 1)
                 }
                 giftImage.isVisible = post.creatorDetail?.username != user
                 when (post.creatorDetail?.user_live_status) {
@@ -1146,7 +1141,6 @@ class PostsAdapter(
                     binding.captionCollapsed.visibility = View.VISIBLE
                     binding.captionExpanded.visibility = View.GONE
                     binding.moreLessText.visibility = View.GONE
-                    binding.moreLessText.text = "More"
                     binding.captionContainer.visibility = View.VISIBLE
                     binding.captionCollapsed.post {
                         val layout = binding.captionCollapsed.layout

@@ -34,6 +34,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.utils.showFollowState
 import com.app.hihlo.databinding.ItemReelBinding
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -136,7 +137,7 @@ class ReelAdapter(
         private val userDetailsLayout = binding.userDetailsLayout
         val followButtonLayout = binding.followButtonLayout
         val shadowLayerLayout = binding.shadowLayerLayout
-        val followButtonImage = binding.followButtonImage
+        val followButtonText = binding.followButtonText
         val sideOptionsRecycler = binding.sideOptionsRecycler
         val shareReel = binding.shareReel
         val heartOverlay = binding.heartOverlay
@@ -303,10 +304,10 @@ class ReelAdapter(
                 }
             if (reel.creatorId.toString() == currentUserId){
                 followButtonLayout.isVisible = false
-            }else if (reel.isFollowing!=1){
-                followButtonImage.setImageResource(R.drawable.ic_follow_user)
             }else{
-                followButtonImage.setImageResource(R.drawable.ic_following_user)
+                // Recycled holders may come from the user's own reel, so show it again.
+                followButtonLayout.isVisible = true
+                followButtonText.showFollowState(reel.isFollowing == 1)
             }
             when (reel.creator.user_live_status) {
                 "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
@@ -384,7 +385,6 @@ class ReelAdapter(
                 captionExpanded.visibility = View.GONE
                 moreLessText.visibility = View.GONE
                 lessText.visibility = View.GONE
-                moreLessText.text = "More"
                 shadowLayerLayout.visibility = View.GONE
 
                 val openMoreAction = View.OnClickListener {
@@ -1054,10 +1054,10 @@ class ReelAdapter(
     fun updateFollow(position: Int, isAlreadyFollowed: Int){
         if (isAlreadyFollowed==2){
             reels[position].isFollowing = 1
-            currentViewHolder?.followButtonImage?.setImageResource(R.drawable.ic_following_user)
+            currentViewHolder?.followButtonText?.showFollowState(true)
         }else{
             reels[position].isFollowing = 2
-            currentViewHolder?.followButtonImage?.setImageResource(R.drawable.ic_follow_user)
+            currentViewHolder?.followButtonText?.showFollowState(false)
         }
     }
 

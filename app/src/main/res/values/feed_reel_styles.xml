@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared Reels + Home feed header bits, matched to the reel reference screenshot
+     (2026-12-08): outlined Follow pill and the boxed caption "more" chevron. -->
+<resources>
+
+    <!-- About 58 x 24dp for "Follow": white 1dp outline, fully round, semibold 11sp text. -->
+    <style name="FollowPillText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:minWidth">58dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">13dp</item>
+        <item name="android:paddingEnd">13dp</item>
+        <item name="android:background">@drawable/bg_follow_pill</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:text">@string/follow_pill_follow</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- 24 x 17dp outlined box with a thin down chevron, at the end of a one-line caption. -->
+    <style name="CaptionMoreButton">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">17dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:background">@drawable/bg_caption_more_box</item>
+        <item name="android:src">@drawable/ic_caption_more_chevron</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:contentDescription">@string/caption_more</item>
+    </style>
+
+</resources>

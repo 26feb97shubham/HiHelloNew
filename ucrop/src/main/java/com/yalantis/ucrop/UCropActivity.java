@@ -130,7 +130,7 @@ public class UCropActivity extends AppCompatActivity {
 
     private boolean mSimpleRatioBar;
     private TextView mSimpleSaveButton;
-    private final List<TextView> mSimpleRatioChips = new ArrayList<>();
+    private final List<View> mSimpleRatioChips = new ArrayList<>();
     private ArrayList<AspectRatio> mSimpleRatios;
     private int mSimpleDefaultRatio;
     private com.yalantis.ucrop.view.CoverGuideView mCoverGuide;
@@ -252,23 +252,29 @@ public class UCropActivity extends AppCompatActivity {
             for (int i = 0; i < mSimpleRatios.size(); i++) {
                 final int index = i;
                 AspectRatio ratio = mSimpleRatios.get(i);
-                TextView tile = new TextView(this);
-                tile.setText(ratioTitle(ratio));
-                tile.setTextColor(Color.WHITE);
-                tile.setTextSize(16f);
-                tile.setTypeface(null, Typeface.BOLD);
+                // Chip = [shape outline + label], centred together inside the chip.
+                LinearLayout tile = new LinearLayout(this);
+                tile.setOrientation(LinearLayout.HORIZONTAL);
                 tile.setGravity(Gravity.CENTER);
-                // Small outline of the ratio's shape before the label
-                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-                shape.setStroke(dpToPx(2), Color.WHITE);
-                shape.setCornerRadius(dpToPx(2));
                 float rx = ratio.getAspectRatioX(), ry = ratio.getAspectRatioY();
-                int ih = dpToPx(18);
+                int ih = dpToPx(16);
                 int iw = (rx > 0 && ry > 0) ? Math.round(ih * rx / ry) : ih;
-                shape.setBounds(0, 0, iw, ih);
-                tile.setCompoundDrawablesRelative(shape, null, null, null);
-                tile.setCompoundDrawablePadding(dpToPx(8));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dpToPx(56), 1f);
+                View icon = new View(this);
+                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                shape.setStroke(Math.max(1, Math.round(1.5f * getResources().getDisplayMetrics().density)), Color.WHITE);
+                shape.setCornerRadius(dpToPx(2));
+                icon.setBackground(shape);
+                tile.addView(icon, new LinearLayout.LayoutParams(iw, ih));
+                TextView label = new TextView(this);
+                label.setText(ratioTitle(ratio));
+                label.setTextColor(Color.WHITE);
+                label.setTextSize(14f);
+                label.setTypeface(null, Typeface.BOLD);
+                label.setIncludeFontPadding(false);
+                LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                labelLp.setMarginStart(dpToPx(8));
+                tile.addView(label, labelLp);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dpToPx(44), 1f);
                 if (i > 0) lp.setMarginStart(dpToPx(10));
                 tile.setOnClickListener(v -> selectSimpleRatio(index));
                 mSimpleRatioChips.add(tile);
@@ -334,7 +340,6 @@ public class UCropActivity extends AppCompatActivity {
         flp.addRule(RelativeLayout.ABOVE, bar.getId());
         frame.setLayoutParams(flp);
         mCoverGuide = new com.yalantis.ucrop.view.CoverGuideView(this, mOverlayView);
-        mCoverGuide.setPhotoLabel("Profile photo goes here");
         ((FrameLayout) frame).addView(mCoverGuide, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         mOverlayView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> mCoverGuide.invalidate());
@@ -401,10 +406,10 @@ public class UCropActivity extends AppCompatActivity {
         for (int i = 0; i < mSimpleRatioChips.size(); i++) {
             boolean on = i == index;
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(dpToPx(14));
+            bg.setCornerRadius(dpToPx(22));
             if (on) {
                 bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(mActiveControlsWidgetColor, 0x33));
-                bg.setStroke(dpToPx(2), mActiveControlsWidgetColor);
+                bg.setStroke(Math.max(1, Math.round(1.5f * getResources().getDisplayMetrics().density)), mActiveControlsWidgetColor);
             } else {
                 bg.setColor(Color.parseColor("#1E1E22"));
             }

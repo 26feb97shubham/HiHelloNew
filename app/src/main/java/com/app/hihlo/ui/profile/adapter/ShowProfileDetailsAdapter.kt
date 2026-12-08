@@ -2,10 +2,12 @@ package com.app.hihlo.ui.profile.adapter
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.databinding.AdapterShowProfileDetailsBinding
 import com.app.hihlo.model.staticModel.ProfileDetailModel
 
+/** Profile details as pill chips (reference 2026-12-08). An item with image 0 has no icon. */
 class ShowProfileDetailsAdapter(val list: List<ProfileDetailModel>): RecyclerView.Adapter<ShowProfileDetailsAdapter.ViewHolder>() {
     inner class ViewHolder(val binding:AdapterShowProfileDetailsBinding):RecyclerView.ViewHolder(binding.root)
 
@@ -19,13 +21,10 @@ class ShowProfileDetailsAdapter(val list: List<ProfileDetailModel>): RecyclerVie
 
     override fun onBindViewHolder(holder: ShowProfileDetailsAdapter.ViewHolder, position: Int) {
         holder.binding.apply {
-            image.setImageResource(list[position].image)
-            title.text = list[position].title.trim()
-            divider.visibility = if (position == 0) android.view.View.GONE else android.view.View.VISIBLE
-            // The first item lines up with the name above it.
-            (image.layoutParams as android.view.ViewGroup.MarginLayoutParams).marginStart =
-                if (position == 0) (6 * root.resources.displayMetrics.density).toInt()
-                else (10 * root.resources.displayMetrics.density).toInt()
+            val item = list[position]
+            image.isVisible = item.image != 0
+            if (item.image != 0) image.setImageResource(item.image)
+            title.text = item.title.trim()
         }
     }
 }

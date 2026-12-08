@@ -283,17 +283,12 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/captionContainer" />
 
-        <androidx.appcompat.widget.AppCompatTextView
+        <!-- Thought "more": the app-wide story chevron box; opens the full thought. -->
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/thoughtMore"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/CaptionMoreButton"
             android:layout_marginStart="@dimen/dp_12"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/manrope_semibold"
-            android:paddingVertical="2dp"
-            android:text="See more"
-            android:textColor="#A1A1AA"
-            android:textSize="14sp"
+            android:layout_marginTop="6dp"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/thoughtText" />

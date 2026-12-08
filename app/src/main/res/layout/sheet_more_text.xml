@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Story full caption, opened by the chevron next to the caption (Ajay, 2026-12-08).
-     Shown with NO dim behind it (SheetChrome.clean). -->
+<!-- "More" sheet (Ajay, 2026-12-08): full text behind every app "more" chevron (story caption,
+     profile bio, feed captions...). Shown with NO dim behind it (utils/MoreTextSheet). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -17,6 +17,7 @@
         android:background="@drawable/bg_own_story_sheet_handle" />
 
     <TextView
+        android:id="@+id/tvMoreSheetTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
@@ -28,14 +29,14 @@
         android:textSize="16sp" />
 
     <androidx.core.widget.NestedScrollView
-        android:id="@+id/captionSheetScroll"
+        android:id="@+id/moreSheetScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:overScrollMode="never"
         android:scrollbars="none">
 
         <TextView
-            android:id="@+id/tvCaptionSheetText"
+            android:id="@+id/tvMoreSheetText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="20dp"

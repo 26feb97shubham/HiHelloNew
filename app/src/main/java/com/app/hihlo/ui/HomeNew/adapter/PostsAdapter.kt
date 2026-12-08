@@ -1150,43 +1150,12 @@ class PostsAdapter(
                             binding.moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
                         }
                     }
+                    // App-wide "more" (Ajay, 2026-12-08): the story chevron opens the full
+                    // caption in a bottom sheet with no dim behind it.
                     binding.moreLessText.setOnClickListener {
-                        expandedCaptions.add(post.id.toString())
-                        binding.captionCollapsed.visibility = View.GONE
-                        binding.moreLessText.visibility = View.GONE
-                        binding.captionExpanded.visibility = View.VISIBLE
-                        val spannable = SpannableStringBuilder(fullText)
-                        spannable.append(" Less")
-                        val typeface = ResourcesCompat.getFont(binding.root.context, R.font.manrope_bold)
-                        typeface?.let {
-                            spannable.setSpan(CustomTypefaceSpan(it), fullText.length, spannable.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        val clickableSpan = object : ClickableSpan() {
-                            override fun onClick(widget: View) {
-                                expandedCaptions.remove(post.id.toString())
-                                binding.captionExpanded.visibility = View.GONE
-                                binding.captionCollapsed.visibility = View.VISIBLE
-                                binding.moreLessText.visibility = View.VISIBLE
-                            }
-                            override fun updateDrawState(ds: TextPaint) {
-                                super.updateDrawState(ds)
-                                ds.isUnderlineText = false
-                                ds.color = binding.root.context.getColor(R.color.theme)
-                                ds.bgColor = 0
-                            }
-                        }
-                        spannable.setSpan(clickableSpan, fullText.length, spannable.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        binding.captionExpanded.text = spannable
-                        binding.captionExpanded.movementMethod = LinkMovementMethod.getInstance()
-                    }
-                    binding.captionExpanded.setOnClickListener {
-                        expandedCaptions.remove(post.id.toString())
-                        binding.captionExpanded.visibility = View.GONE
-                        binding.captionCollapsed.visibility = View.VISIBLE
-                        binding.moreLessText.visibility = View.VISIBLE
-                    }
-                    if (expandedCaptions.contains(post.id.toString())) {
-                        binding.captionCollapsed.post { binding.moreLessText.performClick() }
+                        com.app.hihlo.utils.MoreTextSheet.show(
+                            binding.root.context, "Caption", fullText.orEmpty(), binding.moreLessText
+                        )
                     }
                 } else {
                     binding.captionCollapsed.text = ""
@@ -1200,7 +1169,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Up to 6 lines, then
-         * "See more" / "See less"; #hashtags in blue.
+         * the "more" chevron (full text in a sheet); #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1221,20 +1190,19 @@ class PostsAdapter(
             }
             tv.text = spannable
             tv.visibility = View.VISIBLE
-            val key = post.id.toString()
-            val expanded = expandedCaptions.contains(key)
-            tv.maxLines = if (expanded) Int.MAX_VALUE else THOUGHT_LINES
+            // Up to THOUGHT_LINES lines; when cut, the app-wide "more" chevron opens the
+            // whole thought in the no-dim sheet (Ajay, 2026-12-08).
+            tv.maxLines = THOUGHT_LINES
+            tv.ellipsize = TextUtils.TruncateAt.END
             more.visibility = View.GONE
-            more.text = if (expanded) "See less" else "See more"
             tv.post {
                 val layout = tv.layout ?: return@post
                 val clipped = layout.lineCount > THOUGHT_LINES ||
                     (layout.lineCount == THOUGHT_LINES && layout.getEllipsisCount(THOUGHT_LINES - 1) > 0)
-                more.visibility = if (expanded || clipped) View.VISIBLE else View.GONE
+                more.visibility = if (clipped) View.VISIBLE else View.GONE
             }
             more.setOnClickListener {
-                if (expandedCaptions.contains(key)) expandedCaptions.remove(key) else expandedCaptions.add(key)
-                bindThought(post, true)
+                com.app.hihlo.utils.MoreTextSheet.show(tv.context, "Thought", spannable, more)
             }
         }
 

@@ -598,40 +598,13 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
-    /** Full story caption in a bottom sheet; transparent backdrop (no dim), story paused. */
+    /** Full story caption in the app's "more" sheet; transparent backdrop (no dim), story paused. */
     private fun showCaptionSheet(fullText: String) {
-        pauseStory()
-        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val content = layoutInflater.inflate(R.layout.sheet_story_caption, null)
-        content.findViewById<TextView>(R.id.tvCaptionSheetText).text = fullText
-        // A long caption scrolls inside the sheet; the sheet never passes 60% of the screen.
-        val maxScroll = (resources.displayMetrics.heightPixels * 0.6f).toInt()
-        val scroll = content.findViewById<View>(R.id.captionSheetScroll)
-        scroll.viewTreeObserver.addOnGlobalLayoutListener(object :
-            android.view.ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (scroll.height > maxScroll) {
-                    scroll.layoutParams = scroll.layoutParams.apply { height = maxScroll }
-                }
-            }
-        })
-        sheet.setContentView(content)
-        binding.moreLessText.rotation = 180f
-        binding.moreLessText.contentDescription = "Hide full caption"
-        sheet.setOnShowListener {
-            sheet.behavior.state =
-                com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-            sheet.behavior.skipCollapsed = true
-        }
-        sheet.setOnDismissListener {
-            binding.moreLessText.rotation = 0f
-            binding.moreLessText.contentDescription = "Show full caption"
-            resumeStory()
-        }
-        sheet.show()
-        // No grey background behind the sheet: fully transparent, story visible.
-        com.app.hihlo.utils.SheetChrome.clean(sheet, 0xFF1E1E20.toInt())
+        com.app.hihlo.utils.MoreTextSheet.show(
+            this, "Caption", fullText, binding.moreLessText,
+            onShown = { pauseStory() },
+            onClosed = { resumeStory() }
+        )
     }
 
     /** "More" sheet, same options as Instagram's own-story menu (icons + dividers). */

@@ -1,0 +1,81 @@
+package com.app.hihlo.utils
+
+import android.app.Activity
+import android.content.Context
+import android.text.TextUtils
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewTreeObserver
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.view.isVisible
+import com.app.hihlo.R
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+
+/**
+ * The app-wide "more" (Ajay, 2026-12-08): every place that shortens text shows the story
+ * caption chevron (ic_story_caption_chevron in bg_story_caption_toggle), and a tap opens
+ * this bottom sheet with the full text and NO grey dim behind it.
+ */
+object MoreTextSheet {
+
+    /** Opens the full [text]. [onShown] / [onClosed] let a caller pause and resume (stories). */
+    fun show(
+        context: Context,
+        title: String,
+        text: CharSequence,
+        chevron: View? = null,
+        onShown: (() -> Unit)? = null,
+        onClosed: (() -> Unit)? = null
+    ): BottomSheetDialog? {
+        if (context is Activity && (context.isFinishing || context.isDestroyed)) return null
+        val sheet = BottomSheetDialog(context)
+        val content = LayoutInflater.from(context).inflate(R.layout.sheet_more_text, null)
+        content.findViewById<TextView>(R.id.tvMoreSheetTitle).text = title
+        content.findViewById<TextView>(R.id.tvMoreSheetText).text = text
+        // A long text scrolls inside the sheet; the sheet never passes 60% of the screen.
+        val maxScroll = (context.resources.displayMetrics.heightPixels * 0.6f).toInt()
+        val scroll = content.findViewById<View>(R.id.moreSheetScroll)
+        scroll.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                if (scroll.height > maxScroll) {
+                    scroll.layoutParams = scroll.layoutParams.apply { height = maxScroll }
+                }
+            }
+        })
+        sheet.setContentView(content)
+        (content.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        chevron?.rotation = 180f
+        sheet.setOnShowListener {
+            sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            sheet.behavior.skipCollapsed = true
+        }
+        sheet.setOnDismissListener {
+            chevron?.rotation = 0f
+            onClosed?.invoke()
+        }
+        onShown?.invoke()
+        sheet.show()
+        SheetChrome.clean(sheet, 0xFF1E1E20.toInt())
+        return sheet
+    }
+
+    /**
+     * Shows [chevron] only while [textView] is cut (ellipsized at its maxLines), and makes it
+     * open the full text. Call after setting the text.
+     */
+    fun bindChevron(textView: TextView, chevron: View, title: String, fullText: CharSequence?) {
+        chevron.isVisible = false
+        if (fullText.isNullOrBlank()) return
+        textView.ellipsize = TextUtils.TruncateAt.END
+        textView.post {
+            val layout = textView.layout ?: return@post
+            val last = layout.lineCount - 1
+            val cut = last >= 0 && (layout.getEllipsisCount(last) > 0 || layout.lineCount > textView.maxLines)
+            chevron.isVisible = cut
+        }
+        chevron.setOnClickListener { show(textView.context, title, fullText, chevron) }
+    }
+}

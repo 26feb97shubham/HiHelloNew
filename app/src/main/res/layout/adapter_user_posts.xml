@@ -239,14 +239,10 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
 
-            <androidx.appcompat.widget.AppCompatTextView
+            <!-- App-wide "more": the story caption chevron box. -->
+            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_bold"
-                android:text="...More"
-                android:textColor="@color/theme"
-                android:textSize="13dp"
+                style="@style/CaptionMoreButton"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

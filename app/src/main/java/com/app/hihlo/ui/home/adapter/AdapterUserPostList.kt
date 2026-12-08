@@ -377,7 +377,6 @@ class AdapterUserPostList(
                         captionCollapsed.visibility = View.VISIBLE
                         captionExpanded.visibility = View.GONE
                         moreLessText.visibility = View.GONE
-                        moreLessText.text = "More"
                         captionContainer.visibility = View.VISIBLE  // ensure recycled views show caption
 
                         // Detect if truncation is needed
@@ -389,61 +388,11 @@ class AdapterUserPostList(
                             }
                         }
 
-                        // "More" → switch to expanded with "Less" appended
+                        // App-wide "more" (Ajay, 2026-12-08): story chevron, full caption in a no-dim sheet.
                         moreLessText.setOnClickListener {
-                            captionCollapsed.visibility = View.GONE
-                            moreLessText.visibility = View.GONE
-                            captionExpanded.visibility = View.VISIBLE
-
-                            // Create spannable with " Less" at the end
-                            val spannable = SpannableStringBuilder(fullText)
-                            val lessText = " Less"
-                            spannable.append(lessText)
-                            val typeface = ResourcesCompat.getFont(
-                                root.context,
-                                R.font.manrope_bold
+                            com.app.hihlo.utils.MoreTextSheet.show(
+                                root.context, "Caption", fullText.orEmpty(), moreLessText
                             )
-                            typeface?.let {
-                                fullText?.let { it1 ->
-                                    spannable.setSpan(
-                                        CustomTypefaceSpan(it),
-                                        it1.length,
-                                        spannable.length,
-                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                    )
-                                }
-                            }
-                            val clickableSpan = object : ClickableSpan() {
-                                override fun onClick(widget: View) {
-                                    // "Less" clicked → collapse
-                                    captionExpanded.visibility = View.GONE
-                                    captionCollapsed.visibility = View.VISIBLE
-                                    moreLessText.visibility = View.VISIBLE  // re-show "More" if needed
-                                }
-
-                                override fun updateDrawState(ds: TextPaint) {
-                                    super.updateDrawState(ds)
-                                    ds.isUnderlineText = false
-                                    ds.color = root.context.getColor(R.color.theme) // or your @color/theme
-                                    ds.bgColor = 0 // no background, or set if you want pill effect
-                                }
-                            }
-
-                            fullText?.let { it1 ->
-                                spannable.setSpan(
-                                    clickableSpan,
-                                    it1.length,
-                                    spannable.length,
-                                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                )
-                            }
-                            captionExpanded.text = spannable
-                            captionExpanded.movementMethod = LinkMovementMethod.getInstance()
-                        }
-                        captionExpanded.setOnClickListener {
-                            captionExpanded.visibility = View.GONE
-                            captionCollapsed.visibility = View.VISIBLE
-                            moreLessText.visibility = View.VISIBLE
                         }
                     } else {
                         captionCollapsed.text = ""

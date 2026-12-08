@@ -97,6 +97,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
      */
     var addingToPost = false
 
+    /**
+     * Profile cover (Ajay, 2026-12-08): same picker as upload, but photos only and
+     * one pick. The picked photo goes to the multi-media listener (one item).
+     */
+    var coverMode = false
+
     private var isMultiSelectMode = false
 
     /**
@@ -324,13 +330,18 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         recyclerView.itemAnimator = null
 
         binding.tvPickerTitle.text = when {
+            coverMode -> "Cover photo"
             addingToPost -> "Add to post"
             pickerMode == MODE_STATUS -> "New Story"
             pickerMode == MODE_REEL -> "New Video"
             else -> "New Post"
         }
         // Story and Video pick one item, like before.
-        binding.btnSelectMulti.isVisible = isPostMode
+        binding.btnSelectMulti.isVisible = isPostMode && !coverMode
+        if (coverMode) {
+            currentFilter = MediaTypeFilter.PHOTOS
+            binding.titleTextView.text = "Photos"
+        }
         if (videosOnly) {
             currentFilter = MediaTypeFilter.VIDEOS
             binding.titleTextView.text = "Videos"
@@ -521,6 +532,13 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         if (item.mediaType == "video" && multiListener != null) {
             saveScrollPosition()
             startMultiTrim(listOf(item.uri), setOf(item.uri))
+            return
+        }
+        if (coverMode) {
+            if (item.mediaType != "image") return
+            saveScrollPosition()
+            multiListener?.onMultiMediaSelected(listOf(item.uri))
+            dismiss()
             return
         }
         if (item.mediaType == "image" || addingToPost) {
@@ -823,7 +841,9 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             Album(null, "Photos", null, 0, MediaTypeFilter.PHOTOS) to R.drawable.ic_picker_photos
         )
         if (videosOnly) quick.removeAll { it.first.type == MediaTypeFilter.PHOTOS }
-        quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
+        if (!coverMode) {
+            quick.add(Album(null, "Videos", null, 0, MediaTypeFilter.VIDEOS) to R.drawable.ic_picker_videos)
+        }
         val quickRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         quick.forEach { (album, icon) ->
             val cell = LinearLayout(ctx).apply {
@@ -986,6 +1006,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         val filter = when {
             // Video picker: only videos, from any album.
             videosOnly && currentFilter != MediaTypeFilter.FAVORITES -> MediaTypeFilter.VIDEOS
+            // Cover picker: only photos, from any album.
+            coverMode && currentFilter != MediaTypeFilter.FAVORITES -> MediaTypeFilter.PHOTOS
             else -> currentFilter
         }
 
@@ -998,6 +1020,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             MediaTypeFilter.FAVORITES -> {
                 if (videosOnly) {
                     clauses.add("$typeCol=?"); args.add(video)
+                } else if (coverMode) {
+                    clauses.add("$typeCol=?"); args.add(image)
                 } else {
                     clauses.add("($typeCol=? OR $typeCol=?)"); args.add(image); args.add(video)
                 }
@@ -1282,7 +1306,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             }
 
             holder.itemView.setOnLongClickListener {
-                if (isPostMode && !isMultiSelectMode) {
+                if (isPostMode && !isMultiSelectMode && !coverMode) {
                     // Long press turns on multi-select where the finger is. It used to call
                     // showPreview(), which re-expanded the preview (setExpanded) and rebound
                     // the whole grid, so the grid slid down by itself (Ajay). Now only the

@@ -113,10 +113,11 @@
                         app:layout_constraintBottom_toBottomOf="@+id/profileCardView"
                         app:layout_constraintEnd_toEndOf="@id/profileCardView" />
 
-                    <!-- Name + verified tick -->
+                    <!-- Name + verified tick. wrap_content so the tick sits RIGHT after the name
+                         (reference 2026-12-08); a long name ellipsizes and keeps the tick. -->
                     <LinearLayout
                         android:id="@+id/nameRow"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_marginTop="10dp"
@@ -166,7 +167,7 @@
                         android:id="@+id/profileDetailsRecycler"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="16dp"
                         android:layout_marginTop="10dp"
                         android:layout_marginEnd="10dp"
                         android:nestedScrollingEnabled="false"
@@ -179,18 +180,23 @@
                         tools:itemCount="4"
                         tools:listitem="@layout/adapter_show_profile_details" />
 
-                    <!-- Social links / "+ Link" pill, on the right of the bio -->
+                    <!-- Social links / "+ Link" pill: in the free space right of the photo, under
+                         the cover (reference 2026-12-08), so the bio can use the full width. -->
                     <LinearLayout
                         android:id="@+id/socialLinksContainerLayout"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:layout_marginTop="10dp"
                         android:layout_marginEnd="12dp"
                         android:gravity="center_vertical|end"
                         android:orientation="horizontal"
                         android:visibility="visible"
+                        app:layout_constrainedWidth="true"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler">
+                        app:layout_constraintHorizontal_bias="1"
+                        app:layout_constraintStart_toEndOf="@id/profileCardView"
+                        app:layout_constraintTop_toBottomOf="@id/coverSpace">
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/socialIconsRecycler"
@@ -244,28 +250,48 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler" />
 
+                    <!-- Bio: full width, max 3 lines; when cut, the story "more" chevron shows at
+                         the end of the last line and opens the full bio (reference 2026-12-08). -->
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/bioEditText"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:layout_marginEnd="8dp"
+                        android:ellipsize="end"
                         android:fontFamily="@font/manrope_medium"
                         android:lineSpacingExtra="4dp"
+                        android:maxLines="3"
                         android:textColor="@color/white"
                         android:textSize="14sp"
-                        app:layout_constraintEnd_toStartOf="@id/socialLinksContainerLayout"
+                        app:layout_constraintEnd_toStartOf="@id/bioMoreChevron"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler"
                         app:layout_goneMarginEnd="16dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/bioMoreChevron"
+                        android:layout_width="26dp"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_marginBottom="2dp"
+                        android:background="@drawable/bg_story_caption_toggle"
+                        android:clickable="true"
+                        android:contentDescription="Show full bio"
+                        android:focusable="true"
+                        android:padding="2dp"
+                        android:src="@drawable/ic_story_caption_chevron"
+                        android:visibility="gone"
+                        app:layout_constraintBottom_toBottomOf="@id/bioEditText"
+                        app:layout_constraintEnd_toEndOf="parent" />
 
                     <androidx.constraintlayout.widget.Barrier
                         android:id="@+id/profileHeaderBarrier"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         app:barrierDirection="bottom"
-                        app:constraint_referenced_ids="username,profileDetailsRecycler,socialLinksContainerLayout,bioEditText" />
+                        app:constraint_referenced_ids="username,profileDetailsRecycler,socialLinksContainerLayout,bioEditText,bioMoreChevron" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
                 <!-- Header buttons on the cover: back, wallet (coin / +), settings -->

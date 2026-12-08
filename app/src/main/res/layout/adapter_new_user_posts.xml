@@ -240,14 +240,13 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
 
-            <!-- Caption "more": small outlined box with a thin down chevron (reel reference design). -->
+            <!-- Caption "more": story chevron box at the end of the last line; opens the caption inline. -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
                 style="@style/CaptionMoreButton"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/captionExpanded"

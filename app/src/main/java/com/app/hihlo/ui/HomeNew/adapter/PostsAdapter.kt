@@ -1142,21 +1142,13 @@ class PostsAdapter(
                     binding.captionExpanded.visibility = View.GONE
                     binding.moreLessText.visibility = View.GONE
                     binding.captionContainer.visibility = View.VISIBLE
-                    binding.captionCollapsed.post {
-                        val layout = binding.captionCollapsed.layout
-                        if (layout != null) {
-                            val isTruncated = layout.lineCount > 1 ||
-                                    (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
-                            binding.moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
-                        }
-                    }
-                    // App-wide "more" (Ajay, 2026-12-08): the story chevron opens the full
-                    // caption in a bottom sheet with no dim behind it.
-                    binding.moreLessText.setOnClickListener {
-                        com.app.hihlo.utils.MoreTextSheet.show(
-                            binding.root.context, "Caption", fullText.orEmpty(), binding.moreLessText
-                        )
-                    }
+                    // Feed "more" (Ajay, 2026-12-08): the chevron opens the rest of the caption
+                    // right below the first line, in the card; again closes it.
+                    val captionKey = post.id.toString()
+                    com.app.hihlo.utils.MoreTextSheet.bindInline(
+                        binding.captionCollapsed, binding.moreLessText, 1,
+                        startExpanded = expandedCaptions.contains(captionKey)
+                    ) { open -> if (open) expandedCaptions.add(captionKey) else expandedCaptions.remove(captionKey) }
                 } else {
                     binding.captionCollapsed.text = ""
                     binding.captionExpanded.text = ""

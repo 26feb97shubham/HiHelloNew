@@ -78,4 +78,43 @@ object MoreTextSheet {
         }
         chevron.setOnClickListener { show(textView.context, title, fullText, chevron) }
     }
+
+    /**
+     * Inline "more" (Ajay, 2026-12-08: Home feed captions and the profile bio): the chevron
+     * opens the rest of the text right there, below the first lines, and closes it again.
+     * [collapsedLines] lines when closed; the chevron shows only when the text is cut (or
+     * while open). [startExpanded] / [onToggle] let a list remember open captions.
+     */
+    fun bindInline(
+        textView: TextView,
+        chevron: View,
+        collapsedLines: Int,
+        startExpanded: Boolean = false,
+        onToggle: ((Boolean) -> Unit)? = null
+    ) {
+        var expanded = startExpanded
+        fun apply() {
+            textView.maxLines = if (expanded) Int.MAX_VALUE else collapsedLines
+            textView.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+            chevron.rotation = if (expanded) 180f else 0f
+            chevron.contentDescription = if (expanded) "Show less" else "Show more"
+        }
+        apply()
+        chevron.isVisible = expanded
+        textView.post {
+            if (expanded) return@post
+            val layout = textView.layout ?: return@post
+            val last = layout.lineCount - 1
+            chevron.isVisible = last >= 0 &&
+                (layout.getEllipsisCount(last) > 0 || layout.lineCount > collapsedLines)
+        }
+        val toggle = View.OnClickListener {
+            if (!chevron.isVisible) return@OnClickListener
+            expanded = !expanded
+            apply()
+            onToggle?.invoke(expanded)
+        }
+        chevron.setOnClickListener(toggle)
+        textView.setOnClickListener(toggle)
+    }
 }

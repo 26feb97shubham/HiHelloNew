@@ -314,7 +314,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
         b.clHeader.post {
             val safeBinding = _binding ?: return@post
-            safeBinding.rvPost.setPadding(0, 0, 0, (24f * density).toInt())
+            // The header is transparent and sits over the feed: the first post starts just
+            // under it, the rest scroll behind it; the pull-to-refresh header starts below it.
+            val headerH = safeBinding.appBar.height
+            safeBinding.rvPost.setPadding(0, headerH, 0, (24f * density).toInt())
+            safeBinding.swipeRefresh.setHeaderInsetStartPx(headerH)
             safeBinding.swipeRefresh.setHeaderHeightPx((68 * density).toInt())
             safeBinding.swipeRefresh.setHeaderMaxDragRate(2.6f)
         }
@@ -381,6 +385,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val rv = binding.rvPost
         val rvRect = android.graphics.Rect()
         if (!rv.getGlobalVisibleRect(rvRect)) return
+        // The transparent header covers the top of the list: media under it isn't "seen".
+        rvRect.top += rv.paddingTop
 
         // How much of a post's MEDIA (not the whole card with header and caption) is on screen.
         val mediaRect = android.graphics.Rect()

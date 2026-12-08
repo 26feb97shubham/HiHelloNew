@@ -131,6 +131,9 @@ public class UCropActivity extends AppCompatActivity {
     private boolean mSimpleRatioBar;
     private TextView mSimpleSaveButton;
     private final List<TextView> mSimpleRatioChips = new ArrayList<>();
+    private ArrayList<AspectRatio> mSimpleRatios;
+    private int mSimpleDefaultRatio;
+    private com.yalantis.ucrop.view.CoverGuideView mCoverGuide;
 
     private TextView rotationTooltip;
     private TextView rotationClose;
@@ -153,96 +156,262 @@ public class UCropActivity extends AppCompatActivity {
     }
 
     /**
-     * Simple cropper bottom bar: ratio chips (from the aspect ratio options) above one
-     * full-width 48dp Save button. The crop frame sits above the bar.
+     * Simple cover cropper (Ajay's design, 2026-12-08): header "Cancel | title | Save",
+     * the crop frame with a ratio badge and the profile-photo spot, a hint, big ratio
+     * tiles (from the aspect ratio options), the min / max rule, and Change photo /
+     * Rotate / Reset. "Change photo" finishes with {@link UCrop#RESULT_CHANGE_PHOTO}.
      */
     private void setupSimpleRatioBar(@NonNull Intent intent) {
         RelativeLayout root = findViewById(R.id.ucrop_photobox);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setId(View.generateViewId());
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setBackgroundColor(Color.BLACK);
+        findViewById(R.id.toolbar).setVisibility(View.GONE);
         final int side = dpToPx(16);
-        bar.setPadding(side, dpToPx(12), side, dpToPx(12));
+        final int cardColor = Color.parseColor("#1E1E22");
 
-        ArrayList<AspectRatio> ratios = intent.getParcelableArrayListExtra(UCrop.Options.EXTRA_ASPECT_RATIO_OPTIONS);
-        int selected = intent.getIntExtra(UCrop.Options.EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT, 0);
-        if (ratios != null && !ratios.isEmpty()) {
-            if (selected < 0 || selected >= ratios.size()) selected = 0;
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER);
-            for (int i = 0; i < ratios.size(); i++) {
-                final AspectRatio ratio = ratios.get(i);
-                TextView chip = new TextView(this);
-                chip.setText(ratio.getAspectRatioTitle() != null ? ratio.getAspectRatioTitle()
-                        : String.format(Locale.US, "%d:%d", (int) ratio.getAspectRatioX(), (int) ratio.getAspectRatioY()));
-                chip.setTextSize(14f);
-                chip.setTypeface(null, Typeface.BOLD);
-                chip.setGravity(Gravity.CENTER);
-                chip.setMinWidth(dpToPx(64));
-                chip.setPadding(dpToPx(14), 0, dpToPx(14), 0);
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(34));
-                clp.setMarginStart(dpToPx(6));
-                clp.setMarginEnd(dpToPx(6));
-                chip.setLayoutParams(clp);
-                chip.setOnClickListener(v -> {
-                    selectSimpleChip((TextView) v);
-                    mGestureCropImageView.setTargetAspectRatio(ratio.getAspectRatioX() / ratio.getAspectRatioY());
-                    mGestureCropImageView.setImageToWrapCropBounds();
-                });
-                mSimpleRatioChips.add(chip);
-                row.addView(chip);
-            }
-            bar.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            selectSimpleChip(mSimpleRatioChips.get(selected));
-        }
+        // ── Header ──
+        RelativeLayout header = new RelativeLayout(this);
+        header.setId(View.generateViewId());
+        header.setBackgroundColor(Color.BLACK);
+        TextView cancel = new TextView(this);
+        cancel.setText("Cancel");
+        cancel.setTextColor(Color.WHITE);
+        cancel.setTextSize(16f);
+        cancel.setGravity(Gravity.CENTER_VERTICAL);
+        cancel.setPadding(side, 0, side, 0);
+        cancel.setOnClickListener(v -> onBackPressed());
+        RelativeLayout.LayoutParams clp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(56));
+        clp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        header.addView(cancel, clp);
+
+        TextView title = new TextView(this);
+        title.setText(mToolbarTitle);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(18f);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        RelativeLayout.LayoutParams tlp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(56));
+        tlp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        header.addView(title, tlp);
 
         mSimpleSaveButton = new TextView(this);
         mSimpleSaveButton.setText("Save");
         mSimpleSaveButton.setTextColor(Color.WHITE);
-        mSimpleSaveButton.setTextSize(16f);
+        mSimpleSaveButton.setTextSize(15f);
         mSimpleSaveButton.setTypeface(null, Typeface.BOLD);
         mSimpleSaveButton.setGravity(Gravity.CENTER);
+        mSimpleSaveButton.setPadding(dpToPx(20), 0, dpToPx(20), 0);
         android.graphics.drawable.GradientDrawable saveBg = new android.graphics.drawable.GradientDrawable();
         saveBg.setColor(mActiveControlsWidgetColor);
-        saveBg.setCornerRadius(dpToPx(10));
+        saveBg.setCornerRadius(dpToPx(18));
         mSimpleSaveButton.setBackground(saveBg);
         mSimpleSaveButton.setOnClickListener(v -> { if (!mShowLoader) cropAndSaveImage(); });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
-        slp.topMargin = mSimpleRatioChips.isEmpty() ? 0 : dpToPx(12);
-        bar.addView(mSimpleSaveButton, slp);
-        mSimpleSaveButton.setEnabled(!mShowLoader);
-        mSimpleSaveButton.setAlpha(mShowLoader ? 0.5f : 1f);
+        RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(36));
+        slp.addRule(RelativeLayout.ALIGN_PARENT_END);
+        slp.addRule(RelativeLayout.CENTER_VERTICAL);
+        slp.setMarginEnd(side);
+        header.addView(mSimpleSaveButton, slp);
+
+        RelativeLayout.LayoutParams hlp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        root.addView(header, hlp);
+        ViewCompat.setOnApplyWindowInsetsListener(header, (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(insets.left, insets.top, insets.right, 0);
+            return windowInsets;
+        });
+
+        // ── Bottom panel ──
+        LinearLayout bar = new LinearLayout(this);
+        bar.setId(View.generateViewId());
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackgroundColor(Color.BLACK);
+
+        TextView hint = new TextView(this);
+        hint.setText("Drag to move, pinch to zoom");
+        hint.setTextColor(Color.parseColor("#A1A1AA"));
+        hint.setTextSize(13f);
+        hint.setGravity(Gravity.CENTER);
+        Drawable move = ContextCompat.getDrawable(this, R.drawable.ucrop_ic_cover_move);
+        if (move != null) {
+            move = move.mutate();
+            move.setTint(Color.parseColor("#A1A1AA"));
+            move.setBounds(0, 0, dpToPx(16), dpToPx(16));
+            hint.setCompoundDrawablesRelative(move, null, null, null);
+            hint.setCompoundDrawablePadding(dpToPx(6));
+        }
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintLp.gravity = Gravity.CENTER_HORIZONTAL;
+        hintLp.topMargin = dpToPx(12);
+        bar.addView(hint, hintLp);
+
+        mSimpleRatios = intent.getParcelableArrayListExtra(UCrop.Options.EXTRA_ASPECT_RATIO_OPTIONS);
+        mSimpleDefaultRatio = intent.getIntExtra(UCrop.Options.EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT, 0);
+        if (mSimpleRatios != null && !mSimpleRatios.isEmpty()) {
+            if (mSimpleDefaultRatio < 0 || mSimpleDefaultRatio >= mSimpleRatios.size()) mSimpleDefaultRatio = 0;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < mSimpleRatios.size(); i++) {
+                final int index = i;
+                AspectRatio ratio = mSimpleRatios.get(i);
+                TextView tile = new TextView(this);
+                tile.setText(ratioTitle(ratio));
+                tile.setTextColor(Color.WHITE);
+                tile.setTextSize(16f);
+                tile.setTypeface(null, Typeface.BOLD);
+                tile.setGravity(Gravity.CENTER);
+                // Small outline of the ratio's shape before the label
+                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                shape.setStroke(dpToPx(2), Color.WHITE);
+                shape.setCornerRadius(dpToPx(2));
+                float rx = ratio.getAspectRatioX(), ry = ratio.getAspectRatioY();
+                int ih = dpToPx(18);
+                int iw = (rx > 0 && ry > 0) ? Math.round(ih * rx / ry) : ih;
+                shape.setBounds(0, 0, iw, ih);
+                tile.setCompoundDrawablesRelative(shape, null, null, null);
+                tile.setCompoundDrawablePadding(dpToPx(8));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dpToPx(56), 1f);
+                if (i > 0) lp.setMarginStart(dpToPx(10));
+                tile.setOnClickListener(v -> selectSimpleRatio(index));
+                mSimpleRatioChips.add(tile);
+                row.addView(tile, lp);
+            }
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.topMargin = dpToPx(12);
+            rowLp.setMarginStart(side);
+            rowLp.setMarginEnd(side);
+            bar.addView(row, rowLp);
+
+            TextView rule = new TextView(this);
+            rule.setText(String.format(Locale.US, "Min %s (square) · Max %s (tall)",
+                    ratioTitle(mSimpleRatios.get(0)), ratioTitle(mSimpleRatios.get(mSimpleRatios.size() - 1))));
+            rule.setTextColor(Color.parseColor("#8A8A92"));
+            rule.setTextSize(12f);
+            rule.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ruleLp.topMargin = dpToPx(8);
+            bar.addView(rule, ruleLp);
+        }
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(simpleAction(R.drawable.ucrop_ic_cover_photo, "Change photo", v -> {
+            setResult(UCrop.RESULT_CHANGE_PHOTO);
+            finish();
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actions.addView(simpleAction(R.drawable.ucrop_ic_cover_rotate, "Rotate", v -> {
+            if (mShowLoader) return;
+            mGestureCropImageView.postRotate(-90f);
+            mGestureCropImageView.setImageToWrapCropBounds();
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actions.addView(simpleAction(R.drawable.ucrop_ic_cover_reset, "Reset", v -> {
+            if (mShowLoader) return;
+            resetRotation();
+            float scale = mGestureCropImageView.getCurrentScale();
+            float min = mGestureCropImageView.getMinScale();
+            if (scale > min) mGestureCropImageView.zoomOutImage(min);
+            if (mSimpleRatios != null && !mSimpleRatios.isEmpty()) selectSimpleRatio(mSimpleDefaultRatio);
+            mGestureCropImageView.setImageToWrapCropBounds();
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actLp.topMargin = dpToPx(16);
+        actLp.bottomMargin = dpToPx(12);
+        bar.addView(actions, actLp);
 
         RelativeLayout.LayoutParams blp = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
         root.addView(bar, blp);
-        final int barPad = dpToPx(12);
         ViewCompat.setOnApplyWindowInsetsListener(bar, (view, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(side + insets.left, barPad, side + insets.right, barPad + insets.bottom);
+            view.setPadding(insets.left, 0, insets.right, insets.bottom);
             return windowInsets;
         });
 
+        // ── Crop frame between header and panel, with the guide drawn over it ──
         View frame = findViewById(R.id.ucrop_frame);
         RelativeLayout.LayoutParams flp = (RelativeLayout.LayoutParams) frame.getLayoutParams();
         flp.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        flp.removeRule(RelativeLayout.BELOW);
+        flp.addRule(RelativeLayout.BELOW, header.getId());
         flp.addRule(RelativeLayout.ABOVE, bar.getId());
         frame.setLayoutParams(flp);
-        // The blocking view must not cover the bar's Save button differently from the frame.
-        if (mBlockingView != null) mBlockingView.bringToFront();
-        supportInvalidateOptionsMenu();
+        mCoverGuide = new com.yalantis.ucrop.view.CoverGuideView(this, mOverlayView);
+        mCoverGuide.setPhotoLabel("Profile photo goes here");
+        ((FrameLayout) frame).addView(mCoverGuide, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mOverlayView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> mCoverGuide.invalidate());
+
+        if (mSimpleRatios != null && !mSimpleRatios.isEmpty()) {
+            highlightSimpleRatio(mSimpleDefaultRatio);
+        }
+        if (mBlockingView != null) {
+            RelativeLayout.LayoutParams bvl = (RelativeLayout.LayoutParams) mBlockingView.getLayoutParams();
+            bvl.removeRule(RelativeLayout.BELOW);
+            bvl.addRule(RelativeLayout.BELOW, header.getId());
+            mBlockingView.setLayoutParams(bvl);
+            mBlockingView.bringToFront();
+        }
+        mSimpleSaveButton.setEnabled(!mShowLoader);
+        mSimpleSaveButton.setAlpha(mShowLoader ? 0.5f : 1f);
     }
 
-    private void selectSimpleChip(TextView selected) {
-        for (TextView chip : mSimpleRatioChips) {
-            boolean on = chip == selected;
+    private void refreshSimpleSave() {
+        if (mSimpleSaveButton == null) return;
+        mSimpleSaveButton.setEnabled(!mShowLoader);
+        mSimpleSaveButton.setAlpha(mShowLoader ? 0.5f : 1f);
+    }
+
+    private String ratioTitle(AspectRatio ratio) {
+        return ratio.getAspectRatioTitle() != null ? ratio.getAspectRatioTitle()
+                : String.format(Locale.US, "%d:%d", (int) ratio.getAspectRatioX(), (int) ratio.getAspectRatioY());
+    }
+
+    private View simpleAction(@DrawableRes int icon, String label, View.OnClickListener click) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView circle = new ImageView(this);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(Color.parseColor("#1E1E22"));
+        circle.setBackground(bg);
+        circle.setImageResource(icon);
+        circle.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int p = dpToPx(14);
+        circle.setPadding(p, p, p, p);
+        col.addView(circle, new LinearLayout.LayoutParams(dpToPx(52), dpToPx(52)));
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(13f);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.topMargin = dpToPx(6);
+        col.addView(text, tl);
+        col.setOnClickListener(click);
+        return col;
+    }
+
+    private void selectSimpleRatio(int index) {
+        if (mSimpleRatios == null || index < 0 || index >= mSimpleRatios.size()) return;
+        AspectRatio ratio = mSimpleRatios.get(index);
+        highlightSimpleRatio(index);
+        mGestureCropImageView.setTargetAspectRatio(ratio.getAspectRatioX() / ratio.getAspectRatioY());
+        mGestureCropImageView.setImageToWrapCropBounds();
+    }
+
+    private void highlightSimpleRatio(int index) {
+        for (int i = 0; i < mSimpleRatioChips.size(); i++) {
+            boolean on = i == index;
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(dpToPx(17));
-            bg.setColor(on ? mActiveControlsWidgetColor : Color.parseColor("#2A2A2A"));
-            chip.setBackground(bg);
-            chip.setTextColor(on ? Color.WHITE : Color.parseColor("#CCCCCC"));
+            bg.setCornerRadius(dpToPx(14));
+            if (on) {
+                bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(mActiveControlsWidgetColor, 0x33));
+                bg.setStroke(dpToPx(2), mActiveControlsWidgetColor);
+            } else {
+                bg.setColor(Color.parseColor("#1E1E22"));
+            }
+            mSimpleRatioChips.get(i).setBackground(bg);
+        }
+        if (mCoverGuide != null && mSimpleRatios != null && index < mSimpleRatios.size()) {
+            mCoverGuide.setRatioLabel(ratioTitle(mSimpleRatios.get(index)));
         }
     }
 
@@ -612,6 +781,7 @@ public class UCropActivity extends AppCompatActivity {
             mBlockingView.setClickable(false);
             mShowLoader = false;
             supportInvalidateOptionsMenu();
+            refreshSimpleSave();
         }
 
         @Override
@@ -882,6 +1052,7 @@ public class UCropActivity extends AppCompatActivity {
         mBlockingView.setClickable(true);
         mShowLoader = true;
         supportInvalidateOptionsMenu();
+        refreshSimpleSave();
 
         mGestureCropImageView.cropAndSaveImage(mCompressFormat, mCompressQuality, new BitmapCropCallback() {
 

@@ -228,7 +228,7 @@ object BackgroundUploadManager {
                 }
                 val text: String = if (outcome.success) {
                     when (job.uploadType) {
-                        "reel" -> "Your Video Uploaded Successfully"
+                        "reel" -> "Your Clip Uploaded Successfully"
                         "status" -> "Your Story Uploaded Successfully"
                         else -> "Your Post Uploaded Successfully"
                     }

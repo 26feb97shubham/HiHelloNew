@@ -140,7 +140,7 @@ class UploadService : Service() {
 
         private fun label(uploadType: String) = when (uploadType) {
             "status" -> "Story"
-            "reel" -> "Video"
+            "reel" -> "Clip"
             else -> "Post"
         }
 

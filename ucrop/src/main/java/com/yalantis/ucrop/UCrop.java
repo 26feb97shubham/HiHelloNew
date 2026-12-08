@@ -34,6 +34,8 @@ public class UCrop {
 
     public static final int REQUEST_CROP = 69;
     public static final int RESULT_ERROR = 96;
+    /** Simple cover cropper: the person tapped "Change photo"; reopen the picker. */
+    public static final int RESULT_CHANGE_PHOTO = 97;
     public static final int MIN_SIZE = 10;
 
     private static final String EXTRA_PREFIX = BuildConfig.LIBRARY_PACKAGE_NAME;
@@ -524,8 +526,8 @@ public class UCrop {
         }
 
         /**
-         * Simple cropper: a row of the given aspect ratio chips plus one full-width Save
-         * button at the bottom (in the active controls colour), no crop item in the toolbar.
+         * Simple cover cropper: header with Cancel / title / Save, ratio tiles from the aspect
+         * ratio options, Change photo / Rotate / Reset (see UCropActivity.setupSimpleRatioBar).
          */
         public void setSimpleRatioBar(boolean simple) {
             mOptionBundle.putBoolean(EXTRA_SIMPLE_RATIO_BAR, simple);

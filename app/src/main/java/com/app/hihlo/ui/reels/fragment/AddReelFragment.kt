@@ -228,7 +228,7 @@ class AddReelFragment : Fragment() {
         binding.caption.setOnClickListener {
             if (!inCaptionStep) return@setOnClickListener
             val title = when (UserPreference.selectedMediaToUpload) {
-                "reel", "video" -> "New Video"
+                "reel", "video" -> "New Clip"
                 "status" -> "New Story"
                 else -> "New Post"
             }
@@ -2651,7 +2651,7 @@ class AddReelFragment : Fragment() {
 //            }
 
             if (isReel) {
-                title.text = "Add Reel"
+                title.text = "Add Clip"
                 ratioScrollView.isVisible = false
                 ratioContainerRow.isVisible = false
                 belowPhotoToolsRow.isVisible = false

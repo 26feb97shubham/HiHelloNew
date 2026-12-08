@@ -1112,47 +1112,23 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    private fun profileOptions(view: View, postId: String, isCover: String) {
-        if (isCover == "TRUE") {
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = {
-                    val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
-                        LOGIN_DATA
-                    )?.payload?.authToken
-                    viewModel.setRemoveCoverApi(token, postId, isCover)
-                },
-                onOption2Click = {
-                    openDeletePostConfirmationDialog(postId)
-                },
-                onOption3Click = {
-                },
-                option1Text = "Set Cover",
-                option2Text = "Delete",
-                option3Text = "Cancel",
-                option1ImageRes = R.drawable.ic_set_cover,
-                option2ImageRes = R.drawable.delete_icon,
-                option3ImageRes = R.drawable.ic_cancel_red
-            )
-            popup.show()
-        } else {
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = {
-                    openDeletePostConfirmationDialog(postId)
-                },
-                onOption2Click = {
-                },
-                option1Text = "Delete",
-                option2Text = "Cancel",
-                option1ImageRes = R.drawable.delete_icon,
-                option2ImageRes = R.drawable.ic_cancel_red
-            )
-            popup.show()
-        }
+    /** Own post menu: Delete / Cancel. No "Set Cover": the cover is set only from the
+     *  profile cover itself (Ajay, 2026-12-08). */
+    private fun profileOptions(view: View, postId: String, @Suppress("UNUSED_PARAMETER") isCover: String) {
+        val popup = ReusablePopup(
+            context = requireContext(),
+            anchorView = view,
+            onOption1Click = {
+                openDeletePostConfirmationDialog(postId)
+            },
+            onOption2Click = {
+            },
+            option1Text = "Delete",
+            option2Text = "Cancel",
+            option1ImageRes = R.drawable.delete_icon,
+            option2ImageRes = R.drawable.ic_cancel_red
+        )
+        popup.show()
     }
 
     fun openDeletePostConfirmationDialog(postId: String) {
@@ -2094,7 +2070,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         uploadDoneDialog?.dismiss()
         val what = when (uploadType) {
             "status" -> "Story"
-            "reel" -> "Reel"
+            "reel" -> "Clip"
             else -> "Post"
         }
         val dialog = android.app.Dialog(requireContext())

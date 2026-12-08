@@ -45,7 +45,7 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.HomeNew.StatusModel.StatusViewModel
 import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
-import com.app.hihlo.ui.home.adapter.AdapterUserPostList
+import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
 import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel
 import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
@@ -83,7 +83,11 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
     var position: Int = 0
     var positionToComment: Int = 0
     var postId = ""
-    var adapter: AdapterUserPostList? = null
+    /** Same feed cards as Home (Ajay, 2026-12-08): photos, carousels and videos. */
+    var adapter: PostsAdapter? = null
+    private var feedPosts: List<Post> = emptyList()
+    private var activeFeedHolder: PostsAdapter.PostViewHolder? = null
+    private var forcedFeedHolder: PostsAdapter.PostViewHolder? = null
     private val viewModel4: ReelsViewModel by viewModels()
     private val viewModel5: HomeViewModel by viewModels()
     var totalAvailableCoins: Int? = null
@@ -132,31 +136,225 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
 
 
     private fun setUI() {
-        when (from) {
-            "home" -> {
-                binding.headerLayout.isVisible = false
-            }
+        // Ajay (2026-12-08): an opened post always has the Back button on top.
+        binding.headerLayout.isVisible = true
+        binding.backButton.setOnClickListener { findNavController().popBackStack() }
+    }
 
-            else -> {
-                binding.headerLayout.isVisible = true
-                binding.backButton.setOnClickListener { findNavController().popBackStack() }
-            }
-        }
+    override fun onDestroyView() {
+        activeFeedHolder = null
+        forcedFeedHolder = null
+        adapter?.releaseSharedPlayer()
+        super.onDestroyView()
     }
 
     private fun setAdapter(imagePosition: Int = 0) {
-        adapter = AdapterUserPostList(homePosts, profilePosts, from, ::getSelectedPost).apply {
-            targetPostPosition = position
-            targetImagePosition = imagePosition
+        feedPosts = if (from == "home") homePosts else profilePosts.data.map { it.toFeedPost() }
+        feedPosts.getOrNull(position)?.selectedImageIndex = imagePosition
+        val feed = PostsAdapter(
+            actionListener = object : PostsAdapter.PostActionListener {
+                override fun onPostAction(post: Post, action: PostsAdapter.PostClickAction, position: Int, view: View) {
+                    onFeedAction(post, action, position, view)
+                }
+            },
+            onPostClick = null
+        )
+        feed.onVideoFocusRequest = { holder ->
+            forcedFeedHolder = holder
+            updateActiveFeedVideo()
         }
-        binding.postListRecycler.adapter = adapter
+        adapter = feed
+        binding.postListRecycler.itemAnimator = null
+        binding.postListRecycler.adapter = feed
+        feed.setPosts(feedPosts, emptyList(), viewModel5.stories)
         scrollToRecyclerPosition(position)
         viewLifecycleOwner.lifecycleScope.launch {
             delay(50)
             scrollToRecyclerPosition(position)
             delay(200)
             scrollToRecyclerPosition(position)
+            delay(150)
+            updateActiveFeedVideo()
         }
+    }
+
+    /** A profile grid post shown as a Home feed post. */
+    private fun Data.toFeedPost(): Post {
+        val myId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.userId
+        val creator = com.app.hihlo.model.home.response.CreatorDetail(
+            interest_id = 0,
+            interest_name = "",
+            user_live_status = "",
+            profile_image = creator_profile_image ?: "",
+            name = creator_name ?: "",
+            city = userCity ?: "",
+            country = userCountry ?: "",
+            gender_id = 0,
+            gender_name = "",
+            interest_image = "",
+            is_creator = 0,
+            isStoryUploaded = is_story_uploaded,
+            myStory = null,
+            username = creator_username ?: ""
+        )
+        return Post(
+            asset_url = asset_url,
+            asset_type = asset_type,
+            playback_url = playback_url,
+            media = media.map {
+                com.app.hihlo.model.home.response.PostMedia(
+                    id = it.id, post_id = it.post_id, media_type = it.media_type,
+                    original_url = it.original_url, thumbnail_url = it.thumbnail_url,
+                    playback_url = it.playback_url, sort_order = it.sort_order, created_at = it.created_at
+                )
+            }.takeIf { it.isNotEmpty() },
+            thumbnail = thumbnail,
+            isLiked = isLiked ?: isPostLiked,
+            is_follow = if (user_id != null && user_id == myId) 1 else if (RTVariable.USER_IS_FOLLOWING) 1 else 0,
+            likesCount = likesCount,
+            commentsCount = commentsCount,
+            caption = caption,
+            created_at = created_at,
+            id = id,
+            user_id = user_id ?: creator_id,
+            post_height_size = post_height_size,
+            creatorDetail = creator,
+            is_cover = is_cover,
+            selectedImageIndex = selectedImageIndex,
+            selectedImageUrl = selectedImageUrl
+        )
+    }
+
+    private fun onFeedAction(post: Post, action: PostsAdapter.PostClickAction, position: Int, view: View) {
+        positionToComment = position
+        val data = if (from == "home") Data() else profilePosts.data.getOrNull(position) ?: Data()
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.authToken
+        when (action) {
+            PostsAdapter.PostClickAction.LIKE, PostsAdapter.PostClickAction.UNLIKE -> {
+                viewModel.hitLikeReelApi(token, post.id.toString())
+                data.isLiked = post.isLiked
+                data.likesCount = post.likesCount
+            }
+            PostsAdapter.PostClickAction.OPTIONS_MENU -> {
+                activeFeedHolder?.pauseVideo()
+                val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+                    ?.payload?.userId.toString()
+                if (post.user_id.toString() == loginUserId) {
+                    profileOptions(view, post.id.toString(), "")
+                } else {
+                    homeOptions(
+                        view,
+                        post.user_id.toString(),
+                        post.creatorDetail?.name ?: post.creatorDetail?.username,
+                        post.creatorDetail?.profile_image,
+                        post.creatorDetail?.username
+                    )
+                }
+            }
+            PostsAdapter.PostClickAction.SHARE -> {
+                activeFeedHolder?.pauseVideo()
+                sharePost(post.asset_url.toString())
+            }
+            PostsAdapter.PostClickAction.COMMENT -> {
+                activeFeedHolder?.pauseVideo()
+                getSelectedPost(post, data, 3, position, view, view)
+            }
+            PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> {
+                getSelectedPost(post, data, 1, position, view, view)
+            }
+            PostsAdapter.PostClickAction.POST_FOLLOW -> getSendFollow(post.user_id.toString(), position)
+            PostsAdapter.PostClickAction.POST_UNFOLLOW -> {
+                UnfollowUserDialog.show(
+                    requireContext(),
+                    post.creatorDetail?.username ?: post.creatorDetail?.name,
+                    post.creatorDetail?.profile_image
+                ) { getSendUnFollow(post.user_id.toString(), position) }
+            }
+            PostsAdapter.PostClickAction.GIFT -> {
+                activeFeedHolder?.pauseVideo()
+                openCoinsBottomSheet(
+                    post.id ?: 0,
+                    post.user_id ?: 0,
+                    post.creatorDetail?.name ?: post.creatorDetail?.username ?: ""
+                )
+            }
+            PostsAdapter.PostClickAction.TOWARDS_STORY -> {
+                if (!::statusListGlobal.isInitialized || statusListGlobal.isEmpty()) return
+                val location = IntArray(2)
+                view.getLocationOnScreen(location)
+                val intent = Intent(requireContext(), PlayStatusActivity::class.java)
+                intent.putExtra("story_list", Gson().toJson(RTVariable.statusListGlobal.drop(1)))
+                intent.putExtra("is_play_single", true)
+                intent.putExtra("user_id", post.user_id.toString())
+                intent.putExtra("start_x", location[0] + view.width / 2)
+                intent.putExtra("start_y", location[1] + view.height / 2)
+                intent.putExtra("start_width", view.width)
+                intent.putExtra("start_height", view.height)
+                startActivity(intent)
+                requireActivity().overridePendingTransition(0, 0)
+            }
+            else -> Unit
+        }
+    }
+
+    /** Every post of [userId] on this page shows the new follow state. */
+    private fun setFollowState(userId: String, following: Boolean) {
+        val v = if (following) 1 else 0
+        feedPosts.forEachIndexed { i, p ->
+            if (p.user_id.toString() == userId) adapter?.updateFollow(i, v)
+        }
+    }
+
+    /** Home's autoplay rule: the video more than half on screen plays, only one at a time. */
+    private fun updateActiveFeedVideo() {
+        if (_binding == null) return
+        if (!isResumed) {
+            activeFeedHolder?.pauseVideo()
+            return
+        }
+        val rv = binding.postListRecycler
+        val rvRect = android.graphics.Rect()
+        if (!rv.getGlobalVisibleRect(rvRect)) return
+        rvRect.top += rv.paddingTop
+        val mediaRect = android.graphics.Rect()
+        fun visibleFraction(holder: PostsAdapter.PostViewHolder): Float {
+            val media = holder.mediaView
+            if (!holder.itemView.isAttachedToWindow || !media.isShown || media.height <= 0) return 0f
+            if (!media.getGlobalVisibleRect(mediaRect)) return 0f
+            if (!mediaRect.intersect(rvRect)) return 0f
+            return mediaRect.height().toFloat() / media.height
+        }
+        val holders = ArrayList<PostsAdapter.PostViewHolder>()
+        for (i in 0 until rv.childCount) {
+            (rv.getChildViewHolder(rv.getChildAt(i)) as? PostsAdapter.PostViewHolder)?.let { holders.add(it) }
+        }
+        val current = activeFeedHolder
+        val forced = forcedFeedHolder
+        forcedFeedHolder = null
+        var best: PostsAdapter.PostViewHolder? = null
+        if (forced != null && forced in holders && forced.hasVideoInFocus()) {
+            best = forced
+        } else if (current != null && current in holders && current.hasVideoInFocus() &&
+            visibleFraction(current) >= 0.5f
+        ) {
+            best = current
+        } else {
+            var bestFraction = 0f
+            for (h in holders) {
+                if (!h.hasVideoInFocus()) continue
+                val f = visibleFraction(h)
+                if (f >= 0.5f && f > bestFraction) {
+                    bestFraction = f
+                    best = h
+                }
+            }
+        }
+        if (current != null && current !== best) current.deactivateForScroll()
+        for (h in holders) if (h !== best && h.isFeedActive) h.deactivateForScroll()
+        best?.activate()
+        activeFeedHolder = best
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -171,10 +369,10 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     delay(1000)
                     if (RTVariable.COMMENT_DELETED) {
                         RTVariable.COMMENT_DELETED = false
-                        adapter?.update_comment_count(
-                            RTVariable.COMMENT_COUNT,
-                            RTVariable.POST_POSITION
-                        )
+                        feedPosts.getOrNull(RTVariable.POST_POSITION)?.let { p ->
+                            p.commentsCount = RTVariable.COMMENT_COUNT
+                            adapter?.refreshPost(p)
+                        }
                     }
 
                     if (RTVariable.IS_STATUS_VIEWER_ACTIVATED) {
@@ -187,6 +385,10 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         }
 
         binding.postListRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                updateActiveFeedVideo()
+            }
+
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 super.onScrollStateChanged(recyclerView, newState)
 
@@ -265,6 +467,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
 
     override fun onPause() {
         Log.d("BACK_DELAY_DEBUG", "UserPostListFragment onPause: ${System.currentTimeMillis()}")
+        activeFeedHolder?.deactivateForScroll()
+        activeFeedHolder = null
         val layoutManager = binding.postListRecycler.layoutManager as LinearLayoutManager
         val firstVisible = layoutManager.findFirstVisibleItemPosition()
         val lastVisible = layoutManager.findLastVisibleItemPosition()
@@ -275,6 +479,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
 
     override fun onResume() {
         super.onResume()
+        binding.postListRecycler.post { updateActiveFeedVideo() }
         if (UserDataManager.isUserInnerPostIsResume(requireContext())) {
             UserDataManager.setUserInnerPostIsResume(requireContext(), false)
             scrollToRecyclerPosition(UserDataManager.get_postCommentPosition(requireContext()))
@@ -352,10 +557,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                             viewModel5.profileImage = it.data.payload.myProfile.profileImage
                             Log.e("TAG", "Home success: ${myStoryData}")
                             Log.e("TAG", "Home success: ${allStory}")
-                            adapter?.addStory(
-                                listOf(it.data.payload.my_story ?: MyStory()),
-                                it.data.payload.stories
-                            )
+                            adapter?.updateStories(it.data.payload.stories)
                         }
                     }
                 }
@@ -875,7 +1077,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         Toast.LENGTH_SHORT
                     ).show()
                     RTVariable.USER_IS_FOLLOWING = true
-                    adapter?.updateFollow(position)
+                    setFollowState(user_id, true)
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -905,7 +1107,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         "Unfollow successfully",
                         Toast.LENGTH_SHORT
                     ).show()
-                    adapter?.updateFollow(position)
+                    setFollowState(user_id, false)
                     RTVariable.USER_IS_FOLLOWING = false
                 } else {
                     Toast.makeText(
@@ -999,47 +1201,23 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         }
     }
 
-    private fun profileOptions(view: View, postId: String, isCover: String) {
-        if (isCover == "TRUE") {
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = {
-                    val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
-                        LOGIN_DATA
-                    )?.payload?.authToken
-                    homeViewModel.setRemoveCoverApi(token, postId, isCover)
-                },
-                onOption2Click = {
-                    openDeletePostConfirmationDialog(postId)
-                },
-                onOption3Click = {
-                },
-                option1Text = "Set Cover",
-                option2Text = "Delete",
-                option3Text = "Cancel",
-                option1ImageRes = R.drawable.ic_set_cover,
-                option2ImageRes = R.drawable.delete_icon,
-                option3ImageRes = R.drawable.ic_cancel_red
-            )
-            popup.show()
-        }else{
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = {
-                    openDeletePostConfirmationDialog(postId)
-                },
-                onOption2Click = {
-                },
-                option1Text = "Delete",
-                option2Text = "Cancel",
-                option1ImageRes = R.drawable.delete_icon,
-                option2ImageRes = R.drawable.ic_cancel_red
-            )
-            popup.show()
-        }
+    /** Own post menu: Delete / Cancel. No "Set Cover": the cover is set only from the
+     *  profile cover itself (Ajay, 2026-12-08). */
+    private fun profileOptions(view: View, postId: String, @Suppress("UNUSED_PARAMETER") isCover: String) {
+        val popup = ReusablePopup(
+            context = requireContext(),
+            anchorView = view,
+            onOption1Click = {
+                openDeletePostConfirmationDialog(postId)
+            },
+            onOption2Click = {
+            },
+            option1Text = "Delete",
+            option2Text = "Cancel",
+            option1ImageRes = R.drawable.delete_icon,
+            option2ImageRes = R.drawable.ic_cancel_red
+        )
+        popup.show()
     }
 
     private fun homeOptions(

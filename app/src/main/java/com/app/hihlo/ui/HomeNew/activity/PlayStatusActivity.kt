@@ -598,6 +598,42 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
+    /** Full story caption in a bottom sheet; transparent backdrop (no dim), story paused. */
+    private fun showCaptionSheet(fullText: String) {
+        pauseStory()
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val content = layoutInflater.inflate(R.layout.sheet_story_caption, null)
+        content.findViewById<TextView>(R.id.tvCaptionSheetText).text = fullText
+        // A long caption scrolls inside the sheet; the sheet never passes 60% of the screen.
+        val maxScroll = (resources.displayMetrics.heightPixels * 0.6f).toInt()
+        val scroll = content.findViewById<View>(R.id.captionSheetScroll)
+        scroll.viewTreeObserver.addOnGlobalLayoutListener(object :
+            android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                if (scroll.height > maxScroll) {
+                    scroll.layoutParams = scroll.layoutParams.apply { height = maxScroll }
+                }
+            }
+        })
+        sheet.setContentView(content)
+        binding.moreLessText.rotation = 180f
+        binding.moreLessText.contentDescription = "Hide full caption"
+        sheet.setOnShowListener {
+            sheet.behavior.state =
+                com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+            sheet.behavior.skipCollapsed = true
+        }
+        sheet.setOnDismissListener {
+            binding.moreLessText.rotation = 0f
+            binding.moreLessText.contentDescription = "Show full caption"
+            resumeStory()
+        }
+        sheet.show()
+        // No grey background behind the sheet: fully transparent, story visible.
+        com.app.hihlo.utils.SheetChrome.clean(sheet, 0xFF1E1E20.toInt())
+    }
+
     /** "More" sheet, same options as Instagram's own-story menu (icons + dividers). */
     private fun showOwnStoryMoreSheet() {
         pauseStory()
@@ -1347,25 +1383,9 @@ class PlayStatusActivity : AppCompatActivity() {
             resumeStory()
         }
 
-        // Chevron box (reference): opens the full caption from the bottom of the
-        // screen over the story; tap the box or the text again to close it.
-        binding.moreLessText.setOnClickListener {
-            if (isCaptionExpanded) {
-                collapse()
-                return@setOnClickListener
-            }
-            pauseStory()
-            isCaptionExpanded = true
-            setCaptionBackground(true)
-            binding.captionCollapsed.visibility = View.GONE
-            binding.captionExpanded.visibility = View.VISIBLE
-            binding.captionExpanded.text = fullText
-            binding.captionExpanded.movementMethod = ScrollingMovementMethod()
-            binding.captionExpanded.highlightColor = Color.TRANSPARENT
-            binding.moreLessText.rotation = 180f
-            binding.moreLessText.contentDescription = "Hide full caption"
-            applyCaptionPosition()
-        }
+        // Chevron box: opens the full caption in a bottom sheet with NO grey dim behind it
+        // (Ajay, 2026-12-08). The story stays paused while the sheet is open.
+        binding.moreLessText.setOnClickListener { showCaptionSheet(fullText) }
 
         // Touch conflict fix: a tap (not a scroll) on the open caption closes it.
         var isScrolling = false

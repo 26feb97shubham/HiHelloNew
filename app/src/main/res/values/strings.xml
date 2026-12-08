@@ -160,4 +160,7 @@
         <item>Female</item>
         <item>Others</item>
     </string-array>
+    <string name="follow_pill_follow">Follow</string>
+    <string name="follow_pill_following">Following</string>
+    <string name="caption_more">More</string>
 </resources>

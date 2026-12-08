@@ -182,32 +182,28 @@
 
             </LinearLayout>
 
-            <LinearLayout
+            <!-- Outlined "Follow" pill, same size and font as the Reels one (reel reference design). -->
+            <FrameLayout
                 android:id="@+id/followButtonLayout"
-                android:layout_width="38dp"
-                android:layout_height="26dp"
-                android:orientation="vertical"
-                android:gravity="center"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:visibility="visible"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="10dp"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toStartOf="@+id/sideOptions"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView">
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/followButtonImage"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/ic_follow_user"
-                    android:scaleType="fitCenter" />
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/followButtonText"
+                    style="@style/FollowPillText" />
 
-            </LinearLayout>
+            </FrameLayout>
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/sideOptions"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_marginEnd="14dp"
+                android:layout_marginEnd="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_three_lines_filter"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
@@ -232,7 +228,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/manrope_semibold"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
@@ -244,14 +240,10 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
 
-            <androidx.appcompat.widget.AppCompatTextView
+            <!-- Caption "more": small outlined box with a thin down chevron (reel reference design). -->
+            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_bold"
-                android:text="...More"
-                android:textColor="@color/theme"
-                android:textSize="13dp"
+                style="@style/CaptionMoreButton"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -261,7 +253,7 @@
                 android:id="@+id/captionExpanded"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white_FEFEFF"
                 android:textSize="13dp"
                 android:visibility="gone"

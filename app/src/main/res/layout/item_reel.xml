@@ -141,20 +141,6 @@
             app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />
 
         <com.app.hihlo.utils.ShadowIconView
-            android:id="@+id/sideOptions"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginTop="8dp"
-            android:scaleType="fitCenter"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_three_lines_filter"
-            app:layout_constraintTop_toTopOf="@+id/userDetailsLayout"
-            app:layout_constraintEnd_toEndOf="@id/sideOptionsRecycler"
-            app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />
-
-        <com.app.hihlo.utils.ShadowIconView
             android:id="@+id/shareReel"
             android:layout_width="26dp"
             android:layout_height="26dp"
@@ -188,7 +174,7 @@
             android:paddingBottom="0dp"
             android:layout_marginBottom="4dp"
             app:layout_constraintBottom_toTopOf="@+id/reelProgressBar"
-            app:layout_constraintEnd_toStartOf="@+id/sideOptionsRecycler"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -236,25 +222,25 @@
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
 
-            <LinearLayout
+            <!-- Outlined "Follow" pill (reel reference design). marginEnd keeps the
+                 three-line icon column (50dp rail minus 10dp padding) free. -->
+            <FrameLayout
                 android:id="@+id/followButtonLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:gravity="center"
-                android:orientation="vertical"
+                android:layout_marginEnd="38dp"
                 android:visibility="visible"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView">
 
-                <com.app.hihlo.utils.ShadowIconView
-                    android:id="@+id/followButtonImage"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_follow_user" />
-            </LinearLayout>
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/followButtonText"
+                    style="@style/FollowPillText"
+                    android:shadowColor="#66000000"
+                    android:shadowRadius="3" />
+            </FrameLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/nameLayout"
@@ -262,6 +248,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_marginEnd="6dp"
+                app:layout_goneMarginEnd="40dp"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toStartOf="@+id/followButtonLayout"
                 app:layout_constraintStart_toEndOf="@+id/userImageCardView"
@@ -376,7 +363,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/manrope_semibold"
                     android:maxLines="1"
                     android:textColor="@color/white_FEFEFF"
                     android:textSize="13sp"
@@ -385,20 +372,12 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <!-- "More" button -->
-                <androidx.appcompat.widget.AppCompatTextView
+                <!-- Caption "more": outlined box + thin chevron, lined up under the
+                     three-line icon (reel reference design). -->
+                <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/moreLessText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/manrope_bold"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="4dp"
-                    android:text="More"
-                    android:textColor="@color/theme"
-                    android:textSize="13sp"
+                    style="@style/CaptionMoreButton"
+                    android:layout_marginEnd="3dp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="@id/captionCollapsed"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -409,7 +388,7 @@
                     android:id="@+id/captionExpanded"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/manrope_semibold"
                     android:maxLines="15"
                     android:textColor="@color/white_FEFEFF"
                     android:textSize="13sp"
@@ -438,6 +417,23 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
+             to the screen edge so the caption "more" box sits under this icon) so it stays
+             on top and keeps its taps. Centred on the Follow row: 50dp avatar, 24dp icon. -->
+        <com.app.hihlo.utils.ShadowIconView
+            android:id="@+id/sideOptions"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginTop="13dp"
+            android:scaleType="fitCenter"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_three_lines_filter"
+            app:layout_constraintTop_toTopOf="@+id/userDetailsLayout"
+            app:layout_constraintEnd_toEndOf="@id/sideOptionsRecycler"
+            app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />
 
         <com.app.hihlo.ui.reels.view.ReelProgressBar
             android:id="@+id/reelProgressBar"

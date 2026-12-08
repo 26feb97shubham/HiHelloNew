@@ -237,18 +237,34 @@
                 <!-- Tools: the SAME rail as the story editor (Ajay, 2026-12-07: Story, Post and
                      Video show exactly the same options): Text, Stickers, Music, Effects,
                      Draw, Save, each a label + 44dp circle. Edit and Ratio stay hidden. -->
-                <LinearLayout
-                    android:id="@+id/llTopTools"
+                <!-- The rail stays INSIDE the photo frame (top and bottom tied to pagerContainer).
+                     On a short frame (16:9, 4:3) it scrolls instead of hanging over the ratio
+                     chips, the thumbnail strip and Next below the photo. -->
+                <androidx.core.widget.NestedScrollView
+                    android:id="@+id/postToolRailScroll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginEnd="10dp"
+                    android:layout_marginBottom="8dp"
                     android:elevation="12dp"
+                    android:fadingEdgeLength="16dp"
+                    android:overScrollMode="never"
+                    android:requiresFadingEdge="vertical"
+                    android:scrollbars="none"
+                    app:layout_constrainedHeight="true"
+                    app:layout_constraintBottom_toBottomOf="@id/pagerContainer"
+                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
+                    app:layout_constraintTop_toTopOf="@id/pagerContainer"
+                    app:layout_constraintVertical_bias="0">
+
+                <LinearLayout
+                    android:id="@+id/llTopTools"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:gravity="end"
                     android:orientation="vertical"
-                    android:visibility="visible"
-                    app:layout_constraintEnd_toEndOf="@id/pagerContainer"
-                    app:layout_constraintTop_toTopOf="@id/pagerContainer">
+                    android:visibility="visible">
 
                     <LinearLayout
                         android:id="@+id/toolText"
@@ -570,6 +586,7 @@
                     </LinearLayout>
 
                 </LinearLayout>
+                </androidx.core.widget.NestedScrollView>
 
                 <!-- Dot page indicator -->
                 <LinearLayout

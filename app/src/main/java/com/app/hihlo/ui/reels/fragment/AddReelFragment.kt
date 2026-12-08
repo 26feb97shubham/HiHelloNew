@@ -1767,7 +1767,8 @@ class AddReelFragment : Fragment() {
         view.visibility = View.VISIBLE
         view.bringToFront()
         activeDrawView = view
-        binding.llTopTools.isVisible = false
+        // INVISIBLE, not GONE: the rail's space holds the ratio row / strip below it in place.
+        binding.llTopTools.visibility = View.INVISIBLE
         binding.rvFilters.isVisible = false
         binding.editPanel.isVisible = false
         // A swipe would change the photo instead of drawing.

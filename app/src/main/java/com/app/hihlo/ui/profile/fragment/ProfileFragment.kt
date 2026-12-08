@@ -1306,9 +1306,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             }
             bioEditText.text = bioText(userDetails.about)
             bioEditText.isVisible = !userDetails.about.isNullOrBlank()
-            com.app.hihlo.utils.MoreTextSheet.bindChevron(
-                bioEditText, bioMoreChevron, "Bio", userDetails.about?.trim()
-            )
+            // Bio "more" opens the rest right below the 3 lines (Ajay, 2026-12-08).
+            com.app.hihlo.utils.MoreTextSheet.bindInline(bioEditText, bioMoreChevron, 3)
             binding.profileDetailsRecycler.adapter = ShowProfileDetailsAdapter(profileDetailChips(userDetails))
             Glide.with(requireContext()).load(userDetails.profile_image)
                 .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)

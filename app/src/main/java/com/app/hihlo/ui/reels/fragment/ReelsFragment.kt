@@ -2233,21 +2233,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     )
                 }
             }
-            onHeightMeasuredCallback = { heightPx ->
-                if (isMoreMode && heightPx > 0 && isAdded && context != null) {
-                    setOnlyCurrentReelVisible(true)
-                    val standardRadius = TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP,
-                        22f,
-                        resources.displayMetrics
-                    )
-                    val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(heightPx.toFloat())
-                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
-                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
-                    (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
-                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
-                }
-            }
+            // Caption "more" (Ajay, 2026-12-08): the sheet lies OVER the video; the video keeps
+            // its place and size, so the measured sheet height no longer resizes the reel.
+            onHeightMeasuredCallback = { _ -> }
             var isSheetSettled = false
             onSlideCallback = { slideOffset, sheetTop, sheetHeight ->
                 if (isAdded && context != null) {
@@ -2259,7 +2247,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         resources.displayMetrics
                     )
 
-                    if (sheetHeight > 0f) {
+                    if (sheetHeight > 0f && !isMoreMode) {
                         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(sheetHeight)
                         (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
                         (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
@@ -2291,10 +2279,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     }
                     BottomSheetBehavior.STATE_EXPANDED -> {
                         isSheetSettled = true
-                        binding.viewPager.alpha = 0f
-                        binding.viewPager.visibility = View.INVISIBLE
-                        if (::exoPlayer.isInitialized) {
-                            exoPlayer.pause()
+                        // Caption "more" overlays the video: keep it on screen and playing.
+                        if (!isMoreMode) {
+                            binding.viewPager.alpha = 0f
+                            binding.viewPager.visibility = View.INVISIBLE
+                            if (::exoPlayer.isInitialized) {
+                                exoPlayer.pause()
+                            }
                         }
                     }
                     BottomSheetBehavior.STATE_HIDDEN -> {
@@ -2316,7 +2307,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             restoreReelVideo()
         }
 
-        moveReelVideoUp(isMoreMode)
+        // Caption "more": no move-up, the sheet overlaps the video (Ajay, 2026-12-08).
+        if (!isMoreMode) moveReelVideoUp(isMoreMode)
         if (::exoPlayer.isInitialized) {
             val isMuted = UserDataManager.isReelMute(requireContext())
             exoPlayer.volume = if (isMuted) 0f else 1f

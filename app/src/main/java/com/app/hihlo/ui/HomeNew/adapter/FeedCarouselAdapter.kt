@@ -108,8 +108,39 @@ class FeedCarouselAdapter(
         val progressBar: ProgressBar,
         val playerView: androidx.media3.ui.PlayerView,
         val playIcon: ImageView,
-        val muteButton: ImageView
+        val muteButton: ImageView,
+        /** Thin progress line at the bottom of a video page, same as single feed videos. */
+        val progressTrack: FrameLayout,
+        val progressFill: View
     ) : RecyclerView.ViewHolder(container)
+
+    private fun setProgress(holder: ImageViewHolder, ratio: Float) {
+        holder.progressFill.pivotX = 0f
+        holder.progressFill.scaleX = ratio.coerceIn(0f, 1f)
+    }
+
+    private val progressTick = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            val rv = attachedRecycler ?: return
+            val dur = p.duration
+            if (dur > 0) holderAt(playingPosition)?.let { setProgress(it, p.currentPosition.toFloat() / dur) }
+            if (p.playWhenReady) rv.postOnAnimation(this)
+        }
+    }
+
+    private fun startProgress() {
+        val rv = attachedRecycler ?: return
+        rv.removeCallbacks(progressTick)
+        rv.postOnAnimation(progressTick)
+    }
+
+    private fun stopProgress() {
+        attachedRecycler?.removeCallbacks(progressTick)
+    }
+
+    /** A page that should play but wasn't laid out yet when asked; it plays when bound. */
+    private var pendingPosition = RecyclerView.NO_POSITION
 
     // ----- Video pages: one player for the whole carousel ------------------
 
@@ -156,6 +187,7 @@ class FeedCarouselAdapter(
     /** Screen paused / drawer open: keep the video loaded, just pause it. */
     fun pause() {
         player?.pause()
+        stopProgress()
     }
 
     /** The feed's one mute setting changed: follow it (volume + icons). */
@@ -178,8 +210,9 @@ class FeedCarouselAdapter(
         }
     }
 
-    private fun play(position: Int) {
-        val holder = holderAt(position) ?: return
+    private fun play(position: Int, bound: ImageViewHolder? = null) {
+        val holder = bound ?: holderAt(position) ?: run { pendingPosition = position; return }
+        pendingPosition = RecyclerView.NO_POSITION
         val item = items.getOrNull(position) ?: return
         val url = format(item.videoUrl ?: item.url)
         val ctx = holder.container.context
@@ -196,20 +229,25 @@ class FeedCarouselAdapter(
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         holderAt(playingPosition)?.playIcon?.visibility =
                             if (isPlaying) View.GONE else View.VISIBLE
+                        if (isPlaying) startProgress()
                     }
                 })
                 player = created
             }
         if (playingPosition != position) {
+            // Swiped to (next or previous): always from the start, like Instagram.
             playingPosition = position
             p.setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
             p.prepare()
+            setProgress(holder, 0f)
         }
         p.volume = if (isMuted()) 0f else 1f
         holder.playerView.player = p
         holder.playerView.visibility = View.VISIBLE
         updateMuteIcon(holder)
+        holder.progressTrack.visibility = View.VISIBLE
         p.play()
+        startProgress()
         watchLifecycle(holder.container)
     }
 
@@ -218,6 +256,8 @@ class FeedCarouselAdapter(
         if (player == null && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
         val position = playingPosition
         playingPosition = RecyclerView.NO_POSITION
+        pendingPosition = RecyclerView.NO_POSITION
+        stopProgress()
         holderAt(position)?.let { resetVideoPage(it) }
         player?.release()
         player = null
@@ -238,6 +278,7 @@ class FeedCarouselAdapter(
         if (p.isPlaying) {
             userPaused = true
             p.pause()
+            stopProgress()
         } else {
             userPaused = false
             p.volume = if (isMuted()) 0f else 1f
@@ -252,12 +293,14 @@ class FeedCarouselAdapter(
         holder.imageView.visibility = View.VISIBLE
         val isVideo = items.getOrNull(holder.bindingAdapterPosition)?.isVideo == true
         holder.playIcon.visibility = if (isVideo) View.VISIBLE else View.GONE
+        setProgress(holder, 0f)
     }
 
     private fun updateMuteIcon(holder: ImageViewHolder) {
         holder.muteButton.setImageResource(
-            if (isMuted()) com.app.hihlo.R.drawable.ic_tool_volume_off
-            else com.app.hihlo.R.drawable.ic_tool_volume_on
+            // Same icons as the single feed video's mute button.
+            if (isMuted()) com.app.hihlo.R.drawable.mute_icon
+            else com.app.hihlo.R.drawable.un_mute_icon
         )
     }
 
@@ -332,12 +375,35 @@ class FeedCarouselAdapter(
         }
         container.addView(playIcon)
 
+        // Thin progress line at the bottom, same as a single feed video (2dp, white on 25% white).
+        val progressTrack = FrameLayout(parent.context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, (2 * density).toInt().coerceAtLeast(2), Gravity.BOTTOM
+            )
+            setBackgroundColor(android.graphics.Color.parseColor("#40FFFFFF"))
+            visibility = View.GONE
+        }
+        val progressFill = View(parent.context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(android.graphics.Color.WHITE)
+            pivotX = 0f
+            scaleX = 0f
+        }
+        progressTrack.addView(progressFill)
+        container.addView(progressTrack)
+
+        // Same size, place and look as the single feed video's mute button (30dp, 12dp in).
         val muteButton = ImageView(parent.context).apply {
-            val size = (32 * density).toInt()
+            val size = (30 * density).toInt()
             layoutParams = FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.END).apply {
-                val m = (10 * density).toInt()
+                val m = (12 * density).toInt()
                 setMargins(m, m, m, m)
             }
+            imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            isClickable = true
+            isFocusable = true
             setBackgroundResource(com.app.hihlo.R.drawable.bg_feed_mute_circle)
             val pad = (7 * density).toInt()
             setPadding(pad, pad, pad, pad)
@@ -375,7 +441,9 @@ class FeedCarouselAdapter(
             gestureDetector.onTouchEvent(event)
         }
 
-        val holder = ImageViewHolder(container, imageView, progressBar, playerView, playIcon, muteButton)
+        val holder = ImageViewHolder(
+            container, imageView, progressBar, playerView, playIcon, muteButton, progressTrack, progressFill
+        )
         holderRef = holder
         muteButton.setOnClickListener {
             // One mute setting for the whole feed, like Instagram: the feed's setter
@@ -402,6 +470,9 @@ class FeedCarouselAdapter(
         holder.imageView.visibility = View.VISIBLE
         holder.playIcon.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
+        holder.progressTrack.visibility = if (item.isVideo) View.VISIBLE else View.GONE
+        if (position != playingPosition) setProgress(holder, 0f)
+        val playWhenBound = item.isVideo && position == pendingPosition
         if (item.isVideo) updateMuteIcon(holder)
         holder.imageView.scaleType =
             if (item.isVideo) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
@@ -416,7 +487,7 @@ class FeedCarouselAdapter(
                 listOfNotNull(item.url, item.videoUrl).map { format(it) },
                 maxSide
             )
-            if (position == playingPosition) play(position)
+            if (position == playingPosition || playWhenBound) play(position, holder)
             return
         }
         val url = if (item.isVideo) item.thumbnailUrl!! else item.url
@@ -459,7 +530,7 @@ class FeedCarouselAdapter(
             })
             .into(holder.imageView)
         preloadNeighbours(holder.imageView.context, position)
-        if (item.isVideo && position == playingPosition) play(position)
+        if (item.isVideo && (position == playingPosition || playWhenBound)) play(position, holder)
     }
 
     override fun getItemId(position: Int): Long = urls[position].hashCode().toLong()

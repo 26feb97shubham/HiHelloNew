@@ -373,8 +373,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             return
         }
 
-        if (isUploadBottomSheetOpen) {
-            activeVideoHolder?.pauseVideo()
+        if (isUploadBottomSheetOpen || holdFeedVideoForUpload) {
+            pauseAllFeedVideos()
             return
         }
 
@@ -432,6 +432,44 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
         activeVideoHolder = bestVideoHolder
     }
+
+    /**
+     * Ajay (2026-12-08): tapping Upload pauses the feed video, and it stays paused on
+     * every screen of the upload flow (menu, gallery pickers, editors, Thought composer).
+     * It is let go only when the flow closes back to Home ([releaseUploadHoldSoon]) or
+     * Home comes back on screen ([onResume]).
+     */
+    private var holdFeedVideoForUpload = false
+
+    private fun holdFeedVideo() {
+        holdFeedVideoForUpload = true
+        pauseAllFeedVideos()
+    }
+
+    /** Pauses every feed video on screen: single videos and carousel video pages. */
+    private fun pauseAllFeedVideos() {
+        val rv = _binding?.rvPost ?: return
+        for (i in 0 until rv.childCount) {
+            (rv.getChildViewHolder(rv.getChildAt(i)) as? PostsAdapter.PostViewHolder)?.pauseVideo()
+        }
+    }
+
+    /**
+     * A menu / picker / composer of the upload flow closed. If nothing else of the
+     * flow opened (next picker, editor screen), Home is in front again: play.
+     * Waits a moment because the next screen opens right after the dismiss.
+     */
+    private fun releaseUploadHoldSoon() {
+        val rv = _binding?.rvPost ?: return
+        rv.postDelayed({
+            if (_binding == null || !isAdded) return@postDelayed
+            if (!isResumed || isUploadBottomSheetOpen || isOpeningMediaEditor || thoughtComposerOpen) return@postDelayed
+            holdFeedVideoForUpload = false
+            updateActiveVideo()
+        }, 350)
+    }
+
+    private var thoughtComposerOpen = false
 
     /** Set when the user starts a video themselves; the next update plays that one. */
     private var forcedVideoHolder: PostsAdapter.PostViewHolder? = null
@@ -1748,6 +1786,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     override fun onResume() {
         super.onResume()
+        // Back on Home from an upload screen: the feed video may play again.
+        holdFeedVideoForUpload = false
         // Home shows the "Upload Done" card itself while it is on screen.
         BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
         (requireActivity() as? HomeActivity)?.animateShowBottomNav()
@@ -1870,6 +1910,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         ) {
             RTVariable.SELECT_OPTION = false
             selectedBottomSheetType = "post"
+            holdFeedVideo()
 
             val bottomSheet = NewPostPickerBottomsheet()
             bottomSheet.onTabSelected = { tab ->
@@ -1884,6 +1925,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
             bottomSheet.setOnDismissListener {
                 isUploadBottomSheetOpen = false
+                releaseUploadHoldSoon()
 
                 if (!isOpeningMediaEditor) {
                     if (!isAdded || _binding == null) return@setOnDismissListener
@@ -1951,6 +1993,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     fun openVideoPicker() {
         isUploadBottomSheetOpen = true
+        holdFeedVideo()
 
         if (Preferences.getCustomModelPreference<LoginResponse>(
                 requireContext(),
@@ -1974,7 +2017,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
             bottomSheet.setOnDismissListener {
                 isUploadBottomSheetOpen = false
-                updateActiveVideo()
+                releaseUploadHoldSoon()
             }
 
             bottomSheet.setOnEditedMediaListener { uri, type, headline ->
@@ -1995,6 +2038,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             }
             bottomSheet.show(parentFragmentManager, "VideoPickerBottomSheet")
         } else {
+            isUploadBottomSheetOpen = false
+            releaseUploadHoldSoon()
             Utils.showCustom_Snackbar(
                 requireActivity().findViewById(android.R.id.content),
                 "You are not a creator"
@@ -2083,7 +2128,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             requireActivity().overridePendingTransition(R.anim.slide_up, 0)
         }
         if (option == 3) {
-            activeVideoHolder?.pauseVideo()
+            holdFeedVideo()
             // Upload menu from the design: Thought / Post / Story / Clip, under the Upload button.
             com.app.hihlo.utils.UploadMenuPopup(
                 context = requireContext(),
@@ -2093,25 +2138,33 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 onPost = { openPostImagePicker() },
                 onStory = { openStoryPicker() },
                 onClip = { openVideoPicker() },
-                onDismiss = { updateActiveVideo() }
+                // Used to call updateActiveVideo() here, which restarted the video
+                // right before the chosen gallery opened (Ajay: kept playing).
+                onDismiss = { releaseUploadHoldSoon() }
             ).show()
         }
     }
 
     /** Thought (text post) composer from the Thought Flow design; the feed reloads after posting. */
     private fun openThoughtComposer() {
-        activeVideoHolder?.pauseVideo()
-        ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {
+        holdFeedVideo()
+        thoughtComposerOpen = true
+        val dialog = ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {
             if (isAdded && _binding != null) {
                 binding.rvPost.scrollToPosition(0)
                 refreshData()
             }
+        }
+        dialog.setOnDismissListener {
+            thoughtComposerOpen = false
+            releaseUploadHoldSoon()
         }
     }
 
     /** Story gallery (Home "+" -> Story, or the STORY tab of the New post picker). */
     private fun openStoryPicker() {
         isUploadBottomSheetOpen = true
+        holdFeedVideo()
         // Story
         if (Preferences.getCustomModelPreference<LoginResponse>(
                 requireContext(),
@@ -2141,7 +2194,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                     bottomSheet.setOnDismissListener {
                         isUploadBottomSheetOpen = false
-                        updateActiveVideo()
+                        releaseUploadHoldSoon()
                     }
 
                     bottomSheet.setOnEditedMediaListener { uri, type, headline ->
@@ -2163,6 +2216,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     bottomSheet.show(parentFragmentManager, "FilePickerBottomSheet")
                 } else {
                     isUploadBottomSheetOpen = false
+                    releaseUploadHoldSoon()
 
                     Utils.showCustom_Snackbar(
                         requireActivity().findViewById(android.R.id.content),
@@ -2172,6 +2226,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             }
         } else {
             isUploadBottomSheetOpen = false
+            releaseUploadHoldSoon()
             Utils.showCustom_Snackbar(
                 requireActivity().findViewById(android.R.id.content),
                 "You are not a creator"

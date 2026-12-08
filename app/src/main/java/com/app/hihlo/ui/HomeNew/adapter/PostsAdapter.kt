@@ -921,6 +921,8 @@ class PostsAdapter(
         }
 
         fun releasePlayer() {
+            isFeedActive = false
+            carousel()?.stopVideo()
             giveUpPlayer(restoreThumb = binding.root.isAttachedToWindow)
         }
 

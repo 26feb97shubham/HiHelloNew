@@ -378,94 +378,66 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             return
         }
 
-        val layoutManager = binding.rvPost.layoutManager as? LinearLayoutManager ?: return
+        val rv = binding.rvPost
+        val rvRect = android.graphics.Rect()
+        if (!rv.getGlobalVisibleRect(rvRect)) return
 
-        var bestVideoHolder: PostsAdapter.PostViewHolder? = null
-        var bestVisibleHeight = 0
-
-        val firstPosition = layoutManager.findFirstVisibleItemPosition()
-        val lastPosition = layoutManager.findLastVisibleItemPosition()
-
-        if (firstPosition == RecyclerView.NO_POSITION || lastPosition == RecyclerView.NO_POSITION) {
-            return
+        // How much of a post's MEDIA (not the whole card with header and caption) is on screen.
+        val mediaRect = android.graphics.Rect()
+        fun visibleFraction(holder: PostsAdapter.PostViewHolder): Float {
+            val media = holder.mediaView
+            if (!holder.itemView.isAttachedToWindow || !media.isShown || media.height <= 0) return 0f
+            if (!media.getGlobalVisibleRect(mediaRect)) return 0f
+            if (!mediaRect.intersect(rvRect)) return 0f
+            return mediaRect.height().toFloat() / media.height
         }
 
-        // Find the most visible video
-        for (position in firstPosition..lastPosition) {
-            val view = layoutManager.findViewByPosition(position) ?: continue
-            val holder =
-                binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder ?: continue
-            val post = holder.getPost() ?: continue
-            if (post.asset_type?.uppercase() != "V") continue
-            val visibleTop = maxOf(view.top, 0)
-            val visibleBottom = minOf(view.bottom, binding.rvPost.height)
+        // Instagram-style (Ajay, 2026-12-08): the video more than half on screen plays.
+        // The playing one keeps playing until it drops under half (a 30% scroll doesn't
+        // switch); then the next / previous video that is more than half on screen starts.
+        val holders = ArrayList<PostsAdapter.PostViewHolder>()
+        for (i in 0 until rv.childCount) {
+            (rv.getChildViewHolder(rv.getChildAt(i)) as? PostsAdapter.PostViewHolder)?.let { holders.add(it) }
+        }
 
-//            val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-
-//            if (visibleHeight > bestVisibleHeight) {
-//                bestVisibleHeight = visibleHeight
-//                bestVideoHolder = holder
-//            }
-
-            val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-
-            val totalHeight = view.height
-
-            if (totalHeight > 0) {
-                val visiblePercentage = (visibleHeight * 100) / totalHeight
-                if (visiblePercentage >= 50 && visibleHeight > bestVisibleHeight) {
-                    bestVisibleHeight = visibleHeight
+        val current = activeVideoHolder
+        val forced = forcedVideoHolder
+        forcedVideoHolder = null
+        var bestVideoHolder: PostsAdapter.PostViewHolder? = null
+        if (forced != null && forced in holders && forced.hasVideoInFocus()) {
+            // The user tapped / swiped to this video themselves.
+            bestVideoHolder = forced
+        } else if (current != null && current in holders && current.hasVideoInFocus() &&
+            visibleFraction(current) >= VIDEO_PLAY_FRACTION
+        ) {
+            bestVideoHolder = current
+        } else {
+            var bestFraction = 0f
+            for (holder in holders) {
+                if (!holder.hasVideoInFocus()) continue
+                val f = visibleFraction(holder)
+                if (f >= VIDEO_PLAY_FRACTION && f > bestFraction) {
+                    bestFraction = f
                     bestVideoHolder = holder
                 }
             }
-//            Log.d(
-//                "VideoVisibility",
-//                "position=$position " +
-//                        "top=${view.top} " +
-//                        "bottom=${view.bottom} " +
-//                        "height=${view.height} " +
-//                        "visibleHeight=$visibleHeight " +
-//                        "screenHeight=${binding.rvPost.height}"
-//            )
         }
 
-        if (activeVideoHolder !== bestVideoHolder) {
-            // Scrolled away: next time this video comes back it starts from 0.
-            activeVideoHolder?.stopForScroll()
+        // Only one video plays: every other post stops (and restarts from 0 next time).
+        if (current != null && current !== bestVideoHolder) current.deactivateForScroll()
+        for (holder in holders) {
+            if (holder !== bestVideoHolder && holder.isFeedActive) holder.deactivateForScroll()
         }
-
-        // Update all visible video players
-        for (position in firstPosition..lastPosition) {
-            val view = layoutManager.findViewByPosition(position) ?: continue
-            val holder =
-                binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder ?: continue
-            val post = holder.getPost() ?: continue
-
-            if (post.asset_type?.uppercase() == "V") {
-                if (holder === bestVideoHolder) {
-//                    holder.playVideo()
-                    holder.resumeVideo()
-                } else {
-                    holder.stopForScroll()
-                }
-            }
-        }
-
-        // If there is no visible video, pause all currently visible video holders
-        if (bestVideoHolder == null) {
-            for (position in firstPosition..lastPosition) {
-                val view = layoutManager.findViewByPosition(position) ?: continue
-                val holder = binding.rvPost.getChildViewHolder(view) as? PostsAdapter.PostViewHolder
-                    ?: continue
-                val post = holder.getPost() ?: continue
-                if (post.asset_type?.uppercase() == "V") {
-                    holder.stopForScroll()
-                }
-            }
-        }
+        bestVideoHolder?.activate()
 
         activeVideoHolder = bestVideoHolder
     }
+
+    /** Set when the user starts a video themselves; the next update plays that one. */
+    private var forcedVideoHolder: PostsAdapter.PostViewHolder? = null
+
+    /** A video plays once more than half of it is on screen (Ajay, 2026-12-08). */
+    private val VIDEO_PLAY_FRACTION = 0.5f
 
     private fun releaseAllVisibleVideoPlayers() {
         val recyclerView = _binding?.rvPost ?: return
@@ -706,6 +678,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 onPostClick = null
             )
             itemAnimator = null
+        }
+        // The user tapped a feed video / swiped a carousel to a video: play that one, stop the rest.
+        postAdapter.onVideoFocusRequest = { holder ->
+            forcedVideoHolder = holder
+            updateActiveVideo()
         }
         concatAdapter = ConcatAdapter(storiesHeaderAdapter, postAdapter)
         // The feed list is always full-screen, so item changes never resize the list itself;
@@ -1005,7 +982,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     private fun applyFeedType(type: FeedType) {
         viewModel.feedType = type
-        activeVideoHolder?.stopForScroll()
+        activeVideoHolder?.deactivateForScroll()
         activeVideoHolder = null
         postAdapter.setFeedType(type) {
             if (_binding == null) return@setFeedType

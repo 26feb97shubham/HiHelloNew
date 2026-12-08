@@ -29,7 +29,9 @@ class FeedCarouselAdapter(
     private val targetHeight: Int = 0,
     /** Sound of video pages follows the feed's mute setting. */
     private val isMuted: () -> Boolean = { localMuted },
-    private val setMuted: (Boolean) -> Unit = { localMuted = it }
+    private val setMuted: (Boolean) -> Unit = { localMuted = it },
+    /** The user tapped a video page to play it (the feed then stops any other video). */
+    private val onUserPlay: (() -> Unit)? = null
 ) : RecyclerView.Adapter<FeedCarouselAdapter.ImageViewHolder>() {
 
     /**
@@ -132,6 +134,40 @@ class FeedCarouselAdapter(
     private fun holderAt(position: Int): ImageViewHolder? =
         attachedRecycler?.findViewHolderForAdapterPosition(position) as? ImageViewHolder
 
+    /**
+     * The feed made this post the playing one (it is more than half on screen):
+     * play the current page if it is a video. A video the user paused with a tap
+     * stays paused; a photo page stops any video.
+     */
+    fun focus(pager: View, position: Int) {
+        val item = items.getOrNull(position)
+        if (item?.isVideo != true) { stopVideo(); return }
+        val p = player
+        if (p != null && playingPosition == position) {
+            if (!userPaused) {
+                p.volume = if (isMuted()) 0f else 1f
+                p.play()
+            }
+            return
+        }
+        onPageSelected(pager, position)
+    }
+
+    /** Screen paused / drawer open: keep the video loaded, just pause it. */
+    fun pause() {
+        player?.pause()
+    }
+
+    /** The feed's one mute setting changed: follow it (volume + icons). */
+    fun refreshMute() {
+        player?.volume = if (isMuted()) 0f else 1f
+        val rv = attachedRecycler ?: return
+        for (i in 0 until rv.childCount) {
+            val h = rv.getChildViewHolder(rv.getChildAt(i)) as? ImageViewHolder ?: continue
+            if (items.getOrNull(h.bindingAdapterPosition)?.isVideo == true) updateMuteIcon(h)
+        }
+    }
+
     /** Swiped to [position]: a video page starts playing, anything else stops. */
     fun onPageSelected(pager: View, position: Int) {
         if (playingPosition != position) stopVideo()
@@ -179,6 +215,7 @@ class FeedCarouselAdapter(
 
     /** Stops and frees the carousel's player (page change, scrolled away, screen left). */
     fun stopVideo() {
+        if (player == null && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
         val position = playingPosition
         playingPosition = RecyclerView.NO_POSITION
         holderAt(position)?.let { resetVideoPage(it) }
@@ -195,6 +232,7 @@ class FeedCarouselAdapter(
             userPaused = false
             stopVideo()
             play(position)
+            onUserPlay?.invoke()
             return
         }
         if (p.isPlaying) {
@@ -202,7 +240,9 @@ class FeedCarouselAdapter(
             p.pause()
         } else {
             userPaused = false
+            p.volume = if (isMuted()) 0f else 1f
             p.play()
+            onUserPlay?.invoke()
         }
     }
 
@@ -338,9 +378,10 @@ class FeedCarouselAdapter(
         val holder = ImageViewHolder(container, imageView, progressBar, playerView, playIcon, muteButton)
         holderRef = holder
         muteButton.setOnClickListener {
+            // One mute setting for the whole feed, like Instagram: the feed's setter
+            // also updates every other visible video and this carousel's icons.
             setMuted(!isMuted())
-            player?.volume = if (isMuted()) 0f else 1f
-            updateMuteIcon(holder)
+            refreshMute()
         }
         // Scrolled off screen / screen closed: stop this page's video.
         container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {

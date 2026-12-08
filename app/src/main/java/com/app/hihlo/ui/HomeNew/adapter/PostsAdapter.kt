@@ -61,6 +61,26 @@ class PostsAdapter(
             appContext?.let { UserDataManager.setPostMute(it, value) }
         }
 
+    /**
+     * The user started a video themselves (tap on a feed video, or swiped a
+     * carousel to a video page). Home makes that post the playing one and
+     * stops any other video.
+     */
+    var onVideoFocusRequest: ((PostViewHolder) -> Unit)? = null
+
+    private var attachedRv: RecyclerView? = null
+
+    /** Feed mute toggled anywhere: one setting for every feed video, like Instagram. */
+    fun setFeedMuted(muted: Boolean) {
+        isVideoMuted = muted
+        FeedPlayer.peek()?.let { if (FeedPlayer.owner != null) it.volume = if (muted) 0f else 1f }
+        val rv = attachedRv ?: return
+        for (i in 0 until rv.childCount) {
+            val vh = rv.getChildViewHolder(rv.getChildAt(i))
+            if (vh is PostViewHolder) vh.applyMute()
+        }
+    }
+
     private fun prebufferFirstVideo(posts: List<Post>) {
         val ctx = appContext ?: return
         val first = posts.firstOrNull { isSingleVideo(it) } ?: return
@@ -411,6 +431,7 @@ class PostsAdapter(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         appContext = recyclerView.context.applicationContext
+        attachedRv = recyclerView
         // Keep a few more bound posts around so scrolling back up doesn't rebind/reload.
         recyclerView.setItemViewCacheSize(6)
         FeedPlayer.warmUp(recyclerView.context)
@@ -418,6 +439,7 @@ class PostsAdapter(
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         releaseSharedPlayer()
+        if (attachedRv === recyclerView) attachedRv = null
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
@@ -448,6 +470,44 @@ class PostsAdapter(
                 FeedPlayer.peek()?.let { if (it.volume != v) it.volume = v }
             }
             updateMuteIcon()
+            carousel()?.refreshMute()
+        }
+
+        // ── Home autoplay (Ajay, 2026-12-08) ────────────────────────────────
+        /** Home picked this post as the one whose video plays (more than half on screen). */
+        var isFeedActive = false
+            private set
+
+        private fun carousel(): FeedCarouselAdapter? =
+            if (binding.postViewPager.isVisible) binding.postViewPager.adapter as? FeedCarouselAdapter else null
+
+        /** The media area; Home measures how much of it is on screen. */
+        val mediaView: View get() = binding.postMediaContainer
+
+        /** True when this post shows a video right now: a video post, or a carousel on a video page. */
+        fun hasVideoInFocus(): Boolean {
+            val post = getPost() ?: return false
+            if (isSingleVideo(post)) return true
+            val c = carousel() ?: return false
+            return c.items.getOrNull(binding.postViewPager.currentItem)?.isVideo == true
+        }
+
+        /** Play this post's visible video (single video, or the carousel's current video page). */
+        fun activate() {
+            isFeedActive = true
+            val post = getPost() ?: return
+            if (isSingleVideo(post)) {
+                resumeVideo()
+            } else {
+                carousel()?.focus(binding.postViewPager, binding.postViewPager.currentItem)
+            }
+        }
+
+        /** Another video took over (or this one went under half visible): stop, restart from 0 next time. */
+        fun deactivateForScroll() {
+            isFeedActive = false
+            stopForScroll()
+            carousel()?.stopVideo()
         }
 
         init {
@@ -488,7 +548,12 @@ class PostsAdapter(
                         val post = postsList.getOrNull(position) ?: return true
                         if (isSingleVideo(post)) {
                             // Ajay (2026-12-07): a tap plays / pauses the feed video.
-                            togglePlayPause()
+                            if (!isFeedActive && onVideoFocusRequest != null) {
+                                // Not the playing post yet: Home makes it the one and plays it.
+                                onVideoFocusRequest?.invoke(this@PostViewHolder)
+                            } else {
+                                togglePlayPause()
+                            }
                         } else {
                             binding.postImage.performClick()
                         }
@@ -540,13 +605,7 @@ class PostsAdapter(
             }
 
             binding.videoMuteButton.setOnClickListener {
-                isVideoMuted = !isVideoMuted
-                FeedPlayer.peek()?.volume = if (isVideoMuted) 0f else 1f
-                val rv = binding.root.parent as? RecyclerView ?: return@setOnClickListener
-                for (i in 0 until rv.childCount) {
-                    val vh = rv.getChildViewHolder(rv.getChildAt(i))
-                    if (vh is PostViewHolder) vh.applyMute()
-                }
+                setFeedMuted(!isVideoMuted)
             }
         }
 
@@ -748,6 +807,7 @@ class PostsAdapter(
         }
 
         fun pauseVideo() {
+            carousel()?.pause()
             if (FeedPlayer.owner !== this) return
             FeedPlayer.peek()?.let { p ->
                 activePostId?.let { videoPositions[it] = p.currentPosition }
@@ -1006,7 +1066,12 @@ class PostsAdapter(
                                 { tapX, tapY -> toggleDoubleTapLike(tapX, tapY) },
                                 width,
                                 calculatedHeight,
-                                isMuted = { isVideoMuted }
+                                isMuted = { isVideoMuted },
+                                // Was missing, so the carousel's mute button changed nothing.
+                                setMuted = { setFeedMuted(it) },
+                                onUserPlay = {
+                                    if (!isFeedActive) onVideoFocusRequest?.invoke(this@PostViewHolder)
+                                }
                             )
                             postViewPager.setCurrentItem(savedPage, false)
                             postDotIndicator.attachToPager(postViewPager)
@@ -1018,8 +1083,17 @@ class PostsAdapter(
                         val newCallback = object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
                             override fun onPageSelected(p: Int) {
                                 carouselPages[postKey] = p
-                                // A video page plays when swiped to, like Instagram.
-                                (postViewPager.adapter as? FeedCarouselAdapter)?.onPageSelected(postViewPager, p)
+                                // A video page plays when swiped to, like Instagram, but only
+                                // one video plays in the feed: Home decides which one.
+                                val ca = postViewPager.adapter as? FeedCarouselAdapter
+                                if (isFeedActive) {
+                                    ca?.onPageSelected(postViewPager, p)
+                                } else {
+                                    ca?.stopVideo()
+                                    if (ca?.items?.getOrNull(p)?.isVideo == true) {
+                                        onVideoFocusRequest?.invoke(this@PostViewHolder)
+                                    }
+                                }
                                 postImageCounter.text = "${p + 1}/${mediaUrls.size}"
                             }
                         }

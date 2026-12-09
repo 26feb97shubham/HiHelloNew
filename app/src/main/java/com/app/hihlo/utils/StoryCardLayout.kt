@@ -16,20 +16,21 @@ package com.app.hihlo.utils
  * making the card NARROWER, which showed as black margins on both sides. Now the width
  * is fixed to the screen and the gaps give way instead:
  *
- *  1. Ideal (reference): TOP_GAP_DP under the status bar (the progress line sits in
- *     it), the card, then CAPTION_AREA_DP for the caption just under the card. Any
- *     height left over on tall phones stays empty under the caption.
- *  2. Not enough height: the top gap shrinks (down to 0) so the caption still fits.
- *  3. Still not enough: the caption moves onto the bottom of the card
- *     ([Frame.captionInside]) and the card sits right above the navigation bar.
- *  4. Very short (16:9) phones: the card goes up under the status bar.
+ *  Like Instagram, the card ALWAYS starts right under the status bar: only a
+ *  MIN_TOP_GAP_DP strip for the progress line sits between them (Ajay, 2026-12-09:
+ *  "story bahut niche dikh raha hai"). Any extra height on tall phones goes UNDER the
+ *  card (caption, reply row), never above it. Before, the card was pushed down to
+ *  sit just above the caption / navigation bar on many phones, which left a big black
+ *  band above the story.
+ *  1. Room under the card for CAPTION_AREA_DP: the caption sits under the card.
+ *  2. No room: the caption moves onto the bottom of the card ([Frame.captionInside])
+ *     and the card is centred in the free height, like Instagram (a thin black band
+ *     above and below, never sitting on the navigation bar).
+ *  3. Very short (16:9) phones: the card gets a bit smaller (still 9:16).
  *  Only when the screen is wider than 9:16 (tablets, open foldables) is the card
  *  narrower, as it cannot be full width and on screen at the same time.
  */
 object StoryCardLayout {
-    /** Status bar -> card in the reference (progress line inside this gap). */
-    const val TOP_GAP_DP = 24
-
     /** Room under the card for the one-line caption (reference: ~48dp). */
     const val CAPTION_AREA_DP = 48
 
@@ -70,22 +71,21 @@ object StoryCardLayout {
             w = Math.round(h * 9f / 16f)
         }
         val avail = screenH - statusTop - navBottom
-        val topGap = dp(TOP_GAP_DP)
         val minGap = dp(MIN_TOP_GAP_DP)
         val captionArea = dp(CAPTION_AREA_DP)
         val top: Int
         val captionInside: Boolean
         when {
-            h + topGap + captionArea <= avail -> {
-                top = statusTop + topGap
-                captionInside = false
-            }
             h + minGap + captionArea <= avail -> {
-                top = statusTop + (avail - captionArea - h)
+                top = statusTop + minGap
                 captionInside = false
             }
             h + minGap <= avail -> {
-                top = statusTop + (avail - h)
+                // Instagram (sir's screenshot, 2026-12-09): the card is centred between
+                // the status bar and the navigation bar, a small black band above and
+                // below; it never sits down on the navigation bar. Leftover here is
+                // under CAPTION_AREA_DP + MIN_TOP_GAP_DP, so each band stays small.
+                top = statusTop + maxOf(minGap, (avail - h) / 2)
                 captionInside = true
             }
             else -> {

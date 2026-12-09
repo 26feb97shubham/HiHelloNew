@@ -39,92 +39,58 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
-        <!-- &#x2500;&#x2500; Sticky bottom comment bar (shown only when coming from profile) &#x2500;&#x2500;
-             &#x2022; Other profile  &#x2192; editable rounded input + send button
-             &#x2022; Own profile    &#x2192; tap to view comments (read-only label)
-             Hidden when opened from home feed.  -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <!-- Sticky bottom comment bar, Instagram style (shown when a clip is opened from a
+             profile or a Home video, not on the Clip tab):
+             - someone else's clip: "Add comment..." pill, tap opens the comments sheet with the keyboard
+             - own clip: "View comments" pill, tap opens the comments sheet
+             The clip ends right above this bar; its progress line sits in the strip just under the video. -->
+        <FrameLayout
             android:id="@+id/bottomCommentBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/screen_background_black"
             android:paddingHorizontal="14dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- &#x2500;&#x2500; Other-user mode: rounded EditText + send &#x2500;&#x2500; -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/commentInputContainer"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_comment_input_rounded"
-                android:paddingStart="14dp"
-                android:paddingEnd="4dp"
-                android:visibility="gone"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/barSendButton"
-                app:layout_constraintStart_toStartOf="parent">
+            <!-- Someone else's clip: "Add comment..." pill -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/addCommentPill"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_reel_comment_pill"
+                android:fontFamily="@font/manrope_regular"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="18dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="Add comment&#x2026;"
+                android:textColor="#A8A8A8"
+                android:textSize="15sp"
+                android:visibility="gone" />
 
-                <androidx.appcompat.widget.AppCompatEditText
-                    android:id="@+id/barCommentInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@null"
-                    android:fontFamily="@font/manrope_regular"
-                    android:hint="Add a comment&#x2026;"
-                    android:textColorHint="#66FFFFFF"
-                    android:textColor="@color/white"
-                    android:textSize="13sp"
-                    android:imeOptions="actionSend"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:maxLines="2"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- Send button (only visible when other-user mode) -->
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/barSendButton"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:visibility="gone"
-                android:src="@drawable/ic_send_thick_white"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-            <!-- &#x2500;&#x2500; Own-profile mode: view-comments label &#x2500;&#x2500; -->
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <!-- Own clip: "View comments" pill -->
+            <LinearLayout
                 android:id="@+id/viewCommentsContainer"
                 android:layout_width="match_parent"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_comment_input_rounded"
-                android:paddingHorizontal="14dp"
-                android:visibility="gone"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_height="44dp"
+                android:background="@drawable/bg_reel_comment_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:visibility="gone">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/viewCommentIcon"
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_comment_thick_white"
                     android:alpha="0.7"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_comment_thick_white" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/barCommentHint"
@@ -132,29 +98,13 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:fontFamily="@font/manrope_regular"
-                    android:textColor="#80FFFFFF"
-                    android:textSize="13sp"
                     android:text="View comments"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/viewCommentIcon"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:textColor="#A8A8A8"
+                    android:textSize="15sp" />
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/barCommentCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/manrope_semibold"
-                    android:textColor="@color/white"
-                    android:textSize="13sp"
-                    android:text=""
-                    android:visibility="gone"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+            </LinearLayout>
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </FrameLayout>
 
         <!-- Transparent back button overlay &#x2014; shown only when coming from profile -->
         <androidx.appcompat.widget.AppCompatImageView

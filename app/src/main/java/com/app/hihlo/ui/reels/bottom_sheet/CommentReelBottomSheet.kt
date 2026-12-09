@@ -1046,6 +1046,31 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
         }
 
+        // Instagram-style comment box: quick emoji row, "Add a comment for <user>..." hint,
+        // and when opened from the "Add comment..." bar under a clip, the box is focused
+        // with the keyboard up straight away.
+        if (arguments?.getBoolean("is_more_mode", false) != true) {
+            binding.llQuickEmojis.visibility = View.VISIBLE
+            for (i in 0 until binding.llQuickEmojis.childCount) {
+                val emojiView = binding.llQuickEmojis.getChildAt(i) as? android.widget.TextView ?: continue
+                emojiView.setOnClickListener {
+                    val edit = binding.commentReplyEdittext
+                    val start = edit.selectionStart.coerceAtLeast(0)
+                    edit.text?.insert(start, emojiView.text)
+                    CommonUtils.openKeyboard(edit)
+                }
+            }
+            val handle = arguments?.getString("creator_handle")?.trim()?.removePrefix("@")
+            val isMine = arguments?.getBoolean("is_my_reel", false) == true
+            binding.commentReplyEdittext.hint =
+                if (!isMine && !handle.isNullOrBlank()) "Add a comment for $handle\u2026" else "Add a comment\u2026"
+            if (arguments?.getBoolean("focus_input", false) == true) {
+                binding.commentReplyEdittext.postDelayed({
+                    _binding?.let { CommonUtils.openKeyboard(it.commentReplyEdittext) }
+                }, 250)
+            }
+        }
+
         val applyKeyboardInsets: (Int, Int) -> Unit = { keyboardOffset, navHeight ->
             currentKeyboardInset = keyboardOffset
             if (navHeight > 0) {

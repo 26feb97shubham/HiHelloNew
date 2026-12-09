@@ -80,6 +80,18 @@ class ReelAdapter(
     private var systemNavBarHeight = 0
     var currentResizeMode: Int = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 
+    /**
+     * Black strip under the video (px). When the clip has the "Add comment..." bar under it,
+     * the progress line sits in this strip, just below the video, not over it (Instagram).
+     */
+    private var videoBottomGapPx = 0
+
+    fun setVideoBottomGap(px: Int) {
+        if (videoBottomGapPx == px) return
+        videoBottomGapPx = px
+        setVideoCardMargins(0, 0, 0, 0)
+    }
+
     fun setSystemInsets(statusBarHeight: Int, navBarHeight: Int) {
         if (systemStatusBarHeight != statusBarHeight || systemNavBarHeight != navBarHeight) {
             systemStatusBarHeight = statusBarHeight
@@ -367,9 +379,9 @@ class ReelAdapter(
             }
 
             val lp = cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            if (lp != null && (lp.topMargin != 0 || lp.bottomMargin != 0 || lp.leftMargin != 0 || lp.rightMargin != 0)) {
+            if (lp != null && (lp.topMargin != 0 || lp.bottomMargin != videoBottomGapPx || lp.leftMargin != 0 || lp.rightMargin != 0)) {
                 lp.topMargin = 0
-                lp.bottomMargin = 0
+                lp.bottomMargin = videoBottomGapPx
                 lp.leftMargin = 0
                 lp.rightMargin = 0
                 cardReelContainer.layoutParams = lp
@@ -1131,7 +1143,8 @@ class ReelAdapter(
         }
     }
 
-    fun setVideoCardMargins(top: Int, bottom: Int, left: Int, right: Int) {
+    fun setVideoCardMargins(top: Int, bottomRequested: Int, left: Int, right: Int) {
+        val bottom = bottomRequested.coerceAtLeast(videoBottomGapPx)
         val applyTo = { vh: ReelViewHolder ->
             val lp = vh.binding.cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             if (lp != null) {

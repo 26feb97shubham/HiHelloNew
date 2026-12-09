@@ -183,6 +183,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private var currentKeyboardInset = 0
     private var currentNavInset = 0
     var isFullBox = false
+    /** The sheet went full only because the keyboard opened: it goes back when it closes. */
+    private var grewForKeyboard = false
     private var savedStatusBarHeight = 0
     private var savedHalfSheetHeight = 0
     private var savedFullSheetHeight = 0
@@ -1060,6 +1062,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         })
         binding.commentReplyEdittext.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && !isFullBox) {
+                grewForKeyboard = true
                 toggleSheetSize(true)
             }
         }
@@ -1102,7 +1105,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
             updateBottomLayoutPosition()
             if (keyboardOffset > 0 && !isFullBox) {
+                grewForKeyboard = true
                 toggleSheetSize(true)
+            } else if (keyboardOffset == 0 && grewForKeyboard) {
+                // Keyboard closed (Ajay, 2026-12-09): back to where the sheet was before,
+                // so the post / clip on top shows again.
+                grewForKeyboard = false
+                _binding?.commentReplyEdittext?.clearFocus()
+                if (isFullBox) toggleSheetSize(false)
             }
         }
 

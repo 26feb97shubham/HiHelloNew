@@ -125,6 +125,27 @@ object CommentMediaHeader {
         coordinator.addView(area, 1, CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, areaH).apply {
             gravity = Gravity.TOP
         })
+        // Fit the media to the space ABOVE the sheet as it really is (Ajay, 2026-12-09: it
+        // was cut in half). The estimate above used the display height, but the dialog is
+        // edge-to-edge, so the real sheet top is different; follow the sheet's top instead
+        // (also when it grows for the keyboard and comes back).
+        val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        // A global-layout listener reads the sheet's top AFTER the bottom-sheet behaviour has
+        // moved it (a layout-change listener would see the position before that move).
+        coordinator.viewTreeObserver.addOnGlobalLayoutListener {
+            val v = sheet ?: return@addOnGlobalLayoutListener
+            val h = v.top.coerceAtLeast(0)
+            if (h <= 0 || v.height <= 0) return@addOnGlobalLayoutListener
+            val lp = area.layoutParams
+            if (lp.height != h) {
+                val inner = (h - area.paddingTop - area.paddingBottom).coerceAtLeast(0)
+                (area.getChildAt(0) as? ImageView)?.maxHeight = inner
+                (area.getChildAt(0) as? TextView)?.let { tv -> tv.layoutParams = tv.layoutParams.apply { height = inner } }
+                area.visibility = if (inner < dp(60f)) View.INVISIBLE else View.VISIBLE
+                lp.height = h
+                v.post { area.layoutParams = lp }
+            }
+        }
     }
 
     private fun looksLikeVideo(url: String): Boolean {

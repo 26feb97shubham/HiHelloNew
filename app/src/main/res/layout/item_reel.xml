@@ -132,7 +132,8 @@
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_sound"
                 android:padding="8dp"
-                android:src="@drawable/un_mute_icon" />
+                android:src="@drawable/un_mute_icon"
+                app:tint="@color/white" />
         </LinearLayout>
 
         <androidx.constraintlayout.widget.Guideline

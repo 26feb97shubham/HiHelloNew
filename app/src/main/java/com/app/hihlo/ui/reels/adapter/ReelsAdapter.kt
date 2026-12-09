@@ -637,7 +637,13 @@ class ReelAdapter(
                         ?: (reel.creator?.username as String?),
                     creatorImage = reel.creator?.profileImage as String?,
                     mediaUrl = reel.thumbnail?.takeIf { it.isNotBlank() } ?: (reel.assetUrl as String?),
-                    caption = reel.caption
+                    caption = reel.caption,
+                    creatorLocation = listOfNotNull(
+                        reel.creator?.city?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+                        reel.creator?.country?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+                    ).joinToString(", "),
+                    // The Clip screen always shows the tick next to the creator's name.
+                    creatorVerified = true
                 )
             ) {
                 if (it == 0 && reels[position].isLiked != 1) {

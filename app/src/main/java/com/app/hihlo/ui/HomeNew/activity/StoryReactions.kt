@@ -236,6 +236,122 @@ object StoryReactions {
     // ---------------------------------------------------------------- animation
 
     /**
+     * Instagram "reaction sent": the tapped emoji pops up big where it was
+     * tapped ([source], or the middle of [root] when null), then flies in an arc
+     * into the story owner's avatar ([target]), sits on it for a moment while
+     * the avatar pulses, and fades. [onArrive] runs as it lands, so the caller
+     * can show the "Reaction sent" pill.
+     */
+    fun sendToAvatar(root: FrameLayout, emoji: String, source: View?, target: View?, onArrive: () -> Unit) {
+        if (root.width == 0 || root.height == 0) { onArrive(); return }
+        val dm = root.resources.displayMetrics
+        val rootLoc = IntArray(2).also { root.getLocationInWindow(it) }
+        fun centerOf(v: View?): FloatArray? {
+            if (v == null || !v.isAttachedToWindow || v.width == 0) return null
+            val l = IntArray(2).also { v.getLocationInWindow(it) }
+            return floatArrayOf(
+                l[0] - rootLoc[0] + v.width * v.scaleX / 2f,
+                l[1] - rootLoc[1] + v.height * v.scaleY / 2f
+            )
+        }
+        val startPt = centerOf(source) ?: floatArrayOf(root.width / 2f, root.height * 0.45f)
+        val endPt = centerOf(target) ?: floatArrayOf(root.width * 0.1f, root.height * 0.08f)
+        val targetSize = (target?.width ?: 0).toFloat().takeIf { it > 0f }
+            ?: (36 * dm.density)
+
+        val baseTextPx = 30 * dm.density
+        val tv = TextView(root.context).apply {
+            text = emoji
+            setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, baseTextPx)
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            alpha = 0f
+            elevation = 40 * dm.density
+        }
+        root.addView(tv, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        tv.post {
+            val w = tv.width.toFloat().coerceAtLeast(1f)
+            val h = tv.height.toFloat().coerceAtLeast(1f)
+            fun place(cx: Float, cy: Float) {
+                tv.translationX = cx - w / 2f
+                tv.translationY = cy - h / 2f
+            }
+            place(startPt[0], startPt[1])
+            val popScale = 2.4f
+            val endScale = (targetSize * 0.9f / w).coerceIn(0.4f, 1.4f)
+            // Arc: control point above both ends, so the emoji rises then dips into the avatar.
+            val ctrlX = (startPt[0] + endPt[0]) / 2f
+            val ctrlY = min(startPt[1], endPt[1]) - root.height * 0.12f
+            val pop = 0.28f      // grow at the tap point
+            val hold = 0.36f     // tiny pause, like Instagram
+            val land = 0.84f     // reaches the avatar
+            var arrived = false
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1250
+                interpolator = null
+                addUpdateListener {
+                    val t = it.animatedFraction
+                    when {
+                        t < pop -> {
+                            val p = t / pop
+                            // overshoot pop: 1 -> popScale*1.1 -> popScale
+                            val o = android.view.animation.OvershootInterpolator(2f).getInterpolation(p)
+                            val s = 1f + (popScale - 1f) * o
+                            tv.scaleX = s; tv.scaleY = s
+                            tv.alpha = min(1f, p * 3f)
+                            place(startPt[0], startPt[1] - h * 0.4f * o)
+                        }
+                        t < hold -> {
+                            tv.scaleX = popScale; tv.scaleY = popScale; tv.alpha = 1f
+                            place(startPt[0], startPt[1] - h * 0.4f)
+                        }
+                        t < land -> {
+                            val raw = (t - hold) / (land - hold)
+                            val p = android.view.animation.AccelerateDecelerateInterpolator().getInterpolation(raw)
+                            val sx = startPt[0]; val sy = startPt[1] - h * 0.4f
+                            val q = 1f - p
+                            val x = q * q * sx + 2f * q * p * ctrlX + p * p * endPt[0]
+                            val y = q * q * sy + 2f * q * p * ctrlY + p * p * endPt[1]
+                            place(x, y)
+                            val s = popScale + (endScale - popScale) * p
+                            tv.scaleX = s; tv.scaleY = s
+                            tv.alpha = 1f
+                        }
+                        else -> {
+                            if (!arrived) {
+                                arrived = true
+                                place(endPt[0], endPt[1])
+                                tv.scaleX = endScale; tv.scaleY = endScale
+                                pulse(target)
+                                onArrive()
+                            }
+                            val p = (t - land) / (1f - land)
+                            tv.alpha = if (p < 0.5f) 1f else 1f - (p - 0.5f) * 2f
+                        }
+                    }
+                }
+                doOnEnd {
+                    root.removeView(tv)
+                    if (!arrived) onArrive()
+                }
+                start()
+            }
+        }
+    }
+
+    /** Quick bump on the avatar when a reaction lands on it. */
+    private fun pulse(v: View?) {
+        v ?: return
+        v.animate().cancel()
+        v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120)
+            .withEndAction { v.animate().scaleX(1f).scaleY(1f).setDuration(180).start() }
+            .start()
+    }
+
+    /**
      * "Sent" animation: the emoji pops up big in the middle of the photo and
      * floats away, and six small copies drift up from the bottom.
      */

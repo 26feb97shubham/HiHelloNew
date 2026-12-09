@@ -51,6 +51,9 @@ object RepostSheet {
         val caption: String?,
         val isThought: Boolean = false,
         val alreadyReposted: Boolean = false,
+        /** "City, Country" under the name, like the Home post header. */
+        val creatorLocation: String? = null,
+        val creatorVerified: Boolean = false,
     )
 
     fun isRepostedLocally(context: Context, kind: String, id: Int?): Boolean =
@@ -112,41 +115,83 @@ object RepostSheet {
         }
         scroll.addView(body, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        // Caption: your avatar + a big box (room for a few lines) + counter.
-        val captionRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        val myAvatar = ShapeableImageView(activity).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            shapeAppearanceModel = shapeAppearanceModel.toBuilder()
-                .setAllCorners(CornerFamily.ROUNDED, dp(20f).toFloat()).build()
-        }
-        captionRow.addView(myAvatar, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(12f) })
-        Glide.with(activity).load(me?.profileImage?.takeIf { it.isNotBlank() }?.let(::https))
-            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
-            .into(myAvatar)
+        // ---- You: the same header as a Home post (photo, name + tick, location pin + place),
+        // then the caption box across the full width (Ajay, 2026-12-09).
+        val myLocation = listOfNotNull(
+            me?.city?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+            me?.country?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        ).joinToString(", ")
+        body.addView(postHeaderRow(activity, myName, me?.profileImage, me?.isCreator == 1, myLocation))
+
         val captionInput = EditText(activity).apply {
             hint = "Write a caption..."
             setHintTextColor(Color.parseColor("#80FFFFFF"))
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.TOP or Gravity.START
-            minHeight = dp(130f)
+            minHeight = dp(140f)
             maxLines = 8
             isVerticalScrollBarEnabled = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            background = null
+            // Room on the right for the emoji button.
+            setPadding(dp(14f), dp(12f), dp(48f), dp(12f))
+            filters = arrayOf(InputFilter.LengthFilter(MAX_CAPTION))
+            setText(RepostStore.caption(activity, key))
+            isEnabled = !reposted
+        }
+        val captionBox = FrameLayout(activity).apply {
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#1C1C1E"))
                 cornerRadius = dp(14f).toFloat()
                 setStroke(dp(1f), Color.parseColor("#2C2C2E"))
             }
-            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-            filters = arrayOf(InputFilter.LengthFilter(MAX_CAPTION))
-            setText(RepostStore.caption(activity, key))
-            isEnabled = !reposted
         }
-        val captionCol = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        captionCol.addView(captionInput, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        captionBox.addView(captionInput, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Emoji button inside the box (bottom-right): opens a row of emojis to add.
+        val emojiButton = ImageView(activity).apply {
+            setImageResource(R.drawable.ic_story_caption_emoji)
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            contentDescription = "Emoji"
+            isEnabled = !reposted
+            alpha = if (reposted) 0.4f else 1f
+        }
+        captionBox.addView(emojiButton, FrameLayout.LayoutParams(dp(40f), dp(40f), Gravity.BOTTOM or Gravity.END)
+            .apply { setMargins(0, 0, dp(4f), dp(4f)) })
+        body.addView(captionBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(12f) })
+
+        val emojiRow = android.widget.HorizontalScrollView(activity).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1C1C1E")); cornerRadius = dp(14f).toFloat()
+            }
+        }
+        val emojiStrip = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(6f), 0, dp(6f), 0)
+        }
+        EMOJIS.forEach { cp ->
+            emojiStrip.addView(TextView(activity).apply {
+                text = String(Character.toChars(cp))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                gravity = Gravity.CENTER
+                setOnClickListener {
+                    val start = captionInput.selectionStart.coerceAtLeast(0)
+                    captionInput.text?.insert(start, text)
+                }
+            }, LinearLayout.LayoutParams(dp(44f), dp(48f)))
+        }
+        emojiRow.addView(emojiStrip)
+        body.addView(emojiRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(8f) })
+        emojiButton.setOnClickListener {
+            emojiRow.visibility = if (emojiRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
         val counter = TextView(activity).apply {
             setTextColor(Color.parseColor("#80FFFFFF"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
@@ -159,10 +204,8 @@ object RepostSheet {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) = updateCounter()
         })
-        captionCol.addView(counter, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        body.addView(counter, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(6f) })
-        captionRow.addView(captionCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        body.addView(captionRow)
 
         // ---- Preview card (mockup): "<me> reposted", then the original post.
         body.addView(TextView(activity).apply {
@@ -178,17 +221,22 @@ object RepostSheet {
             }
             clipToOutline = true
         }
+        // Reposter: the same header as a Home post, then "Reposted" with the repost icon
+        // under it (Ajay, 2026-12-09; same font as before).
+        card.addView(postHeaderRow(activity, myName, me?.profileImage, me?.isCreator == 1, myLocation).apply {
+            setPadding(dp(14f), dp(12f), dp(14f), 0)
+        })
         val repostedRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14f), dp(10f), dp(14f), dp(4f))
+            setPadding(dp(14f), dp(8f), dp(14f), dp(4f))
         }
         repostedRow.addView(ImageView(activity).apply {
             setImageResource(R.drawable.ic_clip_repost)
             setColorFilter(Color.parseColor("#B3FFFFFF"))
-        }, LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(10f) })
+        }, LinearLayout.LayoutParams(dp(16f), dp(16f)).apply { marginEnd = dp(6f) })
         repostedRow.addView(TextView(activity).apply {
-            text = if (myName.isNotBlank()) "$myName reposted" else "You reposted"
+            text = "Reposted"
             setTextColor(Color.parseColor("#B3FFFFFF"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         })
@@ -212,28 +260,13 @@ object RepostSheet {
         })
         card.addView(previewCaption)
 
-        val creatorRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // Original post: its creator's header, same as on Home.
+        card.addView(View(activity).apply { setBackgroundColor(Color.parseColor("#2C2C2E")) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)).apply { topMargin = dp(8f) })
+        card.addView(postHeaderRow(activity, target.creatorName.orEmpty(), target.creatorImage,
+            target.creatorVerified, target.creatorLocation.orEmpty()).apply {
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
-        }
-        val avatar = ShapeableImageView(activity).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            shapeAppearanceModel = shapeAppearanceModel.toBuilder()
-                .setAllCorners(CornerFamily.ROUNDED, dp(18f).toFloat()).build()
-        }
-        creatorRow.addView(avatar, LinearLayout.LayoutParams(dp(36f), dp(36f)).apply { marginEnd = dp(10f) })
-        creatorRow.addView(TextView(activity).apply {
-            text = target.creatorName.orEmpty()
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
         })
-        card.addView(creatorRow)
-        Glide.with(activity).load(target.creatorImage?.let(::https))
-            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
-            .into(avatar)
 
         val media = target.mediaUrl?.trim()?.takeIf { it.isNotEmpty() && !target.isThought }
         if (media != null) {
@@ -308,6 +341,81 @@ object RepostSheet {
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         dialog.show()
+    }
+
+    private val EMOJIS = intArrayOf(
+        0x2764, 0x1F64C, 0x1F525, 0x1F44F, 0x1F622, 0x1F60D, 0x1F62E, 0x1F602,
+        0x1F60A, 0x1F970, 0x1F64F, 0x1F44D, 0x1F4AF, 0x2728, 0x1F389, 0x1F60E
+    )
+
+    /**
+     * Home post header (adapter_new_user_posts): 38dp photo in the story ring, name
+     * (Manrope semibold, white) + blue tick, and under it the pin + "City, Country"
+     * (Manrope bold, small). Location row is left out when there is no place.
+     */
+    private fun postHeaderRow(
+        activity: Activity, name: String, image: String?, verified: Boolean, location: String
+    ): LinearLayout {
+        val dm = activity.resources.displayMetrics
+        fun dp(v: Float) = (v * dm.density).toInt()
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val avatar = ShapeableImageView(activity).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundResource(R.drawable.gredient_circle)
+            setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+            shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+                .setAllCorners(CornerFamily.ROUNDED, dp(19f).toFloat()).build()
+        }
+        row.addView(avatar, LinearLayout.LayoutParams(dp(38f), dp(38f)))
+        Glide.with(activity).load(image?.takeIf { it.isNotBlank() }?.let(::https))
+            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
+            .circleCrop()
+            .into(avatar)
+
+        val col = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val nameRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
+        val bold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_bold) } catch (e: Exception) { null }
+        nameRow.addView(TextView(activity).apply {
+            text = name
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = semibold ?: Typeface.DEFAULT_BOLD
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0f))
+        if (verified) {
+            nameRow.addView(ImageView(activity).apply { setImageResource(R.drawable.ic_verified_badge) },
+                LinearLayout.LayoutParams(dp(15f), dp(15f)).apply { marginStart = dp(5f) })
+        }
+        col.addView(nameRow)
+        if (location.isNotBlank()) {
+            val locRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            locRow.addView(ImageView(activity).apply {
+                setImageResource(R.drawable.ic_location_pin)
+                setColorFilter(Color.parseColor("#CCCCCC"))
+            }, LinearLayout.LayoutParams(dp(11f), dp(11f)).apply { marginEnd = dp(3f) })
+            locRow.addView(TextView(activity).apply {
+                text = location
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = bold ?: Typeface.DEFAULT_BOLD
+                maxLines = 1
+            })
+            col.addView(locRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(2f) })
+        }
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10f) })
+        return row
     }
 
     /**

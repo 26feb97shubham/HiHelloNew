@@ -673,6 +673,11 @@ class PostsAdapter(
                         creatorName = post.creatorDetail?.name?.takeIf { it.isNotBlank() }
                             ?: post.creatorDetail?.username,
                         creatorImage = post.creatorDetail?.profile_image,
+                        creatorLocation = listOfNotNull(
+                            (post.creatorDetail?.city as String?)?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+                            (post.creatorDetail?.country as String?)?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+                        ).joinToString(", "),
+                        creatorVerified = post.creatorDetail?.is_creator == 1,
                         mediaUrl = media,
                         caption = post.caption,
                         isThought = isThought,

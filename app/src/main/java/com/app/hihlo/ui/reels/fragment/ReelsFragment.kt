@@ -2187,9 +2187,26 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val density = displayMetrics.density
 
-        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = true)
-
         val isMore = commentsBottomSheetFragment.arguments?.getBoolean("is_more_mode", false) ?: false
+        if (isMore) {
+            // Caption "more" (Ajay, 2026-12-09): the sheet only lies over the video, which
+            // never moved or shrank. Closing it used to run the shrink-back animation from
+            // margins of a 35% sheet, so the clip did a zoom-out. Now: no animation at all,
+            // the video just stays exactly as it is.
+            isCommentsSheetOpen = false
+            (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
+            (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
+            (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
+            (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
+            binding.viewPager.isUserInputEnabled = true
+            binding.swipeRefresh.isEnabled = true
+            binding.viewPager.scaleX = 1f
+            binding.viewPager.scaleY = 1f
+            binding.viewPager.translationY = 0f
+            return
+        }
+
+        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = true)
         val effectiveSheetHeight = if (isMore) screenHeight * 0.35f else screenHeight * 0.65f
         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
         val standardRadius = TypedValue.applyDimension(

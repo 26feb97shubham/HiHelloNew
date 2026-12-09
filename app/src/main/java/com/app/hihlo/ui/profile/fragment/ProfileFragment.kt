@@ -2130,6 +2130,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         pageChangeCallback = callback
         binding.viewPager.registerOnPageChangeCallback(callback)
+        // Home-feed swipe feel for Posts / Clips (Ajay): a slightly crooked swipe still switches.
+        com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
     }
 
     private fun setShowProfileDetailsRecycler() {

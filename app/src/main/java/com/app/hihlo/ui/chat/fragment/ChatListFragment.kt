@@ -472,7 +472,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         binding.viewPager.adapter = viewPagerAdapter
         binding.viewPager.offscreenPageLimit = 2
         binding.viewPager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
-        binding.viewPager.reduceDragSensitivity(4)
+        // Home-feed swipe feel (Ajay): no extra drag resistance, crooked swipes still switch tabs.
+        com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
         binding.viewPager.registerOnPageChangeCallback(pageChangeCallback)
 
         // ── Pull-to-refresh ───────────────────────────────────────────────

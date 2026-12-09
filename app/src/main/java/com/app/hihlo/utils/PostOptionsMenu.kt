@@ -1,0 +1,202 @@
+package com.app.hihlo.utils
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import com.app.hihlo.R
+
+/**
+ * Three-line menu on someone else's Post (Home feed) or Clip (Ajay reference 2026-12-09):
+ * a dark card dropping from the icon with Save, Share, Copy link, Interested,
+ * Not interested, Block and Report (pink), each with an icon and a chevron.
+ *
+ * Every row is always shown, as in the reference; a row whose feature has no API yet
+ * just closes the menu.
+ */
+object PostOptionsMenu {
+
+    class Actions(
+        val onSave: () -> Unit = {},
+        val onShare: () -> Unit = {},
+        val onCopyLink: () -> Unit = {},
+        val onInterested: () -> Unit = {},
+        val onNotInterested: () -> Unit = {},
+        val onBlock: () -> Unit = {},
+        val onReport: () -> Unit = {},
+        /** Menu closed without an option (tap outside / back). */
+        val onClosed: () -> Unit = {}
+    )
+
+    private const val PINK = "#FF2E7E"
+
+    fun show(anchor: View, actions: Actions): PopupWindow {
+        val ctx = anchor.context
+        val dm = ctx.resources.displayMetrics
+        fun dp(v: Float) = (v * dm.density).toInt()
+
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1C1C1E"))
+                cornerRadius = dp(16f).toFloat()
+            }
+            setPadding(0, dp(4f), 0, dp(4f))
+            elevation = dp(8f).toFloat()
+        }
+
+        val popup = PopupWindow(card, dp(214f), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            isOutsideTouchable = true
+            elevation = dp(8f).toFloat()
+            animationStyle = android.R.style.Animation_Dialog
+        }
+        var picked = false
+        popup.setOnDismissListener { if (!picked) actions.onClosed() }
+
+        val font = ResourcesCompat.getFont(ctx, R.font.manrope_semibold)
+        val rows = listOf(
+            Triple(R.drawable.ic_opt_save, "Save", actions.onSave),
+            Triple(R.drawable.ic_opt_share, "Share", actions.onShare),
+            Triple(R.drawable.ic_opt_link, "Copy link", actions.onCopyLink),
+            Triple(R.drawable.ic_opt_interested, "Interested", actions.onInterested),
+            Triple(R.drawable.ic_opt_not_interested, "Not interested", actions.onNotInterested),
+            Triple(R.drawable.ic_opt_block, "Block", actions.onBlock),
+            Triple(R.drawable.ic_opt_report, "Report", actions.onReport)
+        )
+        rows.forEachIndexed { i, (icon, label, action) ->
+            val isReport = i == rows.lastIndex
+            val color = if (isReport) Color.parseColor(PINK) else Color.WHITE
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16f), 0, dp(12f), 0)
+                isClickable = true
+                isFocusable = true
+                val ta = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                foreground = ta.getDrawable(0)
+                ta.recycle()
+                setOnClickListener {
+                    picked = true
+                    popup.dismiss()
+                    action()
+                }
+            }
+            row.addView(ImageView(ctx).apply {
+                setImageResource(icon)
+            }, LinearLayout.LayoutParams(dp(24f), dp(24f)))
+            row.addView(TextView(ctx).apply {
+                text = label
+                typeface = font ?: Typeface.DEFAULT_BOLD
+                setTextColor(color)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                includeFontPadding = false
+                maxLines = 1
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(16f)
+            })
+            row.addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_chevron_right_white)
+                setColorFilter(Color.WHITE)
+            }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
+            card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+            if (!isReport) {
+                card.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#2E2E30")) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(0.7f).coerceAtLeast(1)).apply {
+                        marginStart = dp(16f); marginEnd = dp(16f)
+                    })
+            }
+        }
+
+        // Right edge under the icon; flips above it when there is no room below (Clip rail).
+        card.measure(
+            View.MeasureSpec.makeMeasureSpec(dp(214f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val h = card.measuredHeight
+        val loc = IntArray(2).also { anchor.getLocationOnScreen(it) }
+        val screenH = dm.heightPixels
+        val x = (loc[0] + anchor.width - dp(214f)).coerceAtLeast(dp(8f))
+        val below = loc[1] + anchor.height + dp(2f)
+        val y = if (below + h <= screenH - dp(56f)) below else (loc[1] - h - dp(2f)).coerceAtLeast(dp(24f))
+        popup.showAtLocation(anchor.rootView, Gravity.NO_GRAVITY, x, y)
+        return popup
+    }
+
+    // ------------------------------------------------------------------ snackbar
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    /**
+     * Dark rounded snackbar from the reference: green tick, message, "Undo" on the right.
+     * Sits above the bottom bar for about 4 seconds.
+     */
+    fun snackbar(activity: Activity, message: String, onUndo: (() -> Unit)? = null) {
+        val root = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
+        val dm = activity.resources.displayMetrics
+        fun dp(v: Float) = (v * dm.density).toInt()
+        root.findViewWithTag<View>("post_options_snackbar")?.let { root.removeView(it) }
+        handler.removeCallbacksAndMessages(null)
+
+        val bar = LinearLayout(activity).apply {
+            tag = "post_options_snackbar"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E1E20"))
+                cornerRadius = dp(16f).toFloat()
+            }
+            setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+            elevation = dp(10f).toFloat()
+            alpha = 0f
+            translationY = dp(16f).toFloat()
+            isClickable = true
+        }
+        bar.addView(ImageView(activity).apply { setImageResource(R.drawable.ic_opt_toast_check) },
+            LinearLayout.LayoutParams(dp(26f), dp(26f)))
+        bar.addView(TextView(activity).apply {
+            text = message
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = ResourcesCompat.getFont(activity, R.font.manrope_medium) ?: Typeface.DEFAULT
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(14f); marginEnd = dp(12f)
+        })
+        fun hide() {
+            handler.removeCallbacksAndMessages(null)
+            bar.animate().alpha(0f).translationY(dp(16f).toFloat()).setDuration(180)
+                .withEndAction { root.removeView(bar) }.start()
+        }
+        if (onUndo != null) {
+            bar.addView(TextView(activity).apply {
+                text = "Undo"
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = ResourcesCompat.getFont(activity, R.font.manrope_semibold) ?: Typeface.DEFAULT_BOLD
+                setPadding(dp(6f), dp(6f), dp(2f), dp(6f))
+                setOnClickListener { hide(); onUndo() }
+            })
+        }
+        root.addView(bar, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
+        ).apply {
+            marginStart = dp(12f); marginEnd = dp(12f)
+            bottomMargin = dp(96f) // above the bottom bar, like the reference
+        })
+        bar.animate().alpha(1f).translationY(0f).setDuration(200).start()
+        handler.postDelayed({ hide() }, 4000)
+    }
+}

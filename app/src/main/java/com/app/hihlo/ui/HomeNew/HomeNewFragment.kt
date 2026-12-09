@@ -579,13 +579,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     coverPostIsCover = isCover
                                     profileOptions(view, postId.toString(), isCover)
                                 } else {
-                                    openSideOptionsPopup(
-                                        view,
-                                        post.user_id.toString(),
-                                        post.creatorDetail?.name ?: post.creatorDetail?.username,
-                                        post.creatorDetail?.profile_image,
-                                        post.creatorDetail?.username
-                                    )
+                                    openOtherPostMenu(view, post)
                                 }
                             }
 
@@ -1145,6 +1139,84 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 )
             }
         )
+    }
+
+    /**
+     * Three-line menu on someone else's post (Ajay reference 2026-12-09):
+     * Save / Share / Copy link / Interested / Not interested / Block / Report.
+     * Save, Interested and Not interested have no API yet (Interested only shows the
+     * snackbar, Not interested hides the post from this feed with Undo).
+     */
+    private fun openOtherPostMenu(anchor: View, post: com.app.hihlo.model.home.response.Post) {
+        val ctx = requireContext()
+        val userId = post.user_id.toString()
+        val who = (post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
+            ?.trim().orEmpty().ifEmpty { "this account" }
+        com.app.hihlo.utils.PostOptionsMenu.show(
+            anchor,
+            com.app.hihlo.utils.PostOptionsMenu.Actions(
+                onSave = { updateActiveVideo() },
+                onShare = { sharePost(post.asset_url.toString()) },
+                onCopyLink = {
+                    copyPostLink(post)
+                    updateActiveVideo()
+                },
+                onInterested = {
+                    updateActiveVideo()
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest more posts like this for 30 days.", onUndo = {}
+                    )
+                },
+                onNotInterested = {
+                    activeVideoHolder?.deactivateForScroll()
+                    activeVideoHolder = null
+                    val where = postAdapter.hidePost(post)
+                    binding.rvPost.post { if (_binding != null && isResumed) updateActiveVideo() }
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest fewer posts like this.",
+                        onUndo = if (where == null) null else ({
+                            if (_binding != null) postAdapter.restorePost(post, where)
+                        })
+                    )
+                },
+                onBlock = {
+                    com.app.hihlo.utils.DeleteConfirmDialog.show(
+                        ctx,
+                        title = "Block $who?",
+                        message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
+                        yesText = "Yes, Block",
+                        iconRes = R.drawable.ic_confirm_block_white,
+                        onDismissWithoutDelete = { updateActiveVideo() },
+                        onYes = { openBlockFlagSheet("block", userId, "BlockBottomSheet") }
+                    )
+                },
+                onReport = {
+                    com.app.hihlo.utils.DeleteConfirmDialog.show(
+                        ctx,
+                        title = "Report $who?",
+                        message = "Your report is anonymous. Next, choose why you are reporting this account.",
+                        yesText = "Yes, Report",
+                        iconRes = R.drawable.ic_confirm_report_white,
+                        onDismissWithoutDelete = { updateActiveVideo() },
+                        onYes = { openBlockFlagSheet("flag", userId, "FlagBottomSheet") }
+                    )
+                },
+                onClosed = { updateActiveVideo() }
+            )
+        )
+    }
+
+    /** Copies the post's media link (there is no post web page / deep link yet). */
+    private fun copyPostLink(post: com.app.hihlo.model.home.response.Post) {
+        val raw = post.media?.firstOrNull()?.original_url ?: post.asset_url ?: return
+        val url = if (raw.startsWith("http")) raw else "https://$raw"
+        val cm = requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+            as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Post link", url))
+        // Android 13+ shows its own "Copied" confirmation.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            com.app.hihlo.utils.PostOptionsMenu.snackbar(requireActivity(), "Link copied")
+        }
     }
 
     private fun openSideOptionsPopup(

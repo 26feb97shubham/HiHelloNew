@@ -767,12 +767,55 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             return
         }
 
-        // Other user's reel (or from home feed) → Block / Report popup
-        showOptionsPopup(
-            view = view,
-            creatorName = reel?.creator?.name?.ifEmpty { reel.creator.username } ?: reel?.creator?.username,
-            creatorImage = reel?.creator?.profileImage,
-            targetUserId = reelCreatorId
+        // Other user's clip: same menu as a Home post (Ajay reference 2026-12-09).
+        // Save / Interested / Not interested have no API yet.
+        val targetUser = reelCreatorId.ifEmpty { userId }
+        com.app.hihlo.utils.PostOptionsMenu.show(
+            view,
+            com.app.hihlo.utils.PostOptionsMenu.Actions(
+                onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
+                onCopyLink = {
+                    val raw = reel?.assetUrl
+                    if (!raw.isNullOrBlank()) {
+                        val url = if (raw.startsWith("http")) raw else "https://$raw"
+                        val cm = requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Clip link", url))
+                        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                            com.app.hihlo.utils.PostOptionsMenu.snackbar(requireActivity(), "Link copied")
+                        }
+                    }
+                },
+                onInterested = {
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest more clips like this for 30 days.", onUndo = {}
+                    )
+                },
+                onNotInterested = {
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest fewer clips like this.", onUndo = {}
+                    )
+                },
+                onBlock = { openClipBlockFlag("block", targetUser) },
+                onReport = { openClipBlockFlag("flag", targetUser) }
+            )
+        )
+    }
+
+    /** Reason list + API for Block ("block") / Report ("flag") from the clip menu. */
+    private fun openClipBlockFlag(screen: String, targetUser: String) {
+        val bottomSheetFragment = BlockFlagBottomSheet()
+        bottomSheetFragment.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", targetUser)
+        }
+        bottomSheetFragment.onBlockSuccessful = {
+            bottomSheetFragment.dismiss()
+            if (screen == "block" && from == "profile") findNavController().popBackStack()
+        }
+        bottomSheetFragment.show(
+            requireActivity().supportFragmentManager,
+            if (screen == "block") "BlockBottomSheet" else "FlagBottomSheet"
         )
     }
 

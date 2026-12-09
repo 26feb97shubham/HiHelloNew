@@ -292,6 +292,28 @@ class PostsAdapter(
         submitShown(merged)
     }
 
+    /** "Not interested": take the post out of the feed. Returns what [restorePost] needs for Undo. */
+    fun hidePost(post: Post): Pair<Int, Int>? {
+        val allIndex = allPosts.indexOfFirst { it.id == post.id }
+        val shownIndex = differ.currentList.indexOfFirst { it.id == post.id }
+        if (allIndex < 0 && shownIndex < 0) return null
+        if (allIndex >= 0) allPosts.removeAt(allIndex)
+        if (shownIndex >= 0) submitShown(differ.currentList.toMutableList().apply { removeAt(shownIndex) })
+        return allIndex to shownIndex
+    }
+
+    /** Undo of [hidePost]: puts the post back where it was. */
+    fun restorePost(post: Post, where: Pair<Int, Int>) {
+        if (allPosts.none { it.id == post.id }) {
+            allPosts.add(where.first.coerceIn(0, allPosts.size), post)
+        }
+        if (where.second >= 0 && differ.currentList.none { it.id == post.id }) {
+            val list = differ.currentList.toMutableList()
+            list.add(where.second.coerceIn(0, list.size), post)
+            submitShown(list)
+        }
+    }
+
     fun updateStories(newStories: List<Story>) {
         storiesList.clear()
         storiesList.addAll(newStories)

@@ -145,6 +145,12 @@ class ReelAdapter(
         private val captionContainer = binding.captionContainer
         val muteUnmuteIcon = binding.muteUnmuteIcon
         val muteVolumeButton = binding.muteVolumeButton
+        /** Paused state: rotate + play + speaker, centred (Ajay reference 2026-12-09). */
+        private val pausedOverlay = binding.pausedOverlay
+        private val rotateButton = binding.rotateButton
+        /** True while the rotate button has turned the video sideways (landscape view). */
+        var isRotated = false
+            private set
         private val reelImageView = binding.reelImageView
         private val userDetailsLayout = binding.userDetailsLayout
         val followButtonLayout = binding.followButtonLayout
@@ -166,7 +172,11 @@ class ReelAdapter(
         private val playerListener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (bindingAdapterPosition != currentPlayingPosition) return
-                playerView.resizeMode = currentResizeMode
+                playerView.resizeMode = if (isRotated) {
+                    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                } else {
+                    currentResizeMode
+                }
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     applyFixedWidth(reelImageView)
                 }
@@ -206,7 +216,7 @@ class ReelAdapter(
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (bindingAdapterPosition == currentPlayingPosition && isPlaying) {
                     muteIconJob?.cancel()
-                    muteUnmuteIcon.isVisible = false
+                    showPausedUi(false)
                     playerView.alpha = 1f
                     hideLoader()
                     hideThumbnail()
@@ -626,25 +636,20 @@ class ReelAdapter(
             sideOptionsRecycler.adapter = sideOptionAdapter
 
             val isMuted = UserDataManager.isReelMute(itemView.context)
-            if (isMuted) {
-                exoPlayer.volume = 0f
-                muteVolumeButton.setImageResource(R.drawable.volume_unmute)
-            } else {
-                exoPlayer.volume = 1f
-                muteVolumeButton.setImageResource(R.drawable.volume_mute)
-            }
+            exoPlayer.volume = if (isMuted) 0f else 1f
+            muteVolumeButton.setImageResource(speakerIcon(isMuted))
             muteVolumeButton.setOnClickListener {
                 checkVolume(exoPlayer, muteVolumeButton)
             }
+            muteUnmuteIcon.setOnClickListener {
+                setPlayerViewClick(muteUnmuteIcon, false, adapterPosition)
+            }
+            setRotated(false)
+            rotateButton.setOnClickListener { setRotated(!isRotated) }
             sideOptions.setOnClickListener {
                 openSideOptions(reel.id, position, sideOptions)
             }
-            if (UserDataManager.isPaused(itemView.context) || !exoPlayer.playWhenReady) {
-                muteUnmuteIcon.setImageResource(R.drawable.ic_reel_play)
-                muteUnmuteIcon.isVisible = true
-            } else {
-                muteUnmuteIcon.isVisible = false
-            }
+            showPausedUi(UserDataManager.isPaused(itemView.context) || !exoPlayer.playWhenReady)
 
             reelProgressBar.setProgressRatio(0f)
             reelProgressBar.onScrubStart = { ratio ->
@@ -683,7 +688,6 @@ class ReelAdapter(
 
             userDetailsLayout.animate().cancel()
             sideOptionsRecycler.animate().cancel()
-            muteVolumeButton.animate().cancel()
             sideOptions.animate().cancel()
             shareReel.animate().cancel()
             reelProgressBar.animate().cancel()
@@ -692,7 +696,6 @@ class ReelAdapter(
             if (visible) {
                 userDetailsLayout.visibility = View.VISIBLE
                 sideOptionsRecycler.visibility = View.VISIBLE
-                muteVolumeButton.visibility = View.VISIBLE
                 sideOptions.visibility = View.VISIBLE
                 shareReel.visibility = View.VISIBLE
                 reelProgressBar.visibility = View.VISIBLE
@@ -706,9 +709,6 @@ class ReelAdapter(
                 sideOptionsRecycler.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) sideOptionsRecycler.visibility = View.GONE
                 }.start()
-                muteVolumeButton.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
-                    if (!visible) muteVolumeButton.visibility = View.GONE
-                }.start()
                 sideOptions.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) sideOptions.visibility = View.GONE
                 }.start()
@@ -721,24 +721,66 @@ class ReelAdapter(
                 if (!visible) {
                     videoTouchArea.visibility = View.GONE
                     shadowLayerLayout.visibility = View.GONE
+                    pausedOverlay.visibility = View.GONE
                 }
             } else {
                 userDetailsLayout.alpha = targetAlpha
                 sideOptionsRecycler.alpha = targetAlpha
-                muteVolumeButton.alpha = targetAlpha
                 sideOptions.alpha = targetAlpha
                 shareReel.alpha = targetAlpha
                 reelProgressBar.alpha = targetAlpha
                 if (!visible) {
                     userDetailsLayout.visibility = View.GONE
                     sideOptionsRecycler.visibility = View.GONE
-                    muteVolumeButton.visibility = View.GONE
                     sideOptions.visibility = View.GONE
                     shareReel.visibility = View.GONE
                     reelProgressBar.visibility = View.GONE
                     videoTouchArea.visibility = View.GONE
                     shadowLayerLayout.visibility = View.GONE
+                    pausedOverlay.visibility = View.GONE
                 }
+            }
+        }
+
+        /** Shows / hides the centred paused controls (rotate, play, speaker). */
+        fun showPausedUi(show: Boolean) {
+            if (show) updateMuteIcon()
+            pausedOverlay.isVisible = show
+        }
+
+        private fun speakerIcon(isMuted: Boolean): Int =
+            if (isMuted) R.drawable.ic_clip_speaker_off else R.drawable.ic_clip_speaker_on
+
+        /**
+         * Rotate button: turns the video 90 degrees so a landscape clip fills the screen
+         * sideways; tap again to go back. Resets whenever the holder binds a clip.
+         */
+        fun setRotated(rotated: Boolean) {
+            isRotated = rotated
+            val lp = playerView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
+            if (rotated) {
+                val w = cardReelContainer.width
+                val h = cardReelContainer.height
+                if (w <= 0 || h <= 0) {
+                    isRotated = false
+                    return
+                }
+                lp.width = h
+                lp.height = w
+                lp.gravity = android.view.Gravity.CENTER
+                playerView.layoutParams = lp
+                playerView.rotation = 90f
+                playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+            } else {
+                if (playerView.rotation == 0f &&
+                    lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
+                    lp.height == ViewGroup.LayoutParams.MATCH_PARENT
+                ) return
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                playerView.layoutParams = lp
+                playerView.rotation = 0f
+                playerView.resizeMode = currentResizeMode
             }
         }
 
@@ -784,7 +826,7 @@ class ReelAdapter(
 
         fun updateMuteIcon() {
             val isMuted = UserDataManager.isReelMute(itemView.context)
-            muteVolumeButton.setImageResource(if (isMuted) R.drawable.volume_unmute else R.drawable.volume_mute)
+            muteVolumeButton.setImageResource(speakerIcon(isMuted))
         }
 
         fun updateFollowingStatus(creatorIdToMatch: Int, status: Int) {
@@ -801,7 +843,7 @@ class ReelAdapter(
             val newMuteState = !isCurrentlyMuted
             UserDataManager.setReelMute(itemView.context, newMuteState)
             exoPlayer.volume = if (newMuteState) 0f else 1f
-            muteVolumeButton.setImageResource(if (newMuteState) R.drawable.volume_unmute else R.drawable.volume_mute)
+            muteVolumeButton.setImageResource(speakerIcon(newMuteState))
         }
 
         fun setPlayerViewClick(muteUnmuteIcon: ImageView, forcePause: Boolean, adapter_position: Int) {
@@ -810,12 +852,11 @@ class ReelAdapter(
             if (isActuallyPlaying) {
                 exoPlayer.playWhenReady = false
                 UserDataManager.setPause(itemView.context, true)
-                muteUnmuteIcon.setImageResource(R.drawable.ic_reel_play)
-                muteUnmuteIcon.isVisible = true
+                showPausedUi(true)
             } else {
                 exoPlayer.playWhenReady = true
                 UserDataManager.setPause(itemView.context, false)
-                muteUnmuteIcon.isVisible = false
+                showPausedUi(false)
             }
             val pos = bindingAdapterPosition
             if (pos != RecyclerView.NO_POSITION) {
@@ -1186,11 +1227,12 @@ class ReelAdapter(
 
     fun setVideoResizeMode(resizeMode: Int) {
         currentResizeMode = resizeMode
-        currentViewHolder?.binding?.playerView?.resizeMode = resizeMode
+        currentViewHolder?.takeIf { !it.isRotated }?.binding?.playerView?.resizeMode = resizeMode
         val rv = attachedRecyclerView ?: return
         for (i in 0 until rv.childCount) {
             val child = rv.getChildAt(i)
             val vh = rv.getChildViewHolder(child) as? ReelViewHolder
+            if (vh?.isRotated == true) continue
             vh?.binding?.playerView?.resizeMode = resizeMode
         }
     }

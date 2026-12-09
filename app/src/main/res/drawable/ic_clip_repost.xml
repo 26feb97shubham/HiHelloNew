@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clip rail repost (reference design): two looping arrows, same 1.8 line as the other Clip icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3.95,10.85V7.98A3.45,3.45 0 0,1 7.40,4.53H20.05 M16.60,1.08L20.05,4.53L16.60,7.98" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20.05,13.15V16.02A3.45,3.45 0 0,1 16.60,19.48H3.95 M7.40,16.02L3.95,19.48L7.40,22.92" />
+</vector>

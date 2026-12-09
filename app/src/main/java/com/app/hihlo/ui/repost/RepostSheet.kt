@@ -72,7 +72,13 @@ object RepostSheet {
         val key = RepostStore.key(target.kind, target.id)
         val reposted = target.alreadyReposted || RepostStore.isReposted(activity, key)
         val me = Preferences.getCustomModelPreference<LoginResponse>(activity, LOGIN_DATA)?.payload
-        val myName = me?.name?.takeIf { it.isNotBlank() } ?: me?.username.orEmpty()
+        // Ajay (2026-12-09): show the NAME, never the @username. On some accounts the login
+        // `name` holds the username, so prefer fullName and skip anything that is the handle.
+        val handle = me?.username?.trim()?.removePrefix("@").orEmpty()
+        fun isRealName(v: String?) = !v.isNullOrBlank() && !v.trim().startsWith("@") &&
+            !v.trim().equals(handle, ignoreCase = true)
+        val myName = listOf(me?.fullName, me?.name).firstOrNull { isRealName(it) }?.trim()
+            ?: me?.name?.trim()?.removePrefix("@")?.takeIf { it.isNotEmpty() } ?: handle
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
         val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
 

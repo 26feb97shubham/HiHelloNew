@@ -193,7 +193,7 @@
 
             <androidx.appcompat.widget.AppCompatTextView
                 style="@style/UsernameRuleText"
-                android:text="5 – 25 characters" />
+                android:text="5 &#x2013; 25 characters" />
         </LinearLayout>
 
         <LinearLayout

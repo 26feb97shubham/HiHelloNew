@@ -283,7 +283,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="❤️"
+                    android:text="&#x2764;&#xFE0F;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -292,7 +292,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="🙌"
+                    android:text="&#x1F64C;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -301,7 +301,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="🔥"
+                    android:text="&#x1F525;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -310,7 +310,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="👏"
+                    android:text="&#x1F44F;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -319,7 +319,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="😢"
+                    android:text="&#x1F622;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -328,7 +328,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="😍"
+                    android:text="&#x1F60D;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -337,7 +337,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="😮"
+                    android:text="&#x1F62E;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -346,7 +346,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="😂"
+                    android:text="&#x1F602;"
                     android:textSize="24sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 

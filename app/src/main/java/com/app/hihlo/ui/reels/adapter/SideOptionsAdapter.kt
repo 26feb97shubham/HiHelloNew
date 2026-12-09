@@ -9,6 +9,11 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.model.staticModel.REEL_SIDE_ACTION_GIFT
+import com.app.hihlo.model.staticModel.REEL_SIDE_ROW_COMMENT
+import com.app.hihlo.model.staticModel.REEL_SIDE_ROW_GIFT
+import com.app.hihlo.model.staticModel.REEL_SIDE_ROW_LIKE
+import com.app.hihlo.model.staticModel.REEL_SIDE_ROW_REPOST
 import com.app.hihlo.databinding.AdapterReelsSideOptionsBinding
 import com.app.hihlo.utils.LikeButtonSparkleHelper
 import com.app.hihlo.utils.RTVariable
@@ -40,29 +45,38 @@ class SideOptionsAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.apply {
 
-            if (position==0){
-                count.visibility = View.VISIBLE
-                count.text = RTVariable.formatCount(likeCount)
-            }else if (position==1){
-                count.visibility = View.VISIBLE
-                count.text = RTVariable.formatCount(commentsCount)
-            }else{
-                count.visibility = View.GONE
+            when (position) {
+                REEL_SIDE_ROW_LIKE -> {
+                    count.visibility = View.VISIBLE
+                    count.text = RTVariable.formatCount(likeCount)
+                }
+                REEL_SIDE_ROW_COMMENT -> {
+                    count.visibility = View.VISIBLE
+                    count.text = RTVariable.formatCount(commentsCount)
+                }
+                REEL_SIDE_ROW_REPOST -> {
+                    // Reference shows a repost count; there is no repost API yet, so it reads 0.
+                    count.visibility = View.VISIBLE
+                    count.text = RTVariable.formatCount(0)
+                }
+                else -> count.visibility = View.GONE
             }
             root.alpha = 1f
-            if (from=="profile"){
-                if (position==2){
-                    if (currentUserId!=otherUserId.toString()){
-                        root.setOnClickListener {
-                            getSelected(position)
-                        }
-                    } else {
+            when (position) {
+                REEL_SIDE_ROW_REPOST -> {
+                    // No repost API yet: nothing to do on tap (no toast, same as the profile tab).
+                    root.setOnClickListener(null)
+                }
+                REEL_SIDE_ROW_GIFT -> {
+                    if (from == "profile" && currentUserId == otherUserId.toString()) {
                         root.setOnClickListener(null)
+                    } else {
+                        root.setOnClickListener { getSelected(REEL_SIDE_ACTION_GIFT) }
                     }
                 }
-                else{
+                else -> {
                     root.setOnClickListener {
-                        if (position==1){
+                        if (position == REEL_SIDE_ROW_COMMENT) {
                             RTVariable.POST_ID = reels_id.toString()
                             RTVariable.COMMENT_FROM = true
                             RTVariable.POST_POSITION = adapterPosition
@@ -71,27 +85,11 @@ class SideOptionsAdapter(
                     }
                 }
             }
-            else{
-                root.alpha = 1f
-                root.setOnClickListener {
-                    if (position==1){
-                        //Toast.makeText(holder.binding.root.context, "CLICKED ST ${reels_id} || ${position}", Toast.LENGTH_LONG).show()
-                        RTVariable.POST_ID = reels_id.toString()
-                        RTVariable.COMMENT_FROM = true
-                        RTVariable.POST_POSITION = adapterPosition
-                    }
-                    getSelected(position)
-                }
-            }
             image.setPadding(0, 0, 0, 0)
             image.background = null
             val density = image.resources.displayMetrics.density
-            val iconSizeDp = when (position) {
-                0 -> 31f // Heart (height increased by 1sp/dp)
-                1 -> 28f // Comment
-                2 -> 28f // Gift
-                else -> 28f
-            }
+            // Every rail icon is 28dp with the same 1.8/24 line, so all strokes match (reference).
+            val iconSizeDp = 28f
             val sizePx = (iconSizeDp * density).toInt()
             if (image.layoutParams.width != sizePx || image.layoutParams.height != sizePx) {
                 image.layoutParams.width = sizePx
@@ -101,7 +99,7 @@ class SideOptionsAdapter(
 
             image.setImageResource(list[position])
             image.drawable?.mutate()?.alpha = 255
-            if (position==0){
+            if (position==REEL_SIDE_ROW_LIKE){
                 if (isLiked==1){
                     if (lastAnimatedReelId != reels_id) {
                         lastAnimatedReelId = reels_id

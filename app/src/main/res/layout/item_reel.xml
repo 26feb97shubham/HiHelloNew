@@ -35,17 +35,6 @@
                 app:use_controller="false" />
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/muteUnmuteIcon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_reel_play_circle"
-                android:src="@drawable/ic_reel_play"
-                android:padding="12dp"
-                android:elevation="8dp"
-                android:visibility="gone" />
-
-            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/reelImageView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -98,6 +87,53 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/sideOptionsRecycler" />
 
+        <!-- Paused state (Ajay reference 2026-12-09): rotate icon, big play button and a
+             speaker button stacked in the centre; hidden while the clip plays. There is no
+             other always-visible mute button. Declared after videoTouchArea so it gets taps;
+             the LinearLayout itself is not clickable, so taps around the buttons still pause /
+             play through videoTouchArea. -->
+        <LinearLayout
+            android:id="@+id/pausedOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:elevation="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/cardReelContainer"
+            app:layout_constraintEnd_toEndOf="@id/cardReelContainer"
+            app:layout_constraintStart_toStartOf="@id/cardReelContainer"
+            app:layout_constraintTop_toTopOf="@id/cardReelContainer">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/rotateButton"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/clip_rotate"
+                android:src="@drawable/ic_clip_rotate" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/muteUnmuteIcon"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_clip_overlay_circle"
+                android:contentDescription="@string/clip_play"
+                android:padding="16dp"
+                android:src="@drawable/ic_clip_play" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/muteVolumeButton"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_clip_overlay_circle"
+                android:contentDescription="@string/clip_sound"
+                android:padding="8dp"
+                android:src="@drawable/ic_clip_speaker_on" />
+        </LinearLayout>
+
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guidelineHalf"
             android:layout_width="0dp"
@@ -114,31 +150,23 @@
         <!--            app:layout_constraintBottom_toBottomOf="parent"-->
         <!--            app:layout_constraintTop_toBottomOf="@id/guidelineHalf"-->
         <!--            app:layout_constraintEnd_toEndOf="parent">-->
+        <!-- Right rail (Ajay reference 2026-12-09): like / comment / repost / gift on one
+             column whose centre is 30dp from the right edge (50dp items + 5dp margin), shared
+             with the share icon, the three-line icon and the caption chevron box. The gift
+             centre sits about 53dp above the three-line icon centre. -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/sideOptionsRecycler"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="34dp"
+            android:layout_marginEnd="5dp"
+            android:layout_marginBottom="18dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:nestedScrollingEnabled="false"
             android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            app:layout_constraintBottom_toTopOf="@id/muteVolumeButton"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-        <com.app.hihlo.utils.ShadowIconView
-            android:id="@+id/muteVolumeButton"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginBottom="44dp"
-            android:scaleType="fitCenter"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
             app:layout_constraintBottom_toTopOf="@id/sideOptions"
-            app:layout_constraintEnd_toEndOf="@id/sideOptionsRecycler"
-            app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />
+            app:layout_constraintEnd_toEndOf="parent" />
 
         <com.app.hihlo.utils.ShadowIconView
             android:id="@+id/shareReel"
@@ -146,9 +174,9 @@
             android:layout_height="26dp"
             android:scaleType="fitCenter"
             android:layout_marginTop="50dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="17dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_send_thick_white"
+            android:src="@drawable/ic_clip_share"
             android:visibility="visible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -179,8 +207,9 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="45dp"
+                android:layout_height="45dp"
+                android:layout_marginStart="4.5dp"
                 android:background="@drawable/gredient_circle"
                 android:padding="4dp"
                 app:cardCornerRadius="80dp"
@@ -193,10 +222,12 @@
                 <com.google.android.material.card.MaterialCardView
 
                     android:id="@+id/inner_card"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="50dp"
+                    app:cardCornerRadius="19dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -214,22 +245,22 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/onlineStatusImage"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
                 android:layout_marginEnd="2dp"
                 android:layout_marginBottom="6.5dp"
                 android:src="@drawable/online_status_green"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
 
-            <!-- Outlined "Follow" pill (reel reference design). marginEnd keeps the
-                 three-line icon column (50dp rail minus 10dp padding) free. -->
+            <!-- Outlined "Follow" pill (reel reference design). Right edge 52dp from the
+                 screen edge (10dp padding + 42dp), about 13dp left of the three-line icon. -->
             <FrameLayout
                 android:id="@+id/followButtonLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:layout_marginEnd="38dp"
+                android:layout_marginEnd="42dp"
                 android:visibility="visible"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -246,9 +277,9 @@
                 android:id="@+id/nameLayout"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
-                app:layout_goneMarginEnd="40dp"
+                app:layout_goneMarginEnd="44dp"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toStartOf="@+id/followButtonLayout"
                 app:layout_constraintStart_toEndOf="@+id/userImageCardView"
@@ -259,7 +290,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:shadowColor="#000000"
@@ -268,7 +299,7 @@
                     android:shadowRadius="4"
                     android:text="Isha_00"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
@@ -276,7 +307,7 @@
                     android:id="@+id/verifiedNameTick"
                     android:layout_width="14dp"
                     android:layout_height="14dp"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="6dp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintBottom_toBottomOf="@id/userName"
                     app:layout_constraintStart_toEndOf="@+id/userName"
@@ -306,8 +337,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/manrope_semibold"
                         android:maxLines="1"
                         android:shadowColor="#000000"
                         android:shadowDx="0"
@@ -329,10 +359,9 @@
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="3dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/manrope_semibold"
                         android:maxLines="1"
                         android:shadowColor="#000000"
                         android:shadowDx="0"
@@ -377,7 +406,9 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/moreLessText"
                     style="@style/CaptionMoreButton"
-                    android:layout_marginEnd="3dp"
+                    android:layout_width="23dp"
+                    android:layout_height="17dp"
+                    android:layout_marginEnd="8.5dp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="@id/captionCollapsed"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -420,12 +451,12 @@
 
         <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
              to the screen edge so the caption "more" box sits under this icon) so it stays
-             on top and keeps its taps. Centred on the Follow row: 50dp avatar, 24dp icon. -->
+             on top and keeps its taps. Centred on the Follow row: 45dp avatar, 24dp icon. -->
         <com.app.hihlo.utils.ShadowIconView
             android:id="@+id/sideOptions"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginTop="13dp"
+            android:layout_marginTop="10.5dp"
             android:scaleType="fitCenter"
             android:clickable="true"
             android:focusable="true"

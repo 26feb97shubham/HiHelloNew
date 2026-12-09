@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profile grid Thought tile: dark card with a soft brand tint (no image). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#FF1C1C1E"
+        android:startColor="#FF3A1530"
+        android:type="linear" />
+</shape>

@@ -20,7 +20,29 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Photo / video badge: grey circle, top-left (same as the picker) -->
+        <!-- Thought tile (Ajay 2026-12-09): the Thought's text on the tile, no image. -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/thoughtTileText"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_profile_thought_tile"
+            android:ellipsize="end"
+            android:fontFamily="@font/manrope_semibold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="2dp"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="30dp"
+            android:paddingBottom="26dp"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/image"
+            app:layout_constraintEnd_toEndOf="@id/image"
+            app:layout_constraintStart_toStartOf="@id/image"
+            app:layout_constraintTop_toTopOf="@id/image" />
+
+        <!-- Photo / video / thought badge: grey circle, top-left (same as the picker) -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivMediaType"
             android:layout_width="22dp"

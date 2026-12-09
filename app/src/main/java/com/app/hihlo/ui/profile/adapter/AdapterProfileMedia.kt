@@ -49,9 +49,21 @@ class AdapterProfileMedia(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val isVideo = posts.data[position].asset_type == "V"
         holder.binding.isVideoIcon.isVisible = false
+        val thought = isThought(posts.data[position])
         holder.binding.ivMediaType.setImageResource(
-            if (isVideo) com.app.hihlo.R.drawable.ic_picker_type_video else com.app.hihlo.R.drawable.ic_picker_type_image
+            when {
+                thought -> com.app.hihlo.R.drawable.ic_feed_thoughts
+                isVideo -> com.app.hihlo.R.drawable.ic_picker_type_video
+                else -> com.app.hihlo.R.drawable.ic_picker_type_image
+            }
         )
+        holder.binding.thoughtTileText.isVisible = thought
+        if (thought) {
+            // Thought (Ajay 2026-12-09): before, the tile tried to load an image from a post
+            // that has none and stayed an empty box. Now its text is the tile.
+            bindThoughtTile(holder, position)
+            return
+        }
 
         holder.binding.apply {
             /*if (posts.data[position].asset_type == "V") {
@@ -115,6 +127,26 @@ class AdapterProfileMedia(
 
         }
     }
+    private fun bindThoughtTile(holder: ViewHolder, position: Int) {
+        val item = posts.data[position]
+        holder.binding.apply {
+            image.updateLayoutParams { height = if (tallTiles) cellWidth(root) * 16 / 9 else cellWidth(root) * 4 / 3 }
+            com.app.hihlo.utils.VideoFrameCache.cancel(image)
+            Glide.with(image).clear(image)
+            image.setImageDrawable(null)
+            thoughtTileText.text = item.caption?.trim().orEmpty()
+            thoughtTileText.maxLines = if (tallTiles) 10 else 7
+            com.app.hihlo.utils.VideoFrameCache.cancelDuration(tvDuration)
+            tvDuration.isVisible = false
+            multiImageIcon.isVisible = false
+            val views = item.views ?: item.viewCount ?: item.viewsCount ?: item.view_count ?: item.views_count ?: item.post_views ?: 0
+            viewCountContainer.isVisible = true
+            viewCountText.text = com.app.hihlo.utils.RTVariable.formatCount(views)
+            image.setOnClickListener { getSelectedItem(position) }
+            thoughtTileText.setOnClickListener { getSelectedItem(position) }
+        }
+    }
+
     private fun tileCandidates(
         context: android.content.Context,
         item: com.app.hihlo.model.get_profile.Data,
@@ -241,5 +273,17 @@ class AdapterProfileMedia(
         val size = posts.data.size
         posts.data.clear()
         notifyItemRangeRemoved(0, size)
+    }
+
+    companion object {
+        /** Thought post in the profile grid: type T/THOUGHT/TEXT, or a caption with no media at all. */
+        fun isThought(item: com.app.hihlo.model.get_profile.Data): Boolean {
+            val type = item.asset_type?.trim()?.uppercase().orEmpty()
+            if (type == "T" || type == "THOUGHT" || type == "TEXT") return true
+            if (type == "I" || type == "V" || type == "H") return false
+            val noMedia = item.media.all { it.original_url.isNullOrBlank() } &&
+                item.asset_url.isNullOrBlank() && item.playback_url.isNullOrBlank()
+            return noMedia && !item.caption.isNullOrBlank()
+        }
     }
 }

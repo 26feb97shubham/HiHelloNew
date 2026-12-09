@@ -119,6 +119,11 @@ class ApiRepository {
     }
 
     suspend fun addPostApi(token: String, request: AddPostRequest) = service.addPost(token, request)
+    suspend fun addThoughtApi(token: String, caption: String) = service.addThought(
+        token,
+        MultipartUtils.text("T"),
+        MultipartUtils.text(caption)
+    )
     suspend fun addReelApi(token: String, request: AddPostRequest) = service.addReel(token, request)
     suspend fun addReelApiMultiPart(
         token: String,

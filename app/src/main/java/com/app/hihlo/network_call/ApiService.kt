@@ -294,6 +294,15 @@ interface ApiService {
         @Body request: AddPostRequest,
     ): CommonResponse
 
+    /** Thought (text-only) post: the backend wants only assetType "T" and the caption. */
+    @Multipart
+    @POST("add-post")
+    suspend fun addThought(
+        @Header("Authorization") token: String,
+        @Part("assetType") assetType: RequestBody,
+        @Part("caption") caption: RequestBody,
+    ): CommonResponse
+
     @Multipart
     @POST("post-reels")
     suspend fun addReel(

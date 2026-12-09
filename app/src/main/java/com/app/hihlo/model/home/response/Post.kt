@@ -29,6 +29,18 @@ data class Post(
     val post_height_size: Int?=null,
     val creatorDetail:CreatorDetail?=null,
     var is_cover: String?=null,
+    // ---- Repost (no API yet). When the backend sends a reposted item in the feed,
+    // the post fields above are the ORIGINAL post and these describe who reposted it.
+    @SerializedName("reposted_by", alternate = ["repostedBy", "repost_by", "reposter"])
+    val repostedBy: Reposter? = null,
+    @SerializedName("repost_caption", alternate = ["repostCaption"])
+    val repostCaption: String? = null,
+    @SerializedName("reposted_at", alternate = ["repostedAt", "repost_created_at"])
+    val repostedAt: String? = null,
+    @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
+    var repostsCount: Int? = null,
+    @SerializedName("isReposted", alternate = ["is_reposted"])
+    var isReposted: Int? = null,
     var selectedImageIndex: Int? = 0,
     var selectedImageUrl: String? = null
 ): Parcelable
@@ -43,4 +55,14 @@ data class PostMedia(
     val playback_url: String? = null,
     val sort_order: Int? = null,
     val created_at: String? = null
+) : Parcelable
+/** Who reposted a feed item (Home repost card). All optional until the repost API exists. */
+@Parcelize
+data class Reposter(
+    @SerializedName("user_id", alternate = ["id", "userId"])
+    val user_id: Int? = null,
+    val name: String? = null,
+    val username: String? = null,
+    val profile_image: String? = null,
+    val is_creator: Int? = null
 ) : Parcelable

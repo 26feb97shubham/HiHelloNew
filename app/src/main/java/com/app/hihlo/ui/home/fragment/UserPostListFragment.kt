@@ -50,6 +50,7 @@ import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel
 import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
 import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentMediaHeader
 import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
@@ -864,6 +865,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel5.stories ?: emptyList()))
                     putParcelable("myStory", viewModel5.myStory)
                     putBoolean("is_post", true)
+                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post
@@ -907,6 +909,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         return R.layout.fragment_user_post_list
     }
 
+    /** Post whose comments are open: its media shows above the sheet (Instagram). */
+    private var commentPost: Post? = null
+
     private fun getSelectedPost(
         post: Post,
         data: Data,
@@ -916,6 +921,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         clickView: View,
     ) {
         positionToComment = position
+        if (click == 3) commentPost = post
 
         when (click) {
             0 -> {

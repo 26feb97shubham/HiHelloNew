@@ -1768,7 +1768,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                                 )?.payload?.authToken, reelId, "1", "10"
                             )
                             adapter.updateComment(commentOnReelPosition)
-                            clearCommentInput()
                             updateCommentBar(commentOnReelPosition)
                         } else {
                             Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT)
@@ -2154,7 +2153,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         animator.start()
     }
 
-    private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false) {
+    private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false, focusInput: Boolean = false) {
         val ctx = context ?: return
         if (!isAdded) return
 
@@ -2169,6 +2168,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 putParcelable("myStory", viewModel2.myStory)
                 putBoolean("start_expanded", startExpanded)
                 putBoolean("is_more_mode", isMoreMode)
+                // "Add comment..." bar tapped: open with the comment box focused, like Instagram.
+                putBoolean("focus_input", focusInput && !isMoreMode)
                 if (currentReel != null) {
                     val loginData = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload
                     val isOwnReel = currentReel.creatorId == loginData?.userId
@@ -2390,92 +2391,56 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
     }
 
+    /** Comment bar under the clip is shown only when the clip is opened from a profile or a Home video. */
+    private fun isCommentBarMode(): Boolean = from == "profile" || from == "homeVideo"
+
     private fun setProfileCommentBarUI() {
-//        if (from != "profile") {
-        if (from != "profile" && from != "homeVideo") {
+        if (!isCommentBarMode()) {
             binding.bottomCommentBar.isVisible = false
+            adapter.setVideoBottomGap(0)
             return
         }
 
         updateBottomCommentBarPadding()
+        binding.bottomCommentBar.isVisible = true
+        // Instagram: the progress line sits in a thin strip just under the video, above the
+        // comment bar, instead of on top of the video (and its bottom gradient).
+        adapter.setVideoBottomGap((4f * resources.displayMetrics.density).toInt())
+
+        // Someone else's clip: tap "Add comment..." -> comments sheet opens with the keyboard up.
+        binding.addCommentPill.setOnClickListener { openCommentsFromBar(focusInput = true) }
+        // Own clip: tap "View comments" -> comments sheet.
+        binding.viewCommentsContainer.setOnClickListener { openCommentsFromBar(focusInput = false) }
+
+        updateCommentBar(binding.viewPager.currentItem)
+    }
+
+    private fun openCommentsFromBar(focusInput: Boolean) {
+        val pos = binding.viewPager.currentItem
+        val reel = currentReelsList.getOrNull(pos) ?: return
+        commentOnReelPosition = pos
+        this.reelId = reel.id.toString()
+        val cached = CommentPrefs.getPayload(requireContext(), reel.id)
+            ?: Payload(comments = emptyList())
+        openCommentsBottomSheet(cached, isMoreMode = false, focusInput = focusInput)
+        viewModel.hitGetReelCommentsApi(
+            "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                requireContext(),
+                LOGIN_DATA
+            )?.payload?.authToken, reel.id.toString(), "1", "10"
+        )
+    }
+
+    /** Own clip -> "View comments", someone else's clip -> "Add comment...". Decided per clip. */
+    private fun updateCommentBar(pos: Int) {
+        if (!isCommentBarMode() || _binding == null) return
+        val reel = currentReelsList.getOrNull(pos)
         val myUserId = Preferences.getCustomModelPreference<LoginResponse>(
             requireContext(), LOGIN_DATA
-        )?.payload?.userId?.toString()
-        val isOwnProfile = currentReelsList.firstOrNull()?.creatorId?.toString() == myUserId
-
-        binding.bottomCommentBar.isVisible = true
-
-        if (isOwnProfile) {
-            binding.commentInputContainer.isVisible = false
-            binding.barSendButton.isVisible = false
-            binding.viewCommentsContainer.isVisible = true
-            binding.viewCommentsContainer.setOnClickListener {
-                val pos = binding.viewPager.currentItem
-                val reel = currentReelsList.getOrNull(pos) ?: return@setOnClickListener
-                commentOnReelPosition = pos
-                this.reelId = reel.id.toString()
-                val cached = CommentPrefs.getPayload(requireContext(), reel.id)
-                    ?: Payload(comments = emptyList())
-                openCommentsBottomSheet(cached, isMoreMode = false)
-                viewModel.hitGetReelCommentsApi(
-                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
-                        LOGIN_DATA
-                    )?.payload?.authToken, reel.id.toString(), "1", "10"
-                )
-            }
-            updateCommentBar(binding.viewPager.currentItem)
-        } else {
-            binding.commentInputContainer.isVisible = true
-            binding.barSendButton.isVisible = true
-            binding.viewCommentsContainer.isVisible = false
-
-            binding.barSendButton.alpha = 0.4f
-            binding.barCommentInput.addTextChangedListener { text ->
-                binding.barSendButton.alpha = if (text.isNullOrBlank()) 0.4f else 1f
-            }
-
-            val sendComment: () -> Unit = send@{
-                val text = binding.barCommentInput.text?.toString()?.trim() ?: return@send
-                if (text.isBlank()) return@send
-                val pos = binding.viewPager.currentItem
-                val targetReel = currentReelsList.getOrNull(pos) ?: return@send
-                commentOnReelPosition = pos
-                reelId = targetReel.id.toString()
-                viewModel.hitPostCommentApi(
-                    "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(), LOGIN_DATA
-                    )?.payload?.authToken,
-                    PostCommentsRequest(comment = text),
-                    reelId
-                )
-            }
-
-            binding.barSendButton.setOnClickListener { sendComment() }
-            binding.barCommentInput.setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEND) {
-                    sendComment()
-                    true
-                } else false
-            }
-            updateCommentBar(binding.viewPager.currentItem)
-        }
-    }
-
-    private fun clearCommentInput() {
-        binding.barCommentInput.text?.clear()
-        val imm = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
-        imm?.hideSoftInputFromWindow(binding.barCommentInput.windowToken, 0)
-    }
-
-    private fun updateCommentBar(pos: Int) {
-        if (from != "profile") return
-        val count = currentReelsList.getOrNull(pos)?.commentsCount ?: 0
-        binding.barCommentCount.text = if (count > 0) count.toString() else ""
-        binding.barCommentCount.isVisible = count > 0
-        binding.barCommentHint.text = if (count > 0)
-            "View $count comment${if (count == 1) "" else "s"}"
-        else "View comments"
+        )?.payload?.userId
+        val isOwnReel = reel != null && reel.creatorId == myUserId
+        binding.viewCommentsContainer.isVisible = isOwnReel
+        binding.addCommentPill.isVisible = !isOwnReel
     }
 
     private fun getSystemNavigationBarHeight(): Int {

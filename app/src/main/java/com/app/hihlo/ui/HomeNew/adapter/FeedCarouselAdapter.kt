@@ -128,8 +128,18 @@ class FeedCarouselAdapter(
         val muteButton: ImageView,
         /** Thin progress line at the bottom of a video page, same as single feed videos. */
         val progressTrack: FrameLayout,
-        val progressFill: View
+        val progressFill: View,
+        /**
+         * Play icon, shown ONLY after the user taps to pause (Ajay 2026-12-09): never at the
+         * start, while buffering or on a swipe (PR 69), but a paused video must show it,
+         * same as single feed videos.
+         */
+        val playIcon: ImageView
     ) : RecyclerView.ViewHolder(container)
+
+    private fun showPausedIcon(position: Int, show: Boolean) {
+        holderAt(position)?.playIcon?.visibility = if (show) View.VISIBLE else View.GONE
+    }
 
     private fun setProgress(holder: ImageViewHolder, ratio: Float) {
         holder.progressFill.pivotX = 0f
@@ -223,6 +233,7 @@ class FeedCarouselAdapter(
         val p = player
         if (p != null && playingPosition == position) {
             if (!userPaused) {
+                showPausedIcon(position, false)
                 p.volume = if (isMuted()) 0f else 1f
                 p.play()
             }
@@ -255,6 +266,7 @@ class FeedCarouselAdapter(
     private fun leavePage() {
         val old = playingPosition
         if (old == RecyclerView.NO_POSITION) return
+        showPausedIcon(old, false)
         playingPosition = RecyclerView.NO_POSITION
         pendingPosition = RecyclerView.NO_POSITION
         stopProgress()
@@ -373,6 +385,7 @@ class FeedCarouselAdapter(
         prefetchVideos(ctx, position)
         updateMuteIcon(holder)
         holder.progressTrack.visibility = View.VISIBLE
+        holder.playIcon.visibility = View.GONE
         p.play()
         startProgress()
         watchLifecycle(holder.container)
@@ -386,6 +399,8 @@ class FeedCarouselAdapter(
     /** Stops and frees the carousel's players (scrolled away, photo page focused, screen left). */
     fun stopVideo() {
         feedFocused = false
+        if (playingPosition != RecyclerView.NO_POSITION) showPausedIcon(playingPosition, false)
+        userPaused = false
         if (slots.isEmpty() && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
         playingPosition = RecyclerView.NO_POSITION
         pendingPosition = RecyclerView.NO_POSITION
@@ -418,8 +433,10 @@ class FeedCarouselAdapter(
             userPaused = true
             p.pause()
             stopProgress()
+            showPausedIcon(position, true)
         } else {
             userPaused = false
+            showPausedIcon(position, false)
             p.volume = if (isMuted()) 0f else 1f
             p.play()
             onUserPlay?.invoke()
@@ -542,6 +559,21 @@ class FeedCarouselAdapter(
         }
         container.addView(muteButton)
 
+        // Same look as the single feed video's play icon (48dp dark circle, centred).
+        val playIcon = ImageView(parent.context).apply {
+            val size = (48 * density).toInt()
+            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
+            setBackgroundResource(com.app.hihlo.R.drawable.bg_reel_play_circle)
+            setImageResource(com.app.hihlo.R.drawable.ic_reel_play)
+            val pad = (12 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = View.GONE
+        }
+        container.addView(playIcon)
+
         // (Removed: every new page used to preload ALL carousel images at full camera
         //  resolution on the main thread, which caused jank while scrolling the feed.
         //  Neighbouring pages are now preloaded at display size in onBindViewHolder.)
@@ -572,7 +604,7 @@ class FeedCarouselAdapter(
         }
 
         val holder = ImageViewHolder(
-            container, imageView, progressBar, playerView, muteButton, progressTrack, progressFill
+            container, imageView, progressBar, playerView, muteButton, progressTrack, progressFill, playIcon
         )
         holderRef = holder
         muteButton.setOnClickListener {
@@ -610,6 +642,8 @@ class FeedCarouselAdapter(
         // A neighbour that is already prepared shows its first frame right away.
         if (item.isVideo && position != playingPosition) slotFor(position)?.let { bindSurface(holder, it) }
         holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
+        holder.playIcon.visibility =
+            if (item.isVideo && position == playingPosition && userPaused) View.VISIBLE else View.GONE
         holder.progressTrack.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         if (position != playingPosition) setProgress(holder, 0f)
         val playWhenBound = item.isVideo && position == pendingPosition

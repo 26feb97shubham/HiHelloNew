@@ -27,7 +27,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.app.hihlo.R
-import com.app.hihlo.model.add_post.request.AddPostRequest
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
@@ -43,20 +42,13 @@ import kotlinx.coroutines.launch
  *  - big text box, "What's on your mind?"
  *  - counter "n/2000" with a ring; over 2000 turns red and Post is disabled
  *
- * Post sends add-post with assetType "T" (text only), the text as the caption and the
- * audience as "visibility". The backend has to accept these (see the PR notes).
+ * Post sends add-post with only assetType "T" and the text as the caption (what the
+ * backend asked for, 2026-12-09). The audience chip is not sent yet.
  */
 object ThoughtComposer {
 
     const val MAX_LENGTH = 2000
     const val ASSET_TYPE_THOUGHT = "T"
-
-    /**
-     * The backend has no Thought post API yet. While this is false, Post only shows a
-     * "coming soon" toast and nothing is sent. Once the API exists, set it to true and
-     * adjust [postThought] to the real endpoint/fields.
-     */
-    const val THOUGHT_API_READY = false
 
     private data class Audience(val key: String, val title: String, val subtitle: String, val icon: Int)
 
@@ -208,32 +200,30 @@ object ThoughtComposer {
         btnPost.setOnClickListener {
             val text = et.text?.toString()?.trim().orEmpty()
             if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@setOnClickListener
-            if (!THOUGHT_API_READY) {
-                Toast.makeText(activity, "Thought posting is coming soon", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
             val token = "Bearer " + (me?.authToken ?: "")
             hideKeyboard()
             loading.isVisible = true
             btnPost.isEnabled = false
             scope.launch {
                 val error: String? = try {
-                    val res = postThought(token, text, audience.key)
+                    val res = postThought(token, text)
                     if (res.status == 1) null else res.message.ifBlank { "Couldn't post your Thought" }
                 } catch (e: retrofit2.HttpException) {
-                    serverMessage(e) ?: "Couldn't post your Thought (${e.code()})"
+                    // TokenInterceptor already toasts the server message for these codes.
+                    if (e.code() in ALREADY_TOASTED) ""
+                    else serverMessage(e) ?: "Couldn't post your Thought (${e.code()})"
                 } catch (e: Exception) {
                     "Couldn't post your Thought. Check your internet."
                 }
                 if (!dialog.isShowing) return@launch
                 loading.isVisible = false
                 if (error == null) {
-                    Toast.makeText(activity, "✅ Your Thought is live", Toast.LENGTH_SHORT).show()
+                    // No toast: Home refreshes and the new Thought shows at the top.
                     dialog.dismiss()
                     onPosted()
                 } else {
                     update()
-                    Toast.makeText(activity, error, Toast.LENGTH_LONG).show()
+                    if (error.isNotEmpty()) Toast.makeText(activity, error, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -244,16 +234,10 @@ object ThoughtComposer {
     }
 
     /** The only place that talks to the backend for Thoughts. */
-    private suspend fun postThought(token: String, text: String, visibility: String) =
-        ApiRepository().addPostApi(
-            token,
-            AddPostRequest(
-                assetType = ASSET_TYPE_THOUGHT,
-                assetUrl = "",
-                caption = text,
-                postHeightSize = 0
-            ).apply { this.visibility = visibility }
-        )
+    private suspend fun postThought(token: String, text: String) =
+        ApiRepository().addThoughtApi(token, text)
+
+    private val ALREADY_TOASTED = setOf(400, 402, 403, 404)
 
     private fun serverMessage(e: retrofit2.HttpException): String? = try {
         val body = e.response()?.errorBody()?.string().orEmpty()

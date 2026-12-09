@@ -114,8 +114,10 @@ class AdapterProfileMedia(
                 tvDuration.isVisible = false
             }
 
-            // Show stacked-images icon if this post has multiple images
-            multiImageIcon.isVisible = urls.size > 1
+            // Carousel icon on every post with more than one photo / video (Ajay, 2026-12-09).
+            // Before it only counted comma-separated asset_url, but new posts list their
+            // items in `media`, so multi-item posts showed no icon.
+            multiImageIcon.isVisible = mediaCount(item, urls) > 1
 
             val viewCountValue = posts.data[position].views ?: posts.data[position].viewCount ?: posts.data[position].viewsCount ?: posts.data[position].view_count ?: posts.data[position].views_count ?: posts.data[position].post_views ?: 0
             // Show the pill badge with white eye icon + white count text
@@ -127,6 +129,12 @@ class AdapterProfileMedia(
 
         }
     }
+    private fun mediaCount(item: com.app.hihlo.model.get_profile.Data, urls: List<String>): Int {
+        val fromMedia = item.media.count { !it.original_url.isNullOrBlank() || !it.playback_url.isNullOrBlank() }
+        val fromAsset = item.asset_url?.split(",")?.count { it.isNotBlank() } ?: 0
+        return maxOf(fromMedia, fromAsset, urls.size)
+    }
+
     private fun bindThoughtTile(holder: ViewHolder, position: Int) {
         val item = posts.data[position]
         holder.binding.apply {

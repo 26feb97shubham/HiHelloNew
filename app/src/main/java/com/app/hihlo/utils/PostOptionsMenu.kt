@@ -31,6 +31,8 @@ object PostOptionsMenu {
 
     class Actions(
         val onSave: () -> Unit = {},
+        /** Post already saved: the Save row reads "Remove from saved". */
+        val isSaved: Boolean = false,
         val onShare: () -> Unit = {},
         val onCopyLink: () -> Unit = {},
         val onInterested: () -> Unit = {},
@@ -50,7 +52,7 @@ object PostOptionsMenu {
     fun show(anchor: View, actions: Actions): PopupWindow = showRows(
         anchor,
         listOf(
-            Row(R.drawable.ic_opt_save, "Save", action = actions.onSave),
+            Row(R.drawable.ic_opt_save, if (actions.isSaved) "Remove from saved" else "Save", action = actions.onSave),
             Row(R.drawable.ic_opt_share, "Share", action = actions.onShare),
             Row(R.drawable.ic_opt_link, "Copy link", action = actions.onCopyLink),
             Row(R.drawable.ic_opt_interested, "Interested", action = actions.onInterested),
@@ -70,6 +72,7 @@ object PostOptionsMenu {
         onEdit: () -> Unit = {},
         onPin: () -> Unit = {},
         onSave: () -> Unit = {},
+        isSaved: Boolean = false,
         onShare: () -> Unit = {},
         onTurnOffComments: () -> Unit = {},
         onDelete: () -> Unit,
@@ -79,7 +82,7 @@ object PostOptionsMenu {
         listOf(
             Row(R.drawable.ic_opt_edit, "Edit", action = onEdit),
             Row(R.drawable.ic_opt_pin, "Pin to profile", action = onPin),
-            Row(R.drawable.ic_opt_save, "Save", action = onSave),
+            Row(R.drawable.ic_opt_save, if (isSaved) "Remove from saved" else "Save", action = onSave),
             Row(R.drawable.ic_opt_share, "Share", action = onShare),
             Row(R.drawable.ic_opt_comments_off, "Turn off commenting", action = onTurnOffComments),
             Row(R.drawable.ic_opt_delete, "Delete", danger = true, action = onDelete)

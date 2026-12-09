@@ -1218,7 +1218,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         viewPagerCallback()
         setTabsClick()
 
-        val tab = selectedMediaTab.coerceIn(0, 1)
+        val tab = selectedMediaTab.coerceIn(0, (profileMediaViewPager.itemCount - 1).coerceAtLeast(0))
         binding.viewPager.setCurrentItem(tab, false)
         updateTabIndicators(tab)
 
@@ -1273,8 +1273,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
         val reuseExistingAdapter = isSameProfile && !forceRefresh
 
-        val tabToRestore = selectedMediaTab.coerceIn(0, 1)
-        selectedMediaTab = tabToRestore
+        var tabToRestore = selectedMediaTab.coerceIn(0, 2)
 
         if (!reuseExistingAdapter) {
             profileMediaViewPager = AdapterProfileMediaViewPager(
@@ -1293,6 +1292,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         viewPagerCallback()
         setTabsClick()
 
+        tabToRestore = tabToRestore.coerceAtMost(profileMediaViewPager.itemCount - 1)
+        selectedMediaTab = tabToRestore
         binding.viewPager.setCurrentItem(tabToRestore, false)
         updateTabIndicators(tabToRestore)
 
@@ -2215,6 +2216,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun updateTabIndicators(position: Int) {
         selectedMediaTab = position
+        // Saved tab (own profile, Ajay 2026-12-09): page 2.
+        binding.savedIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
+        binding.savedTab.alpha = if (position == 2) 1f else 0.6f
         when (position) {
             0 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
@@ -2227,6 +2231,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.openReel.setImageResource(R.drawable.profile_reel_icon_selected)
                 binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
                 binding.reelIndicator.visibility = View.VISIBLE
+                binding.galleryIndicator.visibility = View.INVISIBLE
+            }
+
+            2 -> {
+                binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
+                binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
+                binding.reelIndicator.visibility = View.INVISIBLE
                 binding.galleryIndicator.visibility = View.INVISIBLE
             }
         }
@@ -2318,7 +2329,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         applyCover()
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
         binding.repostTab.setOnClickListener(null)
-        binding.savedTab.setOnClickListener(null)
+        // Saved: your own saved posts (page 2 of the pager, own profile only).
+        binding.savedTab.setOnClickListener {
+            val pager = binding.viewPager
+            if ((pager.adapter?.itemCount ?: 0) > 2 && pager.currentItem != 2) pager.currentItem = 2
+        }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {

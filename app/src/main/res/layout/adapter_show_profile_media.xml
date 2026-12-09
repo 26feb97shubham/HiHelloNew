@@ -66,13 +66,17 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Multi-image indicator icon (stacked squares) -->
+        <!-- Carousel (several photos / videos), top-right: same 22dp grey circle as the
+             photo / video badge on the left (Ajay, 2026-12-09). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/multiImageIcon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginTop="7dp"
-            android:layout_marginEnd="6dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/bg_picker_type_circle"
+            android:importantForAccessibility="no"
+            android:padding="4dp"
             android:src="@drawable/ic_multi_image"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"

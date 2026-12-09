@@ -1110,6 +1110,16 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    /** Save / Remove from saved (Ajay, 2026-12-09). Kept on the phone: no save API yet. */
+    private fun toggleSavedPost(post: com.app.hihlo.model.home.response.Post) {
+        val act = activity ?: return
+        val now = com.app.hihlo.utils.SavedStore.toggle(act, post)
+        com.app.hihlo.utils.PostOptionsMenu.snackbar(
+            act, if (now) "Saved" else "Removed from saved",
+            onUndo = { com.app.hihlo.utils.SavedStore.toggle(act, post) }
+        )
+    }
+
     /**
      * Own post menu (Ajay reference 2026-12-09, English labels): Edit, Pin to profile,
      * Save, Share, Turn off commenting, Delete. Only Share and Delete have an API;
@@ -1125,7 +1135,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             view,
             onEdit = { updateActiveVideo() },
             onPin = { updateActiveVideo() },
-            onSave = { updateActiveVideo() },
+            onSave = { toggleSavedPost(post); updateActiveVideo() },
+            isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
             onShare = { sharePost(post.asset_url.toString()) },
             onTurnOffComments = { updateActiveVideo() },
             onDelete = { openDeletePostConfirmationDialog(postId) },
@@ -1163,7 +1174,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         com.app.hihlo.utils.PostOptionsMenu.show(
             anchor,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
-                onSave = { updateActiveVideo() },
+                onSave = { toggleSavedPost(post); updateActiveVideo() },
+                isSaved = com.app.hihlo.utils.SavedStore.isSaved(ctx, post.id),
                 onShare = { sharePost(post.asset_url.toString()) },
                 onCopyLink = {
                     copyPostLink(post)

@@ -16,30 +16,33 @@
             android:layout_height="0dp"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingTop="72dp"
+            android:paddingTop="24dp"
             android:paddingBottom="80dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Transparent overlay header: back button only -->
+        <!-- Floating Back (Ajay, 2026-12-09): no header strip; the posts start right under the
+             status bar and Back floats at the left of the first card's header row (the cards'
+             avatars are shifted right for it). Top padding is set from the status bar in code. -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="32dp"
-            android:paddingBottom="12dp"
+            android:paddingTop="24dp"
             android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:scaleType="center"
-                android:layout_marginStart="10dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="11dp"
+                android:contentDescription="Back"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_back_grey_circle"
-                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 

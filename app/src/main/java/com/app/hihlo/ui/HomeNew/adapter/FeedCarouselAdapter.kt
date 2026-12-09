@@ -52,6 +52,11 @@ class FeedCarouselAdapter(
         @Volatile
         private var localMuted = true
 
+        /** Playing page + one ready neighbour. */
+        private const val MAX_PLAYERS = 2
+        /** Wait this long after a video starts before readying the next page. */
+        private const val WARM_DELAY_MS = 300L
+
         /** Photos (and videos, told apart by their URL) from plain URLs. */
         fun fromUrls(urls: List<String>): FeedCarouselAdapter =
             FeedCarouselAdapter(urls.map { url ->
@@ -154,16 +159,35 @@ class FeedCarouselAdapter(
     /** A page that should play but wasn't laid out yet when asked; it plays when bound. */
     private var pendingPosition = RecyclerView.NO_POSITION
 
-    // ----- Video pages: one player for the whole carousel ------------------
+    // ----- Video pages: two players, Instagram-style -------------------------
+    //
+    // One player plays the current page. The second one is already PREPARED on the next
+    // video page (paused at 0, muted, drawing its first frame on that page's surface), so
+    // a swipe only calls play() on a player that is ready: no new player, no loading, no
+    // thumbnail phase. The page you came from keeps its player paused at 0 the same way,
+    // so swiping back is instant too. Data comes through the Reels chunk cache.
 
-    private var player: androidx.media3.exoplayer.ExoPlayer? = null
+    private inner class Slot(val player: androidx.media3.exoplayer.ExoPlayer) {
+        var position = RecyclerView.NO_POSITION
+        var url: String? = null
+        /** This player has drawn a frame of its current video on its page's surface. */
+        var firstFrame = false
+    }
+
+    private val slots = ArrayList<Slot>(MAX_PLAYERS)
+
+    /** The player of the page that is playing now. */
+    private val player: androidx.media3.exoplayer.ExoPlayer?
+        get() = slotFor(playingPosition)?.player
+
     private var playingPosition = RecyclerView.NO_POSITION
     private var userPaused = false
-    /** The playing page's video has drawn its first frame (its cover can hide). */
-    private var firstFrameShown = false
     private var attachedRecycler: RecyclerView? = null
     private var lifecycleObserver: androidx.lifecycle.LifecycleEventObserver? = null
     private var observedLifecycle: androidx.lifecycle.Lifecycle? = null
+
+    private fun slotFor(position: Int): Slot? =
+        if (position == RecyclerView.NO_POSITION) null else slots.firstOrNull { it.position == position }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
@@ -215,9 +239,8 @@ class FeedCarouselAdapter(
     }
 
     /**
-     * Leaves the playing page but KEEPS the player (and its decoder) alive, so the next
-     * video page starts at once instead of building a new player (that was the black
-     * screen on swipe). The player is only freed by [stopVideo].
+     * Leaves the playing page. Its player is NOT freed: it rewinds to 0 and waits,
+     * paused and muted, with its frame still on that page, so swiping back plays at once.
      */
     private fun leavePage() {
         val old = playingPosition
@@ -225,8 +248,12 @@ class FeedCarouselAdapter(
         playingPosition = RecyclerView.NO_POSITION
         pendingPosition = RecyclerView.NO_POSITION
         stopProgress()
-        player?.pause()
-        holderAt(old)?.let { resetVideoPage(it) }
+        slotFor(old)?.player?.let {
+            it.pause()
+            it.volume = 0f
+            it.seekTo(0)
+        }
+        holderAt(old)?.let { setProgress(it, 0f) }
     }
 
     /** Swiped to [position]: a video page starts playing, anything else stops. */
@@ -239,73 +266,124 @@ class FeedCarouselAdapter(
         }
     }
 
-    private fun play(position: Int, bound: ImageViewHolder? = null) {
-        val holder = bound ?: holderAt(position) ?: run { pendingPosition = position; return }
-        pendingPosition = RecyclerView.NO_POSITION
-        val item = items.getOrNull(position) ?: return
-        val url = format(item.videoUrl ?: item.url)
-        val ctx = holder.container.context
+    private fun newSlot(ctx: android.content.Context): Slot {
         // Same streaming setup as Reels: 1 MB range chunks through the disk cache, playback
-        // starts after 0.5 s of video (the default waited for 2.5 s, shown as black), and a
-        // low first rendition so the first frame comes fast.
-        val p = player ?: androidx.media3.exoplayer.ExoPlayer.Builder(ctx.applicationContext)
+        // starts after 0.5 s of video (the default waited for 2.5 s), low first rendition.
+        val created = androidx.media3.exoplayer.ExoPlayer.Builder(ctx.applicationContext)
             .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(ctx))
             .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
             .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(ctx))
             .build()
-            .also { created ->
-                created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
-                created.trackSelectionParameters = created.trackSelectionParameters
-                    .buildUpon()
-                    .setMaxVideoBitrate(2_500_000)
-                    .build()
-                created.addListener(object : androidx.media3.common.Player.Listener {
-                    override fun onRenderedFirstFrame() {
-                        // The cover (thumbnail / first frame) sits ON TOP of the video until
-                        // the video really draws, so a swipe never shows a black surface.
-                        firstFrameShown = true
-                        holderAt(playingPosition)?.let { it.imageView.visibility = View.INVISIBLE }
-                    }
-
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) startProgress()
-                    }
-                })
-                player = created
+        created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+        created.trackSelectionParameters = created.trackSelectionParameters
+            .buildUpon()
+            .setMaxVideoBitrate(2_500_000)
+            .build()
+        val slot = Slot(created)
+        created.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onRenderedFirstFrame() {
+                slot.firstFrame = true
+                // Only drop the cover of the page this player is really drawing on.
+                holderAt(slot.position)
+                    ?.takeIf { it.playerView.player === slot.player }
+                    ?.imageView?.visibility = View.INVISIBLE
             }
-        if (playingPosition != position) {
-            // Swiped to (next or previous): always from the start, like Instagram.
-            playingPosition = position
-            firstFrameShown = false
-            holder.imageView.visibility = View.VISIBLE
-            p.setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
-            p.prepare()
-            setProgress(holder, 0f)
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying && slot.position == playingPosition) startProgress()
+            }
+        })
+        slots.add(slot)
+        return slot
+    }
+
+    /**
+     * The player for [position]: the one already on it, else a new one (up to
+     * [MAX_PLAYERS]), else the one farthest away (never [keep]) moves to it.
+     */
+    private fun obtainSlot(ctx: android.content.Context, position: Int, keep: Int): Slot? {
+        slotFor(position)?.let { return it }
+        val item = items.getOrNull(position) ?: return null
+        val slot = slots.firstOrNull { it.position == RecyclerView.NO_POSITION }
+            ?: if (slots.size < MAX_PLAYERS) newSlot(ctx)
+            else slots.filter { it.position != keep }
+                .maxByOrNull { kotlin.math.abs(it.position - position) } ?: return null
+        // Take it off the page it was showing on (that page gets its cover back).
+        holderAt(slot.position)?.let { h ->
+            if (h.playerView.player === slot.player) resetVideoPage(h)
         }
-        p.volume = if (isMuted()) 0f else 1f
-        holder.playerView.player = p
+        slot.position = position
+        val url = format(item.videoUrl ?: item.url)
+        if (slot.url != url) {
+            slot.url = url
+            slot.firstFrame = false
+            slot.player.setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
+            slot.player.prepare()
+        } else {
+            slot.player.seekTo(0)
+        }
+        return slot
+    }
+
+    /** Shows [slot]'s video on [holder]'s page; the cover stays only until a frame is drawn. */
+    private fun bindSurface(holder: ImageViewHolder, slot: Slot) {
+        if (holder.playerView.player !== slot.player) holder.playerView.player = slot.player
         holder.playerView.visibility = View.VISIBLE
-        // Rebound while already playing: the frame is there, drop the cover.
-        holder.imageView.visibility = if (firstFrameShown) View.INVISIBLE else View.VISIBLE
+        holder.imageView.visibility = if (slot.firstFrame) View.INVISIBLE else View.VISIBLE
+    }
+
+    /** Gets the next video page (else the previous one) ready, paused at 0 and muted. */
+    private fun warmNeighbour(position: Int) {
+        if (playingPosition != position) return
+        val target = intArrayOf(position + 1, position - 1)
+            .firstOrNull { items.getOrNull(it)?.isVideo == true } ?: return
+        val ctx = (holderAt(position) ?: return).container.context
+        val slot = obtainSlot(ctx, target, keep = position) ?: return
+        slot.player.volume = 0f
+        slot.player.playWhenReady = false
+        holderAt(target)?.let { bindSurface(it, slot) }
+    }
+
+    private val warmRunnable = Runnable { warmNeighbour(playingPosition) }
+
+    private fun play(position: Int, bound: ImageViewHolder? = null) {
+        val holder = bound ?: holderAt(position) ?: run { pendingPosition = position; return }
+        pendingPosition = RecyclerView.NO_POSITION
+        val ctx = holder.container.context
+        val samePage = playingPosition == position
+        val slot = obtainSlot(ctx, position, keep = RecyclerView.NO_POSITION) ?: return
+        playingPosition = position
+        bindSurface(holder, slot)
+        if (!samePage) setProgress(holder, 0f)  // swiped to: from the start, like Instagram
+        val p = slot.player
+        p.volume = if (isMuted()) 0f else 1f
         prefetchVideos(ctx, position)
         updateMuteIcon(holder)
         holder.progressTrack.visibility = View.VISIBLE
         p.play()
         startProgress()
         watchLifecycle(holder.container)
+        // Ready the next page a moment later, so it doesn't slow this one's start.
+        attachedRecycler?.let {
+            it.removeCallbacks(warmRunnable)
+            it.postDelayed(warmRunnable, WARM_DELAY_MS)
+        }
     }
 
-    /** Stops and frees the carousel's player (page change, scrolled away, screen left). */
+    /** Stops and frees the carousel's players (scrolled away, photo page focused, screen left). */
     fun stopVideo() {
-        if (player == null && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
-        val position = playingPosition
+        if (slots.isEmpty() && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
         playingPosition = RecyclerView.NO_POSITION
         pendingPosition = RecyclerView.NO_POSITION
         stopProgress()
-        holderAt(position)?.let { resetVideoPage(it) }
-        player?.release()
-        player = null
-        firstFrameShown = false
+        attachedRecycler?.removeCallbacks(warmRunnable)
+        for (slot in slots) {
+            holderAt(slot.position)?.let { h ->
+                if (h.playerView.player === slot.player) resetVideoPage(h)
+            }
+            slot.player.release()
+        }
+        slots.clear()
         observedLifecycle?.let { lc -> lifecycleObserver?.let { lc.removeObserver(it) } }
         observedLifecycle = null
         lifecycleObserver = null
@@ -334,8 +412,7 @@ class FeedCarouselAdapter(
 
     private fun resetVideoPage(holder: ImageViewHolder) {
         holder.playerView.player = null
-        // Video pages keep their (empty) surface ready under the cover, so the next play
-        // doesn't wait for a new surface.
+        // Video pages keep their (empty) surface ready under the cover.
         val isVideo = items.getOrNull(holder.bindingAdapterPosition)?.isVideo == true
         holder.playerView.visibility = if (isVideo) View.VISIBLE else View.GONE
         holder.imageView.visibility = View.VISIBLE
@@ -514,6 +591,8 @@ class FeedCarouselAdapter(
         if (item.isVideo && position <= 1) {
             com.app.hihlo.utils.MediaStreaming.prefetch(holder.container.context, format(item.videoUrl ?: item.url))
         }
+        // A neighbour that is already prepared shows its first frame right away.
+        if (item.isVideo && position != playingPosition) slotFor(position)?.let { bindSurface(holder, it) }
         holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.progressTrack.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         if (position != playingPosition) setProgress(holder, 0f)

@@ -759,7 +759,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             ?: currentReelsList.getOrNull(binding.viewPager.currentItem)
 
         val reelCreatorId = reel?.creatorId?.toString() ?: ""
-        val isOwnReel = reelCreatorId == userId
+        // Own clip = creator is the LOGGED-IN user. (Before, this compared with `userId`,
+        // which this screen sets to the current clip's creator on every swipe, so every
+        // clip, others' too, got the own menu: Edit / Turn off commenting / Delete.)
+        val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(
+            requireContext(), LOGIN_DATA
+        )?.payload?.userId?.toString().orEmpty()
+        val isOwnReel = reelCreatorId.isNotEmpty() && reelCreatorId != "0" &&
+            loginUserId.isNotEmpty() && reelCreatorId == loginUserId
 
         if (isOwnReel) {
             // Own clip (Ajay reference 2026-12-09): Edit, Pin to profile, Save, Share,

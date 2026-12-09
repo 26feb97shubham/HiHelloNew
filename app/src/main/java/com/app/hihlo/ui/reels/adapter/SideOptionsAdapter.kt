@@ -28,6 +28,8 @@ class SideOptionsAdapter(
     val currentUserId: String,
     var likeCount: Int,
     var commentsCount: Int,
+    /** The clip, for the Repost sheet (null = repost does nothing). */
+    private val repostTarget: com.app.hihlo.ui.repost.RepostSheet.Target? = null,
     private val getSelected: (Int) -> Unit,
 ): RecyclerView.Adapter<SideOptionsAdapter.ViewHolder>() {
     inner class ViewHolder(val binding:AdapterReelsSideOptionsBinding):RecyclerView.ViewHolder(binding.root)
@@ -56,17 +58,26 @@ class SideOptionsAdapter(
                     count.text = RTVariable.formatCount(commentsCount)
                 }
                 REEL_SIDE_ROW_REPOST -> {
-                    // Reference shows a repost count; there is no repost API yet, so it reads 0.
+                    // No repost API yet: the count is 1 when you reposted it on this phone.
                     count.visibility = View.VISIBLE
-                    count.text = RTVariable.formatCount(0)
+                    count.text = RTVariable.formatCount(if (isRepostedHere(root.context)) 1 else 0)
                 }
                 else -> count.visibility = View.GONE
             }
             root.alpha = 1f
             when (position) {
                 REEL_SIDE_ROW_REPOST -> {
-                    // No repost API yet: nothing to do on tap (no toast, same as the profile tab).
-                    root.setOnClickListener(null)
+                    // Ajay (2026-12-09): opens the Repost sheet (preview, caption, Repost).
+                    val target = repostTarget
+                    if (target == null) {
+                        root.setOnClickListener(null)
+                    } else {
+                        root.setOnClickListener {
+                            com.app.hihlo.ui.repost.RepostSheet.show(root.context, target) {
+                                notifyItemChanged(REEL_SIDE_ROW_REPOST)
+                            }
+                        }
+                    }
                 }
                 REEL_SIDE_ROW_GIFT -> {
                     if (from == "profile" && currentUserId == otherUserId.toString()) {
@@ -100,6 +111,11 @@ class SideOptionsAdapter(
 
             image.setImageResource(list[position])
             image.drawable?.mutate()?.alpha = 255
+            if (position == REEL_SIDE_ROW_REPOST && isRepostedHere(root.context)) {
+                image.setColorFilter(android.graphics.Color.parseColor("#FF2D55"))
+            } else {
+                image.clearColorFilter()
+            }
             if (position == REEL_SIDE_ROW_LIKE) {
                 // Animate only when the user really taps like / unlike. A plain bind (swipe to
                 // this clip, count refresh) draws the heart still, so the rail never moves
@@ -129,6 +145,11 @@ class SideOptionsAdapter(
             }
         }
     }
+    private fun isRepostedHere(context: android.content.Context): Boolean {
+        val t = repostTarget ?: return false
+        return com.app.hihlo.ui.repost.RepostSheet.isRepostedLocally(context, t.kind, t.id)
+    }
+
     fun update(updatedLikeStatus: Int, newLikeCount: Int? = null) {
         val previousStatus = isLiked
         isLiked = updatedLikeStatus

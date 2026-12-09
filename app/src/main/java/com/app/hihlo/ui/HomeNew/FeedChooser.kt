@@ -47,7 +47,7 @@ enum class FeedType(
 
     fun matches(post: Post): Boolean = when (this) {
         ALL, TRENDING -> true
-        THOUGHTS -> post.asset_type?.uppercase() == ThoughtComposer.ASSET_TYPE_THOUGHT
+        THOUGHTS -> ThoughtComposer.isThought(post)
         FOLLOWING -> post.is_follow == 1
         REPOSTS, SAVED -> false
     }

@@ -627,7 +627,18 @@ class ReelAdapter(
                     sideOptionsRecycler.isVisible = true
                 }
             }
-            sideOptionAdapter = SideOptionsAdapter(reelSideOptionsList, reel.id, adapterPosition, reels[position].isLiked, from, reels[position].creatorId, currentUserId, reels[position].likesCount, reels[position].commentsCount) {
+            sideOptionAdapter = SideOptionsAdapter(reelSideOptionsList, reel.id, adapterPosition, reels[position].isLiked, from, reels[position].creatorId, currentUserId, reels[position].likesCount, reels[position].commentsCount,
+                com.app.hihlo.ui.repost.RepostSheet.Target(
+                    kind = com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP,
+                    id = reel.id,
+                    // Gson can leave these null despite the non-null types.
+                    creatorName = (reel.creator?.name as String?)?.takeIf { it.isNotBlank() }
+                        ?: (reel.creator?.username as String?),
+                    creatorImage = reel.creator?.profileImage as String?,
+                    mediaUrl = reel.thumbnail?.takeIf { it.isNotBlank() } ?: (reel.assetUrl as String?),
+                    caption = reel.caption
+                )
+            ) {
                 if (it == 0 && reels[position].isLiked != 1) {
                     likeAnimationView.playAt()
                 }

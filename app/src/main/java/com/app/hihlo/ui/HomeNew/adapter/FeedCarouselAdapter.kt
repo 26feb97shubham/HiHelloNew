@@ -107,7 +107,6 @@ class FeedCarouselAdapter(
         val imageView: ImageView,
         val progressBar: ProgressBar,
         val playerView: androidx.media3.ui.PlayerView,
-        val playIcon: ImageView,
         val muteButton: ImageView,
         /** Thin progress line at the bottom of a video page, same as single feed videos. */
         val progressTrack: FrameLayout,
@@ -227,8 +226,6 @@ class FeedCarouselAdapter(
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        holderAt(playingPosition)?.playIcon?.visibility =
-                            if (isPlaying) View.GONE else View.VISIBLE
                         if (isPlaying) startProgress()
                     }
                 })
@@ -291,8 +288,6 @@ class FeedCarouselAdapter(
         holder.playerView.player = null
         holder.playerView.visibility = View.GONE
         holder.imageView.visibility = View.VISIBLE
-        val isVideo = items.getOrNull(holder.bindingAdapterPosition)?.isVideo == true
-        holder.playIcon.visibility = if (isVideo) View.VISIBLE else View.GONE
         setProgress(holder, 0f)
     }
 
@@ -363,17 +358,7 @@ class FeedCarouselAdapter(
         }
         container.addView(playerView)
 
-        val playIcon = ImageView(parent.context).apply {
-            val size = (48 * density).toInt()
-            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
-            setBackgroundResource(com.app.hihlo.R.drawable.bg_reel_play_circle)
-            setImageResource(com.app.hihlo.R.drawable.ic_reel_play)
-            val pad = (12 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-            isClickable = false
-            visibility = View.GONE
-        }
-        container.addView(playIcon)
+        // No play icon on video pages (Ajay, 2026-12-09): they autoplay and only a tap pauses.
 
         // Thin progress line at the bottom, same as a single feed video (2dp, white on 25% white).
         val progressTrack = FrameLayout(parent.context).apply {
@@ -442,7 +427,7 @@ class FeedCarouselAdapter(
         }
 
         val holder = ImageViewHolder(
-            container, imageView, progressBar, playerView, playIcon, muteButton, progressTrack, progressFill
+            container, imageView, progressBar, playerView, muteButton, progressTrack, progressFill
         )
         holderRef = holder
         muteButton.setOnClickListener {
@@ -468,7 +453,6 @@ class FeedCarouselAdapter(
         holder.playerView.player = null
         holder.playerView.visibility = View.GONE
         holder.imageView.visibility = View.VISIBLE
-        holder.playIcon.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.progressTrack.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         if (position != playingPosition) setProgress(holder, 0f)

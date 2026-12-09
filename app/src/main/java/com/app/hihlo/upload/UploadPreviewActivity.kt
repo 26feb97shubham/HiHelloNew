@@ -217,12 +217,15 @@ class UploadPreviewActivity : AppCompatActivity() {
     private fun formatPercent(value: Float): String =
         String.format(Locale.US, "%.1f%%", value.coerceIn(0f, 100f))
 
-    /** "reel" -> Clip, "post" -> Post, "status" -> Story. */
+    /** "reel" -> Clip, "post" -> Post, "status" -> Story, "thought" -> Thought. */
     private fun typeLabel(type: String): String = when (type) {
         "reel" -> "Clip"
         "status" -> "Story"
+        BackgroundUploadManager.TYPE_THOUGHT -> "Thought"
         else -> "Post"
     }
+
+    private val isThought get() = lastType == BackgroundUploadManager.TYPE_THOUGHT
 
     private fun showActive(state: BackgroundUploadManager.State.Active) {
         finished = false
@@ -250,6 +253,7 @@ class UploadPreviewActivity : AppCompatActivity() {
         tvTitle.text = when (lastType) {
             "status" -> "Added to Story"
             "reel" -> "Clip Shared"
+            BackgroundUploadManager.TYPE_THOUGHT -> "Thought Shared"
             else -> "Post Shared"
         }
         highlightType(lastType)
@@ -259,6 +263,15 @@ class UploadPreviewActivity : AppCompatActivity() {
     }
 
     private fun stepLabels(): List<String> {
+        if (isThought) {
+            return listOf(
+                "Thought written",
+                "Preparing thought…",
+                "Uploading to server",
+                "Processing",
+                "Finalizing…"
+            )
+        }
         val media = if (isVideoUpload) "video" else "photo"
         return listOf(
             if (isVideoUpload) "Video selected" else "Photo selected",
@@ -269,15 +282,17 @@ class UploadPreviewActivity : AppCompatActivity() {
         )
     }
 
-    /** Clip / Post / Story: the current kind gets the pink outline, icon and label. */
+    /** Clip / Post / Story / Thought: the current kind gets the pink outline, icon and label. */
     private fun highlightType(type: String) {
         val pink = Color.parseColor("#F013B8")
         listOf(
             Triple(R.id.segClip, R.id.ivSegClip, R.id.tvSegClip) to "reel",
             Triple(R.id.segPost, R.id.ivSegPost, R.id.tvSegPost) to "post",
             Triple(R.id.segStory, R.id.ivSegStory, R.id.tvSegStory) to "status",
+            Triple(R.id.segThought, R.id.ivSegThought, R.id.tvSegThought) to BackgroundUploadManager.TYPE_THOUGHT,
         ).forEach { (ids, segType) ->
-            val selected = segType == type || (segType == "post" && type !in setOf("reel", "status"))
+            val selected = segType == type ||
+                (segType == "post" && type !in setOf("reel", "status", BackgroundUploadManager.TYPE_THOUGHT))
             findViewById<View>(ids.first).setBackgroundResource(
                 if (selected) R.drawable.bg_upload_type_selected else 0
             )

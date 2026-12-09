@@ -1263,7 +1263,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             anchor = binding.addReel,
             placement = com.app.hihlo.utils.UploadMenuPopup.Placement.ABOVE_END,
             onThought = {
-                com.app.hihlo.ui.HomeNew.ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {}
+                com.app.hihlo.ui.HomeNew.ThoughtComposer.show(requireActivity()) {}
             },
             onPost = {
                 openProfilePostPicker()

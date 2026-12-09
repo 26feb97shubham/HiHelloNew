@@ -216,7 +216,7 @@
             tools:text="Preparing video&#x2026;" />
     </LinearLayout>
 
-    <!-- Clip / Post / Story: shows which kind of upload this is. -->
+    <!-- Clip / Post / Story / Thought: shows which kind of upload this is. -->
     <LinearLayout
         android:id="@+id/typeSelector"
         android:layout_width="0dp"
@@ -279,6 +279,24 @@
                 android:id="@+id/tvSegStory"
                 style="@style/UploadTypeSegmentLabel"
                 android:text="Story" />
+        </LinearLayout>
+
+        <View style="@style/UploadTypeDivider" />
+
+        <LinearLayout
+            android:id="@+id/segThought"
+            style="@style/UploadTypeSegment">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivSegThought"
+                style="@style/UploadTypeSegmentIcon"
+                android:padding="2dp"
+                android:src="@drawable/ic_upload_menu_thought" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvSegThought"
+                style="@style/UploadTypeSegmentLabel"
+                android:text="Thought" />
         </LinearLayout>
     </LinearLayout>
 

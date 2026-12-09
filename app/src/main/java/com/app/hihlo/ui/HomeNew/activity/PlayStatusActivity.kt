@@ -1783,6 +1783,8 @@ class PlayStatusActivity : AppCompatActivity() {
             closeReactionPill(resume = false)
             openStoryGift()
         }
+        // Added first so the reactions callback (added after it) still wins while open.
+        onBackPressedDispatcher.addCallback(this, storyBackCallback)
         onBackPressedDispatcher.addCallback(this, reactionBackCallback)
 
         giftViewModel.getCoinDetailsLiveData().observe(this) {
@@ -1819,6 +1821,28 @@ class PlayStatusActivity : AppCompatActivity() {
     /** Quick reactions pill or the Reactions sheet is on screen (the story stays paused). */
     private var reactionUiOpen = false
     private var isTyping = false
+
+    /**
+     * Phone back (Ajay, 2026-12-09): with several stories, back goes to the previous story
+     * (the one before a side tap moved on), also across people; it closes the viewer only
+     * on the very first story.
+     */
+    private val storyBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (isClosing || currentUserIndex !in userStoryList.indices) {
+                finish(); return
+            }
+            when {
+                currentStoryIndex > 0 -> currentStoryIndex--
+                !isSinglePlayMode && currentUserIndex > 0 -> {
+                    currentUserIndex--
+                    currentStoryIndex = (getCurrentUser().stories.size - 1).coerceAtLeast(0)
+                }
+                else -> { finish(); return }
+            }
+            playCurrentStory()
+        }
+    }
 
     private val reactionBackCallback = object : androidx.activity.OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {

@@ -146,8 +146,26 @@ class PostsAdapter(
     }
 
     /** One video (the feed player plays it). Several videos, or photos + videos ("H"), use the carousel. */
-    private fun isSingleVideo(post: Post): Boolean =
-        post.asset_type?.uppercase() == "V" && getMediaUrls(post).size <= 1
+    private fun isSingleVideo(post: Post): Boolean {
+        val urls = getMediaUrls(post)
+        if (urls.size > 1) return false
+        val type = post.asset_type?.trim()?.uppercase()
+        if (type == "V") return true
+        if (type == "T") return false
+        // Ajay (2026-12-09): a video opened from a profile showed an empty dark box. The
+        // profile API can mark a one-video post as something other than "V" (e.g. a
+        // mixed "H" post with one page), so the card loaded the video file as a photo.
+        // Decide from the media itself too.
+        val m = post.media?.firstOrNull()
+        if (m != null) return FeedCarouselAdapter.looksLikeVideo(m.media_type, m.original_url, m.playback_url)
+        return FeedCarouselAdapter.looksLikeVideo(null, urls.firstOrNull(), null) ||
+            (type != "I" && !post.playback_url.isNullOrBlank())
+    }
+
+    /** Cover for a video before it plays: the post's thumbnail, else its media's thumbnail. */
+    private fun videoThumbOf(post: Post): String? =
+        post.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
+            ?: post.media?.firstNotNullOfOrNull { it.thumbnail_url?.trim()?.takeIf { t -> t.isNotEmpty() } }
 
     /** Carousel items of a post, with video pages marked. */
     private fun carouselItems(post: Post): List<FeedCarouselAdapter.Item> {
@@ -301,7 +319,7 @@ class PostsAdapter(
         val width = cardMediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
-            if (post.asset_type?.uppercase() == "V" || post.asset_type?.uppercase() == "T") continue
+            if (post.asset_type?.uppercase() == "T" || isSingleVideo(post)) continue
             val height = mediaHeightFor(post, width)
             val urls = getMediaUrls(post)
             if (urls.size > 1) {
@@ -330,7 +348,7 @@ class PostsAdapter(
     private fun mediaHeightFor(post: Post, width: Int): Int {
         val code = post.post_height_size
         val known = code != null && code in com.app.hihlo.utils.PostRatio.ALL
-        return if (!known && post.asset_type?.uppercase() == "V") {
+        return if (!known && isSingleVideo(post)) {
             com.app.hihlo.utils.PostRatio.heightFor(com.app.hihlo.utils.PostRatio.PORTRAIT_4_5, width)
         } else {
             com.app.hihlo.utils.PostRatio.heightFor(code, width)
@@ -744,7 +762,7 @@ class PostsAdapter(
             binding.postImage.visibility = View.VISIBLE
             binding.postImage.setBackgroundColor(android.graphics.Color.BLACK)
 
-            val raw = post.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
+            val raw = videoThumbOf(post)
             if (raw == null || !isContextAlive()) {
                 binding.postImage.setImageDrawable(null)
                 return
@@ -1030,7 +1048,7 @@ class PostsAdapter(
                     videoMuteButton.visibility = View.GONE
                     videoPlayPauseIcon.visibility = View.GONE
                     videoProgressTrack.visibility = View.GONE
-                } else if (assetType == "V" && mediaUrls.size <= 1) {
+                } else if (isSingleVideo(post)) {
                     postImage.visibility = View.GONE
                     postViewPager.visibility = View.GONE
                     postImageCounter.visibility = View.GONE

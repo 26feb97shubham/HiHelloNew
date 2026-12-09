@@ -49,6 +49,20 @@ object ThoughtComposer {
     const val MAX_LENGTH = 2000
     const val ASSET_TYPE_THOUGHT = "T"
 
+    /**
+     * A Thought in the feed: asset type "T" (also "THOUGHT" / "TEXT", any case), or a post
+     * that has a caption but no media at all (the backend may send T posts without the
+     * type). Before, only an exact "T" counted, and any other shape drew an empty media box.
+     */
+    fun isThought(post: com.app.hihlo.model.home.response.Post): Boolean {
+        val type = post.asset_type?.trim()?.uppercase().orEmpty()
+        if (type == ASSET_TYPE_THOUGHT || type == "THOUGHT" || type == "TEXT") return true
+        if (type == "I" || type == "V" || type == "H") return false
+        val noMedia = post.media.orEmpty().all { it.original_url.isNullOrBlank() } &&
+            post.asset_url.isNullOrBlank() && post.playback_url.isNullOrBlank()
+        return noMedia && !post.caption.isNullOrBlank()
+    }
+
     private data class Audience(val key: String, val title: String, val subtitle: String, val icon: Int)
 
     private val AUDIENCES = listOf(

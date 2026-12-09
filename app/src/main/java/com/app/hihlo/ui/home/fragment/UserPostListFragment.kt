@@ -1163,7 +1163,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.userId.toString()
         val post = feedPosts.getOrNull(pos)?.takeIf { it.id == data.id } ?: data.toFeedPost()
-        if (data.user_id.toString() == loginUserId) ownPostMenu(view, post) else otherPostMenu(view, post)
+        val ownerId = (data.user_id ?: data.creator_id)?.toString()
+        if (ownerId != null && ownerId == loginUserId) ownPostMenu(view, post) else otherPostMenu(view, post)
     }
 
     /** Resumes the video that the menu paused. */

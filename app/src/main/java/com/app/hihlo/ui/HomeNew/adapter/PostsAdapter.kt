@@ -150,8 +150,8 @@ class PostsAdapter(
         val urls = getMediaUrls(post)
         if (urls.size > 1) return false
         val type = post.asset_type?.trim()?.uppercase()
+        if (com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)) return false
         if (type == "V") return true
-        if (type == "T") return false
         // Ajay (2026-12-09): a video opened from a profile showed an empty dark box. The
         // profile API can mark a one-video post as something other than "V" (e.g. a
         // mixed "H" post with one page), so the card loaded the video file as a photo.
@@ -341,7 +341,7 @@ class PostsAdapter(
         val width = cardMediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
-            if (post.asset_type?.uppercase() == "T" || isSingleVideo(post)) continue
+            if (com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post) || isSingleVideo(post)) continue
             val height = mediaHeightFor(post, width)
             val urls = getMediaUrls(post)
             if (urls.size > 1) {
@@ -628,8 +628,39 @@ class PostsAdapter(
                 RTVariable.COMMENT_FROM = false
                 actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
             }
-            // Repost replaced Share here (Ajay). No repost API yet: no tap action, count stays 0.
-            binding.repostImage.setOnClickListener(null)
+            // Repost (Ajay 2026-12-09): opens the Repost sheet (preview of the repost card,
+            // optional caption, Repost / Undo repost). No repost API yet: kept on the phone.
+            val repostClick = View.OnClickListener {
+                val pos = adapterPosition
+                val post = postsList.getOrNull(pos) ?: return@OnClickListener
+                val ctx = binding.root.context
+                val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
+                val media = if (isThought) null else
+                    videoThumbOf(post) ?: getMediaUrls(post).firstOrNull()
+                com.app.hihlo.ui.repost.RepostSheet.show(
+                    ctx,
+                    com.app.hihlo.ui.repost.RepostSheet.Target(
+                        kind = com.app.hihlo.ui.repost.RepostSheet.KIND_POST,
+                        id = post.id ?: return@OnClickListener,
+                        creatorName = post.creatorDetail?.name?.takeIf { it.isNotBlank() }
+                            ?: post.creatorDetail?.username,
+                        creatorImage = post.creatorDetail?.profile_image,
+                        mediaUrl = media,
+                        caption = post.caption,
+                        isThought = isThought,
+                        alreadyReposted = post.isReposted == 1
+                    )
+                ) { reposted ->
+                    val was = post.isReposted == 1
+                    post.isReposted = if (reposted) 1 else 0
+                    if (was != reposted) {
+                        post.repostsCount = ((post.repostsCount ?: 0) + if (reposted) 1 else -1).coerceAtLeast(0)
+                    }
+                    if (adapterPosition == pos) bindRepost(post)
+                }
+            }
+            binding.repostImage.setOnClickListener(repostClick)
+            binding.repostCount.setOnClickListener(repostClick)
 
             val followClickListener = View.OnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
@@ -1057,7 +1088,7 @@ class PostsAdapter(
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)
                 // Thought (text-only) post: no media at all.
-                val isThought = assetType == com.app.hihlo.ui.HomeNew.ThoughtComposer.ASSET_TYPE_THOUGHT
+                val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
                 postMediaContainer.isVisible = !isThought
                 if (isThought) {
                     postImage.visibility = View.GONE
@@ -1233,6 +1264,13 @@ class PostsAdapter(
                     .placeholder(R.drawable.profile_placeholder)
                     .error(R.drawable.profile_placeholder)
                     .into(binding.repostUserImage)
+            }
+            // Reposted on this phone (no API yet): pink + counted once, until the server says.
+            if (post.isReposted != 1 && com.app.hihlo.ui.repost.RepostSheet.isRepostedLocally(
+                    binding.root.context, com.app.hihlo.ui.repost.RepostSheet.KIND_POST, post.id)
+            ) {
+                post.isReposted = 1
+                post.repostsCount = (post.repostsCount ?: 0) + 1
             }
             binding.repostCount.text = RTVariable.formatCount(post.repostsCount ?: 0)
             val reposted = post.isReposted == 1

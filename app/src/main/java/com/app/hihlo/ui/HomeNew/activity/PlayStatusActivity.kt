@@ -1290,18 +1290,22 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Left tap = previous story. Ajay (2026-12-09, recurring): a story opened from a
+     * profile DP, a Clip DP or a post DP (single-person mode) CLOSED on a left tap even
+     * when that person had 2-3 stories, because single mode finished at once here. Now it
+     * goes back through that person's stories in every mode. On the very first story a
+     * left tap restarts it (Instagram); only Back / swipe down closes the viewer.
+     */
     private fun playPrevious() {
-        if (isSinglePlayMode) {
-            finish(); return
-        }
+        if (isClosing || currentUserIndex !in userStoryList.indices) return
         if (currentStoryIndex > 0) {
             currentStoryIndex--
         } else if (currentUserIndex > 0) {
             currentUserIndex--
-            currentStoryIndex = getCurrentUser().stories.size - 1
+            currentStoryIndex = (getCurrentUser().stories.size - 1).coerceAtLeast(0)
         } else {
-            finish()
-            return
+            currentStoryIndex = 0
         }
         playCurrentStory()
     }

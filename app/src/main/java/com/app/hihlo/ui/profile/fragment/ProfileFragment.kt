@@ -282,7 +282,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                     user_live_status = data.status ?: "",
                     isStoryUploaded = data.is_story_uploaded ?: 0
                 ),
-                creatorId = data.creator_id ?: data.user_id ?: 0,
+                creatorId = data.creator_id ?: data.user_id ?: userId.toIntOrNull() ?: 0,
                 id = data.id ?: 0,
                 likesCount = data.likesCount ?: 0,
                 status = data.status ?: "",
@@ -683,23 +683,20 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         collapseCover(animate = false)
         when {
             local != null -> {
-                coverFullHeight = (width * local.ratio.coerceIn(1f, 1.4f)).toInt()
-                Glide.with(this).load(local.file)
-                    .placeholder(binding.coverPhoto.drawable)
-                    .centerCrop()
-                    .into(binding.coverPhoto)
+                coverNaturalRatio = local.ratio
+                coverFullHeight = (width * local.ratio).toInt()
+                loadCoverImage(local.file, width)
             }
             remote != null -> {
                 val ratio = details.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
                     ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
-                coverFullHeight = (width * ratio.coerceIn(1f, 1.4f)).toInt()
-                Glide.with(this).load(remote)
-                    .placeholder(binding.coverPhoto.drawable)
-                    .centerCrop()
-                    .into(binding.coverPhoto)
+                coverNaturalRatio = ratio
+                coverFullHeight = (width * ratio).toInt()
+                loadCoverImage(remote, width)
             }
             else -> {
                 coverFullHeight = 0
+                coverNaturalRatio = 0f
                 Glide.with(this).clear(binding.coverPhoto)
                 binding.coverPhoto.setImageDrawable(null)
             }
@@ -710,6 +707,44 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     /** Height of the cover in its uploaded ratio; 0 when there is no cover. */
     private var coverFullHeight = 0
+    /** height / width of the WHOLE cover picture (file / loaded image); 0 when unknown. */
+    private var coverNaturalRatio = 0f
+
+    /**
+     * Loads the cover WITHOUT a Glide crop. Before (PR 71 / PR 79) the load used .centerCrop(),
+     * and because the view is 150dp tall at load time Glide cut the bitmap itself to
+     * width x 150dp. The "full" picture then had the same 150dp ratio, so the tap grew the
+     * cover to... 150dp: nothing happened on device. Now the bitmap keeps the whole picture
+     * (scaled to fit screen width x height, never cropped) and the ImageView's own
+     * centerCrop scaleType only crops it on screen while the cover is small.
+     */
+    private fun loadCoverImage(model: Any, width: Int) {
+        val maxH = resources.displayMetrics.heightPixels.coerceAtLeast(width)
+        Glide.with(this).load(model)
+            .placeholder(binding.coverPhoto.drawable)
+            .dontTransform()
+            .downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.CENTER_INSIDE)
+            .override(width.coerceAtLeast(1), maxH)
+            .listener(object : com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> {
+                override fun onLoadFailed(
+                    e: com.bumptech.glide.load.engine.GlideException?, model: Any?,
+                    target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?,
+                    isFirstResource: Boolean
+                ): Boolean = false
+
+                override fun onResourceReady(
+                    resource: android.graphics.drawable.Drawable?, model: Any?,
+                    target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?,
+                    dataSource: com.bumptech.glide.load.DataSource?, isFirstResource: Boolean
+                ): Boolean {
+                    if (resource != null && resource.intrinsicWidth > 0 && resource.intrinsicHeight > 0) {
+                        coverNaturalRatio = resource.intrinsicHeight.toFloat() / resource.intrinsicWidth
+                    }
+                    return false
+                }
+            })
+            .into(binding.coverPhoto)
+    }
     private var coverExpanded = false
     /** Full-screen catcher while the cover is big: the first touch anywhere makes it small. */
     private var coverTapCatcher: View? = null
@@ -720,12 +755,16 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         if (_binding == null || coverExpanded) return
         val cover = binding.coverPhoto
         val d = cover.drawable
-        if (d == null && coverFullHeight == 0) return
-        // Full picture: height from the loaded image's own ratio (whole width, nothing cut),
+        if (d == null && coverFullHeight == 0 && coverNaturalRatio <= 0f) return
+        // Full picture: height from the whole picture's own ratio (whole width, nothing cut),
         // capped at 85% of the screen; when capped it fits inside instead of being cropped.
         val width = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val natural = if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0)
-            (width.toFloat() * d.intrinsicHeight / d.intrinsicWidth).toInt() else coverFullHeight
+        val natural = when {
+            coverNaturalRatio > 0f -> (width * coverNaturalRatio).toInt()
+            d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0 ->
+                (width.toFloat() * d.intrinsicHeight / d.intrinsicWidth).toInt()
+            else -> coverFullHeight
+        }
         val cap = (resources.displayMetrics.heightPixels * 0.85f).toInt()
         val full = natural.coerceAtMost(cap).coerceAtLeast(coverSmallHeight())
         if (natural > cap || natural < coverSmallHeight()) cover.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER

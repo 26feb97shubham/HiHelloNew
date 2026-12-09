@@ -137,7 +137,7 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
                     user_live_status = data.status ?: "",
                     isStoryUploaded = data.is_story_uploaded ?: 0
                 ),
-                creatorId = data.creator_id ?: data.user_id ?: 0,
+                creatorId = data.creator_id ?: data.user_id ?: userId.toIntOrNull() ?: 0,
                 id = data.id ?: 0,
                 likesCount = data.likesCount ?: 0,
                 status = data.status ?: "",

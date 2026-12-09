@@ -341,6 +341,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 beh.isHideable = true
                 beh.isDraggable = false
                 beh.state = BottomSheetBehavior.STATE_EXPANDED
+                // Posts: the post's media on top, comments below (Instagram, Ajay 2026-12-09).
+                dialog?.let { CommentMediaHeader.attach(it, arguments, halfSheetHeight) }
             }
 
             bs.background = ColorDrawable(Color.TRANSPARENT)
@@ -990,6 +992,26 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         hasMore = initialComments.size >= limit
         Glide.with(requireContext()).load(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(binding.userImage)
         binding.commentsRecycler.adapter = adapter
+        // Instagram empty state (Ajay, 2026-12-09): "No comments yet / Start the conversation."
+        fun syncNoComments() {
+            val b = _binding ?: return
+            val more = arguments?.getBoolean("is_more_mode", false) == true
+            b.llNoComments.visibility = if (!more && adapter.itemCount == 0) View.VISIBLE else View.GONE
+        }
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = syncNoComments()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = syncNoComments()
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = syncNoComments()
+        })
+        syncNoComments()
+        // Send sits inside the pill: dim until there is text (like Instagram's Post).
+        binding.commentReplyEdittext.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                _binding?.sendButton?.alpha = if (s.isNullOrBlank()) 0.4f else 1f
+            }
+        })
         binding.commentsRecycler.isNestedScrollingEnabled = true
         binding.commentsRecycler.clipToPadding = false
         updateBottomLayoutPosition()
@@ -1058,8 +1080,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
             val handle = arguments?.getString("creator_handle")?.trim()?.removePrefix("@")
             val isMine = arguments?.getBoolean("is_my_reel", false) == true
-            binding.commentReplyEdittext.hint =
-                if (!isMine && !handle.isNullOrBlank()) "Add a comment for $handle\u2026" else "Add a comment\u2026"
+            // Own clip / post (Ajay's Instagram screenshot): "Comment as <your username>...".
+            val myHandle = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+                ?.payload?.username?.trim()?.removePrefix("@")
+            binding.commentReplyEdittext.hint = when {
+                !isMine && !handle.isNullOrBlank() -> "Add a comment for $handle\u2026"
+                isMine && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
+                else -> "Add a comment\u2026"
+            }
             if (arguments?.getBoolean("focus_input", false) == true) {
                 binding.commentReplyEdittext.postDelayed({
                     _binding?.let { CommonUtils.openKeyboard(it.commentReplyEdittext) }

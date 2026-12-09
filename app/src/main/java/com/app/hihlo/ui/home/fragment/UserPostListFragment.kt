@@ -50,6 +50,7 @@ import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel
 import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
 import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentMediaHeader
 import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
@@ -139,6 +140,25 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         // Ajay (2026-12-08): an opened post always has the Back button on top.
         binding.headerLayout.isVisible = true
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
+        // Ajay (2026-12-09): no empty strip on top. The list starts right under the status bar
+        // and Back floats beside the first card's header (cards' avatars move right for it).
+        val dm = resources.displayMetrics
+        fun statusBar(): Int {
+            val inset = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+            if (inset > 0) return inset
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            return if (id > 0) resources.getDimensionPixelSize(id) else (24 * dm.density).toInt()
+        }
+        fun applyTop() {
+            val b = _binding ?: return
+            val top = statusBar()
+            b.postListRecycler.setPadding(b.postListRecycler.paddingLeft, top,
+                b.postListRecycler.paddingRight, b.postListRecycler.paddingBottom)
+            b.headerLayout.setPadding(0, top, 0, 0)
+        }
+        applyTop()
+        binding.root.post { applyTop() }
     }
 
     override fun onDestroyView() {
@@ -159,6 +179,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             },
             onPostClick = null
         )
+        // Room for the floating Back beside each card's avatar (see setUI).
+        feed.headerStartInsetPx = (36 * resources.displayMetrics.density).toInt()
         feed.onVideoFocusRequest = { holder ->
             forcedFeedHolder = holder
             updateActiveFeedVideo()
@@ -864,6 +886,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel5.stories ?: emptyList()))
                     putParcelable("myStory", viewModel5.myStory)
                     putBoolean("is_post", true)
+                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post
@@ -907,6 +930,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         return R.layout.fragment_user_post_list
     }
 
+    /** Post whose comments are open: its media shows above the sheet (Instagram). */
+    private var commentPost: Post? = null
+
     private fun getSelectedPost(
         post: Post,
         data: Data,
@@ -916,6 +942,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         clickView: View,
     ) {
         positionToComment = position
+        if (click == 3) commentPost = post
 
         when (click) {
             0 -> {
@@ -1167,6 +1194,16 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         if (ownerId != null && ownerId == loginUserId) ownPostMenu(view, post) else otherPostMenu(view, post)
     }
 
+    /** Save / Remove from saved (Ajay, 2026-12-09). Kept on the phone: no save API yet. */
+    private fun toggleSavedPost(post: com.app.hihlo.model.home.response.Post) {
+        val act = activity ?: return
+        val now = com.app.hihlo.utils.SavedStore.toggle(act, post)
+        com.app.hihlo.utils.PostOptionsMenu.snackbar(
+            act, if (now) "Saved" else "Removed from saved",
+            onUndo = { com.app.hihlo.utils.SavedStore.toggle(act, post) }
+        )
+    }
+
     /** Resumes the video that the menu paused. */
     private fun resumeFeedVideo() {
         if (_binding != null && isResumed) updateActiveFeedVideo()
@@ -1181,7 +1218,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             view,
             onEdit = { resumeFeedVideo() },
             onPin = { resumeFeedVideo() },
-            onSave = { resumeFeedVideo() },
+            onSave = { toggleSavedPost(post); resumeFeedVideo() },
+            isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
             onShare = { sharePost(post.asset_url.toString()) },
             onTurnOffComments = { resumeFeedVideo() },
             onDelete = { openDeletePostConfirmationDialog(post.id.toString()) },
@@ -1201,7 +1239,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         com.app.hihlo.utils.PostOptionsMenu.show(
             anchor,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
-                onSave = { resumeFeedVideo() },
+                onSave = { toggleSavedPost(post); resumeFeedVideo() },
+                isSaved = com.app.hihlo.utils.SavedStore.isSaved(ctx, post.id),
                 onShare = { sharePost(post.asset_url.toString()) },
                 onCopyLink = {
                     copyPostLink(post)

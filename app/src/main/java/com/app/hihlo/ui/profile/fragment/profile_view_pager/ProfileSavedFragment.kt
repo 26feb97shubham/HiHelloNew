@@ -1,0 +1,73 @@
+package com.app.hihlo.ui.profile.fragment.profile_view_pager
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
+import com.app.hihlo.model.get_profile.Pagination
+import com.app.hihlo.model.get_profile.Posts
+import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
+import com.app.hihlo.ui.profile.fragment.PaginatingFragment
+import com.app.hihlo.ui.profile.fragment.ProfileFragmentDirections
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.SavedStore
+
+/**
+ * Saved tab on your own profile (Ajay, 2026-12-09): the posts you saved from a post's
+ * three-line menu, newest first, in the same grid as Posts. Tap opens them in the feed list
+ * like Posts does. Kept on the phone ([SavedStore]) until the backend has a save API.
+ */
+class ProfileSavedFragment : Fragment(), PaginatingFragment {
+
+    private var _binding: AdapterShowMediaViewPagerBinding? = null
+    private val binding get() = _binding!!
+    private val saved = Posts()
+    private lateinit var adapter: AdapterProfileMedia
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
+        adapter = AdapterProfileMedia(saved) { position -> open(position) }
+        binding.showMediaRecycler.adapter = adapter
+        return binding.root
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reload()
+    }
+
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    private fun reload() {
+        val b = _binding ?: return
+        val items = SavedStore.list(requireContext())
+        saved.data.clear()
+        saved.data.addAll(items)
+        adapter.notifyDataSetChanged()
+        b.noPostsFoundPlaceholder.isVisible = items.isEmpty()
+        b.placeholderImage.isVisible = false
+        b.noPostsFoundPlaceholderText.text = "Save posts to see them here"
+    }
+
+    private fun open(position: Int) {
+        if (position !in saved.data.indices) return
+        RTVariable.IS_PROFILE_POST_LIST = true
+        val list = Posts(data = saved.data.toMutableList(), pagination = Pagination())
+        findNavController().navigate(
+            ProfileFragmentDirections.actionProfileFragmentToUserPostListFragment(
+                arrayOf(), list, "profile", position.toString()
+            )
+        )
+    }
+
+    /** Everything is loaded at once; nothing to page. */
+    override fun onParentScrolledToBottom() = Unit
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

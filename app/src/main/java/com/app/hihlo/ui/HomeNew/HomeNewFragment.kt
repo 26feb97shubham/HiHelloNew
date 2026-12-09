@@ -66,6 +66,7 @@ import com.app.hihlo.ui.home.view_model.UserPostListViewModel
 import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
 import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
 import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentMediaHeader
 import com.app.hihlo.ui.reels.view_model.AddReelViewModel
 import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -115,6 +116,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private var isLoadMore = false
     lateinit var commentsBottomSheetFragment: CommentReelBottomSheet
     var postId = ""
+    /** Post whose comments are open: its media shows above the sheet (Instagram). */
+    private var commentPost: com.app.hihlo.model.home.response.Post? = null
     var positionToComment: Int = 0
     var adapter: AdapterUserPostList? = null
     var post_position: Int = 0
@@ -592,6 +595,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                             PostsAdapter.PostClickAction.COMMENT -> {
                                 activeVideoHolder?.pauseVideo()
+                                commentPost = post
 
                                 postId = post.id.toString()
                                 post_position = position
@@ -1106,6 +1110,16 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    /** Save / Remove from saved (Ajay, 2026-12-09). Kept on the phone: no save API yet. */
+    private fun toggleSavedPost(post: com.app.hihlo.model.home.response.Post) {
+        val act = activity ?: return
+        val now = com.app.hihlo.utils.SavedStore.toggle(act, post)
+        com.app.hihlo.utils.PostOptionsMenu.snackbar(
+            act, if (now) "Saved" else "Removed from saved",
+            onUndo = { com.app.hihlo.utils.SavedStore.toggle(act, post) }
+        )
+    }
+
     /**
      * Own post menu (Ajay reference 2026-12-09, English labels): Edit, Pin to profile,
      * Save, Share, Turn off commenting, Delete. Only Share and Delete have an API;
@@ -1121,7 +1135,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             view,
             onEdit = { updateActiveVideo() },
             onPin = { updateActiveVideo() },
-            onSave = { updateActiveVideo() },
+            onSave = { toggleSavedPost(post); updateActiveVideo() },
+            isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
             onShare = { sharePost(post.asset_url.toString()) },
             onTurnOffComments = { updateActiveVideo() },
             onDelete = { openDeletePostConfirmationDialog(postId) },
@@ -1159,7 +1174,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         com.app.hihlo.utils.PostOptionsMenu.show(
             anchor,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
-                onSave = { updateActiveVideo() },
+                onSave = { toggleSavedPost(post); updateActiveVideo() },
+                isSaved = com.app.hihlo.utils.SavedStore.isSaved(ctx, post.id),
                 onShare = { sharePost(post.asset_url.toString()) },
                 onCopyLink = {
                     copyPostLink(post)
@@ -1943,6 +1959,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel.stories ?: emptyList()))
                     putParcelable("myStory", viewModel.myStory)
                     putBoolean("is_post", true)
+                    CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post

@@ -166,6 +166,19 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     fun getNavController(): NavController = navController
 
+    /**
+     * Page-level touch hook (Ajay, 2026-12-09, profile cover). Runs BEFORE any view sees the
+     * touch, so nothing in the page (pull-to-refresh, scroll view, overlapping layouts) can
+     * swallow it. Return true to eat the touch. Profile sets it while it is on screen.
+     */
+    var pageTouchHook: ((android.view.MotionEvent) -> Boolean)? = null
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        val hook = pageTouchHook
+        if (hook != null && !isDrawerOpen() && hook(ev)) return true
+        return super.dispatchTouchEvent(ev)
+    }
+
     fun isDrawerOpen(): Boolean =
         binding.drawerLayout.isDrawerOpen(GravityCompat.START) ||
         binding.drawerLayout.isDrawerOpen(GravityCompat.END)

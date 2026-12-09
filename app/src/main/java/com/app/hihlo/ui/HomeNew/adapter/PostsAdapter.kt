@@ -411,8 +411,18 @@ class PostsAdapter(
             PostViewHolder(binding)
         }
     }
+    /**
+     * Extra start padding for every card's header row (avatar + name). The posts list opened
+     * from a profile (Ajay, 2026-12-09) starts right at the top with a floating Back button
+     * on the left; this keeps the avatar clear of it. 0 everywhere else.
+     */
+    var headerStartInsetPx = 0
+
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        if (holder is PostViewHolder && position < postsList.size) holder.bind(postsList[position])
+        if (holder is PostViewHolder && position < postsList.size) {
+            holder.bind(postsList[position])
+            holder.applyHeaderInset(headerStartInsetPx)
+        }
     }
 
     override fun onBindViewHolder(
@@ -426,6 +436,7 @@ class PostsAdapter(
             } else {
                 holder.bind(postsList[position])
             }
+            holder.applyHeaderInset(headerStartInsetPx)
         }
     }
 
@@ -511,6 +522,14 @@ class PostsAdapter(
 
     inner class PostViewHolder(private val binding: AdapterNewUserPostBinding) :
         RecyclerView.ViewHolder(binding.root) {
+
+        /** See [headerStartInsetPx]: shifts the header rows right, never their content. */
+        fun applyHeaderInset(px: Int) {
+            binding.userDetailsLayout.setPadding(px, binding.userDetailsLayout.paddingTop,
+                binding.userDetailsLayout.paddingRight, binding.userDetailsLayout.paddingBottom)
+            binding.repostHeader.setPadding(px, binding.repostHeader.paddingTop,
+                binding.repostHeader.paddingRight, binding.repostHeader.paddingBottom)
+        }
 
         private var shownMuteIcon: Boolean? = null
 

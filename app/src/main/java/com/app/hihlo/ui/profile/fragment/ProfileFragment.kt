@@ -131,6 +131,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     override fun onResume() {
         super.onResume()
+        (activity as? HomeActivity)?.pageTouchHook = coverTouchHook
         val myUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString()
         if (isMyProfile == "0" && userId.isNotEmpty() && userId != myUserId) {
             (requireActivity() as? HomeActivity)?.apply {
@@ -674,10 +675,18 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         if (_binding == null) return
         val ctx = context ?: return
         val width = binding.coverPhoto.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val own = isMyProfile == "1"
-        val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myUserIdForCover()) else null
+        val myId = myUserIdForCover()
+        val own = isMyProfile == "1" || (userId.isNotEmpty() && userId == myId)
+        val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myId) else null
         val remote = details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+        // Root cause #2 (2026-12-09): applyCover runs again on EVERY profile / posts response
+        // (setProfileMediaViewPager -> applyCover), and it used to collapse + reload the cover
+        // each time. So a cover the user had just opened snapped back to 150dp (and the image
+        // flashed) as soon as a response landed. Same cover again = leave it exactly as it is.
+        val key = local?.file?.path ?: remote ?: ""
+        if (key == coverSourceKey && (key.isEmpty() || binding.coverPhoto.drawable != null)) return
+        coverSourceKey = key
         // Ajay (2026-12-09): the cover always starts SMALL (150dp). A tap on it opens it to the
         // ratio it was uploaded in; a tap anywhere then makes it small again.
         collapseCover(animate = false)
@@ -721,7 +730,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     private fun loadCoverImage(model: Any, width: Int) {
         val maxH = resources.displayMetrics.heightPixels.coerceAtLeast(width)
         Glide.with(this).load(model)
-            .placeholder(binding.coverPhoto.drawable)
             .dontTransform()
             .downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.CENTER_INSIDE)
             .override(width.coerceAtLeast(1), maxH)
@@ -746,8 +754,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             .into(binding.coverPhoto)
     }
     private var coverExpanded = false
-    /** Full-screen catcher while the cover is big: the first touch anywhere makes it small. */
-    private var coverTapCatcher: View? = null
+    /** Last cover applied (file path / url); "" = no cover. Unset = nothing applied yet. */
+    private var coverSourceKey: String? = null
 
     private fun coverSmallHeight() = (150 * resources.displayMetrics.density).toInt()
 
@@ -769,35 +777,82 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val full = natural.coerceAtMost(cap).coerceAtLeast(coverSmallHeight())
         if (natural > cap || natural < coverSmallHeight()) cover.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         coverExpanded = true
+        // The page scrolls to the top so the whole cover is in view.
+        binding.scrollView.smoothScrollTo(0, 0)
         setCoverHeight(full, animate = true)
-        val root = activity?.findViewById<ViewGroup>(android.R.id.content) ?: return
-        val catcher = View(root.context).apply {
-            isClickable = true
-            setOnTouchListener { _, e ->
-                if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) collapseCover(animate = true)
-                true
-            }
-        }
-        root.addView(
-            catcher,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        )
-        coverTapCatcher = catcher
     }
 
     private fun collapseCover(animate: Boolean) {
-        coverTapCatcher?.let { v ->
-            // Hide at once; remove after this touch is handled (removing mid-dispatch can crash).
-            v.visibility = View.GONE
-            v.setOnTouchListener(null)
-            v.post { (v.parent as? ViewGroup)?.removeView(v) }
-        }
-        coverTapCatcher = null
         val wasExpanded = coverExpanded
         coverExpanded = false
         if (_binding == null) return
         binding.coverPhoto.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         setCoverHeight(coverSmallHeight(), animate = animate && wasExpanded)
+    }
+
+    // ───────────── Cover tap handling at the page level (2026-12-09) ─────────────
+    //
+    // Root cause #1: PR 79 / PR 83 relied on the cover's own click listener (and a catcher
+    // view for "tap anywhere"). The cover lies UNDER profileDetailsLayout / headerLayout
+    // (drawn on top of it) and inside SmartRefreshLayout + NestedScrollView, which take the
+    // touch stream for pull-to-refresh and scrolling, so on the device the tap did not
+    // reliably reach it; when it did, the next profile response collapsed it (root cause #2
+    // in applyCover). This no longer depends on which view gets the touch. Now HomeActivity hands every touch to this hook FIRST, before any
+    // view: a tap inside the cover opens it, and while it is open the first touch ANYWHERE
+    // closes it (that touch does nothing else, like Instagram).
+
+    private var coverDownX = 0f
+    private var coverDownY = 0f
+    private var coverDownTime = 0L
+    /** True while a gesture that closed the open cover is still going: it is all eaten. */
+    private var coverSwallowGesture = false
+
+    private val coverTouchHook: (android.view.MotionEvent) -> Boolean = { e -> onCoverPageTouch(e) }
+
+    private fun onCoverPageTouch(e: android.view.MotionEvent): Boolean {
+        if (_binding == null || !isResumed || !isVisible) return false
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                coverDownX = e.rawX
+                coverDownY = e.rawY
+                coverDownTime = e.eventTime
+                coverSwallowGesture = coverExpanded
+                if (coverSwallowGesture) {
+                    collapseCover(animate = true)
+                    return true
+                }
+            }
+            android.view.MotionEvent.ACTION_UP -> {
+                if (coverSwallowGesture) { coverSwallowGesture = false; return true }
+                val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
+                val isTap = kotlin.math.abs(e.rawX - coverDownX) < slop &&
+                    kotlin.math.abs(e.rawY - coverDownY) < slop &&
+                    e.eventTime - coverDownTime < android.view.ViewConfiguration.getLongPressTimeout()
+                if (isTap && !coverExpanded && isOnCover(e.rawX, e.rawY)) {
+                    // Let the page finish this touch normally, then open the cover.
+                    binding.coverPhoto.post { expandCover() }
+                }
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                if (coverSwallowGesture) { coverSwallowGesture = false; return true }
+            }
+            else -> if (coverSwallowGesture) return true
+        }
+        return false
+    }
+
+    /** Inside the cover, but not on a button drawn over it (back, wallet, settings, camera, photo). */
+    private fun isOnCover(x: Float, y: Float): Boolean {
+        fun hit(v: View?): Boolean {
+            if (v == null || !v.isShown || v.width == 0 || v.height == 0) return false
+            val loc = IntArray(2)
+            v.getLocationOnScreen(loc)
+            return x >= loc[0] && x < loc[0] + v.width && y >= loc[1] && y < loc[1] + v.height
+        }
+        val b = binding
+        if (!hit(b.coverPhoto)) return false
+        return !(hit(b.backButton) || hit(b.walletButton) || hit(b.sideOptions) ||
+            hit(b.coverCameraButton) || hit(b.profileCardView))
     }
 
     /** The cropped cover becomes your cover; nothing is posted or uploaded. */
@@ -1163,7 +1218,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         viewPagerCallback()
         setTabsClick()
 
-        val tab = selectedMediaTab.coerceIn(0, 1)
+        val tab = selectedMediaTab.coerceIn(0, (profileMediaViewPager.itemCount - 1).coerceAtLeast(0))
         binding.viewPager.setCurrentItem(tab, false)
         updateTabIndicators(tab)
 
@@ -1218,8 +1273,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
         val reuseExistingAdapter = isSameProfile && !forceRefresh
 
-        val tabToRestore = selectedMediaTab.coerceIn(0, 1)
-        selectedMediaTab = tabToRestore
+        var tabToRestore = selectedMediaTab.coerceIn(0, 2)
 
         if (!reuseExistingAdapter) {
             profileMediaViewPager = AdapterProfileMediaViewPager(
@@ -1238,6 +1292,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         viewPagerCallback()
         setTabsClick()
 
+        tabToRestore = tabToRestore.coerceAtMost(profileMediaViewPager.itemCount - 1)
+        selectedMediaTab = tabToRestore
         binding.viewPager.setCurrentItem(tabToRestore, false)
         updateTabIndicators(tabToRestore)
 
@@ -2160,6 +2216,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun updateTabIndicators(position: Int) {
         selectedMediaTab = position
+        // Saved tab (own profile, Ajay 2026-12-09): page 2.
+        binding.savedIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
+        binding.savedTab.alpha = if (position == 2) 1f else 0.6f
         when (position) {
             0 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
@@ -2172,6 +2231,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.openReel.setImageResource(R.drawable.profile_reel_icon_selected)
                 binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
                 binding.reelIndicator.visibility = View.VISIBLE
+                binding.galleryIndicator.visibility = View.INVISIBLE
+            }
+
+            2 -> {
+                binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
+                binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
+                binding.reelIndicator.visibility = View.INVISIBLE
                 binding.galleryIndicator.visibility = View.INVISIBLE
             }
         }
@@ -2257,16 +2323,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             if (isOwnLinks) openSocialLinksSheet()
         }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
-        // Tap the (small) cover to see it in its uploaded size.
-        // The tap goes on the cover image itself: coverSpace is an android.widget.Space, which
-        // makes itself INVISIBLE, and invisible views never get touches, so its listener
-        // never fired (PR 71's tap did nothing on device).
-        binding.coverPhoto.setOnClickListener { expandCover() }
+        // Tap the (small) cover to see it in its uploaded size: handled by coverTouchHook
+        // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
         binding.repostTab.setOnClickListener(null)
-        binding.savedTab.setOnClickListener(null)
+        // Saved: your own saved posts (page 2 of the pager, own profile only).
+        binding.savedTab.setOnClickListener {
+            val pager = binding.viewPager
+            if ((pager.adapter?.itemCount ?: 0) > 2 && pager.currentItem != 2) pager.currentItem = 2
+        }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {
@@ -2479,7 +2546,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 //    }
 
     override fun onPause() {
-        // Leaving the page (post, settings, another tab): cover back to small, catcher gone.
+        // Leaving the page (post, settings, another tab): cover back to small, hook off.
+        (activity as? HomeActivity)?.let { if (it.pageTouchHook === coverTouchHook) it.pageTouchHook = null }
+        coverSwallowGesture = false
         collapseCover(animate = false)
         super.onPause()
     }

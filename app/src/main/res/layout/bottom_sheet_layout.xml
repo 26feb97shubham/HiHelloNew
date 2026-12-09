@@ -71,6 +71,37 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
+        <!-- Instagram empty state: "No comments yet" / "Start the conversation." -->
+        <LinearLayout
+            android:id="@+id/llNoComments"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/headerDivider">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_bold"
+                android:text="No comments yet"
+                android:textColor="@color/white"
+                android:textSize="22sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/manrope_regular"
+                android:text="Start the conversation."
+                android:textColor="#B3FFFFFF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
         <!-- Creator Header & Caption Section (Scrollable for More mode) -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/nsvCaptionScroll"
@@ -352,45 +383,47 @@
 
             </LinearLayout>
 
-            <!-- Input container -->
+            <!-- Instagram comment row (Ajay, 2026-12-09): your photo OUTSIDE on the left, then a
+                 rounded outlined pill with the text and the Send button INSIDE it on the right
+                 (IG has image / GIF there; we only need Send). -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/userImageCardView"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@android:color/transparent"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:layout_constraintBottom_toBottomOf="@id/llEditComment"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="@id/llEditComment">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/userImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/sample_profile" />
+            </androidx.cardview.widget.CardView>
+
             <LinearLayout
                 android:id="@+id/llEditComment"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="36dp"
-                android:background="@drawable/background_25dp_corner_no_stroke"
-                android:backgroundTint="@color/gray_303030"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_comment_input_pill"
                 android:gravity="center_vertical"
+                android:minHeight="46dp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="2dp"
-                android:layout_marginEnd="8dp"
-                app:layout_constraintTop_toBottomOf="@id/llQuickEmojis"
+                android:paddingStart="16dp"
+                android:paddingEnd="6dp"
+                android:paddingVertical="3dp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintVertical_bias="0.0"
-                app:layout_constraintEnd_toStartOf="@id/sendButton"
-                app:layout_constraintStart_toStartOf="parent">
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/userImageCardView"
+                app:layout_constraintTop_toBottomOf="@id/llQuickEmojis"
+                app:layout_constraintVertical_bias="0.0">
 
-                <!-- Profile Image -->
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/userImageCardView"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@android:color/transparent"
-                    app:cardCornerRadius="13dp"
-                    app:cardElevation="0dp">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/userImage"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/sample_profile" />
-                </androidx.cardview.widget.CardView>
-
-                <!-- EditText -->
                 <androidx.appcompat.widget.AppCompatEditText
                     android:id="@+id/commentReplyEdittext"
                     android:layout_width="0dp"
@@ -398,26 +431,25 @@
                     android:layout_weight="1"
                     android:background="@null"
                     android:fontFamily="@font/manrope_regular"
-                    android:hint="Comment..."
-                    android:maxLines="4"
+                    android:hint="Add a comment..."
                     android:imeOptions="actionDone"
-                    android:paddingVertical="2dp"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLines="4"
+                    android:paddingVertical="6dp"
                     android:textColor="@color/white"
                     android:textColorHint="@color/gray_hint"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:textSize="15sp" />
 
-            <!-- Send Button -->
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/sendButton"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="2dp"
-                android:src="@drawable/send_button_chat"
-                app:layout_constraintTop_toTopOf="@id/llEditComment"
-                app:layout_constraintBottom_toBottomOf="@id/llEditComment"
-                app:layout_constraintEnd_toEndOf="parent" />
+                <!-- Send, inside the pill -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/sendButton"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:alpha="0.4"
+                    android:contentDescription="Send"
+                    android:src="@drawable/send_button_chat" />
+            </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Solid Black Bottom Navigation Bar Spacer -->

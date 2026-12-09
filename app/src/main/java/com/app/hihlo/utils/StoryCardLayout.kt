@@ -23,7 +23,9 @@ package com.app.hihlo.utils
  *  sit just above the caption / navigation bar on many phones, which left a big black
  *  band above the story.
  *  1. Room under the card for CAPTION_AREA_DP: the caption sits under the card.
- *  2. No room: the caption moves onto the bottom of the card ([Frame.captionInside]).
+ *  2. No room: the caption moves onto the bottom of the card ([Frame.captionInside])
+ *     and the card is centred in the free height, like Instagram (a thin black band
+ *     above and below, never sitting on the navigation bar).
  *  3. Very short (16:9) phones: the card gets a bit smaller (still 9:16).
  *  Only when the screen is wider than 9:16 (tablets, open foldables) is the card
  *  narrower, as it cannot be full width and on screen at the same time.
@@ -71,16 +73,27 @@ object StoryCardLayout {
         val avail = screenH - statusTop - navBottom
         val minGap = dp(MIN_TOP_GAP_DP)
         val captionArea = dp(CAPTION_AREA_DP)
-        val top = statusTop + minGap
+        val top: Int
         val captionInside: Boolean
         when {
-            h + minGap + captionArea <= avail -> captionInside = false
-            h + minGap <= avail -> captionInside = true
+            h + minGap + captionArea <= avail -> {
+                top = statusTop + minGap
+                captionInside = false
+            }
+            h + minGap <= avail -> {
+                // Instagram (sir's screenshot, 2026-12-09): the card is centred between
+                // the status bar and the navigation bar, a small black band above and
+                // below; it never sits down on the navigation bar. Leftover here is
+                // under CAPTION_AREA_DP + MIN_TOP_GAP_DP, so each band stays small.
+                top = statusTop + maxOf(minGap, (avail - h) / 2)
+                captionInside = true
+            }
             else -> {
                 // Very short screens: the card gets a bit smaller (still 9:16, centred)
                 // so the progress line stays above it instead of on the story.
                 h = maxOf(1, avail - minGap)
                 w = Math.round(h * 9f / 16f)
+                top = statusTop + minGap
                 captionInside = true
             }
         }

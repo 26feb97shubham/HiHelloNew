@@ -1912,14 +1912,14 @@ class PlayStatusActivity : AppCompatActivity() {
         pill.scaleX = 0.3f
         pill.scaleY = 0.3f
         pill.post {
-            pill.pivotX = pill.width * 0.85f
+            pill.pivotX = pill.width / 2f
             pill.pivotY = pill.height.toFloat()
             pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
                 .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
         }
         for (i in 0 until pill.childCount) {
             val child = pill.getChildAt(i)
-            val isPlus = child === binding.storyEmojiMore
+            val isPlus = child === binding.storyEmojiMore || child === binding.storyEmojiMore.parent
             child.animate().cancel()
             child.alpha = 0f
             child.scaleX = 0.4f

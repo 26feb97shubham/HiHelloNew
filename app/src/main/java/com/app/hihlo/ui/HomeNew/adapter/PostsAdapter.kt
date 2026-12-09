@@ -432,8 +432,17 @@ class PostsAdapter(
     class LoadingViewHolder(view: View) : RecyclerView.ViewHolder(view)
 
     fun updateFollow(position: Int, isAlreadyFollowed: Int) {
-        postsList[position].is_follow = isAlreadyFollowed
+        val target = postsList.getOrNull(position) ?: return
+        target.is_follow = isAlreadyFollowed
         notifyItemChanged(position)
+        // Every other post of the same person follows too (Follow button goes away on all).
+        val uid = target.user_id ?: return
+        postsList.forEachIndexed { i, p ->
+            if (i != position && p.user_id == uid && p.is_follow != isAlreadyFollowed) {
+                p.is_follow = isAlreadyFollowed
+                notifyItemChanged(i)
+            }
+        }
     }
 
     fun updateCover(position: Int, isCover: String) {
@@ -665,6 +674,8 @@ class PostsAdapter(
             val followClickListener = View.OnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
                 if (post.is_follow != 1) {
+                    // Instagram: the Follow button goes away as soon as it is tapped.
+                    binding.followButtonLayout.isVisible = false
                     actionListener?.onPostAction(post, PostClickAction.POST_FOLLOW, adapterPosition, binding.sideOptions)
                 } else {
                     actionListener?.onPostAction(post, PostClickAction.POST_UNFOLLOW, adapterPosition, binding.sideOptions)
@@ -1057,11 +1068,13 @@ class PostsAdapter(
                     verifiedNameTick.isVisible = it.is_creator == 1
                 }
                 val user = myUsername(root.context)
-                if (post.creatorDetail?.username == user) {
+                // Ajay (2026-12-09): after Follow the button goes away (no "Following"),
+                // like Instagram. Shown only for people you don't follow yet.
+                if (post.creatorDetail?.username == user || post.is_follow == 1) {
                     followButtonLayout.isVisible = false
                 } else {
                     followButtonLayout.isVisible = true
-                    followButtonText.showFollowState(post.is_follow == 1)
+                    followButtonText.showFollowState(false)
                 }
                 giftImage.isVisible = post.creatorDetail?.username != user
                 when (post.creatorDetail?.user_live_status) {
@@ -1426,6 +1439,8 @@ object FeedPlayer {
                 )
                 .build()
             player.repeatMode = Player.REPEAT_MODE_ONE
+            // Only one feed video ever plays (Ajay 2026-12-09): see SinglePlayback.
+            com.app.hihlo.utils.SinglePlayback.register(player)
             // Feed videos don't need more than ~720p; avoids huge segments on mobile data
             player.trackSelectionParameters = player.trackSelectionParameters
                 .buildUpon()
@@ -1487,7 +1502,10 @@ object FeedPlayer {
 
     @Synchronized
     fun release() {
-        slots?.forEach { it.player.release() }
+        slots?.forEach {
+            com.app.hihlo.utils.SinglePlayback.unregister(it.player)
+            it.player.release()
+        }
         slots = null
         active = null
         owner = null

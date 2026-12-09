@@ -409,13 +409,14 @@
 
 
         <!-- Someone else's story, ON the bottom of the 9:16 photo (client reference,
-             2026-12-08; the caption is under the card): Message box, a smiley (opens
-             the quick reactions) and gift. While typing, the smiley and gift hide,
-             the box grows and Send shows (PlayStatusActivity.setTyping). -->
+             2026-12-08; the caption is under the card): Message box and gift, like chat
+             (Ajay 2026-12-09): no smiley; tapping the box opens the quick reactions;
+             typing turns Gift into Send, empty turns it back (PlayStatusActivity.setTyping). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/replyBar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:translationZ="42dp"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="10dp"
             android:layout_marginBottom="10dp"
@@ -440,7 +441,7 @@
                 android:textColorHint="@color/white"
                 android:textSize="14sp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/storyEmojiButton"
+                app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Captain" />
@@ -455,10 +456,10 @@
                 android:elevation="2dp"
                 android:padding="2dp"
                 android:src="@drawable/ic_story_react_smiley"
+                android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
                 app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
-                app:layout_constraintTop_toTopOf="@id/sendEditText"
-                app:layout_constraintVertical_bias="1" />
+                app:layout_constraintTop_toTopOf="@id/sendEditText" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/storyGiftButton"
@@ -472,8 +473,7 @@
                 android:src="@drawable/ic_gift_thick_white"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/sendEditText"
-                app:layout_constraintVertical_bias="1" />
+                app:layout_constraintTop_toTopOf="@id/sendEditText" />
 
             <!-- Shown only while typing, in the place of the gift button. -->
             <androidx.appcompat.widget.AppCompatImageView
@@ -488,7 +488,8 @@
                 android:src="@drawable/fluent_send_filled"
                 android:visibility="invisible"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@id/sendEditText" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Sent-reaction animation and its toast, drawn over the photo. -->
@@ -529,6 +530,7 @@
             android:id="@+id/reactionScrim"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:background="#8C000000"
             android:clickable="true"
             android:focusable="false"
             android:translationZ="40dp"
@@ -538,71 +540,77 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Quick reactions: pops up above the Message row from the smiley. -->
-        <LinearLayout
+        <!-- Quick reactions (Ajay 2026-12-09, Instagram screenshot): when the Message box is
+             tapped, 7 BIG emojis in a 4 + 4 grid over the dimmed story, the 8th is a "+"
+             circle that opens the full Reactions sheet. -->
+        <GridLayout
             android:id="@+id/reactionPill"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_story_reaction_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="28dp"
+            android:columnCount="4"
             android:translationZ="41dp"
+            android:useDefaultMargins="false"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/replyBar"
             app:layout_constraintEnd_toEndOf="@id/storyFrame"
             app:layout_constraintStart_toStartOf="@id/storyFrame"
-            app:layout_constraintWidth_max="400dp">
+            app:layout_constraintWidth_max="420dp">
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji1"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F44D;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji2"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x2764;&#xFE0F;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji3"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F602;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji4"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F62E;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji5"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F622;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji6"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F60D;" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/storyEmoji7"
-                style="@style/StoryQuickEmoji"
+                style="@style/StoryGridEmoji"
                 android:text="&#x1F44F;" />
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/storyEmojiMore"
+            <FrameLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="More reactions"
-                android:padding="9dp"
-                android:src="@drawable/ic_story_reaction_plus" />
-        </LinearLayout>
+                android:layout_height="84dp"
+                android:layout_columnWeight="1">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/storyEmojiMore"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_story_reaction_plus_circle"
+                    android:contentDescription="More reactions"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_story_reaction_plus"
+                    app:tint="@color/white" />
+            </FrameLayout>
+        </GridLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

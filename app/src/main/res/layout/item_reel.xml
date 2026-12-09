@@ -107,17 +107,18 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/rotateButton"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_rotate"
+                android:padding="7dp"
                 android:src="@drawable/ic_clip_rotate" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteUnmuteIcon"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
-                android:layout_marginTop="13dp"
+                android:layout_marginTop="9dp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_play"
                 android:padding="16dp"
@@ -131,7 +132,7 @@
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_sound"
                 android:padding="8dp"
-                android:src="@drawable/ic_clip_speaker_on" />
+                android:src="@drawable/un_mute_icon" />
         </LinearLayout>
 
         <androidx.constraintlayout.widget.Guideline

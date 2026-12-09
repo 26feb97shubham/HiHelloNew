@@ -761,7 +761,8 @@ class ReelAdapter(
         }
 
         private fun speakerIcon(isMuted: Boolean): Int =
-            if (isMuted) R.drawable.ic_clip_speaker_off else R.drawable.ic_clip_speaker_on
+            // Same speaker icons as Home post videos and Story (Ajay 2026-12-09).
+            if (isMuted) R.drawable.mute_icon else R.drawable.un_mute_icon
 
         /**
          * Rotate button: turns the video 90 degrees so a landscape clip fills the screen

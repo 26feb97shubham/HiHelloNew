@@ -49,6 +49,9 @@ import javax.net.ssl.SSLException
 object BackgroundUploadManager {
 
     private const val TAG = "BackgroundUpload"
+
+    /** Thought (text-only) post: add-post with assetType "T" + caption, no media. */
+    const val TYPE_THOUGHT = "thought"
     private const val MAX_ATTEMPTS = 3
 
     /**
@@ -152,7 +155,7 @@ object BackgroundUploadManager {
     ): Boolean = start(context, uploadType, null, preview) { _, onProgress -> call(onProgress) }
 
     /**
-     * Queues a job. [uploadType] is "post", "reel" or "status".
+     * Queues a job. [uploadType] is "post", "reel", "status" or [TYPE_THOUGHT].
      * If [convert] is given it runs first (phase CONVERTING) and its file is
      * passed to [upload]; otherwise [upload] gets null.
      * Always returns true: a job started while another runs waits its turn.
@@ -230,6 +233,7 @@ object BackgroundUploadManager {
                     when (job.uploadType) {
                         "reel" -> "Your Clip Uploaded Successfully"
                         "status" -> "Your Story Uploaded Successfully"
+                        TYPE_THOUGHT -> "Your Thought Uploaded Successfully"
                         else -> "Your Post Uploaded Successfully"
                     }
                 } else {
@@ -377,6 +381,7 @@ object BackgroundUploadManager {
         val what = when (job.uploadType) {
             "status" -> "story"
             "reel" -> "video"
+            TYPE_THOUGHT -> "thought"
             else -> "post"
         }
         return Outcome(

@@ -2147,6 +2147,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val what = when (uploadType) {
             "status" -> "Story"
             "reel" -> "Clip"
+            BackgroundUploadManager.TYPE_THOUGHT -> "Thought"
             else -> "Post"
         }
         val dialog = android.app.Dialog(requireContext())
@@ -2232,10 +2233,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun openThoughtComposer() {
         holdFeedVideo()
         thoughtComposerOpen = true
-        val dialog = ThoughtComposer.show(requireActivity(), viewLifecycleOwner.lifecycleScope) {
+        val dialog = ThoughtComposer.show(requireActivity()) {
+            // Upload runs in the background; show the avatar ring at the top like
+            // other uploads. The feed reloads when it finishes (IS_MEDIA_UPLOADED).
             if (isAdded && _binding != null) {
-                binding.rvPost.scrollToPosition(0)
-                refreshData()
+                (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
             }
         }
         dialog.setOnDismissListener {

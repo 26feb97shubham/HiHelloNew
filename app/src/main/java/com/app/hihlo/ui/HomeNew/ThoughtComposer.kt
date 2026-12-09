@@ -21,18 +21,16 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.lifecycle.LifecycleCoroutineScope
 import com.app.hihlo.R
 import com.app.hihlo.network_call.repository.ApiRepository
+import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.bumptech.glide.Glide
-import kotlinx.coroutines.launch
 
 /**
  * "Thought" composer from Ajay's Thought Flow design (a Twitter-like text post):
@@ -43,7 +41,8 @@ import kotlinx.coroutines.launch
  *  - counter "n/2000" with a ring; over 2000 turns red and Post is disabled
  *
  * Post sends add-post with only assetType "T" and the text as the caption (what the
- * backend asked for, 2026-12-09). The audience chip is not sent yet.
+ * backend asked for, 2026-12-09), as a background upload like posts and clips.
+ * The audience chip is not sent yet.
  */
 object ThoughtComposer {
 
@@ -58,7 +57,7 @@ object ThoughtComposer {
         Audience("following", "Following", "Only people you follow", R.drawable.ic_profile_following)
     )
 
-    fun show(activity: Activity, scope: LifecycleCoroutineScope, onPosted: () -> Unit): Dialog {
+    fun show(activity: Activity, onPosted: () -> Unit): Dialog {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_thought_composer, null)
         val dialog = Dialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
         dialog.window?.apply {
@@ -94,7 +93,6 @@ object ThoughtComposer {
         val chipIcon = view.findViewById<ImageView>(R.id.ivThoughtAudience)
         val chipText = view.findViewById<TextView>(R.id.tvThoughtAudience)
         val menu = view.findViewById<LinearLayout>(R.id.thoughtAudienceMenu)
-        val loading = view.findViewById<View>(R.id.thoughtLoading)
 
         // Who is posting
         val me = Preferences.getCustomModelPreference<LoginResponse>(activity, LOGIN_DATA)?.payload
@@ -202,30 +200,21 @@ object ThoughtComposer {
             if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@setOnClickListener
             val token = "Bearer " + (me?.authToken ?: "")
             hideKeyboard()
-            loading.isVisible = true
-            btnPost.isEnabled = false
-            scope.launch {
-                val error: String? = try {
-                    val res = postThought(token, text)
-                    if (res.status == 1) null else res.message.ifBlank { "Couldn't post your Thought" }
-                } catch (e: retrofit2.HttpException) {
-                    // TokenInterceptor already toasts the server message for these codes.
-                    if (e.code() in ALREADY_TOASTED) ""
-                    else serverMessage(e) ?: "Couldn't post your Thought (${e.code()})"
-                } catch (e: Exception) {
-                    "Couldn't post your Thought. Check your internet."
-                }
-                if (!dialog.isShowing) return@launch
-                loading.isVisible = false
-                if (error == null) {
-                    // No toast: Home refreshes and the new Thought shows at the top.
-                    dialog.dismiss()
-                    onPosted()
+            // Same as posts / clips / stories: the composer closes at once and the
+            // upload runs in BackgroundUploadManager, so Home shows the progress on
+            // the profile pic (blurred DP, %, ring, "Uploading...") and the
+            // "Upload Done" card, then reloads the feed with the new Thought.
+            BackgroundUploadManager.start(activity, BackgroundUploadManager.TYPE_THOUGHT) { onProgress ->
+                onProgress(30)
+                val res = postThought(token, text)
+                if (res.status == 1) {
+                    BackgroundUploadManager.Outcome(true, null)
                 } else {
-                    update()
-                    if (error.isNotEmpty()) Toast.makeText(activity, error, Toast.LENGTH_LONG).show()
+                    BackgroundUploadManager.Outcome(false, res.message.ifBlank { "Couldn't post your Thought" })
                 }
             }
+            dialog.dismiss()
+            onPosted()
         }
 
         dialog.show()
@@ -237,14 +226,6 @@ object ThoughtComposer {
     private suspend fun postThought(token: String, text: String) =
         ApiRepository().addThoughtApi(token, text)
 
-    private val ALREADY_TOASTED = setOf(400, 402, 403, 404)
-
-    private fun serverMessage(e: retrofit2.HttpException): String? = try {
-        val body = e.response()?.errorBody()?.string().orEmpty()
-        org.json.JSONObject(body).optString("message").takeIf { it.isNotBlank() }
-    } catch (_: Exception) {
-        null
-    }
 
     /** Small ring that fills pink as the text grows (red once over the limit). */
     private class CounterRing(context: Context) : View(context) {

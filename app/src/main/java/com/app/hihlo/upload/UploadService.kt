@@ -141,6 +141,7 @@ class UploadService : Service() {
         private fun label(uploadType: String) = when (uploadType) {
             "status" -> "Story"
             "reel" -> "Clip"
+            BackgroundUploadManager.TYPE_THOUGHT -> "Thought"
             else -> "Post"
         }
 
@@ -155,6 +156,7 @@ class UploadService : Service() {
                 active.phase == BackgroundUploadManager.Phase.CONVERTING -> "Preparing your ${label(active.uploadType).lowercase()}…"
                 active.uploadType == "status" -> "Sharing to your story…"
                 active.uploadType == "reel" -> "Sharing your video…"
+                active.uploadType == BackgroundUploadManager.TYPE_THOUGHT -> "Sharing your thought…"
                 else -> "Sharing your post…"
             }
             val text = buildString {

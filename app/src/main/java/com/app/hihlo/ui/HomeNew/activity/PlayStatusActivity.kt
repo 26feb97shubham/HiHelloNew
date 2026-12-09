@@ -1958,6 +1958,8 @@ class PlayStatusActivity : AppCompatActivity() {
         if (userStoryList.isEmpty()) return
         sendMessage(getCurrentStory(), emoji, kind = com.app.hihlo.utils.StoryChat.KIND_REACTION)
         StoryReactions.addRecent(this, emoji)
+        // Old effect (big emoji in the middle + small ones rising), kept as Ajay asked.
+        StoryReactions.fly(binding.reactionFxLayer, emoji)
         // Instagram: the emoji pops, flies into the owner's avatar, then "Reaction sent".
         val root = findViewById<android.widget.FrameLayout>(android.R.id.content)
         val avatar = binding.ivUserPic.parent as? View ?: binding.ivUserPic

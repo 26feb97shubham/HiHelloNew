@@ -487,7 +487,7 @@
 
 
 
-        <!-- Like, Comment, Share row &#x2014; overlaid at bottom of image -->
+        <!-- Like, Comment, Repost row &#x2014; overlaid at bottom of image -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/likeLayout"
             android:layout_width="match_parent"
@@ -577,13 +577,26 @@
                     android:text="0"
                     android:textColor="@color/white" />
 
+                <!-- Repost (Ajay 2026-12-09): replaces Share, same icon as the Clip rail.
+                     No repost API yet, so the count reads 0 and a tap does nothing. -->
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/shareImage"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:id="@+id/repostImage"
+                    android:layout_width="25dp"
+                    android:layout_height="25dp"
                     android:layout_marginStart="14dp"
+                    android:contentDescription="Repost"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_send_thick_white" />
+                    android:src="@drawable/ic_clip_repost" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/repostCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="@font/manrope_semibold"
+                    android:textSize="13sp"
+                    android:text="0"
+                    android:textColor="@color/white" />
             </LinearLayout>
 
             <LinearLayout

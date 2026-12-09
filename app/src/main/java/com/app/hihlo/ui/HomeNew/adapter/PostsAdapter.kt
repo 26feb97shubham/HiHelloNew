@@ -606,10 +606,8 @@ class PostsAdapter(
                 RTVariable.COMMENT_FROM = false
                 actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
             }
-            binding.shareImage.setOnClickListener {
-                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
-                actionListener?.onPostAction(post, PostClickAction.SHARE, adapterPosition, binding.shareImage)
-            }
+            // Repost replaced Share here (Ajay). No repost API yet: no tap action, count stays 0.
+            binding.repostImage.setOnClickListener(null)
 
             val followClickListener = View.OnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener

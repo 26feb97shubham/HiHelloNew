@@ -577,7 +577,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     coverPostPosition = position
                                     coverPostId = postId ?: 0
                                     coverPostIsCover = isCover
-                                    profileOptions(view, postId.toString(), isCover)
+                                    profileOptions(view, postId.toString(), isCover, post)
                                 } else {
                                     openOtherPostMenu(view, post)
                                 }
@@ -1106,23 +1106,27 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    /** Own post menu: Delete / Cancel. No "Set Cover": the cover is set only from the
-     *  profile cover itself (Ajay, 2026-12-08). */
-    private fun profileOptions(view: View, postId: String, @Suppress("UNUSED_PARAMETER") isCover: String) {
-        val popup = ReusablePopup(
-            context = requireContext(),
-            anchorView = view,
-            onOption1Click = {
-                openDeletePostConfirmationDialog(postId)
-            },
-            onOption2Click = {
-            },
-            option1Text = "Delete",
-            option2Text = "Cancel",
-            option1ImageRes = R.drawable.delete_icon,
-            option2ImageRes = R.drawable.ic_cancel_red
+    /**
+     * Own post menu (Ajay reference 2026-12-09, English labels): Edit, Pin to profile,
+     * Save, Share, Turn off commenting, Delete. Only Share and Delete have an API;
+     * the others just close the menu for now. No "Set Cover" (Ajay, 2026-12-08).
+     */
+    private fun profileOptions(
+        view: View,
+        postId: String,
+        @Suppress("UNUSED_PARAMETER") isCover: String,
+        post: com.app.hihlo.model.home.response.Post
+    ) {
+        com.app.hihlo.utils.PostOptionsMenu.showOwn(
+            view,
+            onEdit = { updateActiveVideo() },
+            onPin = { updateActiveVideo() },
+            onSave = { updateActiveVideo() },
+            onShare = { sharePost(post.asset_url.toString()) },
+            onTurnOffComments = { updateActiveVideo() },
+            onDelete = { openDeletePostConfirmationDialog(postId) },
+            onClosed = { updateActiveVideo() }
         )
-        popup.show()
     }
 
     fun openDeletePostConfirmationDialog(postId: String) {

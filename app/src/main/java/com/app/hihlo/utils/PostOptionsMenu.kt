@@ -43,10 +43,56 @@ object PostOptionsMenu {
 
     private const val PINK = "#FF2E7E"
 
-    fun show(anchor: View, actions: Actions): PopupWindow {
+    /** One menu row. [danger] = pink text (Report, Delete). */
+    class Row(val icon: Int, val label: String, val danger: Boolean = false, val action: () -> Unit)
+
+    /** Someone else's post / clip. */
+    fun show(anchor: View, actions: Actions): PopupWindow = showRows(
+        anchor,
+        listOf(
+            Row(R.drawable.ic_opt_save, "Save", action = actions.onSave),
+            Row(R.drawable.ic_opt_share, "Share", action = actions.onShare),
+            Row(R.drawable.ic_opt_link, "Copy link", action = actions.onCopyLink),
+            Row(R.drawable.ic_opt_interested, "Interested", action = actions.onInterested),
+            Row(R.drawable.ic_opt_not_interested, "Not interested", action = actions.onNotInterested),
+            Row(R.drawable.ic_opt_block, "Block", action = actions.onBlock),
+            Row(R.drawable.ic_opt_report, "Report", danger = true, action = actions.onReport)
+        ),
+        actions.onClosed
+    )
+
+    /**
+     * Your own post / clip (Ajay reference 2026-12-09, labels in English):
+     * Edit, Pin to profile, Save, Share, Turn off commenting, Delete (pink).
+     */
+    fun showOwn(
+        anchor: View,
+        onEdit: () -> Unit = {},
+        onPin: () -> Unit = {},
+        onSave: () -> Unit = {},
+        onShare: () -> Unit = {},
+        onTurnOffComments: () -> Unit = {},
+        onDelete: () -> Unit,
+        onClosed: () -> Unit = {}
+    ): PopupWindow = showRows(
+        anchor,
+        listOf(
+            Row(R.drawable.ic_opt_edit, "Edit", action = onEdit),
+            Row(R.drawable.ic_opt_pin, "Pin to profile", action = onPin),
+            Row(R.drawable.ic_opt_save, "Save", action = onSave),
+            Row(R.drawable.ic_opt_share, "Share", action = onShare),
+            Row(R.drawable.ic_opt_comments_off, "Turn off commenting", action = onTurnOffComments),
+            Row(R.drawable.ic_opt_delete, "Delete", danger = true, action = onDelete)
+        ),
+        onClosed
+    )
+
+    fun showRows(anchor: View, rows: List<Row>, onClosed: () -> Unit = {}): PopupWindow {
         val ctx = anchor.context
         val dm = ctx.resources.displayMetrics
         fun dp(v: Float) = (v * dm.density).toInt()
+        // Wide enough for "Turn off commenting" + chevron.
+        val menuWidthDp = if (rows.any { it.label.length > 15 }) 236f else 214f
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -58,28 +104,20 @@ object PostOptionsMenu {
             elevation = dp(8f).toFloat()
         }
 
-        val popup = PopupWindow(card, dp(214f), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+        val popup = PopupWindow(card, dp(menuWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             isOutsideTouchable = true
             elevation = dp(8f).toFloat()
             animationStyle = android.R.style.Animation_Dialog
         }
         var picked = false
-        popup.setOnDismissListener { if (!picked) actions.onClosed() }
+        popup.setOnDismissListener { if (!picked) onClosed() }
 
         val font = ResourcesCompat.getFont(ctx, R.font.manrope_semibold)
-        val rows = listOf(
-            Triple(R.drawable.ic_opt_save, "Save", actions.onSave),
-            Triple(R.drawable.ic_opt_share, "Share", actions.onShare),
-            Triple(R.drawable.ic_opt_link, "Copy link", actions.onCopyLink),
-            Triple(R.drawable.ic_opt_interested, "Interested", actions.onInterested),
-            Triple(R.drawable.ic_opt_not_interested, "Not interested", actions.onNotInterested),
-            Triple(R.drawable.ic_opt_block, "Block", actions.onBlock),
-            Triple(R.drawable.ic_opt_report, "Report", actions.onReport)
-        )
-        rows.forEachIndexed { i, (icon, label, action) ->
-            val isReport = i == rows.lastIndex
-            val color = if (isReport) Color.parseColor(PINK) else Color.WHITE
+        rows.forEachIndexed { i, r ->
+            val icon = r.icon; val label = r.label; val action = r.action
+            val isLast = i == rows.lastIndex
+            val color = if (r.danger) Color.parseColor(PINK) else Color.WHITE
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -113,7 +151,7 @@ object PostOptionsMenu {
                 setColorFilter(Color.WHITE)
             }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
             card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
-            if (!isReport) {
+            if (!isLast) {
                 card.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#2E2E30")) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(0.7f).coerceAtLeast(1)).apply {
                         marginStart = dp(16f); marginEnd = dp(16f)
@@ -123,13 +161,13 @@ object PostOptionsMenu {
 
         // Right edge under the icon; flips above it when there is no room below (Clip rail).
         card.measure(
-            View.MeasureSpec.makeMeasureSpec(dp(214f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(menuWidthDp), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         val h = card.measuredHeight
         val loc = IntArray(2).also { anchor.getLocationOnScreen(it) }
         val screenH = dm.heightPixels
-        val x = (loc[0] + anchor.width - dp(214f)).coerceAtLeast(dp(8f))
+        val x = (loc[0] + anchor.width - dp(menuWidthDp)).coerceAtLeast(dp(8f))
         val below = loc[1] + anchor.height + dp(2f)
         val y = if (below + h <= screenH - dp(56f)) below else (loc[1] - h - dp(2f)).coerceAtLeast(dp(24f))
         popup.showAtLocation(anchor.rootView, Gravity.NO_GRAVITY, x, y)

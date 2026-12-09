@@ -761,9 +761,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         val reelCreatorId = reel?.creatorId?.toString() ?: ""
         val isOwnReel = reelCreatorId == userId
 
-        if (from == "profile" && isOwnReel) {
-            // Own reel viewed from My Profile → show Delete option
-            openDeletePostConfirmationDialog(reelId.toString(), view)
+        if (isOwnReel) {
+            // Own clip (Ajay reference 2026-12-09): Edit, Pin to profile, Save, Share,
+            // Turn off commenting, Delete. Only Share and Delete have an API.
+            com.app.hihlo.utils.PostOptionsMenu.showOwn(
+                view,
+                onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
+                onDelete = { confirmDeleteClip(reelId.toString()) }
+            )
             return
         }
 
@@ -874,6 +879,25 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     fun shareReelSelected(assetUrl: String) {
         shareReel(assetUrl)
+    }
+
+    private fun confirmDeleteClip(reelId: String) {
+        showCustomDialogWithBinding(
+            requireContext(),
+            title = "Delete Clip",
+            description = "Are you sure you want to delete this clip?",
+            btnYes = "Delete",
+            btnNo = "Cancel",
+            onYes = {
+                viewModel.hitDeleteReelDataApi(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken.toString(), reelId
+                )
+            },
+            onNo = {}
+        )
     }
 
     fun openDeletePostConfirmationDialog(reelId: String, view: View) {

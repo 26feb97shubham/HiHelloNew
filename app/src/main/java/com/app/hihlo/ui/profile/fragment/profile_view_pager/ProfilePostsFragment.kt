@@ -12,11 +12,6 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
 import com.app.hihlo.model.get_profile.Posts
-import com.app.hihlo.model.home.response.Post
-import com.app.hihlo.model.reel.response.Creator
-import com.app.hihlo.model.reel.response.Pagination
-import com.app.hihlo.model.reel.response.Payload
-import com.app.hihlo.model.reel.response.Reel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
@@ -72,115 +67,31 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
         } else {
             binding.noPostsFoundPlaceholder.isVisible = false
         }
+        // Ajay (2026-12-09): every post, photo or video, opens in the Home feed card
+        // list (UserPostListFragment) with Back on top. Video posts no longer go to
+        // the Clips viewer and are no longer dropped from the opened list.
         adapter = AdapterProfileMedia(posts) { position ->
-            val post = posts.data[position]
-
-
-            if (post.asset_type == "V") {
-
-                val reel = Reel(
-                    assetType = post.asset_type ?: "",
-                    playback_url = post.playback_url,//added later
-                    assetUrl = post.asset_url ?: "",
-                    caption = post.caption ?: "",
-                    commentsCount = post.commentsCount ?: 0,
-                    isLiked = post.isLiked ?: post.isPostLiked ?: 0,
-                    isFollowing = 0,
-                    createdAt = post.created_at ?: "",
-                    creator = Creator(
-                        name = post.creator_name ?: "",
-                        profileImage = post.creator_profile_image ?: "",
-                        username = post.creator_username ?: "",
-                        city = post.userCity ?: "",
-                        country = post.userCountry ?: "",
-                        user_live_status = post.status ?: "",
-                        isStoryUploaded = post.is_story_uploaded ?: 0
-                    ),
-                    creatorId = post.creator_id ?: post.user_id ?: 0,
-                    id = post.id ?: 0,
-                    likesCount = post.likesCount ?: 0,
-                    status = post.status ?: "",
-                    updatedAt = post.updated_at ?: "",
-                    lastPlaybackPosition = 0L
-                )
-
-                findNavController().navigate(
-                    ProfileFragmentDirections.actionProfileFragmentToProfileReelsViewerFragment(
-                        Payload(
-                            pagination = Pagination(),
-                            reels = mutableListOf(reel)
-                        ),
-                        "homeVideo",
-                        "0"
-                    )
-                )
-
-            } else {
-                com.app.hihlo.utils.ViewCountHelper.markPostSeen(requireContext(), post.id, post.user_id)
-                getSelectedPost(position)
-            }
+            val post = posts.data.getOrNull(position) ?: return@AdapterProfileMedia
+            com.app.hihlo.utils.ViewCountHelper.markPostSeen(requireContext(), post.id, post.user_id)
+            getSelectedPost(position)
         }
         binding.showMediaRecycler.adapter = adapter
         return binding.root
     }
 
-    private fun Post.toReel(): Reel {
-        val creatorDetail = creatorDetail
-
-        return Reel(
-            assetType = asset_type ?: "",
-            assetUrl = asset_url
-                ?.split(",")
-                ?.firstOrNull()
-                ?.trim()
-                ?: "",
-            thumbnail = thumbnail,
-            caption = caption ?: "",
-            commentsCount = commentsCount ?: 0,
-            isLiked = isLiked ?: 0,
-            isFollowing = is_follow ?: 0,
-            createdAt = created_at ?: "",
-            creator = Creator(
-                name = creatorDetail?.name ?: "",
-                profileImage = creatorDetail?.profile_image ?: "",
-                user_live_status = creatorDetail?.user_live_status ?: "",
-                isStoryUploaded = creatorDetail?.isStoryUploaded ?: 0,
-                username = creatorDetail?.username ?: "",
-                city = creatorDetail?.city,
-                country = creatorDetail?.country
-            ),
-            creatorId = user_id ?: 0,
-            id = id ?: 0,
-            likesCount = likesCount ?: 0,
-            status = "",
-            updatedAt = ""
-        )
-    }
-
-
     private fun getSelectedPost(reelPosition: Int) {
         RTVariable.IS_PROFILE_POST_LIST = true
 
-        val imageOnlyPosts = posts.copy(
-            data = posts.data.filter { it.asset_type != "V" }.toMutableList()
-        )
-
-        val selectedPostId = posts.data.getOrNull(reelPosition)?.id
-        val filteredPosition = imageOnlyPosts.data.indexOfFirst {
-            it.id == selectedPostId
-        }
-
-        if (filteredPosition == -1) {
-            Toast.makeText(requireContext(), "Photo post not found", Toast.LENGTH_SHORT).show()
-            return
-        }
+        if (reelPosition !in posts.data.indices) return
+        // Copy, so paging more grid items in later doesn't change the opened list.
+        val allPosts = posts.copy(data = posts.data.toMutableList())
 
         findNavController().navigate(
             ProfileFragmentDirections.actionProfileFragmentToUserPostListFragment(
                 arrayOf(),
-                imageOnlyPosts,
+                allPosts,
                 "profile",
-                filteredPosition.toString()
+                reelPosition.toString()
             )
         )
     }

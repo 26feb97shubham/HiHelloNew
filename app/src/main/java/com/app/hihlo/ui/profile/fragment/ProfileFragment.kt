@@ -710,8 +710,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun expandCover() {
         if (_binding == null || coverExpanded) return
-        val full = coverFullHeight
-        if (full <= coverSmallHeight()) return
+        val cover = binding.coverPhoto
+        val d = cover.drawable
+        if (d == null && coverFullHeight == 0) return
+        // Full picture: height from the loaded image's own ratio (whole width, nothing cut),
+        // capped at 85% of the screen; when capped it fits inside instead of being cropped.
+        val width = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val natural = if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0)
+            (width.toFloat() * d.intrinsicHeight / d.intrinsicWidth).toInt() else coverFullHeight
+        val cap = (resources.displayMetrics.heightPixels * 0.85f).toInt()
+        val full = natural.coerceAtMost(cap).coerceAtLeast(coverSmallHeight())
+        if (natural > cap || natural < coverSmallHeight()) cover.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         coverExpanded = true
         setCoverHeight(full, animate = true)
         val root = activity?.findViewById<ViewGroup>(android.R.id.content) ?: return
@@ -740,6 +749,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val wasExpanded = coverExpanded
         coverExpanded = false
         if (_binding == null) return
+        binding.coverPhoto.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         setCoverHeight(coverSmallHeight(), animate = animate && wasExpanded)
     }
 
@@ -2130,6 +2140,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         pageChangeCallback = callback
         binding.viewPager.registerOnPageChangeCallback(callback)
+        // Home-feed swipe feel for Posts / Clips (Ajay): a slightly crooked swipe still switches.
+        com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
     }
 
     private fun setShowProfileDetailsRecycler() {
@@ -2199,7 +2211,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
         // Tap the (small) cover to see it in its uploaded size.
-        binding.coverSpace.setOnClickListener { expandCover() }
+        // The tap goes on the cover image itself: coverSpace is an android.widget.Space, which
+        // makes itself INVISIBLE, and invisible views never get touches, so its listener
+        // never fired (PR 71's tap did nothing on device).
+        binding.coverPhoto.setOnClickListener { expandCover() }
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).

@@ -761,18 +761,66 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         val reelCreatorId = reel?.creatorId?.toString() ?: ""
         val isOwnReel = reelCreatorId == userId
 
-        if (from == "profile" && isOwnReel) {
-            // Own reel viewed from My Profile → show Delete option
-            openDeletePostConfirmationDialog(reelId.toString(), view)
+        if (isOwnReel) {
+            // Own clip (Ajay reference 2026-12-09): Edit, Pin to profile, Save, Share,
+            // Turn off commenting, Delete. Only Share and Delete have an API.
+            com.app.hihlo.utils.PostOptionsMenu.showOwn(
+                view,
+                onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
+                onDelete = { confirmDeleteClip(reelId.toString()) }
+            )
             return
         }
 
-        // Other user's reel (or from home feed) → Block / Report popup
-        showOptionsPopup(
-            view = view,
-            creatorName = reel?.creator?.name?.ifEmpty { reel.creator.username } ?: reel?.creator?.username,
-            creatorImage = reel?.creator?.profileImage,
-            targetUserId = reelCreatorId
+        // Other user's clip: same menu as a Home post (Ajay reference 2026-12-09).
+        // Save / Interested / Not interested have no API yet.
+        val targetUser = reelCreatorId.ifEmpty { userId }
+        com.app.hihlo.utils.PostOptionsMenu.show(
+            view,
+            com.app.hihlo.utils.PostOptionsMenu.Actions(
+                onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
+                onCopyLink = {
+                    val raw = reel?.assetUrl
+                    if (!raw.isNullOrBlank()) {
+                        val url = if (raw.startsWith("http")) raw else "https://$raw"
+                        val cm = requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Clip link", url))
+                        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                            com.app.hihlo.utils.PostOptionsMenu.snackbar(requireActivity(), "Link copied")
+                        }
+                    }
+                },
+                onInterested = {
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest more clips like this for 30 days.", onUndo = {}
+                    )
+                },
+                onNotInterested = {
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest fewer clips like this.", onUndo = {}
+                    )
+                },
+                onBlock = { openClipBlockFlag("block", targetUser) },
+                onReport = { openClipBlockFlag("flag", targetUser) }
+            )
+        )
+    }
+
+    /** Reason list + API for Block ("block") / Report ("flag") from the clip menu. */
+    private fun openClipBlockFlag(screen: String, targetUser: String) {
+        val bottomSheetFragment = BlockFlagBottomSheet()
+        bottomSheetFragment.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", targetUser)
+        }
+        bottomSheetFragment.onBlockSuccessful = {
+            bottomSheetFragment.dismiss()
+            if (screen == "block" && from == "profile") findNavController().popBackStack()
+        }
+        bottomSheetFragment.show(
+            requireActivity().supportFragmentManager,
+            if (screen == "block") "BlockBottomSheet" else "FlagBottomSheet"
         )
     }
 
@@ -831,6 +879,25 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     fun shareReelSelected(assetUrl: String) {
         shareReel(assetUrl)
+    }
+
+    private fun confirmDeleteClip(reelId: String) {
+        showCustomDialogWithBinding(
+            requireContext(),
+            title = "Delete Clip",
+            description = "Are you sure you want to delete this clip?",
+            btnYes = "Delete",
+            btnNo = "Cancel",
+            onYes = {
+                viewModel.hitDeleteReelDataApi(
+                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
+                        requireContext(),
+                        LOGIN_DATA
+                    )?.payload?.authToken.toString(), reelId
+                )
+            },
+            onNo = {}
+        )
     }
 
     fun openDeletePostConfirmationDialog(reelId: String, view: View) {

@@ -292,6 +292,28 @@ class PostsAdapter(
         submitShown(merged)
     }
 
+    /** "Not interested": take the post out of the feed. Returns what [restorePost] needs for Undo. */
+    fun hidePost(post: Post): Pair<Int, Int>? {
+        val allIndex = allPosts.indexOfFirst { it.id == post.id }
+        val shownIndex = differ.currentList.indexOfFirst { it.id == post.id }
+        if (allIndex < 0 && shownIndex < 0) return null
+        if (allIndex >= 0) allPosts.removeAt(allIndex)
+        if (shownIndex >= 0) submitShown(differ.currentList.toMutableList().apply { removeAt(shownIndex) })
+        return allIndex to shownIndex
+    }
+
+    /** Undo of [hidePost]: puts the post back where it was. */
+    fun restorePost(post: Post, where: Pair<Int, Int>) {
+        if (allPosts.none { it.id == post.id }) {
+            allPosts.add(where.first.coerceIn(0, allPosts.size), post)
+        }
+        if (where.second >= 0 && differ.currentList.none { it.id == post.id }) {
+            val list = differ.currentList.toMutableList()
+            list.add(where.second.coerceIn(0, list.size), post)
+            submitShown(list)
+        }
+    }
+
     fun updateStories(newStories: List<Story>) {
         storiesList.clear()
         storiesList.addAll(newStories)
@@ -606,10 +628,8 @@ class PostsAdapter(
                 RTVariable.COMMENT_FROM = false
                 actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
             }
-            binding.shareImage.setOnClickListener {
-                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
-                actionListener?.onPostAction(post, PostClickAction.SHARE, adapterPosition, binding.shareImage)
-            }
+            // Repost replaced Share here (Ajay). No repost API yet: no tap action, count stays 0.
+            binding.repostImage.setOnClickListener(null)
 
             val followClickListener = View.OnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
@@ -1153,6 +1173,7 @@ class PostsAdapter(
                     }
                 likesCount.text = RTVariable.formatCount(post.likesCount ?: 0)
                 commentsCount.text = RTVariable.formatCount(post.commentsCount ?: 0)
+                bindRepost(post)
                 likeImage.setImageResource(
                     if (post.isLiked == 1) R.drawable.ic_heart_filled_pink else R.drawable.ic_heart_outline_white
                 )
@@ -1189,6 +1210,37 @@ class PostsAdapter(
          * Thought post (Thought Flow design): the text is the post. Up to 6 lines, then
          * the "more" chevron (full text in a sheet); #hashtags in blue.
          */
+        /**
+         * Repost card (Ajay mockup): reposter header + caption + one divider on top,
+         * then the original post as usual. Also the Repost count / pink state in the
+         * action row. Backend has no repost API yet, so this shows only when the feed
+         * item carries `reposted_by`.
+         */
+        private fun bindRepost(post: Post) {
+            val by = post.repostedBy
+            binding.repostHeader.isVisible = by != null
+            if (by != null) {
+                binding.repostUserName.text = by.name?.takeIf { it.isNotBlank() } ?: by.username.orEmpty()
+                binding.repostVerifiedTick.isVisible = by.is_creator == 1
+                val time = TimeUtils.getRelativeTime(post.repostedAt)
+                binding.repostLabel.text = if (time.isNotEmpty()) "Repost \u00B7 $time" else "Repost"
+                val cap = post.repostCaption?.trim().orEmpty()
+                binding.repostCaption.isVisible = cap.isNotEmpty()
+                binding.repostCaption.text = cap
+                Glide.with(binding.root.context)
+                    .load(by.profile_image)
+                    .override(120, 120)
+                    .placeholder(R.drawable.profile_placeholder)
+                    .error(R.drawable.profile_placeholder)
+                    .into(binding.repostUserImage)
+            }
+            binding.repostCount.text = RTVariable.formatCount(post.repostsCount ?: 0)
+            val reposted = post.isReposted == 1
+            val tint = if (reposted) android.graphics.Color.parseColor("#FF2D55") else android.graphics.Color.WHITE
+            binding.repostImage.setColorFilter(tint)
+            binding.repostCount.setTextColor(tint)
+        }
+
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
             val more = binding.thoughtMore

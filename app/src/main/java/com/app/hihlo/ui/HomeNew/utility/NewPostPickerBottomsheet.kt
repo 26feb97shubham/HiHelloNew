@@ -611,6 +611,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             val r = 1f - kotlin.math.abs(position).coerceAtMost(1f)
             page.scaleY = 0.86f + 0.14f * r
         }
+        com.app.hihlo.utils.SwipePager.attach(pager) // Home-feed swipe feel
         pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updatePreviewChrome()

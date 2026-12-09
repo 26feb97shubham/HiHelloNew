@@ -34,8 +34,8 @@
                 android:paddingBottom="50dp"
                 tools:context=".ui.profile.fragment.ProfileFragment">
 
-                <!-- Cover: full width, height from its ratio (1:1 to 5:7), blank 150dp when
-                     there is no cover (no logo). ProfileFragment.applyCover. -->
+                <!-- Cover: full width, starts small (150dp); tap opens it to its ratio (1:1 to 5:7),
+                     blank 150dp when there is no cover (no logo). ProfileFragment.applyCover. -->
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/coverPhoto"
                     android:layout_width="0dp"

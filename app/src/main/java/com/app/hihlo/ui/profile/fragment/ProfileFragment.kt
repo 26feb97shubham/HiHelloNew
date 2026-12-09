@@ -15,6 +15,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -665,15 +666,16 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         if (_binding == null) return
         val ctx = context ?: return
         val width = binding.coverPhoto.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val blankHeight = (150 * resources.displayMetrics.density).toInt()
         val own = isMyProfile == "1"
         val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myUserIdForCover()) else null
         val remote = details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+        // Ajay (2026-12-09): the cover always starts SMALL (150dp). A tap on it opens it to the
+        // ratio it was uploaded in; a tap anywhere then makes it small again.
+        collapseCover(animate = false)
         when {
             local != null -> {
-                val ratio = local.ratio.coerceIn(1f, 1.4f)
-                setCoverHeight((width * ratio).toInt(), animate = false)
+                coverFullHeight = (width * local.ratio.coerceIn(1f, 1.4f)).toInt()
                 Glide.with(this).load(local.file)
                     .placeholder(binding.coverPhoto.drawable)
                     .centerCrop()
@@ -682,18 +684,63 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             remote != null -> {
                 val ratio = details.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
                     ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
-                setCoverHeight((width * ratio.coerceIn(1f, 1.4f)).toInt(), animate = false)
+                coverFullHeight = (width * ratio.coerceIn(1f, 1.4f)).toInt()
                 Glide.with(this).load(remote)
                     .placeholder(binding.coverPhoto.drawable)
                     .centerCrop()
                     .into(binding.coverPhoto)
             }
             else -> {
-                setCoverHeight(blankHeight, animate = false)
+                coverFullHeight = 0
                 Glide.with(this).clear(binding.coverPhoto)
                 binding.coverPhoto.setImageDrawable(null)
             }
         }
+    }
+
+    // ───────────── Cover small / big on tap (Ajay, 2026-12-09) ─────────────
+
+    /** Height of the cover in its uploaded ratio; 0 when there is no cover. */
+    private var coverFullHeight = 0
+    private var coverExpanded = false
+    /** Full-screen catcher while the cover is big: the first touch anywhere makes it small. */
+    private var coverTapCatcher: View? = null
+
+    private fun coverSmallHeight() = (150 * resources.displayMetrics.density).toInt()
+
+    private fun expandCover() {
+        if (_binding == null || coverExpanded) return
+        val full = coverFullHeight
+        if (full <= coverSmallHeight()) return
+        coverExpanded = true
+        setCoverHeight(full, animate = true)
+        val root = activity?.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val catcher = View(root.context).apply {
+            isClickable = true
+            setOnTouchListener { _, e ->
+                if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) collapseCover(animate = true)
+                true
+            }
+        }
+        root.addView(
+            catcher,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        coverTapCatcher = catcher
+    }
+
+    private fun collapseCover(animate: Boolean) {
+        coverTapCatcher?.let { v ->
+            // Hide at once; remove after this touch is handled (removing mid-dispatch can crash).
+            v.visibility = View.GONE
+            v.setOnTouchListener(null)
+            v.post { (v.parent as? ViewGroup)?.removeView(v) }
+        }
+        coverTapCatcher = null
+        val wasExpanded = coverExpanded
+        coverExpanded = false
+        if (_binding == null) return
+        setCoverHeight(coverSmallHeight(), animate = animate && wasExpanded)
     }
 
     /** The cropped cover becomes your cover; nothing is posted or uploaded. */
@@ -2151,6 +2198,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             if (isOwnLinks) openSocialLinksSheet()
         }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
+        // Tap the (small) cover to see it in its uploaded size.
+        binding.coverSpace.setOnClickListener { expandCover() }
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
         // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
@@ -2367,8 +2416,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 //        super.onDestroyView()
 //    }
 
+    override fun onPause() {
+        // Leaving the page (post, settings, another tab): cover back to small, catcher gone.
+        collapseCover(animate = false)
+        super.onPause()
+    }
+
     override fun onDestroyView() {
         Log.d("PROFILE_REFRESH_DEBUG", "ProfileFragment onDestroyView")
+        collapseCover(animate = false)
         childFragmentManager.unregisterFragmentLifecycleCallbacks(sheetNoDim)
         activity?.supportFragmentManager?.unregisterFragmentLifecycleCallbacks(sheetNoDim)
 

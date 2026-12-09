@@ -1767,8 +1767,9 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyEmoji5, binding.storyEmoji6, binding.storyEmoji7
         ).forEach { tv ->
             tv.setOnClickListener {
+                // Send first, so the animation starts from where the emoji sits in the pill.
+                sendStoryReaction(tv.text.toString(), source = tv)
                 closeReactionPill(resume = true)
-                sendStoryReaction(tv.text.toString())
             }
         }
         binding.storyEmojiButton.setOnClickListener {
@@ -1936,26 +1937,33 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private val toastHandler = Handler(Looper.getMainLooper())
 
-    /** Small pill over the photo ("👍  Reaction sent", "Message sent"). */
+    /** Instagram-style "Reaction sent" pill in the middle of the story. */
     private fun showReactionToast(text: String) {
         val toast = binding.reactionToast
         toastHandler.removeCallbacksAndMessages(null)
         toast.text = text
         toast.visibility = View.VISIBLE
         toast.animate().cancel()
-        toast.animate().alpha(1f).setDuration(200).start()
+        toast.scaleX = 0.9f
+        toast.scaleY = 0.9f
+        toast.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
         toastHandler.postDelayed({
-            toast.animate().alpha(0f).setDuration(200)
+            toast.animate().alpha(0f).setDuration(250)
                 .withEndAction { toast.visibility = View.GONE }.start()
-        }, 1400)
+        }, 1500)
     }
 
     /** An emoji reaction goes to the story owner as a chat message (no reaction API yet). */
-    private fun sendStoryReaction(emoji: String) {
+    private fun sendStoryReaction(emoji: String, source: View? = null) {
         if (userStoryList.isEmpty()) return
         sendMessage(getCurrentStory(), emoji, kind = com.app.hihlo.utils.StoryChat.KIND_REACTION)
         StoryReactions.addRecent(this, emoji)
-        StoryReactions.fly(binding.reactionFxLayer, emoji)
+        // Instagram: the emoji pops, flies into the owner's avatar, then "Reaction sent".
+        val root = findViewById<android.widget.FrameLayout>(android.R.id.content)
+        val avatar = binding.ivUserPic.parent as? View ?: binding.ivUserPic
+        StoryReactions.sendToAvatar(root, emoji, source, avatar) {
+            showReactionToast(getString(R.string.story_reaction_sent))
+        }
     }
 
     /** "+": the full Reactions sheet (Recent + categories); tapping one sends it. */

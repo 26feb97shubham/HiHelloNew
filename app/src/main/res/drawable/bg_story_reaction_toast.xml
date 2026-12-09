@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Instagram "Reaction sent" pill: soft translucent grey. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#B3000000" />
-    <corners android:radius="20dp" />
+    <solid android:color="#99444444" />
+    <corners android:radius="12dp" />
 </shape>

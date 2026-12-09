@@ -208,7 +208,16 @@ class FeedCarouselAdapter(
      * play the current page if it is a video. A video the user paused with a tap
      * stays paused; a photo page stops any video.
      */
+    /**
+     * True only while Home has made this post the playing one ([focus]) or the user swiped
+     * to a video page on it. A page that is (re)bound while this is false never starts its
+     * video: a re-bind used to start a carousel video while another feed video was
+     * playing (two videos at once, Ajay 2026-12-09).
+     */
+    private var feedFocused = false
+
     fun focus(pager: View, position: Int) {
+        feedFocused = true
         val item = items.getOrNull(position)
         if (item?.isVideo != true) { stopVideo(); return }
         val p = player
@@ -224,6 +233,7 @@ class FeedCarouselAdapter(
 
     /** Screen paused / drawer open: keep the video loaded, just pause it. */
     fun pause() {
+        feedFocused = false
         player?.pause()
         stopProgress()
     }
@@ -258,6 +268,7 @@ class FeedCarouselAdapter(
 
     /** Swiped to [position]: a video page starts playing, anything else stops. */
     fun onPageSelected(pager: View, position: Int) {
+        feedFocused = true
         if (playingPosition != position) leavePage()
         val item = items.getOrNull(position) ?: return
         if (item.isVideo && pager.isShown) {
@@ -275,6 +286,8 @@ class FeedCarouselAdapter(
             .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(ctx))
             .build()
         created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+        // Only one feed video ever plays (Ajay 2026-12-09): see SinglePlayback.
+        com.app.hihlo.utils.SinglePlayback.register(created)
         created.trackSelectionParameters = created.trackSelectionParameters
             .buildUpon()
             .setMaxVideoBitrate(2_500_000)
@@ -372,6 +385,7 @@ class FeedCarouselAdapter(
 
     /** Stops and frees the carousel's players (scrolled away, photo page focused, screen left). */
     fun stopVideo() {
+        feedFocused = false
         if (slots.isEmpty() && playingPosition == RecyclerView.NO_POSITION && lifecycleObserver == null) return
         playingPosition = RecyclerView.NO_POSITION
         pendingPosition = RecyclerView.NO_POSITION
@@ -381,6 +395,7 @@ class FeedCarouselAdapter(
             holderAt(slot.position)?.let { h ->
                 if (h.playerView.player === slot.player) resetVideoPage(h)
             }
+            com.app.hihlo.utils.SinglePlayback.unregister(slot.player)
             slot.player.release()
         }
         slots.clear()
@@ -390,6 +405,7 @@ class FeedCarouselAdapter(
     }
 
     private fun togglePlay(position: Int) {
+        feedFocused = true // the user's own tap
         val p = player
         if (p == null || playingPosition != position) {
             userPaused = false
@@ -611,7 +627,7 @@ class FeedCarouselAdapter(
                 listOfNotNull(item.url, item.videoUrl).map { format(it) },
                 maxSide
             )
-            if (position == playingPosition || playWhenBound) play(position, holder)
+            if (feedFocused && (position == playingPosition || playWhenBound)) play(position, holder)
             return
         }
         val url = if (item.isVideo) item.thumbnailUrl!! else item.url
@@ -654,7 +670,7 @@ class FeedCarouselAdapter(
             })
             .into(holder.imageView)
         preloadNeighbours(holder.imageView.context, position)
-        if (item.isVideo && (position == playingPosition || playWhenBound)) play(position, holder)
+        if (item.isVideo && feedFocused && (position == playingPosition || playWhenBound)) play(position, holder)
     }
 
     override fun getItemId(position: Int): Long = urls[position].hashCode().toLong()

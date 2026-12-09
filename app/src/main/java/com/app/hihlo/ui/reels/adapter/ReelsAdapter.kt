@@ -324,12 +324,13 @@ class ReelAdapter(
                     innerCard.layoutParams = params */
                     itemView.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
                 }
-            if (reel.creatorId.toString() == currentUserId){
+            // Ajay (2026-12-09): after Follow the button goes away (no "Following").
+            if (reel.creatorId.toString() == currentUserId || reel.isFollowing == 1){
                 followButtonLayout.isVisible = false
             }else{
                 // Recycled holders may come from the user's own reel, so show it again.
                 followButtonLayout.isVisible = true
-                followButtonText.showFollowState(reel.isFollowing == 1)
+                followButtonText.showFollowState(false)
             }
             when (reel.creator.user_live_status) {
                 "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
@@ -1118,10 +1119,12 @@ class ReelAdapter(
     fun updateFollow(position: Int, isAlreadyFollowed: Int){
         if (isAlreadyFollowed==2){
             reels[position].isFollowing = 1
-            currentViewHolder?.followButtonText?.showFollowState(true)
+            currentViewHolder?.followButtonLayout?.isVisible = false
         }else{
             reels[position].isFollowing = 2
             currentViewHolder?.followButtonText?.showFollowState(false)
+            currentViewHolder?.followButtonLayout?.isVisible =
+                reels[position].creatorId.toString() != currentUserId
         }
     }
 

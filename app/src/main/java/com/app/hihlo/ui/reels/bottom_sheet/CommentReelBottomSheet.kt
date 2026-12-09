@@ -612,18 +612,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 .error(R.drawable.sample_profile)
                 .into(binding.ivCreatorAvatar)
 
-            if (!isMyReel) {
+            // Ajay (2026-12-09): Follow everywhere: after Follow the button goes away.
+            if (!isMyReel && isFollowing != 1) {
                 binding.btnFollowCaption.visibility = View.VISIBLE
-                if (isFollowing == 1) {
-                    binding.btnFollowCaption.text = "Following"
-                    binding.btnFollowCaption.strokeColor = ColorStateList.valueOf(Color.parseColor("#40FFFFFF"))
-                } else {
-                    binding.btnFollowCaption.text = "Follow"
-                    binding.btnFollowCaption.strokeColor = ColorStateList.valueOf(Color.WHITE)
-                }
+                binding.btnFollowCaption.text = "Follow"
+                binding.btnFollowCaption.strokeColor = ColorStateList.valueOf(Color.WHITE)
                 binding.btnFollowCaption.setOnClickListener {
                     onFollowAction?.invoke()
-                    binding.btnFollowCaption.text = if (binding.btnFollowCaption.text == "Follow") "Following" else "Follow"
+                    binding.btnFollowCaption.visibility = View.GONE
                 }
             } else {
                 binding.btnFollowCaption.visibility = View.GONE

@@ -247,17 +247,29 @@ class PlayStatusActivity : AppCompatActivity() {
             openSideOptionsPopup(binding.ivMenu)
         }
 
-        binding.sendEditText.setOnClickListener { pauseStory() }
-        // Typing: smiley + gift hide, the box grows and Send shows (design prototype).
+        // Reply box like chat (Ajay 2026-12-09): the button right of the box is Gift; a tap on
+        // the box opens the quick reactions above it (Instagram); as soon as there is text
+        // the Gift becomes Send, and empty again turns it back into Gift. The button follows
+        // the TEXT, not the focus (before, Send stayed after the keyboard was closed).
+        binding.sendEditText.setOnClickListener {
+            pauseStory()
+            if (binding.sendEditText.text.isNullOrBlank()) openReactionPill()
+        }
         binding.sendEditText.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                closeReactionPill(resume = false)
                 pauseStory()
-                setTyping(true)
-            } else if (binding.sendEditText.text.isNullOrBlank()) {
-                setTyping(false)
+                if (binding.sendEditText.text.isNullOrBlank()) openReactionPill()
             }
         }
+        binding.sendEditText.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val hasText = !s.isNullOrBlank()
+                if (hasText) closeReactionPill(resume = false)
+                setTyping(hasText)
+            }
+        })
 
         binding.sendButton.setOnClickListener {
             val message = binding.sendEditText.text.toString()
@@ -336,6 +348,7 @@ class PlayStatusActivity : AppCompatActivity() {
             // Keyboard closed with nothing typed: leave typing mode (smiley + gift come back).
             if (!keyboardVisible && isKeyboardVisible && binding.sendEditText.text.isNullOrBlank()) {
                 binding.sendEditText.clearFocus()
+                closeReactionPill(resume = false)
             }
             if (keyboardVisible) {
                 isKeyboardVisible = true
@@ -345,11 +358,14 @@ class PlayStatusActivity : AppCompatActivity() {
                 val below = binding.root.height - binding.replyBar.bottom
                 binding.replyBar.translationY =
                     -(imeHeight - below + dpToPx(8)).coerceAtLeast(0).toFloat()
+                // The quick reactions sit right above the lifted Message box.
+                binding.reactionPill.translationY = binding.replyBar.translationY
             } else {
                 isKeyboardVisible = false
-                resumeStory()
+                if (!reactionUiOpen) resumeStory()
                 binding.bottomLayout.translationY = 0f
                 binding.replyBar.translationY = 0f
+                binding.reactionPill.translationY = 0f
             }
             insets
         }
@@ -404,6 +420,25 @@ class PlayStatusActivity : AppCompatActivity() {
         val parentId = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
         val inside = storyFrameSpec?.captionInside == true
         val bottomRow = if (isOwnStoryShown) binding.bottomLayout.id else binding.replyBar.id
+        // Ajay (2026-12-09, sir's phone, again): the caption must be at the BOTTOM on every
+        // device. On phones with no room under the card the caption used to sit on the card
+        // ABOVE the Message row (looked "upar"). Now it is the last thing on the card, and
+        // the Message row / own-story bar moves up above it: same order as on tall phones.
+        val hasCaption = !binding.captionCollapsed.text.isNullOrBlank()
+        val captionAtCardBottom = inside && hasCaption && !isCaptionExpanded
+        for (row in listOf(binding.replyBar, binding.bottomLayout)) {
+            (row.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { rl ->
+                val wantTop = if (captionAtCardBottom) binding.captionContainer.id else unset
+                val wantBottom = if (captionAtCardBottom) unset else binding.storyFrame.id
+                val wantMargin = dpToPx(if (captionAtCardBottom) 2 else if (row === binding.replyBar) 10 else 12)
+                if (rl.bottomToTop != wantTop || rl.bottomToBottom != wantBottom || rl.bottomMargin != wantMargin) {
+                    rl.bottomToTop = wantTop
+                    rl.bottomToBottom = wantBottom
+                    rl.bottomMargin = wantMargin
+                    row.layoutParams = rl
+                }
+            }
+        }
         (binding.captionContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             lp.topToBottom = unset
             lp.topToTop = unset
@@ -417,8 +452,8 @@ class PlayStatusActivity : AppCompatActivity() {
                     lp.bottomMargin = storyNavInset
                 }
                 inside -> {
-                    lp.bottomToTop = bottomRow
-                    lp.bottomMargin = dpToPx(2)
+                    lp.bottomToBottom = binding.storyFrame.id
+                    lp.bottomMargin = dpToPx(4)
                 }
                 else -> lp.topToBottom = binding.storyFrame.id
             }
@@ -426,7 +461,7 @@ class PlayStatusActivity : AppCompatActivity() {
         }
         binding.replyScrim.isVisible = inside && !isCaptionExpanded
         (binding.btnMuteUnmute.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            val anchor = if (inside) binding.captionContainer.id else bottomRow
+            val anchor = bottomRow
             if (lp.bottomToTop != anchor || lp.bottomMargin != dpToPx(12)) {
                 lp.bottomToTop = anchor
                 lp.bottomToBottom = unset
@@ -1047,7 +1082,9 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.seenLayout.visibility = View.GONE
             binding.ownStoryBar.visibility = View.GONE
             binding.deleteButton.visibility = View.GONE
-            binding.sendButton.visibility = View.VISIBLE
+            // Send only while there is text; otherwise Gift (setTyping keeps them in step).
+            binding.sendButton.visibility = if (isTyping) View.VISIBLE else View.INVISIBLE
+            binding.storyEmojiButton.visibility = View.GONE
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
             // The Message box is under the photo now, so no dark fade on the photo.
@@ -1773,6 +1810,7 @@ class PlayStatusActivity : AppCompatActivity() {
             tv.setOnClickListener {
                 // Send first, so the animation starts from where the emoji sits in the pill.
                 sendStoryReaction(tv.text.toString(), source = tv)
+                hideReplyKeyboard()
                 closeReactionPill(resume = true)
             }
         }
@@ -1783,7 +1821,11 @@ class PlayStatusActivity : AppCompatActivity() {
             closeReactionPill(resume = false)
             showEmojiPicker()
         }
-        binding.reactionScrim.setOnClickListener { closeReactionPill(resume = true) }
+        binding.reactionScrim.setOnClickListener {
+            // Tap outside the reactions: close them and the keyboard, the story plays on.
+            if (binding.sendEditText.text.isNullOrBlank()) hideReplyKeyboard()
+            closeReactionPill(resume = !isKeyboardVisible || binding.sendEditText.text.isNullOrBlank())
+        }
         binding.storyGiftButton.setOnClickListener {
             closeReactionPill(resume = false)
             openStoryGift()
@@ -1864,6 +1906,7 @@ class PlayStatusActivity : AppCompatActivity() {
         binding.reactionScrim.visibility = View.VISIBLE
         val pill = binding.reactionPill
         pill.animate().cancel()
+        pill.translationY = binding.replyBar.translationY
         pill.visibility = View.VISIBLE
         pill.alpha = 0f
         pill.scaleX = 0.3f
@@ -1900,7 +1943,13 @@ class PlayStatusActivity : AppCompatActivity() {
         if (resume) resumeStory()
     }
 
-    /** Typing in the Message box: smiley + gift fade out, the box grows, Send pops in. */
+    private fun hideReplyKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(binding.sendEditText.windowToken, 0)
+        binding.sendEditText.clearFocus()
+    }
+
+    /** Text in the Message box: Gift turns into Send (and back when empty), like chat. */
     private fun setTyping(typing: Boolean) {
         if (isTyping == typing) return
         isTyping = typing
@@ -1909,10 +1958,11 @@ class PlayStatusActivity : AppCompatActivity() {
             bar, android.transition.ChangeBounds().setDuration(280)
         )
         (binding.sendEditText.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.endToStart = if (typing) binding.sendButton.id else binding.storyEmojiButton.id
+            lp.endToStart = if (typing) binding.sendButton.id else binding.storyGiftButton.id
             binding.sendEditText.layoutParams = lp
         }
-        val icons = listOf(binding.storyEmojiButton, binding.storyGiftButton)
+        // No smiley any more (Ajay 2026-12-09): Gift <-> Send only.
+        val icons = listOf(binding.storyGiftButton)
         val send = binding.sendButton
         icons.forEach { it.animate().cancel() }
         send.animate().cancel()

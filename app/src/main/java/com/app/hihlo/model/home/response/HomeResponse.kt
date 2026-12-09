@@ -41,4 +41,10 @@ data class Creator(
     val is_cover: Boolean?,
     val is_follow: Int?,
     val creatorDetail: CreatorDetail?,
+    /** Profile cover, once the backend sends it (no cover API yet, Ajay 2026-12-09). */
+    @com.google.gson.annotations.SerializedName("cover_image", alternate = ["coverImage", "cover_image_url", "coverImageUrl", "cover_photo", "coverPhoto"])
+    val cover_image: String? = null,
+    /** "1:1", "3:4" or "5:7" (width:height). */
+    @com.google.gson.annotations.SerializedName("cover_ratio", alternate = ["coverRatio"])
+    val cover_ratio: String? = null,
 )

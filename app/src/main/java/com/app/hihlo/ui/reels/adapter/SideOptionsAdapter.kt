@@ -40,7 +40,8 @@ class SideOptionsAdapter(
         return list.size
     }
 
-    private var lastAnimatedReelId: Int? = null
+    /** Set by [update] when the like state really changed, so the next bind animates. */
+    private var pendingLikeAnimation = false
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.apply {
@@ -99,18 +100,32 @@ class SideOptionsAdapter(
 
             image.setImageResource(list[position])
             image.drawable?.mutate()?.alpha = 255
-            if (position==REEL_SIDE_ROW_LIKE){
-                if (isLiked==1){
-                    if (lastAnimatedReelId != reels_id) {
-                        lastAnimatedReelId = reels_id
-                        LikeButtonSparkleHelper.animateLike(image, sparkleView)
-                    } else {
-                        image.setImageResource(R.drawable.ic_heart_filled_pink)
-                        image.drawable?.mutate()?.alpha = 255
-                    }
-                } else {
+            if (position == REEL_SIDE_ROW_LIKE) {
+                // Animate only when the user really taps like / unlike. A plain bind (swipe to
+                // this clip, count refresh) draws the heart still, so the rail never moves
+                // (Ajay 2026-12-09: "halka bhi nahi hilna chahiye").
+                val animate = pendingLikeAnimation
+                pendingLikeAnimation = false
+                if (animate && isLiked == 1) {
+                    LikeButtonSparkleHelper.animateLike(image, sparkleView)
+                } else if (animate) {
                     LikeButtonSparkleHelper.animateUnlike(image)
+                } else {
+                    image.animate().cancel()
+                    image.scaleX = 1f
+                    image.scaleY = 1f
+                    image.rotation = 0f
+                    image.translationY = 0f
+                    image.setImageResource(
+                        if (isLiked == 1) R.drawable.ic_heart_filled_pink else R.drawable.ic_heart_outline_white
+                    )
+                    image.drawable?.mutate()?.alpha = 255
                 }
+            } else {
+                image.animate().cancel()
+                image.scaleX = 1f
+                image.scaleY = 1f
+                image.rotation = 0f
             }
         }
     }
@@ -126,10 +141,7 @@ class SideOptionsAdapter(
                 likeCount = (likeCount - 1).coerceAtLeast(0)
             }
         }
-        if (isLiked != 1) {
-            // Reset guard so the animation fires again on the next like of this reel
-            lastAnimatedReelId = -1
-        }
+        pendingLikeAnimation = previousStatus != updatedLikeStatus
         notifyDataSetChanged()
     }
 

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Instagram "Reaction sent" pill: soft translucent grey. -->
+<!-- Instagram "Reaction sent" pill. Ajay 2026-12-09: a little darker than the old
+     #99444444 grey so it still reads on light / white stories. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#99444444" />
+    <gradient
+        android:angle="270"
+        android:startColor="#B8353538"
+        android:endColor="#B8222225" />
     <corners android:radius="12dp" />
 </shape>

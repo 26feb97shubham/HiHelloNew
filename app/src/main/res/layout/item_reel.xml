@@ -168,7 +168,7 @@
             app:layout_constraintBottom_toTopOf="@id/sideOptions"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <com.app.hihlo.utils.ShadowIconView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/shareReel"
             android:layout_width="26dp"
             android:layout_height="26dp"
@@ -452,7 +452,7 @@
         <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
              to the screen edge so the caption "more" box sits under this icon) so it stays
              on top and keeps its taps. Centred on the Follow row: 45dp avatar, 24dp icon. -->
-        <com.app.hihlo.utils.ShadowIconView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/sideOptions"
             android:layout_width="24dp"
             android:layout_height="24dp"

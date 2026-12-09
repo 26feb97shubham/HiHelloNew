@@ -93,7 +93,7 @@ object FeedChooser {
                     setBackgroundColor(0xFF2C2C34.toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (0.8f * dm.density).toInt())
-                    ).apply { marginStart = (60 * dm.density).toInt(); marginEnd = (8 * dm.density).toInt() }
+                    ).apply { marginStart = (48 * dm.density).toInt(); marginEnd = (6 * dm.density).toInt() }
                 })
             }
             val row = LayoutInflater.from(ctx).inflate(R.layout.item_choose_feed, rows, false)
@@ -114,9 +114,10 @@ object FeedChooser {
             rows.addView(row)
         }
 
-        // Width from the screen (device independent): about two thirds, never too narrow.
-        val minW = (280 * dm.density).toInt()
-        val width = maxOf((dm.widthPixels * 0.68f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.density).toInt())
+        // Width from the screen (device independent). Ajay 2026-12-09: 20% smaller than
+        // before (was 68% of the screen, min 280dp).
+        val minW = (224 * dm.density).toInt()
+        val width = maxOf((dm.widthPixels * 0.544f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.density).toInt())
         (card.layoutParams as FrameLayout.LayoutParams).apply {
             this.width = width
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL

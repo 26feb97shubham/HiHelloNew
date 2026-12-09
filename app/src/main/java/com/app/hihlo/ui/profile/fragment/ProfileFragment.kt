@@ -350,18 +350,26 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
         UserDataManager.setUserInnerPostIsResume(requireContext(), false)
         if (isMyProfile == "0") {
-            binding.backButton.isVisible = true
-            (requireActivity() as? HomeActivity)?.apply {
-                clearBottomBarPadding()
-                hideNavigationView()
-            }
             if (userId == Preferences.getCustomModelPreference<LoginResponse>(
                     requireContext(),
                     LOGIN_DATA
                 )?.payload?.userId.toString()
             ) {
+                // Ajay (2026-12-09): your OWN profile never shows Back, wherever it was opened
+                // from (post, clip, search...). It looks like the Profile tab, bottom bar
+                // included; the phone's back gesture still returns to where you were.
+                binding.backButton.isVisible = false
+                (requireActivity() as? HomeActivity)?.apply {
+                    setBottomBarPadding()
+                    showNavigationView()
+                }
                 onMyProfileOpened()
             } else {
+                binding.backButton.isVisible = true
+                (requireActivity() as? HomeActivity)?.apply {
+                    clearBottomBarPadding()
+                    hideNavigationView()
+                }
                 val layoutParams =
                     binding.followersNumberLayout.layoutParams as ConstraintLayout.LayoutParams
                 layoutParams.topToBottom = binding.followMessageLayout.id

@@ -36,24 +36,32 @@ class CreatorAdapter(
             val context = binding.root.context
             val creator = creatorList[position]
 
+            // Ajay (2026-12-09): a user with a cover photo shows that cover, in a box of the
+            // cover's own ratio (1:1, 3:4 or 5:7), instead of their latest post / clip.
+            // Own cover: kept on this phone (CoverStore). Others: only once the backend
+            // sends cover_image (+ cover_ratio); until then they keep the latest post.
+            val cover = coverFor(context, creator)
             val layoutParams = binding.root.layoutParams
-            // Deterministic height pattern so grid layout never jumps or flickers on re-bind
-            val deterministicHeight = when (position % 4) {
-                0 -> 230
-                1 -> 270
-                2 -> 240
-                else -> 210
+            layoutParams.height = if (cover != null) {
+                (tileWidthPx(context) * cover.second).toInt()
+            } else {
+                // Deterministic height pattern so grid layout never jumps or flickers on re-bind
+                when (position % 4) {
+                    0 -> 230
+                    1 -> 270
+                    2 -> 240
+                    else -> 210
+                }.dpToPx(context)
             }
-            layoutParams.height = deterministicHeight.dpToPx(context)
             binding.root.layoutParams = layoutParams
 
             creator.creatorDetail?.let { creatorDetail ->
                 // Robust image extraction
-                val mainImage = when {
+                val mainImage: Any? = cover?.first ?: when {
                     !creator.display_image.isNullOrBlank() -> creator.display_image
                     !creatorDetail.profile_image.isNullOrBlank() -> creatorDetail.profile_image
                     else -> null
-                }?.split(",")?.firstOrNull()?.trim()
+                }?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
 
                 val avatarImage = when {
                     !creatorDetail.profile_image.isNullOrBlank() -> creatorDetail.profile_image
@@ -61,7 +69,7 @@ class CreatorAdapter(
                     else -> null
                 }?.split(",")?.firstOrNull()?.trim()
 
-                if (!mainImage.isNullOrBlank()) {
+                if (mainImage != null) {
                     Glide.with(root.context)
                         .load(mainImage)
                         .centerCrop()
@@ -109,6 +117,28 @@ class CreatorAdapter(
                 onSelected(creator.creator_id ?: 0)
             }
         }
+    }
+
+    /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */
+    private fun tileWidthPx(context: Context): Int {
+        val dm = context.resources.displayMetrics
+        return ((dm.widthPixels - 16 * dm.density) / 2f - 16 * dm.density).toInt()
+    }
+
+    /** Cover image (url or file) and its height / width ratio, or null when there is none. */
+    private fun coverFor(context: Context, creator: Creator): Pair<Any, Float>? {
+        val remote = creator.cover_image?.trim()?.takeIf { it.isNotEmpty() }
+        if (remote != null) {
+            val ratio = creator.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
+                ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
+            return remote to ratio.coerceIn(1f, 1.4f)
+        }
+        val myId = com.app.hihlo.preferences.Preferences
+            .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(context, com.app.hihlo.preferences.LOGIN_DATA)
+            ?.payload?.userId?.toString()
+        if (myId.isNullOrBlank() || creator.creator_id?.toString() != myId) return null
+        val local = com.app.hihlo.utils.CoverStore.load(context, myId) ?: return null
+        return local.file to local.ratio.coerceIn(1f, 1.4f)
     }
 
     fun Int.dpToPx(context: Context): Int {

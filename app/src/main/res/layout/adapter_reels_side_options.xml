@@ -37,7 +37,7 @@
                 android:focusable="false"
                 android:visibility="gone" />
 
-            <com.app.hihlo.utils.ShadowIconView
+            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/image"
                 android:layout_width="28dp"
                 android:layout_height="28dp"

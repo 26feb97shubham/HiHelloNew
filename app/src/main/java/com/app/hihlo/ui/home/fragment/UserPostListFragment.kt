@@ -242,15 +242,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
                     ?.payload?.userId.toString()
                 if (post.user_id.toString() == loginUserId) {
-                    profileOptions(view, post.id.toString(), "")
+                    ownPostMenu(view, post)
                 } else {
-                    homeOptions(
-                        view,
-                        post.user_id.toString(),
-                        post.creatorDetail?.name ?: post.creatorDetail?.username,
-                        post.creatorDetail?.profile_image,
-                        post.creatorDetail?.username
-                    )
+                    otherPostMenu(view, post)
                 }
             }
             PostsAdapter.PostClickAction.SHARE -> {
@@ -1166,102 +1160,123 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
     }
 
     private fun openSideOptionsPopup(pos: Int, data: Data, view: View) {
-        Log.i(
-            "TAG",
-            "openSideOptionsPopup: " + Preferences.getCustomModelPreference<LoginResponse>(
-                requireContext(),
-                LOGIN_DATA
-            )?.payload?.userId.toString()
-        )
+        val loginUserId = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
+            ?.payload?.userId.toString()
+        val post = feedPosts.getOrNull(pos)?.takeIf { it.id == data.id } ?: data.toFeedPost()
+        if (data.user_id.toString() == loginUserId) ownPostMenu(view, post) else otherPostMenu(view, post)
+    }
 
-        val loginUserId =
-            Preferences.getCustomModelPreference<LoginResponse>(
-                requireContext(),
-                LOGIN_DATA
-            )?.payload?.userId.toString()
-        val postId = data.id
-        val isCover: String = if (data.is_cover == "TRUE") {
-            "FALSE"
-        } else {
-            "TRUE"
-        }
-        if (data.user_id.toString() == loginUserId) {
-            coverPostPosition = pos
-            coverPostId = postId ?: 0
-            coverPostIsCover = isCover
-            profileOptions(view, postId.toString(), isCover)
-        } else {
-            homeOptions(
-                view,
-                data.user_id.toString(),
-                data.creator_name ?: data.creator_username,
-                data.creator_profile_image,
-                data.creator_username
+    /** Resumes the video that the menu paused. */
+    private fun resumeFeedVideo() {
+        if (_binding != null && isResumed) updateActiveFeedVideo()
+    }
+
+    /**
+     * Own post: the same menu as Home and Clips (Ajay, 2026-12-09): Edit, Pin to profile,
+     * Save, Share, Turn off commenting, Delete. Only Share and Delete have an API.
+     */
+    private fun ownPostMenu(view: View, post: Post) {
+        com.app.hihlo.utils.PostOptionsMenu.showOwn(
+            view,
+            onEdit = { resumeFeedVideo() },
+            onPin = { resumeFeedVideo() },
+            onSave = { resumeFeedVideo() },
+            onShare = { sharePost(post.asset_url.toString()) },
+            onTurnOffComments = { resumeFeedVideo() },
+            onDelete = { openDeletePostConfirmationDialog(post.id.toString()) },
+            onClosed = { resumeFeedVideo() }
+        )
+    }
+
+    /**
+     * Someone else's post: the same menu as Home and Clips (Ajay, 2026-12-09): Save, Share,
+     * Copy link, Interested, Not interested, Block, Report.
+     */
+    private fun otherPostMenu(anchor: View, post: Post) {
+        val ctx = requireContext()
+        val userId = post.user_id.toString()
+        val who = (post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
+            ?.trim().orEmpty().ifEmpty { "this account" }
+        com.app.hihlo.utils.PostOptionsMenu.show(
+            anchor,
+            com.app.hihlo.utils.PostOptionsMenu.Actions(
+                onSave = { resumeFeedVideo() },
+                onShare = { sharePost(post.asset_url.toString()) },
+                onCopyLink = {
+                    copyPostLink(post)
+                    resumeFeedVideo()
+                },
+                onInterested = {
+                    resumeFeedVideo()
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest more posts like this for 30 days.", onUndo = {}
+                    )
+                },
+                onNotInterested = {
+                    activeFeedHolder?.deactivateForScroll()
+                    activeFeedHolder = null
+                    val where = adapter?.hidePost(post)
+                    binding.postListRecycler.post { resumeFeedVideo() }
+                    com.app.hihlo.utils.PostOptionsMenu.snackbar(
+                        requireActivity(), "We'll suggest fewer posts like this.",
+                        onUndo = if (where == null) null else ({
+                            if (_binding != null) adapter?.restorePost(post, where)
+                        })
+                    )
+                },
+                onBlock = {
+                    com.app.hihlo.utils.DeleteConfirmDialog.show(
+                        ctx,
+                        title = "Block $who?",
+                        message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
+                        yesText = "Yes, Block",
+                        iconRes = R.drawable.ic_confirm_block_white,
+                        onDismissWithoutDelete = { resumeFeedVideo() },
+                        onYes = { openBlockFlagSheet("block", userId) }
+                    )
+                },
+                onReport = {
+                    com.app.hihlo.utils.DeleteConfirmDialog.show(
+                        ctx,
+                        title = "Report $who?",
+                        message = "Your report is anonymous. Next, choose why you are reporting this account.",
+                        yesText = "Yes, Report",
+                        iconRes = R.drawable.ic_confirm_report_white,
+                        onDismissWithoutDelete = { resumeFeedVideo() },
+                        onYes = { openBlockFlagSheet("flag", userId) }
+                    )
+                },
+                onClosed = { resumeFeedVideo() }
             )
+        )
+    }
+
+    /** Copies the post's media link (there is no post web page / deep link yet). */
+    private fun copyPostLink(post: Post) {
+        val raw = post.media?.firstOrNull()?.original_url ?: post.asset_url ?: return
+        val url = if (raw.startsWith("http")) raw else "https://$raw"
+        val cm = requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+            as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Post link", url))
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            com.app.hihlo.utils.PostOptionsMenu.snackbar(requireActivity(), "Link copied")
         }
     }
 
-    /** Own post menu: Delete / Cancel. No "Set Cover": the cover is set only from the
-     *  profile cover itself (Ajay, 2026-12-08). */
-    private fun profileOptions(view: View, postId: String, @Suppress("UNUSED_PARAMETER") isCover: String) {
-        val popup = ReusablePopup(
-            context = requireContext(),
-            anchorView = view,
-            onOption1Click = {
-                openDeletePostConfirmationDialog(postId)
-            },
-            onOption2Click = {
-            },
-            option1Text = "Delete",
-            option2Text = "Cancel",
-            option1ImageRes = R.drawable.delete_icon,
-            option2ImageRes = R.drawable.ic_cancel_red
-        )
-        popup.show()
-    }
-
-    private fun homeOptions(
-        view: View,
-        userId: String,
-        profileName: String? = null,
-        profileImage: String? = null,
-        profileHandle: String? = null
-    ) {
-        BlockReportUserDialog.show(
-            context = requireContext(),
-            anchorView = view,
-            onBlock = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "block")  // Add your arguments here
-                    putString("userId", userId)  // Add your arguments here
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-                bottomSheetFragment.show(
-                    requireActivity().supportFragmentManager,
-                    "BlockBottomSheet"
-                )
-            },
-            onReport = {
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "flag")  // Add your arguments here
-                    putString("userId", userId)  // Add your arguments here
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    findNavController().popBackStack()
-                }
-                bottomSheetFragment.show(
-                    requireActivity().supportFragmentManager,
-                    "FlagBottomSheet"
-                )
-            }
+    /** Reason list + API for Block ("block") / Report ("flag"). A block closes this page. */
+    private fun openBlockFlagSheet(screen: String, userId: String) {
+        val sheet = BlockFlagBottomSheet()
+        sheet.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", userId)
+        }
+        sheet.onBlockSuccessful = {
+            sheet.dismiss()
+            findNavController().popBackStack()
+        }
+        sheet.show(
+            requireActivity().supportFragmentManager,
+            if (screen == "block") "BlockBottomSheet" else "FlagBottomSheet"
         )
     }
 

@@ -134,8 +134,31 @@ class AdapterProfileMedia(
             com.app.hihlo.utils.VideoFrameCache.cancel(image)
             Glide.with(image).clear(image)
             image.setImageDrawable(null)
-            thoughtTileText.text = item.caption?.trim().orEmpty()
-            thoughtTileText.maxLines = if (tallTiles) 10 else 7
+            // Mini text card (Ajay 2026-12-09): a long Thought (up to 2000 chars) shows as
+            // small text filling the tile, cut with "..." at the bottom; a short one is
+            // bigger and centred. Only the start of the text is needed for the tile.
+            val full = item.caption?.trim().orEmpty()
+            val text = if (full.length > 700) full.substring(0, 700) else full
+            val (sp, centred) = when {
+                full.length <= 60 -> 13f to true
+                full.length <= 180 -> 11f to true
+                else -> 9f to false
+            }
+            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+            thoughtTileText.gravity = if (centred) android.view.Gravity.CENTER
+                else android.view.Gravity.TOP or android.view.Gravity.START
+            thoughtTileText.ellipsize = android.text.TextUtils.TruncateAt.END
+            thoughtTileText.maxLines = Int.MAX_VALUE
+            thoughtTileText.text = text
+            // As many lines as fit in the tile, then "..." (never overflows the box).
+            val tileHeight = image.layoutParams.height
+            val tv = thoughtTileText
+            tv.post {
+                val h = (tv.height.takeIf { it > 0 } ?: tileHeight) - tv.paddingTop - tv.paddingBottom
+                val lh = tv.lineHeight.takeIf { it > 0 } ?: return@post
+                val lines = (h / lh).coerceAtLeast(1)
+                if (tv.maxLines != lines) tv.maxLines = lines
+            }
             com.app.hihlo.utils.VideoFrameCache.cancelDuration(tvDuration)
             tvDuration.isVisible = false
             multiImageIcon.isVisible = false

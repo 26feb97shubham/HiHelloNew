@@ -35,14 +35,14 @@ enum class FeedType(
     ALL("All", "Everything in one feed", R.drawable.ic_feed_all, "No posts yet"),
     THOUGHTS("Thoughts", "Only thought posts", R.drawable.ic_feed_thoughts, "No thoughts yet"),
     REPOSTS(
-        "Reposts", "Photos & videos you reposted", R.drawable.ic_feed_reposts,
-        "Reposts will show here soon", hasApi = false
+        "Reposts", "Posts you reposted", R.drawable.ic_feed_reposts,
+        "Reposted posts will show here soon", hasApi = false
     ),
     TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, "Nothing trending yet"),
     FOLLOWING("Following", "From people you follow", R.drawable.ic_feed_following, "No posts from people you follow yet"),
     SAVED(
-        "Saved", "Videos you have saved", R.drawable.ic_feed_saved,
-        "Saved videos will show here soon", hasApi = false
+        "Saved", "Posts you have saved", R.drawable.ic_feed_saved,
+        "Saved posts will show here soon", hasApi = false
     );
 
     fun matches(post: Post): Boolean = when (this) {
@@ -84,7 +84,18 @@ object FeedChooser {
             setOnDismissListener { onClosed() }
         }
 
-        FeedType.values().forEach { type ->
+        // Ajay's reference (2026-12-09): thin line between rows, none next to the
+        // selected (pink) row, none after the last row.
+        val types = FeedType.values()
+        types.forEachIndexed { index, type ->
+            if (index > 0 && type != current && types[index - 1] != current) {
+                rows.addView(View(ctx).apply {
+                    setBackgroundColor(0xFF2C2C34.toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (0.8f * dm.density).toInt())
+                    ).apply { marginStart = (60 * dm.density).toInt(); marginEnd = (8 * dm.density).toInt() }
+                })
+            }
             val row = LayoutInflater.from(ctx).inflate(R.layout.item_choose_feed, rows, false)
             val selected = type == current
             row.findViewById<ImageView>(R.id.ivFeedIcon).setImageResource(type.icon)

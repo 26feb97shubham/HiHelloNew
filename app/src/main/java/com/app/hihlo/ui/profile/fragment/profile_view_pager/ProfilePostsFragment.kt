@@ -76,6 +76,7 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
             getSelectedPost(position)
         }
         binding.showMediaRecycler.adapter = adapter
+        adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         return binding.root
     }
 
@@ -218,6 +219,7 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
     override fun onResume() {
         super.onResume()
         Log.d("PROFILE_REFRESH_DEBUG", "ProfileFragment onResume")
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
     }
 
     override fun onDestroyView() {

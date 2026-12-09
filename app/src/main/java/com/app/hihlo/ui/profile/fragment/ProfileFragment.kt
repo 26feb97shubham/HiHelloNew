@@ -763,7 +763,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         if (_binding == null || coverExpanded) return
         val cover = binding.coverPhoto
         val d = cover.drawable
-        if (d == null && coverFullHeight == 0 && coverNaturalRatio <= 0f) return
+        // No cover yet (Ajay, 2026-12-09): the blank cover opens and closes the same way,
+        // as a 1:1 square (the smallest cover ratio).
+        if (d == null && coverFullHeight == 0 && coverNaturalRatio <= 0f) {
+            val width = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            coverExpanded = true
+            binding.scrollView.smoothScrollTo(0, 0)
+            setCoverHeight(width.coerceAtLeast(coverSmallHeight()), animate = true)
+            return
+        }
         // Full picture: height from the whole picture's own ratio (whole width, nothing cut),
         // capped at 85% of the screen; when capped it fits inside instead of being cropped.
         val width = cover.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
@@ -2249,12 +2257,47 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
                 updateTabIndicators(position)
+                updatePagerHeight()
+            }
+
+            override fun onPageScrollStateChanged(state: Int) {
+                if (state == ViewPager2.SCROLL_STATE_IDLE) updatePagerHeight()
             }
         }
         pageChangeCallback = callback
         binding.viewPager.registerOnPageChangeCallback(callback)
         // Home-feed swipe feel for Posts / Clips (Ajay): a slightly crooked swipe still switches.
         com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
+    }
+
+    /**
+     * Pager height = the CURRENT tab's grid (Ajay, 2026-12-09). The pager is wrap_content
+     * inside the page's scroll view, and it kept the height of the last page it measured:
+     * after the (short / empty) Saved tab, Posts and Clips were squeezed into that height
+     * (a row of cut tiles, "only 3 of 27 posts") and the tiny pager could hardly be swiped.
+     * Now the height is measured from the current grid every time the tab or its items
+     * change, never less than ~half the screen so an empty tab can still be swiped.
+     */
+    fun updatePagerHeight() {
+        val b = _binding ?: return
+        b.viewPager.post {
+            val bb = _binding ?: return@post
+            val pager = bb.viewPager
+            val w = pager.width.takeIf { it > 0 } ?: return@post
+            val page = childFragmentManager.findFragmentByTag("f${pager.currentItem}")?.view ?: return@post
+            val rv = page.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.showMediaRecycler)
+            var h = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+            if (rv != null && (rv.adapter?.itemCount ?: 0) > 0) {
+                rv.measure(
+                    View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+                h = maxOf(h, rv.measuredHeight)
+            }
+            if (pager.layoutParams.height != h) {
+                pager.layoutParams = pager.layoutParams.apply { height = h }
+            }
+        }
     }
 
     private fun setShowProfileDetailsRecycler() {
@@ -2572,4 +2615,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
 interface PaginatingFragment {
     fun onParentScrolledToBottom()
+}
+
+/** Page grids tell the Profile pager to re-fit its height whenever their items change. */
+fun pagerHeightObserver(page: Fragment) = object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+    private fun fit() { (page.parentFragment as? ProfileFragment)?.updatePagerHeight() }
+    override fun onChanged() = fit()
+    override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = fit()
+    override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = fit()
 }

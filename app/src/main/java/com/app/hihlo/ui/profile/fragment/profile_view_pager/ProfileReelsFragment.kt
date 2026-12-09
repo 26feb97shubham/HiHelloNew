@@ -79,6 +79,7 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
             getSelectedPost(position)
         }
         binding.showMediaRecycler.adapter = adapter
+        adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         return binding.root
     }
 
@@ -231,6 +232,12 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Fit the Profile pager to this grid (see ProfileFragment.updatePagerHeight).
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
     }
 
     override fun onDestroyView() {

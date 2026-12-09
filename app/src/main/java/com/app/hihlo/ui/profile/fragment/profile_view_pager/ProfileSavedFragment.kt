@@ -32,12 +32,14 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
         _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
         adapter = AdapterProfileMedia(saved) { position -> open(position) }
         binding.showMediaRecycler.adapter = adapter
+        adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         return binding.root
     }
 
     override fun onResume() {
         super.onResume()
         reload()
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
     }
 
     @android.annotation.SuppressLint("NotifyDataSetChanged")

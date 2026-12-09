@@ -72,7 +72,13 @@ object RepostSheet {
         val key = RepostStore.key(target.kind, target.id)
         val reposted = target.alreadyReposted || RepostStore.isReposted(activity, key)
         val me = Preferences.getCustomModelPreference<LoginResponse>(activity, LOGIN_DATA)?.payload
-        val myName = me?.name?.takeIf { it.isNotBlank() } ?: me?.username.orEmpty()
+        // Ajay (2026-12-09): show the NAME, never the @username. On some accounts the login
+        // `name` holds the username, so prefer fullName and skip anything that is the handle.
+        val handle = me?.username?.trim()?.removePrefix("@").orEmpty()
+        fun isRealName(v: String?) = !v.isNullOrBlank() && !v.trim().startsWith("@") &&
+            !v.trim().equals(handle, ignoreCase = true)
+        val myName = listOf(me?.fullName, me?.name).firstOrNull { isRealName(it) }?.trim()
+            ?: me?.name?.trim()?.removePrefix("@")?.takeIf { it.isNotEmpty() } ?: handle
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
         val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
 
@@ -163,29 +169,28 @@ object RepostSheet {
         body.addView(captionBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(12f) })
 
-        val emojiRow = android.widget.HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
+        // Emojis (Ajay, 2026-12-09): a plain part of the page, no card / popup look:
+        // two rows of 8 right under the box. Picking one adds it and closes the emojis.
+        val emojiRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1C1C1E")); cornerRadius = dp(14f).toFloat()
+        }
+        EMOJIS.toList().chunked(8).forEach { chunk ->
+            val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            chunk.forEach { cp ->
+                line.addView(TextView(activity).apply {
+                    text = String(Character.toChars(cp))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                    gravity = Gravity.CENTER
+                    setOnClickListener {
+                        val start = captionInput.selectionStart.coerceAtLeast(0)
+                        captionInput.text?.insert(start, text)
+                        emojiRow.visibility = View.GONE
+                    }
+                }, LinearLayout.LayoutParams(0, dp(46f), 1f))
             }
+            emojiRow.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        val emojiStrip = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(6f), 0, dp(6f), 0)
-        }
-        EMOJIS.forEach { cp ->
-            emojiStrip.addView(TextView(activity).apply {
-                text = String(Character.toChars(cp))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                gravity = Gravity.CENTER
-                setOnClickListener {
-                    val start = captionInput.selectionStart.coerceAtLeast(0)
-                    captionInput.text?.insert(start, text)
-                }
-            }, LinearLayout.LayoutParams(dp(44f), dp(48f)))
-        }
-        emojiRow.addView(emojiStrip)
         body.addView(emojiRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(8f) })
         emojiButton.setOnClickListener {

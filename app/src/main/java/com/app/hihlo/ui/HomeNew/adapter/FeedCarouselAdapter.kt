@@ -86,6 +86,19 @@ class FeedCarouselAdapter(
         }
     }
 
+    /**
+     * Downloads the first chunk (1 MB, or the first 2 HLS segments) of the video pages
+     * around [position] into the same disk cache the carousel player reads from, like
+     * Reels do, so swiping to them starts from disk within milliseconds.
+     */
+    private fun prefetchVideos(context: android.content.Context, position: Int) {
+        for (p in intArrayOf(position + 1, position - 1, position + 2)) {
+            val item = items.getOrNull(p) ?: continue
+            if (!item.isVideo) continue
+            com.app.hihlo.utils.MediaStreaming.prefetch(context, format(item.videoUrl ?: item.url))
+        }
+    }
+
     private fun preloadNeighbours(context: android.content.Context, position: Int) {
         if (targetWidth <= 0 || targetHeight <= 0) return
         for (p in intArrayOf(position + 1, position - 1)) {
@@ -146,6 +159,8 @@ class FeedCarouselAdapter(
     private var player: androidx.media3.exoplayer.ExoPlayer? = null
     private var playingPosition = RecyclerView.NO_POSITION
     private var userPaused = false
+    /** The playing page's video has drawn its first frame (its cover can hide). */
+    private var firstFrameShown = false
     private var attachedRecycler: RecyclerView? = null
     private var lifecycleObserver: androidx.lifecycle.LifecycleEventObserver? = null
     private var observedLifecycle: androidx.lifecycle.Lifecycle? = null
@@ -199,9 +214,24 @@ class FeedCarouselAdapter(
         }
     }
 
+    /**
+     * Leaves the playing page but KEEPS the player (and its decoder) alive, so the next
+     * video page starts at once instead of building a new player (that was the black
+     * screen on swipe). The player is only freed by [stopVideo].
+     */
+    private fun leavePage() {
+        val old = playingPosition
+        if (old == RecyclerView.NO_POSITION) return
+        playingPosition = RecyclerView.NO_POSITION
+        pendingPosition = RecyclerView.NO_POSITION
+        stopProgress()
+        player?.pause()
+        holderAt(old)?.let { resetVideoPage(it) }
+    }
+
     /** Swiped to [position]: a video page starts playing, anything else stops. */
     fun onPageSelected(pager: View, position: Int) {
-        if (playingPosition != position) stopVideo()
+        if (playingPosition != position) leavePage()
         val item = items.getOrNull(position) ?: return
         if (item.isVideo && pager.isShown) {
             userPaused = false
@@ -215,13 +245,25 @@ class FeedCarouselAdapter(
         val item = items.getOrNull(position) ?: return
         val url = format(item.videoUrl ?: item.url)
         val ctx = holder.container.context
+        // Same streaming setup as Reels: 1 MB range chunks through the disk cache, playback
+        // starts after 0.5 s of video (the default waited for 2.5 s, shown as black), and a
+        // low first rendition so the first frame comes fast.
         val p = player ?: androidx.media3.exoplayer.ExoPlayer.Builder(ctx.applicationContext)
             .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(ctx))
+            .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(ctx))
             .build()
             .also { created ->
                 created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+                created.trackSelectionParameters = created.trackSelectionParameters
+                    .buildUpon()
+                    .setMaxVideoBitrate(2_500_000)
+                    .build()
                 created.addListener(object : androidx.media3.common.Player.Listener {
                     override fun onRenderedFirstFrame() {
+                        // The cover (thumbnail / first frame) sits ON TOP of the video until
+                        // the video really draws, so a swipe never shows a black surface.
+                        firstFrameShown = true
                         holderAt(playingPosition)?.let { it.imageView.visibility = View.INVISIBLE }
                     }
 
@@ -234,6 +276,8 @@ class FeedCarouselAdapter(
         if (playingPosition != position) {
             // Swiped to (next or previous): always from the start, like Instagram.
             playingPosition = position
+            firstFrameShown = false
+            holder.imageView.visibility = View.VISIBLE
             p.setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
             p.prepare()
             setProgress(holder, 0f)
@@ -241,6 +285,9 @@ class FeedCarouselAdapter(
         p.volume = if (isMuted()) 0f else 1f
         holder.playerView.player = p
         holder.playerView.visibility = View.VISIBLE
+        // Rebound while already playing: the frame is there, drop the cover.
+        holder.imageView.visibility = if (firstFrameShown) View.INVISIBLE else View.VISIBLE
+        prefetchVideos(ctx, position)
         updateMuteIcon(holder)
         holder.progressTrack.visibility = View.VISIBLE
         p.play()
@@ -258,6 +305,7 @@ class FeedCarouselAdapter(
         holderAt(position)?.let { resetVideoPage(it) }
         player?.release()
         player = null
+        firstFrameShown = false
         observedLifecycle?.let { lc -> lifecycleObserver?.let { lc.removeObserver(it) } }
         observedLifecycle = null
         lifecycleObserver = null
@@ -267,7 +315,7 @@ class FeedCarouselAdapter(
         val p = player
         if (p == null || playingPosition != position) {
             userPaused = false
-            stopVideo()
+            leavePage()
             play(position)
             onUserPlay?.invoke()
             return
@@ -286,7 +334,10 @@ class FeedCarouselAdapter(
 
     private fun resetVideoPage(holder: ImageViewHolder) {
         holder.playerView.player = null
-        holder.playerView.visibility = View.GONE
+        // Video pages keep their (empty) surface ready under the cover, so the next play
+        // doesn't wait for a new surface.
+        val isVideo = items.getOrNull(holder.bindingAdapterPosition)?.isVideo == true
+        holder.playerView.visibility = if (isVideo) View.VISIBLE else View.GONE
         holder.imageView.visibility = View.VISIBLE
         setProgress(holder, 0f)
     }
@@ -340,7 +391,6 @@ class FeedCarouselAdapter(
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
 
-        container.addView(imageView)
      //   container.addView(progressBar)
 
         val density = parent.resources.displayMetrics.density
@@ -357,6 +407,8 @@ class FeedCarouselAdapter(
             visibility = View.GONE
         }
         container.addView(playerView)
+        // Cover ABOVE the video: it hides only once the video has drawn its first frame.
+        container.addView(imageView)
 
         // No play icon on video pages (Ajay, 2026-12-09): they autoplay and only a tap pauses.
 
@@ -451,8 +503,17 @@ class FeedCarouselAdapter(
     override fun onBindViewHolder(holder: ImageViewHolder, position: Int) {
         val item = items[position]
         holder.playerView.player = null
-        holder.playerView.visibility = View.GONE
+        holder.playerView.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.imageView.visibility = View.VISIBLE
+        // Opaque cover on video pages, never a see-through black surface while loading.
+        holder.imageView.setBackgroundColor(
+            if (item.isVideo) android.graphics.Color.parseColor("#121212") else android.graphics.Color.TRANSPARENT
+        )
+        // First video pages of every carousel get their first chunk early, like the
+        // next reel, so the first swipe is instant too.
+        if (item.isVideo && position <= 1) {
+            com.app.hihlo.utils.MediaStreaming.prefetch(holder.container.context, format(item.videoUrl ?: item.url))
+        }
         holder.muteButton.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         holder.progressTrack.visibility = if (item.isVideo) View.VISIBLE else View.GONE
         if (position != playingPosition) setProgress(holder, 0f)

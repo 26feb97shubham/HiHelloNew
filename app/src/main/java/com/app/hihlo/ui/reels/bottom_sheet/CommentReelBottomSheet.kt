@@ -185,6 +185,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     var isFullBox = false
     /** The sheet went full only because the keyboard opened: it goes back when it closes. */
     private var grewForKeyboard = false
+    /** The keyboard has really been up since the last time it closed. */
+    private var keyboardSeenOpen = false
+    private fun keyboardOpenThresholdPx(): Int =
+        (80f * (_binding?.root?.resources ?: return 0).displayMetrics.density).toInt()
     private var savedStatusBarHeight = 0
     private var savedHalfSheetHeight = 0
     private var savedFullSheetHeight = 0
@@ -1104,15 +1108,22 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 currentNavInset = navHeight
             }
             updateBottomLayoutPosition()
+            // The keyboard counts as open only once it is really up (not the first frames of
+            // its slide-in, which report 0 and used to send the sheet straight back down).
+            if (keyboardOffset > keyboardOpenThresholdPx()) keyboardSeenOpen = true
             if (keyboardOffset > 0 && !isFullBox) {
                 grewForKeyboard = true
                 toggleSheetSize(true)
-            } else if (keyboardOffset == 0 && grewForKeyboard) {
-                // Keyboard closed (Ajay, 2026-12-09): back to where the sheet was before,
-                // so the post / clip on top shows again.
-                grewForKeyboard = false
+            } else if (keyboardOffset == 0 && keyboardSeenOpen) {
+                // Keyboard closed (Ajay, 2026-12-09 / 2026-12-10, every comment screen: Home
+                // posts, carousels, videos, Thoughts, profile posts, Clips): back to where the
+                // sheet was before, so the post / clip on top shows again.
+                keyboardSeenOpen = false
                 _binding?.commentReplyEdittext?.clearFocus()
-                if (isFullBox) toggleSheetSize(false)
+                if (grewForKeyboard) {
+                    grewForKeyboard = false
+                    if (isFullBox) toggleSheetSize(false)
+                }
             }
         }
 

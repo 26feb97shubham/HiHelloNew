@@ -275,6 +275,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             }
             PostsAdapter.PostClickAction.COMMENT -> {
                 activeFeedHolder?.pauseVideo()
+                commentHeaderImage = (binding.postListRecycler.adapter as? PostsAdapter)?.commentHeaderImage(post)
                 getSelectedPost(post, data, 3, position, view, view)
             }
             PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> {
@@ -886,7 +887,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel5.stories ?: emptyList()))
                     putParcelable("myStory", viewModel5.myStory)
                     putBoolean("is_post", true)
-                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost)
+                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post
@@ -932,6 +933,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
 
     /** Post whose comments are open: its media shows above the sheet (Instagram). */
     private var commentPost: Post? = null
+    /** Carousel page the user was on when opening comments (shown on top). */
+    private var commentHeaderImage: String? = null
 
     private fun getSelectedPost(
         post: Post,

@@ -191,6 +191,18 @@ class PostsAdapter(
         }
     }
 
+    /**
+     * Picture for the comment screen header: for a carousel, the page the user is on (like
+     * Instagram); null = let the comment screen pick the post's first picture.
+     */
+    fun commentHeaderImage(post: Post): String? {
+        val items = carouselItems(post)
+        if (items.size <= 1) return null
+        val page = (carouselPages[post.id.toString()] ?: 0).coerceIn(0, items.size - 1)
+        val item = items[page]
+        return if (item.isVideo) item.thumbnailUrl else item.url
+    }
+
     private fun getMediaUrls(post: Post): List<String> {
         val fromMedia = post.media
             ?.sortedBy { it.sort_order ?: 0 }

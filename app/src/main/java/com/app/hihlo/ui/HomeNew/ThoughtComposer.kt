@@ -68,7 +68,7 @@ object ThoughtComposer {
     private val AUDIENCES = listOf(
         Audience("everyone", "Everyone", "Anyone on Hihlo can see", R.drawable.ic_audience_everyone),
         Audience("followers", "Followers", "Only people who follow you", R.drawable.ic_profile_followers),
-        Audience("following", "Following", "Only people you follow", R.drawable.ic_profile_following)
+        Audience("following", "Following", "Only people you follow", R.drawable.ic_following_check)
     )
 
     fun show(activity: Activity, onPosted: () -> Unit): Dialog {

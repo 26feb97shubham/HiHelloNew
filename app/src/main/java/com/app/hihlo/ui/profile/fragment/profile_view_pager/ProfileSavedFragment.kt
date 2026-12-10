@@ -31,6 +31,7 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
         adapter = AdapterProfileMedia(saved) { position -> open(position) }
+        com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         return binding.root

@@ -481,9 +481,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         val cleanUrl = userImageUrl.trim().takeIf { it.isNotBlank() && it != "null" } ?: ""
         if (cleanUrl.isEmpty()) {
             binding.ivNavProfile.setImageResource(R.drawable.profile_icon)
-            binding.ivNavProfile.setColorFilter(
-                ContextCompat.getColor(this, if (isSelected) R.color.theme else R.color.white)
-            )
+            binding.ivNavProfile.setColorFilter(ContextCompat.getColor(this, R.color.white))
             return
         }
 
@@ -528,7 +526,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         val size = bitmap.width
         val output = createBitmap(size, size)
         val canvas = Canvas(output)
-        val strokeColor = ContextCompat.getColor(context, R.color.theme)
+        // White ring on the selected avatar (Ajay reference 2026-12-10).
+        val strokeColor = Color.WHITE
         val radius = size / 2f
 
         val paint = Paint().apply {
@@ -569,30 +568,28 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         val isSearch = destinationId == R.id.searchNewFragment
         val isProfile = destinationId == R.id.profileFragment
 
-        val themeColor = ContextCompat.getColor(this, R.color.theme)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-
-        // Home
-        binding.ivNavHome.setImageResource(if (isHome) R.drawable.home_selected else R.drawable.home_icon)
-        binding.ivNavHome.setColorFilter(if (isHome) themeColor else whiteColor)
-
-        // Chat
-        binding.ivNavChat.setImageResource(if (isChat) R.drawable.chat_selected else R.drawable.chat_icon)
-        binding.ivNavChat.setColorFilter(if (isChat) themeColor else whiteColor)
-
-        // Reels
-        binding.imgBtn.setImageResource(if (isReels) R.drawable.reel_icon_selected else R.drawable.reel_icon_unselected)
+        // Ajay 2026-12-10 (reference strip): white icons everywhere; the selected tab shows a
+        // FILLED icon on a dark gradient pill, the others an outline icon.
+        binding.ivNavHome.clearColorFilter()
+        binding.ivNavHome.setImageResource(if (isHome) R.drawable.ic_nav_home_filled else R.drawable.ic_nav_home)
+        binding.ivNavChat.clearColorFilter()
+        binding.ivNavChat.setImageResource(if (isChat) R.drawable.ic_nav_chat_filled else R.drawable.ic_nav_chat)
         binding.imgBtn.clearColorFilter()
-
-        // Search
-        binding.ivNavSearch.setImageResource(if (isSearch) R.drawable.search_selected else R.drawable.search_icon)
-        binding.ivNavSearch.setColorFilter(if (isSearch) themeColor else whiteColor)
+        binding.imgBtn.setImageResource(if (isReels) R.drawable.ic_nav_clip_filled else R.drawable.ic_nav_clip)
+        binding.ivNavSearch.clearColorFilter()
+        binding.ivNavSearch.setImageResource(if (isSearch) R.drawable.ic_nav_search_filled else R.drawable.ic_nav_search)
+        binding.navPillHome.visibility = if (isHome) View.VISIBLE else View.INVISIBLE
+        binding.navPillChat.visibility = if (isChat) View.VISIBLE else View.INVISIBLE
+        binding.navPillReels.visibility = if (isReels) View.VISIBLE else View.INVISIBLE
+        binding.navPillSearch.visibility = if (isSearch) View.VISIBLE else View.INVISIBLE
+        binding.navPillProfile.visibility = if (isProfile) View.VISIBLE else View.INVISIBLE
 
         // Profile
         updateProfileAvatar(isProfile)
 
         // Top separator line on tab bar (hidden in Reels section to avoid duplicate line with reel progress bar)
-        binding.vBottomNavDivider.visibility = if (isReels) View.GONE else View.VISIBLE
+        // No line on Home either: the bar is see-through glass over the feed there.
+        binding.vBottomNavDivider.visibility = if (isReels || isHome) View.GONE else View.VISIBLE
     }
 
     private fun navigationMenuClickListener() {
@@ -769,6 +766,12 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     private fun fragmentChangeCallback() {
         navController.addOnDestinationChangedListener { _, destination, arguments ->
+            // Ajay 2026-12-10: leaving Home (anywhere) resets the Choose Feed filter to All.
+            if (destination.id != R.id.homeNewFragment) {
+                androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.home.view_model.HomeViewModel::class.java]
+                    .feedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
+            }
+            setHomeOverlayBar(destination.id == R.id.homeNewFragment)
             when (destination.id) {
                 R.id.homeNewFragment,
                 R.id.chatListFragment,
@@ -810,6 +813,56 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // Tab bar remains permanently fixed at the bottom on home page
     }
 
+    private var homeOverlayBar: Boolean? = null
+    private var homeBarHidden = false
+
+    /**
+     * Home only (Ajay 2026-12-10): the bottom bar floats OVER the feed with a 30% visible
+     * dark background, and slides away / comes back with the header
+     * ([setHomeBottomBarHidden]). Every other page keeps the solid bar under its content.
+     */
+    fun setHomeOverlayBar(on: Boolean) {
+        if (homeOverlayBar == on) return
+        homeOverlayBar = on
+        val host = findViewById<View>(R.id.nav_host_fragment) ?: return
+        (host.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+            if (on) {
+                lp.bottomToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+                lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            } else {
+                lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+                lp.bottomToTop = R.id.clBottomBar
+            }
+            host.layoutParams = lp
+        }
+        val dp = resources.displayMetrics.density
+        val glass = Color.parseColor("#4D000000")
+        binding.clBottomBar.setBackgroundColor(
+            if (on) glass else ContextCompat.getColor(this, R.color.screen_background_black)
+        )
+        binding.navBarSpacer.setBackgroundColor(if (on) glass else Color.BLACK)
+        // Above the nav host (elevation 4dp), no shadow under the see-through bar.
+        binding.clBottomBar.outlineProvider = if (on) null else android.view.ViewOutlineProvider.BACKGROUND
+        binding.clBottomBar.elevation = if (on) 8 * dp else 0f
+        if (!on) setHomeBottomBarHidden(false)
+    }
+
+    /** Height of the bottom bar (tabs + system nav space); Home pads its feed by this. */
+    fun bottomBarHeight(): Int = binding.clBottomBar.height
+
+    /** Home scroll: up = hide, a slight scroll back = show (moves with the Home header). */
+    fun setHomeBottomBarHidden(hidden: Boolean) {
+        if (hidden && homeOverlayBar != true) return
+        if (homeBarHidden == hidden) return
+        homeBarHidden = hidden
+        val bar = binding.clBottomBar
+        bar.animate().cancel()
+        bar.animate()
+            .translationY(if (hidden) bar.height.toFloat() else 0f)
+            .setDuration(180)
+            .start()
+    }
+
     fun animateShowBottomNav() {
         if (!binding.clBottomBar.isVisible || !binding.clTabsContainer.isVisible) {
             showNavigationView()
@@ -818,6 +871,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     fun showNavigationView(showDivider: Boolean = true) {
         isBottomNavHidden = false
+        homeBarHidden = false
+        binding.clBottomBar.animate().cancel()
         binding.clBottomBar.translationY = 0f
         binding.clBottomBar.isVisible = true
         binding.vBottomNavDivider.isVisible = showDivider

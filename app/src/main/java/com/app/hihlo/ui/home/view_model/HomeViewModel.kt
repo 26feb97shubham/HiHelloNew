@@ -29,7 +29,10 @@ open class HomeViewModel : ViewModel() {
 
     var postsCache: MutableList<Post> = mutableListOf()
 
-    /** Home "Choose feed" menu choice; kept while the app runs. */
+    /**
+     * Home "Choose feed" menu choice. Ajay 2026-12-10: it only lasts while you stay on Home;
+     * HomeActivity resets it to All as soon as you go anywhere else (chat, clips, a post...).
+     */
     var feedType: com.app.hihlo.ui.HomeNew.FeedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
 
     var myStory: MyStory? = null

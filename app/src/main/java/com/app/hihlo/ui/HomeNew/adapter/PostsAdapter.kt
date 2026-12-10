@@ -191,6 +191,18 @@ class PostsAdapter(
         }
     }
 
+    /**
+     * Picture for the comment screen header: for a carousel, the page the user is on (like
+     * Instagram); null = let the comment screen pick the post's first picture.
+     */
+    fun commentHeaderImage(post: Post): String? {
+        val items = carouselItems(post)
+        if (items.size <= 1) return null
+        val page = (carouselPages[post.id.toString()] ?: 0).coerceIn(0, items.size - 1)
+        val item = items[page]
+        return if (item.isVideo) item.thumbnailUrl else item.url
+    }
+
     private fun getMediaUrls(post: Post): List<String> {
         val fromMedia = post.media
             ?.sortedBy { it.sort_order ?: 0 }
@@ -1276,7 +1288,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Up to 6 lines, then
-         * the "more" chevron (full text in a sheet); #hashtags in blue.
+         * the "more" chevron (rest of the text opens inline below); #hashtags in blue.
          */
         /**
          * Repost card (Ajay mockup): reposter header + caption + one divider on top,
@@ -1335,20 +1347,14 @@ class PostsAdapter(
             }
             tv.text = spannable
             tv.visibility = View.VISIBLE
-            // Up to THOUGHT_LINES lines; when cut, the app-wide "more" chevron opens the
-            // whole thought in the no-dim sheet (Ajay, 2026-12-08).
-            tv.maxLines = THOUGHT_LINES
-            tv.ellipsize = TextUtils.TruncateAt.END
-            more.visibility = View.GONE
-            tv.post {
-                val layout = tv.layout ?: return@post
-                val clipped = layout.lineCount > THOUGHT_LINES ||
-                    (layout.lineCount == THOUGHT_LINES && layout.getEllipsisCount(THOUGHT_LINES - 1) > 0)
-                more.visibility = if (clipped) View.VISIBLE else View.GONE
-            }
-            more.setOnClickListener {
-                com.app.hihlo.utils.MoreTextSheet.show(tv.context, "Thought", spannable, more)
-            }
+            // Up to THOUGHT_LINES lines; when cut, the "more" chevron opens the rest of the
+            // thought right here below, in the card, like Instagram's caption "more" (Ajay,
+            // 2026-12-10: no bottom sheet). Tapping again closes it.
+            val thoughtKey = "thought_" + post.id
+            com.app.hihlo.utils.MoreTextSheet.bindInline(
+                tv, more, THOUGHT_LINES,
+                startExpanded = expandedCaptions.contains(thoughtKey)
+            ) { open -> if (open) expandedCaptions.add(thoughtKey) else expandedCaptions.remove(thoughtKey) }
         }
 
         fun showDoubleTapHeart(tapX: Float = -1f, tapY: Float = -1f) {

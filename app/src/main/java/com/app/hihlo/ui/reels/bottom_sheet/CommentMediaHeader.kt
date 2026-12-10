@@ -36,13 +36,14 @@ object CommentMediaHeader {
     private const val TAG = "comment_media_header"
 
     /** Fills the sheet arguments from the post: media, owner (for the hint) and creator handle. */
-    fun putPost(context: Context, args: Bundle, post: Post?) {
+    fun putPost(context: Context, args: Bundle, post: Post?, imageOverride: String? = null) {
         post ?: return
         val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
         if (isThought) {
             args.putString(ARG_TEXT, post.caption?.trim().orEmpty())
         } else {
-            val image = post.selectedImageUrl?.takeIf { it.isNotBlank() && !looksLikeVideo(it) }
+            val image = imageOverride?.trim()?.takeIf { it.isNotEmpty() }
+                ?: post.selectedImageUrl?.takeIf { it.isNotBlank() && !looksLikeVideo(it) }
                 ?: post.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
                 ?: post.media?.sortedBy { it.sort_order ?: 0 }?.firstNotNullOfOrNull { m ->
                     m.thumbnail_url?.trim()?.takeIf { it.isNotEmpty() } ?: m.original_url?.trim()?.takeIf { it.isNotEmpty() }

@@ -118,6 +118,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     var postId = ""
     /** Post whose comments are open: its media shows above the sheet (Instagram). */
     private var commentPost: com.app.hihlo.model.home.response.Post? = null
+    /** Carousel page the user was on when opening comments (shown on top, like Instagram). */
+    private var commentHeaderImage: String? = null
     var positionToComment: Int = 0
     var adapter: AdapterUserPostList? = null
     var post_position: Int = 0
@@ -596,6 +598,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             PostsAdapter.PostClickAction.COMMENT -> {
                                 activeVideoHolder?.pauseVideo()
                                 commentPost = post
+                                commentHeaderImage = if (::postAdapter.isInitialized) postAdapter.commentHeaderImage(post) else null
 
                                 postId = post.id.toString()
                                 post_position = position
@@ -1959,7 +1962,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel.stories ?: emptyList()))
                     putParcelable("myStory", viewModel.myStory)
                     putBoolean("is_post", true)
-                    CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost)
+                    CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post

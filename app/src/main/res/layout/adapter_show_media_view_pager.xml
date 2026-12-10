@@ -13,7 +13,9 @@
             android:layout_height="match_parent"
             android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-            app:spanCount="3" />
+            app:spanCount="3"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/noPostsFoundPlaceholder"

@@ -1,49 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Eye/views icon — arc with iris circle and 3 rays (top, top-left, top-right), white -->
+<!-- Views icon used everywhere (Ajay reference 2026-12-10): open arc over a solid pupil with a
+     small highlight. White; tint it where needed. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
-    android:viewportWidth="100"
-    android:viewportHeight="100">
-
-    <!-- Top ray -->
-    <path
-        android:pathData="M50,8 L50,18"
-        android:strokeWidth="7"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
-
-    <!-- Top-left ray -->
-    <path
-        android:pathData="M22,20 L28,28"
-        android:strokeWidth="7"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
-
-    <!-- Top-right ray -->
-    <path
-        android:pathData="M78,20 L72,28"
-        android:strokeWidth="7"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
-
-    <!-- Upper arc (eyebrow arc) -->
-    <path
-        android:pathData="M8,55 C8,55 25,32 50,32 C75,32 92,55 92,55"
-        android:strokeWidth="7"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
-
-    <!-- Iris circle -->
-    <path
-        android:pathData="M50,55 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0"
-        android:strokeWidth="7"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
-
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M4.2,13.4C6.1,10.3 8.8,8.1 12,8.1C15.2,8.1 17.9,10.3 19.8,13.4" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,14.6m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0ZM12.9,13.5m-0.8,0a0.8,0.8 0,1 1,1.6 0a0.8,0.8 0,1 1,-1.6 0Z" />
 </vector>

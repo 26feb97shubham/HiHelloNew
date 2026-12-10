@@ -140,8 +140,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         // Ajay (2026-12-08): an opened post always has the Back button on top.
         binding.headerLayout.isVisible = true
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
-        // Ajay (2026-12-09): no empty strip on top. The list starts right under the status bar
-        // and Back floats beside the first card's header (cards' avatars move right for it).
+        // Back floats at the top-left; the list starts under it (Ajay 2026-12-10, see applyTop).
         val dm = resources.displayMetrics
         fun statusBar(): Int {
             val inset = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
@@ -153,7 +152,11 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         fun applyTop() {
             val b = _binding ?: return
             val top = statusBar()
-            b.postListRecycler.setPadding(b.postListRecycler.paddingLeft, top,
+            // Ajay 2026-12-10: avatars start at the left edge like Home (no 36dp shift), so
+            // the first card begins just under the floating Back (11dp + 36dp + 5dp gap)
+            // instead of beside it; cards still scroll up under the Back.
+            val backRow = (52 * dm.density).toInt()
+            b.postListRecycler.setPadding(b.postListRecycler.paddingLeft, top + backRow,
                 b.postListRecycler.paddingRight, b.postListRecycler.paddingBottom)
             b.headerLayout.setPadding(0, top, 0, 0)
         }
@@ -179,8 +182,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             },
             onPostClick = null
         )
-        // Room for the floating Back beside each card's avatar (see setUI).
-        feed.headerStartInsetPx = (36 * resources.displayMetrics.density).toInt()
+        // Ajay 2026-12-10: no extra start space; the avatar row starts exactly like Home.
+        // Back keeps floating on its own (the list starts just below it, see setUI).
+        feed.headerStartInsetPx = 0
         feed.onVideoFocusRequest = { holder ->
             forcedFeedHolder = holder
             updateActiveFeedVideo()
@@ -887,7 +891,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel5.stories ?: emptyList()))
                     putParcelable("myStory", viewModel5.myStory)
                     putBoolean("is_post", true)
-                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage)
+                    CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post
@@ -1272,7 +1276,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         ctx,
                         title = "Block $who?",
                         message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
-                        yesText = "Yes, Block",
+                        yesText = "Block",
                         iconRes = R.drawable.ic_confirm_block_white,
                         onDismissWithoutDelete = { resumeFeedVideo() },
                         onYes = { openBlockFlagSheet("block", userId) }
@@ -1283,7 +1287,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         ctx,
                         title = "Report $who?",
                         message = "Your report is anonymous. Next, choose why you are reporting this account.",
-                        yesText = "Yes, Report",
+                        yesText = "Report",
                         iconRes = R.drawable.ic_confirm_report_white,
                         onDismissWithoutDelete = { resumeFeedVideo() },
                         onYes = { openBlockFlagSheet("flag", userId) }
@@ -1326,8 +1330,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
     fun openDeletePostConfirmationDialog(postId: String) {
         com.app.hihlo.utils.DeleteConfirmDialog.show(
             requireContext(),
-            title = "Delete Post?",
-            message = "Are you sure you want to delete this post? This action cannot be undone.",
+            title = "Delete post?",
+            message = "This post will be permanently deleted.\nYou can't undo this.",
             onYes = {
                 viewModel.hitDeletePostDataApi(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(

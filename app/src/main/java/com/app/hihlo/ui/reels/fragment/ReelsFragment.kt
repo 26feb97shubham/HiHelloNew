@@ -889,12 +889,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     private fun confirmDeleteClip(reelId: String) {
-        showCustomDialogWithBinding(
+        com.app.hihlo.utils.DeleteConfirmDialog.show(
             requireContext(),
-            title = "Delete Clip",
-            description = "Are you sure you want to delete this clip?",
-            btnYes = "Delete",
-            btnNo = "Cancel",
+            title = "Delete clip?",
+            message = "This clip will be permanently deleted.\nYou can't undo this.",
             onYes = {
                 viewModel.hitDeleteReelDataApi(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
@@ -902,8 +900,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         LOGIN_DATA
                     )?.payload?.authToken.toString(), reelId
                 )
-            },
-            onNo = {}
+            }
         )
     }
 
@@ -912,12 +909,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             context = requireContext(),
             anchorView = view,
             onOption1Click = {
-                showCustomDialogWithBinding(
+                com.app.hihlo.utils.DeleteConfirmDialog.show(
                     requireContext(),
-                    title = "Delete Clip",
-                    description = "Are you sure you want to delete this clip?",
-                    btnYes = "Delete",
-                    btnNo = "Cancel",
+                    title = "Delete clip?",
+                    message = "This clip will be permanently deleted.\nYou can't undo this.",
                     onYes = {
                         viewModel.hitDeleteReelDataApi(
                             token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
@@ -926,7 +921,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                             )?.payload?.authToken.toString(), reelId.toString()
                         )
                     },
-                    onNo = {}
                 )
             },
             onOption2Click = {},

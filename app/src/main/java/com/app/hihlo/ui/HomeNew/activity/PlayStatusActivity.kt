@@ -291,11 +291,7 @@ class PlayStatusActivity : AppCompatActivity() {
 
         binding.deleteButton.setOnClickListener {
             pauseStory()
-            CommonUtils.showCustomDialogWithBinding(
-                this, "Delete Story",
-                onYes = { getDelete(getCurrentStory().id) },
-                onNo = { resumeStory() }
-            )
+            showDeleteStoryDialog()
         }
 
         binding.cvUserPic.setOnClickListener { getClick(0) }
@@ -687,28 +683,14 @@ class PlayStatusActivity : AppCompatActivity() {
     private fun showDeleteStoryDialog() {
         pauseStory()
         val storyId = getCurrentStory().id
-        val view = layoutInflater.inflate(R.layout.dialog_delete_story, null)
-        val dialog = android.app.Dialog(this)
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        dialog.setContentView(view)
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout(
-                (resources.displayMetrics.widthPixels * 0.86f).toInt(),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            setDimAmount(0.55f)
-        }
-        var deleting = false
-        view.findViewById<View>(R.id.ivDeleteClose).setOnClickListener { dialog.dismiss() }
-        view.findViewById<View>(R.id.btnDeleteNo).setOnClickListener { dialog.dismiss() }
-        view.findViewById<View>(R.id.btnDeleteYes).setOnClickListener {
-            deleting = true
-            dialog.dismiss()
-            getDelete(storyId)
-        }
-        dialog.setOnDismissListener { if (!deleting) resumeStory() }
-        dialog.show()
+        // New confirm design (Ajay 2026-12-10), same popup as post / clip delete.
+        com.app.hihlo.utils.DeleteConfirmDialog.show(
+            this,
+            title = "Delete story?",
+            message = "This story will be permanently deleted.\nYou can't undo this.",
+            onDismissWithoutDelete = { resumeStory() },
+            onYes = { getDelete(storyId) }
+        )
     }
 
     private fun getCurrentUser() = userStoryList[currentUserIndex]

@@ -351,6 +351,19 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .translationY(if (hide) -b.appBar.height.toFloat() else 0f)
             .setDuration(180)
             .start()
+        // Ajay 2026-12-10: the bottom bar goes and comes back together with the header.
+        (activity as? HomeActivity)?.setHomeBottomBarHidden(hide)
+    }
+
+    /** The bottom bar floats over the feed on Home (30% glass), so the list ends above it. */
+    private fun padFeedForBottomBar() {
+        val b = _binding ?: return
+        val barH = (activity as? HomeActivity)?.bottomBarHeight() ?: 0
+        val base = (24 * resources.displayMetrics.density).toInt()
+        val want = base + barH
+        if (b.rvPost.paddingBottom != want) {
+            b.rvPost.setPadding(b.rvPost.paddingLeft, b.rvPost.paddingTop, b.rvPost.paddingRight, want)
+        }
     }
 
     private fun setupScrollListener() {
@@ -1150,8 +1163,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     fun openDeletePostConfirmationDialog(postId: String) {
         com.app.hihlo.utils.DeleteConfirmDialog.show(
             requireContext(),
-            title = "Delete Post?",
-            message = "Are you sure you want to delete this post? This action cannot be undone.",
+            title = "Delete post?",
+            message = "This post will be permanently deleted.\nYou can't undo this.",
             onYes = {
                 viewModel2.hitDeletePostDataApi(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
@@ -1207,7 +1220,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         ctx,
                         title = "Block $who?",
                         message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
-                        yesText = "Yes, Block",
+                        yesText = "Block",
                         iconRes = R.drawable.ic_confirm_block_white,
                         onDismissWithoutDelete = { updateActiveVideo() },
                         onYes = { openBlockFlagSheet("block", userId, "BlockBottomSheet") }
@@ -1218,7 +1231,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         ctx,
                         title = "Report $who?",
                         message = "Your report is anonymous. Next, choose why you are reporting this account.",
-                        yesText = "Yes, Report",
+                        yesText = "Report",
                         iconRes = R.drawable.ic_confirm_report_white,
                         onDismissWithoutDelete = { updateActiveVideo() },
                         onYes = { openBlockFlagSheet("flag", userId, "FlagBottomSheet") }
@@ -1893,6 +1906,17 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         // Home shows the "Upload Done" card itself while it is on screen.
         BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
         (requireActivity() as? HomeActivity)?.animateShowBottomNav()
+        binding.root.post { padFeedForBottomBar() }
+        // Coming back: header and bottom bar both start visible (they move together).
+        if (isHeaderHidden) {
+            isHeaderHidden = false
+            binding.appBar.animate().cancel()
+            binding.appBar.translationY = 0f
+        }
+        // Back on Home after going elsewhere: the feed filter was reset to All (Ajay 2026-12-10).
+        if (::postAdapter.isInitialized && postAdapter.feedType != viewModel.feedType) {
+            applyFeedType(viewModel.feedType)
+        }
         val scrollPos = UserDataManager.getHomeScrollPosition(requireContext())
         val scrollOffsetY = UserDataManager.getHomeScrollYPosition(requireContext())
         if (scrollPos > 0 || scrollOffsetY != 0) {
@@ -1962,7 +1986,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putParcelableArrayList("stories", ArrayList(viewModel.stories ?: emptyList()))
                     putParcelable("myStory", viewModel.myStory)
                     putBoolean("is_post", true)
-                    CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage)
+                    CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post

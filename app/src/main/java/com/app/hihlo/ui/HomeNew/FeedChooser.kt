@@ -39,7 +39,7 @@ enum class FeedType(
         "Reposted posts will show here soon", hasApi = false
     ),
     TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, "Nothing trending yet"),
-    FOLLOWING("Following", "From people you follow", R.drawable.ic_feed_following, "No posts from people you follow yet"),
+    FOLLOWING("Following", "From people you follow", R.drawable.ic_following_check, "No posts from people you follow yet"),
     SAVED(
         "Saved", "Posts you have saved", R.drawable.ic_feed_saved,
         "Saved posts will show here soon", hasApi = false

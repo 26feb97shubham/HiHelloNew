@@ -13,8 +13,8 @@ import android.widget.TextView
 import com.app.hihlo.R
 
 /**
- * Delete confirmation popup with the same design as the "Delete Story?" popup
- * (dialog_delete_story.xml): dark card, pink border, icon in a pink box, No / Yes.
+ * Confirm popup (dialog_delete_story.xml, new design from Ajay's reference 2026-12-10):
+ * flat dark card, pink icon in a muted circle, title, grey message, Cancel + Delete pills.
  * Also used for Block / Report confirmations (pass iconRes and button texts).
  */
 object DeleteConfirmDialog {
@@ -23,9 +23,9 @@ object DeleteConfirmDialog {
         context: Context,
         title: String,
         message: String,
-        yesText: String = "Yes, Delete",
-        noText: String = "No",
-        iconRes: Int = R.drawable.ic_story_trash,
+        yesText: String = "Delete",
+        noText: String = "Cancel",
+        iconRes: Int = R.drawable.ic_confirm_trash,
         onDismissWithoutDelete: (() -> Unit)? = null,
         onYes: () -> Unit
     ): Dialog {
@@ -47,7 +47,12 @@ object DeleteConfirmDialog {
                 (context.resources.displayMetrics.widthPixels * 0.86f).toInt(),
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            setDimAmount(0.55f)
+            setDimAmount(0.6f)
+            // Soft blur of the page behind, like the reference (Android 12+ only).
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes.apply { blurBehindRadius = (14 * context.resources.displayMetrics.density).toInt() }
+            }
         }
         var deleting = false
         view.findViewById<View>(R.id.ivDeleteClose).setOnClickListener { dialog.dismiss() }

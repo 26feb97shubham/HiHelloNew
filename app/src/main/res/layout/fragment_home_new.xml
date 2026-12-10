@@ -72,7 +72,7 @@
                     android:id="@+id/feedSwitcher"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:background="@drawable/bg_feed_switcher_pill"
+                    android:background="@drawable/bg_home_logo_pill_glass"
                     android:clickable="true"
                     android:contentDescription="Choose feed"
                     android:focusable="true"

@@ -75,6 +75,7 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
             com.app.hihlo.utils.ViewCountHelper.markPostSeen(requireContext(), post.id, post.user_id)
             getSelectedPost(position)
         }
+        com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         return binding.root

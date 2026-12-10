@@ -19,7 +19,7 @@ import com.bumptech.glide.request.RequestOptions
  */
 class AdapterProfileMedia(
     val posts: Posts,
-    private val tallTiles: Boolean = false,
+    val tallTiles: Boolean = false,
     val getSelectedItem: (Int) -> Unit
 ) : RecyclerView.Adapter<AdapterProfileMedia.ViewHolder>() {
 
@@ -50,13 +50,25 @@ class AdapterProfileMedia(
         val isVideo = posts.data[position].asset_type == "V"
         holder.binding.isVideoIcon.isVisible = false
         val thought = isThought(posts.data[position])
+        // One badge per tile (Ajay 2026-12-10): single photo = photo icon, several photos /
+        // videos = stacked-squares icon, clip / video = play-in-circle icon.
+        val multi = !thought && mediaCount(
+            posts.data[position],
+            (if (isVideo) posts.data[position].playback_url else posts.data[position].asset_url)
+                ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        ) > 1
         holder.binding.ivMediaType.setImageResource(
             when {
                 thought -> com.app.hihlo.R.drawable.ic_feed_thoughts
-                isVideo -> com.app.hihlo.R.drawable.ic_picker_type_video
-                else -> com.app.hihlo.R.drawable.ic_picker_type_image
+                multi -> com.app.hihlo.R.drawable.ic_media_carousel
+                isVideo -> com.app.hihlo.R.drawable.ic_media_clip
+                else -> com.app.hihlo.R.drawable.ic_media_photo
             }
         )
+        holder.binding.multiImageIcon.isVisible = false
+        // No video length ("min") on post or clip tiles (Ajay 2026-12-10).
+        com.app.hihlo.utils.VideoFrameCache.cancelDuration(holder.binding.tvDuration)
+        holder.binding.tvDuration.isVisible = false
         holder.binding.thoughtTileText.isVisible = thought
         if (thought) {
             // Thought (Ajay 2026-12-09): before, the tile tried to load an image from a post
@@ -102,22 +114,6 @@ class AdapterProfileMedia(
             val tileH = image.layoutParams.height.takeIf { it > 0 } ?: tileW
             val videos = if (item.asset_type == "V") videoCandidates(item, firstUrl) else emptyList()
             loadTile(image, tileCandidates(root.context, item, firstUrl), tileW, tileH, videos)
-
-            // Video length, bottom-right (read from the video; the API doesn't send it).
-            if (isVideo) {
-                // Playlists first: reading the length from one is a few KB.
-                com.app.hihlo.utils.VideoFrameCache.loadDuration(
-                    tvDuration, videos.sortedBy { if (it.contains(".m3u8", ignoreCase = true)) 0 else 1 }
-                )
-            } else {
-                com.app.hihlo.utils.VideoFrameCache.cancelDuration(tvDuration)
-                tvDuration.isVisible = false
-            }
-
-            // Carousel icon on every post with more than one photo / video (Ajay, 2026-12-09).
-            // Before it only counted comma-separated asset_url, but new posts list their
-            // items in `media`, so multi-item posts showed no icon.
-            multiImageIcon.isVisible = mediaCount(item, urls) > 1
 
             val viewCountValue = posts.data[position].views ?: posts.data[position].viewCount ?: posts.data[position].viewsCount ?: posts.data[position].view_count ?: posts.data[position].views_count ?: posts.data[position].post_views ?: 0
             // Show the pill badge with white eye icon + white count text

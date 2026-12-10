@@ -70,7 +70,7 @@ object FeedUserOptionsSheet {
                 context,
                 title = "Block $who?",
                 message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
-                yesText = "Yes, Block",
+                yesText = "Block",
                 iconRes = R.drawable.ic_confirm_block_white,
                 onDismissWithoutDelete = onClosed,
                 onYes = onBlockConfirmed
@@ -84,7 +84,7 @@ object FeedUserOptionsSheet {
                 context,
                 title = "Report $who?",
                 message = "Your report is anonymous. Next, choose why you are reporting this account.",
-                yesText = "Yes, Report",
+                yesText = "Report",
                 iconRes = R.drawable.ic_confirm_report_white,
                 onDismissWithoutDelete = onClosed,
                 onYes = onReportConfirmed

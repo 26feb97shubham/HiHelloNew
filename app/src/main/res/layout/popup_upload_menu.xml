@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Upload menu (Thought / Post / Story / Clip), shown by utils/UploadMenuPopup
+<!-- Upload menu (Thought / Post / Story / Clip), new flat dark design (Ajay reference
+     2026-12-10), shown by utils/UploadMenuPopup
      under Home's Upload button and above the Profile + button. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/uploadMenuRoot"
@@ -60,7 +61,7 @@
                         android:includeFontPadding="false"
                         android:text="Thought"
                         android:textColor="@color/white"
-                        android:textSize="14sp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="wrap_content"
@@ -71,8 +72,8 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="Share what&#x2019;s on your mind"
-                        android:textColor="#B3FFFFFF"
-                        android:textSize="11.5sp" />
+                        android:textColor="#A3A3AA"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -87,7 +88,7 @@
                 android:layout_height="0.6dp"
                 android:layout_marginStart="72dp"
                 android:layout_marginEnd="12dp"
-                android:background="#2E2E32" />
+                android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowPost"
                 android:layout_width="match_parent"
@@ -122,7 +123,7 @@
                         android:includeFontPadding="false"
                         android:text="Post"
                         android:textColor="@color/white"
-                        android:textSize="14sp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="wrap_content"
@@ -132,9 +133,9 @@
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:text="Share a photo"
-                        android:textColor="#B3FFFFFF"
-                        android:textSize="11.5sp" />
+                        android:text="Share a photo or video"
+                        android:textColor="#A3A3AA"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -149,7 +150,7 @@
                 android:layout_height="0.6dp"
                 android:layout_marginStart="72dp"
                 android:layout_marginEnd="12dp"
-                android:background="#2E2E32" />
+                android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowStory"
                 android:layout_width="match_parent"
@@ -184,7 +185,7 @@
                         android:includeFontPadding="false"
                         android:text="Story"
                         android:textColor="@color/white"
-                        android:textSize="14sp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="wrap_content"
@@ -195,8 +196,8 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="Visible for 24 hours"
-                        android:textColor="#B3FFFFFF"
-                        android:textSize="11.5sp" />
+                        android:textColor="#A3A3AA"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -211,7 +212,7 @@
                 android:layout_height="0.6dp"
                 android:layout_marginStart="72dp"
                 android:layout_marginEnd="12dp"
-                android:background="#2E2E32" />
+                android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowClip"
                 android:layout_width="match_parent"
@@ -246,7 +247,7 @@
                         android:includeFontPadding="false"
                         android:text="Clip"
                         android:textColor="@color/white"
-                        android:textSize="14sp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="wrap_content"
@@ -257,8 +258,8 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="Upload a short video"
-                        android:textColor="#B3FFFFFF"
-                        android:textSize="11.5sp" />
+                        android:textColor="#A3A3AA"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -277,6 +278,6 @@
         android:layout_width="16dp"
         android:layout_height="2dp"
         android:layout_marginTop="9.5dp"
-        android:background="@color/black_1c1c1c"
+        android:background="#222226"
         android:visibility="gone" />
 </FrameLayout>

@@ -36,10 +36,13 @@ object CommentMediaHeader {
     private const val TAG = "comment_media_header"
 
     /** Fills the sheet arguments from the post: media, owner (for the hint) and creator handle. */
-    fun putPost(context: Context, args: Bundle, post: Post?, imageOverride: String? = null) {
+    fun putPost(context: Context, args: Bundle, post: Post?, imageOverride: String? = null, withMedia: Boolean = true) {
         post ?: return
         val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
-        if (isThought) {
+        if (!withMedia) {
+            // Ajay 2026-12-10: only Clips (Reels page / profile Clip tab) keep the Instagram screen
+            // with media on top; Home, Thoughts, profile / saved / search posts get the plain sheet.
+        } else if (isThought) {
             args.putString(ARG_TEXT, post.caption?.trim().orEmpty())
         } else {
             val image = imageOverride?.trim()?.takeIf { it.isNotEmpty() }

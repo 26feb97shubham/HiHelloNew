@@ -2266,17 +2266,24 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         pageChangeCallback = callback
         binding.viewPager.registerOnPageChangeCallback(callback)
+        // One scroll for the whole profile (Ajay 2026-12-10): the pager's own list must not
+        // take part in vertical nested scrolling either.
+        (binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)?.apply {
+            isNestedScrollingEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
         // Home-feed swipe feel for Posts / Clips (Ajay): a slightly crooked swipe still switches.
         com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
     }
 
     /**
      * Pager height = the CURRENT tab's grid (Ajay, 2026-12-09). The pager is wrap_content
-     * inside the page's scroll view, and it kept the height of the last page it measured:
-     * after the (short / empty) Saved tab, Posts and Clips were squeezed into that height
-     * (a row of cut tiles, "only 3 of 27 posts") and the tiny pager could hardly be swiped.
-     * Now the height is measured from the current grid every time the tab or its items
-     * change, never less than ~half the screen so an empty tab can still be swiped.
+     * inside the page's scroll view, and it kept the height of the last page it measured.
+     * Ajay 2026-12-10: the grids must never scroll on their own (inner + outer scroll fought,
+     * and the Saved grid scrolled inside itself while the profile stood still). The grids are
+     * now locked ([lockProfileGrid]) and the pager is always as tall as ALL rows of the current
+     * tab, so the one outer scroll moves the whole profile on every tab. Height = the larger of
+     * the measured grid and rows x tile height, never less than ~half the screen.
      */
     fun updatePagerHeight() {
         val b = _binding ?: return
@@ -2287,12 +2294,19 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val page = childFragmentManager.findFragmentByTag("f${pager.currentItem}")?.view ?: return@post
             val rv = page.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.showMediaRecycler)
             var h = (resources.displayMetrics.heightPixels * 0.45f).toInt()
-            if (rv != null && (rv.adapter?.itemCount ?: 0) > 0) {
+            val count = rv?.adapter?.itemCount ?: 0
+            if (rv != null && count > 0) {
                 rv.measure(
                     View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
                 )
-                h = maxOf(h, rv.measuredHeight)
+                val density = resources.displayMetrics.density
+                val tall = (rv.adapter as? com.app.hihlo.ui.profile.adapter.AdapterProfileMedia)?.tallTiles == true
+                val cell = ((w - rv.paddingLeft - rv.paddingRight) / 3f - density)
+                val tile = (if (tall) cell * 16f / 9f else cell * 4f / 3f) + density // + 0.5dp margins
+                val rows = (count + 2) / 3
+                val byRows = (rows * tile).toInt() + rv.paddingTop + rv.paddingBottom + (2 * density).toInt()
+                h = maxOf(h, rv.measuredHeight, byRows)
             }
             if (pager.layoutParams.height != h) {
                 pager.layoutParams = pager.layoutParams.apply { height = h }
@@ -2623,4 +2637,16 @@ fun pagerHeightObserver(page: Fragment) = object : androidx.recyclerview.widget.
     override fun onChanged() = fit()
     override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = fit()
     override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = fit()
+}
+/**
+ * Profile tab grids never scroll by themselves (Ajay 2026-12-10): only the profile page's
+ * outer scroll moves, so Posts, Clips and Saved all scroll the whole profile smoothly.
+ */
+fun lockProfileGrid(rv: androidx.recyclerview.widget.RecyclerView) {
+    rv.layoutManager = object : androidx.recyclerview.widget.GridLayoutManager(rv.context, 3) {
+        override fun canScrollVertically(): Boolean = false
+    }
+    rv.isNestedScrollingEnabled = false
+    rv.overScrollMode = View.OVER_SCROLL_NEVER
+    rv.setHasFixedSize(false)
 }

@@ -74,12 +74,21 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
+                        <!-- Selected tab: dark gradient pill behind the filled icon (Ajay 2026-12-10). -->
+                        <View
+                            android:id="@+id/navPillHome"
+                            android:layout_width="60dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_nav_selected_pill"
+                            android:visibility="invisible" />
+
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavHome"
-                            android:layout_width="23dp"
-                            android:layout_height="23dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/home_selected" />
+                            android:src="@drawable/ic_nav_home_filled" />
                     </FrameLayout>
 
                     <!-- Tab 2: Chat -->
@@ -96,12 +105,21 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
+                        <!-- Selected tab: dark gradient pill behind the filled icon (Ajay 2026-12-10). -->
+                        <View
+                            android:id="@+id/navPillChat"
+                            android:layout_width="60dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_nav_selected_pill"
+                            android:visibility="invisible" />
+
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavChat"
-                            android:layout_width="23dp"
-                            android:layout_height="23dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/chat_icon" />
+                            android:src="@drawable/ic_nav_chat" />
                     </FrameLayout>
 
                     <!-- Tab 3: Reels -->
@@ -118,12 +136,21 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
+                        <!-- Selected tab: dark gradient pill behind the filled icon (Ajay 2026-12-10). -->
+                        <View
+                            android:id="@+id/navPillReels"
+                            android:layout_width="60dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_nav_selected_pill"
+                            android:visibility="invisible" />
+
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/imgBtn"
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/reel_icon_unselected" />
+                            android:src="@drawable/ic_nav_clip" />
                     </FrameLayout>
 
                     <!-- Tab 4: Search -->
@@ -140,12 +167,21 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
+                        <!-- Selected tab: dark gradient pill behind the filled icon (Ajay 2026-12-10). -->
+                        <View
+                            android:id="@+id/navPillSearch"
+                            android:layout_width="60dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_nav_selected_pill"
+                            android:visibility="invisible" />
+
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavSearch"
-                            android:layout_width="23dp"
-                            android:layout_height="23dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/search_icon" />
+                            android:src="@drawable/ic_nav_search" />
                     </FrameLayout>
 
                     <!-- Tab 5: Profile -->
@@ -161,6 +197,15 @@
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
+
+                        <!-- Selected tab: dark gradient pill behind the filled icon (Ajay 2026-12-10). -->
+                        <View
+                            android:id="@+id/navPillProfile"
+                            android:layout_width="60dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_nav_selected_pill"
+                            android:visibility="invisible" />
 
                         <FrameLayout
                             android:layout_width="26dp"

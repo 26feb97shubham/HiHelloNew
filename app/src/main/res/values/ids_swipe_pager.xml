@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="swipe_pager_tag" type="id" />
+    <!-- Bottom padding HomeActivity added to a list that scrolls under the glass bottom nav. -->
+    <item name="tag_nav_bar_pad" type="id" />
 </resources>

@@ -55,7 +55,7 @@
                     android:orientation="vertical">
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/manrope_bold"
                         android:includeFontPadding="false"
@@ -64,13 +64,11 @@
                         android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:ellipsize="end"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
-                        android:maxLines="1"
                         android:text="Share what&#x2019;s on your mind"
                         android:textColor="#A3A3AA"
                         android:textSize="12.5sp" />
@@ -117,7 +115,7 @@
                     android:orientation="vertical">
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/manrope_bold"
                         android:includeFontPadding="false"
@@ -126,13 +124,11 @@
                         android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:ellipsize="end"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
-                        android:maxLines="1"
                         android:text="Share a photo or video"
                         android:textColor="#A3A3AA"
                         android:textSize="12.5sp" />
@@ -179,7 +175,7 @@
                     android:orientation="vertical">
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/manrope_bold"
                         android:includeFontPadding="false"
@@ -188,13 +184,11 @@
                         android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:ellipsize="end"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
-                        android:maxLines="1"
                         android:text="Visible for 24 hours"
                         android:textColor="#A3A3AA"
                         android:textSize="12.5sp" />
@@ -241,7 +235,7 @@
                     android:orientation="vertical">
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/manrope_bold"
                         android:includeFontPadding="false"
@@ -250,13 +244,11 @@
                         android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:ellipsize="end"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
-                        android:maxLines="1"
                         android:text="Upload a short video"
                         android:textColor="#A3A3AA"
                         android:textSize="12.5sp" />

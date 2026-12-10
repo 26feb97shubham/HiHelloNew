@@ -91,12 +91,15 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.dark(ContextCompat.getColor(this, R.color.screen_background_black)),
-            navigationBarStyle = androidx.activity.SystemBarStyle.dark(ContextCompat.getColor(this, R.color.black))
+            // Ajay 2026-12-10: the phone's navigation bar is see-through; the app's glass bottom
+            // bar (navBarSpacer inside clBottomBar) is drawn behind it, so tabs + system buttons
+            // look like one glass panel over the content.
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(Color.TRANSPARENT)
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        window.navigationBarColor = ContextCompat.getColor(this, R.color.black)
+        window.navigationBarColor = Color.TRANSPARENT
         setBottomBarPadding()
         CallStateHolder.viewModel = vm
         UserDataManager.setGetBackToHome(this, false)
@@ -427,9 +430,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (fromInsets > 0) {
             lastNavInsetsBottom = fromInsets
         }
-        val spacerHeight = if (isGestureNavigation()) 0 else {
-            if (lastNavInsetsBottom > 0) lastNavInsetsBottom else getSystemNavBarHeight()
-        }
+        // Room for the phone's own buttons / gesture handle under the tabs (same spacing as
+        // Ajay's reference). The glass of clBottomBar shows behind them.
+        // Pages without tabs keep the old gesture-mode behaviour (no spacer).
+        val spacerHeight = if (isGestureNavigation() && !binding.clTabsContainer.isVisible) 0
+        else if (lastNavInsetsBottom > 0) lastNavInsetsBottom else getSystemNavBarHeight()
         binding.navBarSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight
         }
@@ -478,6 +483,10 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     private var cachedProfileUnselectedDrawable: Drawable? = null
 
     private fun updateProfileAvatar(isSelected: Boolean) {
+        // Ajay reference 2026-12-10: the avatar stays 24dp; selected adds a separate white ring
+        // (navProfileRing, 35dp) on the dark pill, so the photo itself never carries a stroke.
+        binding.navProfileRing.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
+        @Suppress("NAME_SHADOWING") val isSelected = false
         val cleanUrl = userImageUrl.trim().takeIf { it.isNotBlank() && it != "null" } ?: ""
         if (cleanUrl.isEmpty()) {
             binding.ivNavProfile.setImageResource(R.drawable.profile_icon)
@@ -587,9 +596,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // Profile
         updateProfileAvatar(isProfile)
 
-        // Top separator line on tab bar (hidden in Reels section to avoid duplicate line with reel progress bar)
-        // No line on Home either: the bar is see-through glass over the feed there.
-        binding.vBottomNavDivider.visibility = if (isReels || isHome) View.GONE else View.VISIBLE
+        // No separator line: the bar is the same glass panel on every page (Ajay 2026-12-10).
+        binding.vBottomNavDivider.visibility = View.GONE
     }
 
     private fun navigationMenuClickListener() {
@@ -771,7 +779,13 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.home.view_model.HomeViewModel::class.java]
                     .feedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
             }
-            setHomeOverlayBar(destination.id == R.id.homeNewFragment)
+            setOverlayBar(
+                when (destination.id) {
+                    R.id.homeNewFragment, R.id.chatListFragment, R.id.searchNewFragment -> true
+                    R.id.profileFragment -> (arguments?.getString("isMyProfile") ?: "1") != "0"
+                    else -> false
+                }
+            )
             when (destination.id) {
                 R.id.homeNewFragment,
                 R.id.chatListFragment,
@@ -813,17 +827,19 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // Tab bar remains permanently fixed at the bottom on home page
     }
 
-    private var homeOverlayBar: Boolean? = null
-    private var homeBarHidden = false
+    private var overlayBar: Boolean? = null
+    private val overlayPadListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { padListsUnderBar() }
 
     /**
-     * Home only (Ajay 2026-12-10): the bottom bar floats OVER the feed with a 30% visible
-     * dark background, and slides away / comes back with the header
-     * ([setHomeBottomBarHidden]). Every other page keeps the solid bar under its content.
+     * Ajay 2026-12-10: the bottom bar is the same glass panel (black 70%, content 30% visible)
+     * on every tab page and NEVER hides on scroll. On Home, Chat, Search and own Profile the
+     * page runs under the bar (and under the phone's navigation bar) so the content shows
+     * through; their lists get bottom padding so the last item can still scroll above it.
+     * Reels keeps the video above the bar (its comment bar / progress line sit at the bottom).
      */
-    fun setHomeOverlayBar(on: Boolean) {
-        if (homeOverlayBar == on) return
-        homeOverlayBar = on
+    fun setOverlayBar(on: Boolean) {
+        if (overlayBar == on) return
+        overlayBar = on
         val host = findViewById<View>(R.id.nav_host_fragment) ?: return
         (host.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             if (on) {
@@ -835,32 +851,57 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             }
             host.layoutParams = lp
         }
-        val dp = resources.displayMetrics.density
-        val glass = Color.parseColor("#4D000000")
-        binding.clBottomBar.setBackgroundColor(
-            if (on) glass else ContextCompat.getColor(this, R.color.screen_background_black)
-        )
-        binding.navBarSpacer.setBackgroundColor(if (on) glass else Color.BLACK)
-        // Above the nav host (elevation 4dp), no shadow under the see-through bar.
-        binding.clBottomBar.outlineProvider = if (on) null else android.view.ViewOutlineProvider.BACKGROUND
-        binding.clBottomBar.elevation = if (on) 8 * dp else 0f
-        if (!on) setHomeBottomBarHidden(false)
+        host.viewTreeObserver.removeOnGlobalLayoutListener(overlayPadListener)
+        if (on) host.viewTreeObserver.addOnGlobalLayoutListener(overlayPadListener)
     }
 
-    /** Height of the bottom bar (tabs + system nav space); Home pads its feed by this. */
+    /** The bar no longer hides on scroll (Ajay 2026-12-10); kept so older callers compile. */
+    @Suppress("UNUSED_PARAMETER")
+    fun setHomeBottomBarHidden(hidden: Boolean) = Unit
+
+    /** Height of the bottom bar (tabs + system nav space); pages pad their lists by this. */
     fun bottomBarHeight(): Int = binding.clBottomBar.height
 
-    /** Home scroll: up = hide, a slight scroll back = show (moves with the Home header). */
-    fun setHomeBottomBarHidden(hidden: Boolean) {
-        if (hidden && homeOverlayBar != true) return
-        if (homeBarHidden == hidden) return
-        homeBarHidden = hidden
-        val bar = binding.clBottomBar
-        bar.animate().cancel()
-        bar.animate()
-            .translationY(if (hidden) bar.height.toFloat() else 0f)
-            .setDuration(180)
-            .start()
+    /**
+     * Gives every vertical list / scroll view of the current page (Chat, Search, Profile) that
+     * reaches the bottom of the screen a bottom padding of the bar height, once. Home pads its
+     * own feed (HomeNewFragment.padFeedForBottomBar). Lists inside another scroll view (profile
+     * grids) are left alone; the outer scroll gets the padding.
+     */
+    private fun padListsUnderBar() {
+        if (overlayBar != true) return
+        if (navController.currentDestination?.id == R.id.homeNewFragment) return
+        val host = findViewById<ViewGroup>(R.id.nav_host_fragment) ?: return
+        val barH = binding.clBottomBar.height
+        if (barH <= 0 || !binding.clTabsContainer.isVisible) return
+        val hostLoc = IntArray(2).also { host.getLocationOnScreen(it) }
+        val hostBottom = hostLoc[1] + host.height
+        fun isVerticalScroller(v: View): Boolean = when (v) {
+            is androidx.recyclerview.widget.RecyclerView ->
+                v.layoutManager?.canScrollVertically() == true &&
+                    v.parent !is androidx.viewpager2.widget.ViewPager2
+            is androidx.core.widget.NestedScrollView, is android.widget.ScrollView -> true
+            else -> false
+        }
+        fun walk(v: View) {
+            if (!v.isShown) return
+            // Profile's floating + button sits on the bottom edge: keep it above the bar.
+            if (v.id == R.id.addReel && v.translationY != -barH.toFloat()) v.translationY = -barH.toFloat()
+            if (isVerticalScroller(v)) {
+                val loc = IntArray(2).also { v.getLocationOnScreen(it) }
+                if (loc[1] + v.height >= hostBottom - 2) {
+                    val applied = v.getTag(R.id.tag_nav_bar_pad) as? Int ?: 0
+                    if (applied != barH) {
+                        v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, v.paddingBottom - applied + barH)
+                        (v as? ViewGroup)?.clipToPadding = false
+                        v.setTag(R.id.tag_nav_bar_pad, barH)
+                    }
+                }
+                return // nested lists (e.g. profile grids) are not padded
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(host)
     }
 
     fun animateShowBottomNav() {
@@ -869,13 +910,13 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun showNavigationView(showDivider: Boolean = true) {
         isBottomNavHidden = false
-        homeBarHidden = false
         binding.clBottomBar.animate().cancel()
         binding.clBottomBar.translationY = 0f
         binding.clBottomBar.isVisible = true
-        binding.vBottomNavDivider.isVisible = showDivider
+        binding.vBottomNavDivider.isVisible = false
         binding.clTabsContainer.isVisible = true
         updateNavBarSpacer()
     }

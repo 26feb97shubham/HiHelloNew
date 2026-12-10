@@ -351,11 +351,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .translationY(if (hide) -b.appBar.height.toFloat() else 0f)
             .setDuration(180)
             .start()
-        // Ajay 2026-12-10: the bottom bar goes and comes back together with the header.
-        (activity as? HomeActivity)?.setHomeBottomBarHidden(hide)
+        // Ajay 2026-12-10 (2nd): only the header hides on scroll; the bottom nav always stays.
     }
 
-    /** The bottom bar floats over the feed on Home (30% glass), so the list ends above it. */
+    /** The glass bottom bar floats over the feed, so the list's last post can scroll above it. */
     private fun padFeedForBottomBar() {
         val b = _binding ?: return
         val barH = (activity as? HomeActivity)?.bottomBarHeight() ?: 0

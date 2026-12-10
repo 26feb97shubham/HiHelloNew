@@ -24,8 +24,8 @@ import com.app.hihlo.R
  *  - [Placement.ABOVE_END]: Profile's floating + button. The card opens above the button,
  *    lined up with its right edge.
  *
- * Width is 68% of the screen, kept between 260dp and 320dp and never wider than the
- * screen minus 24dp, so it fits every phone.
+ * Width fits the longest title / description (at least 280dp) and is never wider than the
+ * screen minus 24dp; on a narrow phone the text wraps instead of showing "...".
  */
 class UploadMenuPopup(
     private val context: Context,
@@ -57,9 +57,12 @@ class UploadMenuPopup(
         val arrowCover = content.findViewById<View>(R.id.uploadMenuArrowCover)
 
         val screenW = dm.widthPixels
-        val width = (screenW * 0.68f).toInt()
-            .coerceIn(dp(260f), dp(320f))
-            .coerceAtMost(screenW - dp(24f))
+        // Ajay 2026-12-10: titles and descriptions always show in full, never "...".
+        // The card is as wide as its longest line needs (at least 280dp), capped by the screen;
+        // on a narrow screen the text wraps onto a second line instead of being cut.
+        val maxW = screenW - dp(24f)
+        // Card padding 8+8, row padding 10+10, icon 44, gap 12, chevron 6+16 = 114dp, plus slack.
+        val width = maxOf(longestTextWidth(content) + dp(122f), dp(280f)).coerceAtMost(maxW)
 
         val anchorLoc = IntArray(2).also { anchor.getLocationOnScreen(it) }
         val sideMargin = dp(12f)
@@ -130,6 +133,19 @@ class UploadMenuPopup(
         content.scaleY = 0.85f
         content.animate().alpha(1f).scaleX(1f).scaleY(1f)
             .setDuration(220).setInterpolator(OvershootInterpolator(0.8f)).start()
+    }
+
+    /** Widest title / description in the menu, measured on one line. */
+    private fun longestTextWidth(view: View): Int {
+        if (view is android.widget.TextView) {
+            return kotlin.math.ceil(view.paint.measureText(view.text.toString())).toInt()
+        }
+        if (view is ViewGroup) {
+            var max = 0
+            for (i in 0 until view.childCount) max = maxOf(max, longestTextWidth(view.getChildAt(i)))
+            return max
+        }
+        return 0
     }
 
     /** Dims the screen behind the popup (the popup's own window gets FLAG_DIM_BEHIND). */

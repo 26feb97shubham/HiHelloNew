@@ -25,6 +25,9 @@
     <color name="transparent">#00000000</color>
     <color name="seekbar_running">#88888880</color>
     <color name="gray_303030">#303030</color>
+    <!-- Bottom nav + phone navigation bar glass (Ajay reference 2026-12-10): black at 70%,
+         content behind stays 30% visible. -->
+    <color name="nav_bar_glass">#B3000000</color>
     <color name="gray_646464">#646464</color>
     <color name="blue_329AF0">#329AF0</color>
     <color name="red">#F20707</color>

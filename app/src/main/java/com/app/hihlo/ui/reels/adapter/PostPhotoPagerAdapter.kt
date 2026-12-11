@@ -177,6 +177,15 @@ class PostPhotoPagerAdapter(
             t.postConcat(m)
             texture.setTransform(t)
             texture.alpha = 1f
+            // Paused (Ajay 2026-12-12): no new frames come, and on many phones the
+            // TextureView keeps showing the old position. Redraw now, and re-render the
+            // current frame once the finger rests, so move / pinch work while paused too.
+            val pl = inlinePlayer
+            if (pl != null && !pl.playWhenReady) {
+                texture.invalidate()
+                texture.removeCallbacks(refreshPausedFrame)
+                texture.postDelayed(refreshPausedFrame, 60)
+            }
         }
         holder.image.onDrawMatrixChanged = { m, iw, ih -> follow(m, iw, ih) }
         holder.image.state = holder.image.state // apply once now
@@ -187,6 +196,11 @@ class PostPhotoPagerAdapter(
             holder.videoBadge.visibility =
                 if (p.playWhenReady) android.view.View.GONE else android.view.View.VISIBLE
         }
+    }
+
+    private val refreshPausedFrame = Runnable {
+        val p = inlinePlayer ?: return@Runnable
+        if (!p.playWhenReady) p.seekTo(p.currentPosition)
     }
 
     private fun stopInlinePlayer() {

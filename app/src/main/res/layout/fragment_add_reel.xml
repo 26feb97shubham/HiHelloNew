@@ -596,6 +596,15 @@
                     app:barrierDirection="bottom"
                     app:constraint_referenced_ids="pagerContainer,dotIndicator,llTopTools" />
 
+                <!-- Thin divider just above the ratio chips (Ajay 2026-12-12) -->
+                <View
+                    android:id="@+id/ratioTopDivider"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="#2A2A30"
+                    app:layout_constraintTop_toBottomOf="@id/railBottomBarrier" />
+
                 <!-- Ratio chips -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/ratioContainerRow"
@@ -603,7 +612,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_6sdp"
                     android:paddingHorizontal="@dimen/_9sdp"
-                    app:layout_constraintTop_toBottomOf="@id/railBottomBarrier">
+                    app:layout_constraintTop_toBottomOf="@id/ratioTopDivider">
 
                     <LinearLayout
                         android:id="@+id/ratioScrollView"

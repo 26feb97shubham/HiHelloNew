@@ -191,14 +191,25 @@ class PostCaptionPage private constructor(
         val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
         (pager.getChildAt(0) as? RecyclerView)?.setPadding(sidePad, 0, sidePad, 0)
         cardHeightPx = cardH.toInt()
-        // The pager shrinks to the card, so Caption and Upload sit right under it
-        // (packed chain in pop_up_post_caption.xml).
+        // Ajay design 2026-12-12: one fixed preview area (the height of a full-width 4:3
+        // card). Every ratio sits centred in it: wide ones (16:9) full width, tall ones
+        // (4:5, 3:4, 5:7, 1:1) full area height. Caption always starts at the same place.
+        val zoneH = if (items.size == 1) singleZoneHeight(screenW, freeH) else cardHeightPx
         (pager.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.height = cardHeightPx
+            lp.height = zoneH
             pager.layoutParams = lp
         }
-        // The caption box takes all the height left above Upload (never over it).
-        com.app.hihlo.utils.StoryCardLayout.growCaptionBox(view.findViewById(R.id.captionBox), btnUpload)
+        // Caption box: fixed height like the design (~200dp), smaller only when the phone
+        // has no room above Upload.
+        val box = view.findViewById<View>(R.id.captionBox)
+        box.post {
+            val d = activity.resources.displayMetrics.uiDensity
+            val loc = IntArray(2); val up = IntArray(2)
+            box.getLocationOnScreen(loc); btnUpload.getLocationOnScreen(up)
+            val room = up[1] - (16 * d).toInt() - loc[1]
+            val want = minOf((200 * d).toInt(), room).coerceAtLeast((88 * d).toInt())
+            if (box.layoutParams.height != want) box.layoutParams = box.layoutParams.apply { height = want }
+        }
         adapter.notifyDataSetChanged()
         // The pager was placed on the start item before the side padding existed, so the
         // selected card sat off-centre with the neighbour overlapping it and the scale of
@@ -262,14 +273,23 @@ class PostCaptionPage private constructor(
         null
     }
 
+    /** Height of the preview area: a full-width 4:3 card, capped by the free space. */
+    private fun singleZoneHeight(screenW: Int, freeH: Int): Int {
+        val d = activity.resources.displayMetrics.uiDensity
+        val ring = 2 * (3 * d)
+        val w = screenW - 2 * (12 * d)
+        return minOf(((w - ring) * 3f / 4f + ring).toInt(), freeH)
+    }
+
     private fun singleCardSize(screenW: Int, freeH: Int): Pair<Int, Int> {
         val d = activity.resources.displayMetrics.uiDensity
         val ring = 2 * (3 * d)
         val r = singleRatio
+        val zoneH = singleZoneHeight(screenW, freeH).toFloat()
         var w = screenW - 2 * (12 * d)
         var h = (w - ring) / r + ring
-        if (h > freeH) {
-            h = freeH.toFloat()
+        if (h > zoneH) {
+            h = zoneH
             w = (h - ring) * r + ring
         }
         return Pair(w.toInt(), h.toInt())

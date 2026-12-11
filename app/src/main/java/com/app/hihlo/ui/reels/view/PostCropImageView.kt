@@ -68,17 +68,31 @@ class PostCropImageView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
 
+    private var lastFocusX = 0f
+    private var lastFocusY = 0f
+
     private val scaleDetector = ScaleGestureDetector(context,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                lastFocusX = detector.focusX
+                lastFocusY = detector.focusY
+                settleAnimator?.cancel()
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
+            }
+
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 val old = state.scale
                 val new = (old * detector.scaleFactor).coerceIn(MIN_GESTURE_SCALE, MAX_SCALE)
                 val f = new / old
-                // Zoom around the fingers: keep the point under the focus still.
+                // Zoom around the fingers: keep the point under the focus still, and
+                // move with the fingers too (two-finger pan while pinching, like Instagram).
                 val fx = detector.focusX - width / 2f
                 val fy = detector.focusY - height / 2f
-                state.dx = fx - (fx - state.dx) * f
-                state.dy = fy - (fy - state.dy) * f
+                state.dx = fx - (fx - state.dx) * f + (detector.focusX - lastFocusX)
+                state.dy = fy - (fy - state.dy) * f + (detector.focusY - lastFocusY)
+                lastFocusX = detector.focusX
+                lastFocusY = detector.focusY
                 state.scale = new
                 applyMatrix()
                 return true
@@ -168,6 +182,18 @@ class PostCropImageView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Rubber band (same for photo and video, Ajay 2026-12-12): free movement inside the
+     * edges; past an edge the media follows the finger slower, then springs back on lift.
+     */
+    private fun resist(delta: Float, current: Float, horizontal: Boolean): Float {
+        val (bw, bh) = baseSize() ?: return delta
+        val max = if (horizontal) ((bw * state.scale - width) / 2f).coerceAtLeast(0f)
+        else ((bh * state.scale - height) / 2f).coerceAtLeast(0f)
+        val outside = (current > max && delta > 0) || (current < -max && delta < 0)
+        return if (outside) delta * 0.35f else delta
+    }
+
     /** How far the photo can still move left/right before it would leave a gap. */
     private fun canPanHorizontally(direction: Float): Boolean {
         val (bw, _) = baseSize() ?: return false
@@ -223,8 +249,8 @@ class PostCropImageView @JvmOverloads constructor(
                             }
                         }
                     }
-                    state.dx += x - lastX
-                    state.dy += y - lastY
+                    state.dx += resist(x - lastX, state.dx, true)
+                    state.dy += resist(y - lastY, state.dy, false)
                     lastX = x; lastY = y
                     applyMatrix()
                 } else if (event.pointerCount > 1) {

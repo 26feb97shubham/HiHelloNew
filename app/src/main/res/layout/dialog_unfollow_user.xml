@@ -42,7 +42,7 @@
             android:gravity="center"
             android:text="Unfollow user?"
             android:textColor="@color/white"
-            android:textSize="@dimen/_13ssp" />
+            android:textSize="17sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvUnfollowDesc"
@@ -51,10 +51,10 @@
             android:layout_marginTop="@dimen/_6sdp"
             android:fontFamily="@font/manrope_regular"
             android:gravity="center"
-            android:lineSpacingExtra="@dimen/_2sdp"
+            android:lineSpacingExtra="2dp"
             android:text="You'll be removed from their followers."
             android:textColor="#A8A8A8"
-            android:textSize="@dimen/_10ssp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <View
@@ -73,7 +73,7 @@
         android:gravity="center"
         android:text="Unfollow"
         android:textColor="@color/theme"
-        android:textSize="@dimen/_12ssp" />
+        android:textSize="15sp" />
 
     <View
         android:layout_width="match_parent"
@@ -91,6 +91,6 @@
         android:gravity="center"
         android:text="Cancel"
         android:textColor="@color/white"
-        android:textSize="@dimen/_12ssp" />
+        android:textSize="15sp" />
 
 </LinearLayout>

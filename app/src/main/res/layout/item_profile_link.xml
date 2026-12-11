@@ -53,7 +53,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/manrope_bold"
             android:textColor="@color/white"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="15sp"
             android:maxLines="1"
             android:ellipsize="end"
             tools:text="hihlo.com" />
@@ -65,7 +65,7 @@
             android:layout_marginTop="@dimen/_2sdp"
             android:fontFamily="@font/manrope_regular"
             android:textColor="#888888"
-            android:textSize="@dimen/_9ssp"
+            android:textSize="12sp"
             android:maxLines="1"
             android:ellipsize="end"
             tools:text="hihlo.com" />
@@ -80,7 +80,7 @@
         android:fontFamily="@font/manrope_regular"
         android:text="Primary"
         android:textColor="#AAAAAA"
-        android:textSize="@dimen/_9ssp"
+        android:textSize="12sp"
         android:visibility="gone"
         tools:visibility="visible" />
 

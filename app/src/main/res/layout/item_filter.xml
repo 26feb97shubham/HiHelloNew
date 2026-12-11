@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_3sdp"
         android:textColor="@color/white"
-        android:textSize="@dimen/_8ssp"
+        android:textSize="11sp"
         android:fontFamily="@font/manrope_medium"
         android:text="Normal" />
 </LinearLayout>

@@ -74,7 +74,7 @@
                     android:fontFamily="@font/manrope_bold"
                     android:maxLines="1"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_11ssp"
+                    android:textSize="14sp"
                     tools:text="Rajesh Kumar" />
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -96,7 +96,7 @@
                 android:fontFamily="@font/manrope_regular"
                 android:maxLines="1"
                 android:textColor="#8E8E93"
-                android:textSize="@dimen/_9ssp"
+                android:textSize="12sp"
                 tools:text="@rajesh_k" />
 
             <!-- Location and Time Metadata -->
@@ -118,7 +118,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:textColor="#D5D9DA"
-                    android:textSize="@dimen/_8ssp"
+                    android:textSize="10sp"
                     tools:text="Delhi, India" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -129,7 +129,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:text="&#x2022;"
                     android:textColor="#8E8E93"
-                    android:textSize="@dimen/_8ssp"
+                    android:textSize="10sp"
                     tools:text="&#x2022;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -140,7 +140,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:textColor="#8E8E93"
-                    android:textSize="@dimen/_8ssp"
+                    android:textSize="10sp"
                     tools:text="5m" />
             </LinearLayout>
         </LinearLayout>

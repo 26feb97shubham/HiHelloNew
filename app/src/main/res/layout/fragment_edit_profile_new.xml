@@ -49,7 +49,7 @@
                 android:gravity="start|center_vertical"
                 android:text="Edit profile"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"
+                android:textSize="22sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/backButton"
@@ -117,12 +117,12 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="@dimen/_6sdp"
                     android:background="?attr/selectableItemBackground"
-                    android:fontFamily="@font/manrope_semibold"
                     android:paddingHorizontal="@dimen/_9sdp"
                     android:paddingVertical="@dimen/_3sdp"
                     android:text="Edit picture"
                     android:textColor="@color/theme"
-                    android:textSize="@dimen/_14ssp" />
+                    android:fontFamily="@font/manrope_semibold"
+                    android:textSize="15sp"/>
 
                     <LinearLayout
                         android:id="@+id/llName"
@@ -139,11 +139,11 @@
                             android:id="@+id/tvName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/name"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etName"
                             android:layout_width="match_parent"
@@ -156,7 +156,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:inputType="textPersonName"
                             android:maxLength="50"
                             android:maxLines="1" />
@@ -177,13 +177,13 @@
                             android:id="@+id/tvUserName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/user_name"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp"
                             app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
+                            app:layout_constraintTop_toTopOf="parent"
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
 
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etUserName"
@@ -203,7 +203,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             app:layout_constraintEnd_toStartOf="@id/username_check"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toBottomOf="@+id/tvUserName" />
@@ -223,7 +223,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/manrope_medium"
                             android:textColor="@color/theme"
-                            android:textSize="@dimen/_9ssp"
+                            android:textSize="12sp"
                             android:visibility="gone"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toBottomOf="@id/etUserName" />
@@ -250,22 +250,22 @@
                             android:id="@+id/tvABout"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/bio"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp"
-                            android:layout_weight="1" />
+                            android:layout_weight="1"
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:id="@+id/tvCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="0/150"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_11ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         </LinearLayout>
 
                         <androidx.appcompat.widget.AppCompatEditText
@@ -280,7 +280,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:gravity="top|start"
                             android:imeOptions="actionDone"
                             android:inputType="textMultiLine|textCapSentences"
@@ -305,11 +305,11 @@
                             android:id="@+id/tvGender"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/gender"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -330,7 +330,7 @@
                                 android:popupBackground="@drawable/bg_edit_profile_dropdown"
                                 android:spinnerMode="dropdown"
                                 android:textColor="@color/white"
-                                android:textSize="@dimen/_12ssp" />
+                                android:textSize="16sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivGenderDown"
@@ -349,7 +349,7 @@
                         android:fontFamily="@font/manrope_semibold"
                         android:text="Personal information"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_12ssp" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:id="@+id/llPhoneNumber"
@@ -366,11 +366,11 @@
                             android:id="@+id/tvPhoneNumber"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/phone_number"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etPhoneNumber"
                             android:layout_width="match_parent"
@@ -383,7 +383,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:inputType="phone"
                             android:maxLength="10"
                             android:maxLines="1" />
@@ -404,11 +404,11 @@
                             android:id="@+id/tvDOB"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/dob"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etDOB"
                             android:layout_width="match_parent"
@@ -421,7 +421,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:focusable="false"
                             android:inputType="date"
                             android:maxLines="1" />
@@ -442,11 +442,11 @@
                             android:id="@+id/tvEmail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/email"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etEmail"
                             android:layout_width="match_parent"
@@ -459,7 +459,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:focusable="false"
                             android:focusableInTouchMode="false"
                             android:inputType="textEmailAddress"
@@ -481,11 +481,11 @@
                             android:id="@+id/tvCountry"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/country"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etCountry"
                             android:layout_width="match_parent"
@@ -498,7 +498,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="@dimen/_12ssp"
+                            android:textSize="16sp"
                             android:focusable="false" />
                     </LinearLayout>
 
@@ -517,11 +517,11 @@
                             android:id="@+id/tvCity"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/city"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -538,7 +538,7 @@
                                 android:gravity="center_vertical"
                                 android:maxLines="1"
                                 android:textColor="@color/white"
-                                android:textSize="@dimen/_12ssp" />
+                                android:textSize="16sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivCityDown"
@@ -563,11 +563,11 @@
                             android:id="@+id/tvTopic"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_medium"
-                            android:includeFontPadding="false"
                             android:text="@string/topic"
                             android:textColor="#9A9AA0"
-                            android:textSize="@dimen/_12ssp" />
+                            android:fontFamily="@font/manrope_medium"
+                            android:textSize="13sp"
+                            android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -586,7 +586,7 @@
                                 android:hint="@string/choose_your_interest"
                                 android:textColorHint="#6E6E76"
                                 android:textColor="@color/white"
-                                android:textSize="@dimen/_12ssp" />
+                                android:textSize="16sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivTopicDown"
@@ -618,14 +618,14 @@
                 android:layout_marginHorizontal="@dimen/_12sdp"
                 android:layout_marginTop="@dimen/_8sdp"
                 android:layout_marginBottom="@dimen/_12sdp"
-                android:fontFamily="@font/manrope_semibold"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Save"
-                android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_14ssp"
-                app:backgroundTint="@color/theme" />
+                app:backgroundTint="@color/theme"
+                android:fontFamily="@font/manrope_semibold"
+                android:textSize="16sp"
+                android:textAllCaps="false"/>
 
         </LinearLayout>
 

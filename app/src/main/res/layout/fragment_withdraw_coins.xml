@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:text="Withdraw Money"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_14ssp"
+                android:textSize="18sp"
                 android:fontFamily="@font/manrope_bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -49,7 +49,7 @@
                 android:layout_height="wrap_content"
                 android:text="Cancel"
                 android:textColor="#A0A5BD"
-                android:textSize="@dimen/_11ssp"
+                android:textSize="14sp"
                 android:fontFamily="@font/manrope_semibold"
                 android:padding="@dimen/_5sdp"
                 android:background="?attr/selectableItemBackgroundBorderless"
@@ -89,7 +89,7 @@
                         android:layout_height="wrap_content"
                         android:text="Amount"
                         android:textColor="#8E93A6"
-                        android:textSize="@dimen/_10ssp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/manrope_medium" />
 
                     <!-- Large Center Amount Row -->
@@ -115,7 +115,7 @@
                             android:hint="0"
                             android:textColorHint="#33FFFFFF"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_28ssp"
+                            android:textSize="36sp"
                             android:fontFamily="@font/manrope_bold"
                             android:gravity="center"
                             android:background="@null"
@@ -147,7 +147,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_10ssp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/manrope_bold"
                             tools:text="3,962" />
 
@@ -157,7 +157,7 @@
                             android:layout_marginStart="@dimen/_3sdp"
                             android:text="AVAILABLE BALANCE"
                             android:textColor="#8E93A6"
-                            android:textSize="@dimen/_8ssp"
+                            android:textSize="11sp"
                             android:letterSpacing="0.04"
                             android:fontFamily="@font/manrope_semibold" />
 
@@ -183,7 +183,7 @@
                         android:gravity="center"
                         android:text="1,000"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_10ssp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -196,7 +196,7 @@
                         android:gravity="center"
                         android:text="1,500"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_10ssp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -209,7 +209,7 @@
                         android:gravity="center"
                         android:text="2,000"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_10ssp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -221,7 +221,7 @@
                         android:gravity="center"
                         android:text="Max"
                         android:textColor="@color/theme"
-                        android:textSize="@dimen/_10ssp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/manrope_bold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -247,7 +247,7 @@
                         android:layout_weight="1"
                         android:text="Withdraw Money To"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_11ssp"
+                        android:textSize="14sp"
                         android:fontFamily="@font/manrope_bold" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -256,7 +256,7 @@
                         android:layout_height="wrap_content"
                         android:text="+ Add Beneficiary"
                         android:textColor="@color/theme"
-                        android:textSize="@dimen/_9ssp"
+                        android:textSize="12sp"
                         android:fontFamily="@font/manrope_bold"
                         android:paddingHorizontal="@dimen/_8sdp"
                         android:paddingVertical="@dimen/_5sdp"
@@ -305,7 +305,7 @@
                             android:layout_height="wrap_content"
                             android:text="Primary Bank Account"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_11ssp"
+                            android:textSize="14sp"
                             android:fontFamily="@font/manrope_bold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -315,7 +315,7 @@
                             android:layout_marginTop="@dimen/_2sdp"
                             android:text="&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; 4327"
                             android:textColor="#8E93A6"
-                            android:textSize="@dimen/_10ssp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/manrope_medium" />
 
                     </LinearLayout>
@@ -356,7 +356,7 @@
                             android:layout_height="wrap_content"
                             android:text="Withdrawal Guidelines"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_11ssp"
+                            android:textSize="14sp"
                             android:fontFamily="@font/manrope_bold" />
 
                     </LinearLayout>
@@ -380,7 +380,7 @@
                             android:layout_height="wrap_content"
                             android:text="1. Minimum Withdrawal Amount"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_10ssp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/manrope_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -389,8 +389,8 @@
                             android:layout_marginTop="@dimen/_2sdp"
                             android:text="The minimum amount required to initiate a withdrawal is 1,000 coins."
                             android:textColor="#8E93A6"
-                            android:textSize="@dimen/_9ssp"
-                            android:lineSpacingExtra="@dimen/_2sdp"
+                            android:textSize="12sp"
+                            android:lineSpacingExtra="2dp"
                             android:fontFamily="@font/manrope_regular" />
 
                     </LinearLayout>
@@ -406,7 +406,7 @@
                             android:layout_height="wrap_content"
                             android:text="2. Withdrawal Increments"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_10ssp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/manrope_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -415,8 +415,8 @@
                             android:layout_marginTop="@dimen/_2sdp"
                             android:text="The entered coins must be in multiples of 500 (e.g., 1000, 1500, 2000, etc.)."
                             android:textColor="#8E93A6"
-                            android:textSize="@dimen/_9ssp"
-                            android:lineSpacingExtra="@dimen/_2sdp"
+                            android:textSize="12sp"
+                            android:lineSpacingExtra="2dp"
                             android:fontFamily="@font/manrope_regular" />
 
                     </LinearLayout>
@@ -445,7 +445,7 @@
                 android:layout_height="@dimen/_42sdp"
                 android:text="Confirm Withdraw"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_12ssp"
+                android:textSize="16sp"
                 android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_12sdp"

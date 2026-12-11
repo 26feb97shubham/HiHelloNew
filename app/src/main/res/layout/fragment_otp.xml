@@ -41,7 +41,7 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="@string/check_your_email"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"
+                android:textSize="22sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/iv_back"

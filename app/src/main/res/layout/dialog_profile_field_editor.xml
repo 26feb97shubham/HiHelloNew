@@ -36,7 +36,7 @@
             android:layout_weight="1"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white"
-            android:textSize="@dimen/_17ssp" />
+            android:textSize="22sp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldSave"
@@ -74,7 +74,7 @@
                 android:fontFamily="@font/manrope_medium"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="@dimen/_10ssp" />
+                android:textSize="13sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvFieldCount"
@@ -83,7 +83,7 @@
                 android:fontFamily="@font/manrope_medium"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="@dimen/_10ssp"
+                android:textSize="13sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -104,7 +104,7 @@
                 android:includeFontPadding="false"
                 android:text="@"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_15ssp"
+                android:textSize="20sp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatEditText
@@ -119,7 +119,7 @@
                 android:textColor="@color/white"
                 android:textColorHint="#6E6E76"
                 android:textCursorDrawable="@null"
-                android:textSize="@dimen/_12ssp" />
+                android:textSize="16sp" />
 
             <ProgressBar
                 android:id="@+id/pbFieldStatus"
@@ -146,9 +146,9 @@
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_9sdp"
         android:fontFamily="@font/manrope_regular"
-        android:lineSpacingExtra="@dimen/_2sdp"
+        android:lineSpacingExtra="3dp"
         android:textColor="#A6A6AB"
-        android:textSize="@dimen/_10ssp" />
+        android:textSize="13sp" />
 
     <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
     <LinearLayout
@@ -182,7 +182,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:fontFamily="@font/manrope_bold"
-                android:textSize="@dimen/_12ssp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -239,6 +239,6 @@
         android:text="Save"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="@dimen/_12ssp"
+        android:textSize="16sp"
         app:backgroundTint="@color/theme" />
 </LinearLayout>

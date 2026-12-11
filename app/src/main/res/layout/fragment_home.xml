@@ -69,7 +69,7 @@
                     android:layout_marginTop="@dimen/_2sdp"
                     android:background="@drawable/notification_dot"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_7ssp"
+                    android:textSize="9sp"
                     android:gravity="center"
                     android:paddingHorizontal="@dimen/_3sdp"
                     android:paddingVertical="1dp"
@@ -101,7 +101,7 @@
                     android:src="@drawable/home_all_button"
                     android:text=""
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_12ssp" />
+                    android:textSize="15sp" />
 
             </LinearLayout>
 

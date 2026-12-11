@@ -31,7 +31,7 @@
                 android:text="Recharge Coins"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"/>
+                android:textSize="22sp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
                 app:layout_constraintTop_toTopOf="parent"

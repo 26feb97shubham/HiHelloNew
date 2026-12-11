@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -150,7 +149,7 @@ class AdapterProfileMedia(
                 full.length <= 180 -> 11f to true
                 else -> 9f to false
             }
-            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, (sp) * UiScale.factor())
+            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
             thoughtTileText.gravity = if (centred) android.view.Gravity.CENTER
                 else android.view.Gravity.TOP or android.view.Gravity.START
             thoughtTileText.ellipsize = android.text.TextUtils.TruncateAt.END

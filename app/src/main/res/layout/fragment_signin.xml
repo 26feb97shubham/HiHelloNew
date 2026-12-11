@@ -258,7 +258,7 @@
                     android:fontFamily="@font/manrope_medium"
                     android:text="Don't have an account?"
                     android:textColor="#AAAAAA"
-                    android:textSize="@dimen/_11ssp" />
+                    android:textSize="14sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tv_do_not_have_account"
@@ -273,7 +273,7 @@
                     android:paddingVertical="@dimen/_6sdp"
                     android:text="Sign Up"
                     android:textColor="@color/theme"
-                    android:textSize="@dimen/_11ssp" />
+                    android:textSize="14sp" />
 
             </LinearLayout>
 

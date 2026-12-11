@@ -31,7 +31,7 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="Choose Feed"
             android:textColor="#E6E6EA"
-            android:textSize="@dimen/_8ssp" />
+            android:textSize="10.5sp" />
 
         <LinearLayout
             android:id="@+id/feedMenuRows"

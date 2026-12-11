@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
-            android:textSize="@dimen/_12ssp"
+            android:textSize="15sp"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white_40"
             android:visibility="gone"
@@ -87,7 +87,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="data"
-                android:textSize="@dimen/_7ssp"
+                android:textSize="9sp"
                 android:textColor="#DADADA"
                 android:fontFamily="@font/manrope_light"
                 android:layout_marginEnd="@dimen/_8sdp"
@@ -132,7 +132,7 @@
 <!--                android:layout_width="wrap_content"-->
 <!--                android:layout_height="wrap_content"-->
 <!--                android:text="datae"-->
-<!--                android:textSize="@dimen/_12sdp"-->
+<!--                android:textSize="15dp"-->
 <!--                app:layout_constraintBottom_toBottomOf="parent"-->
 <!--                app:layout_constraintStart_toStartOf="parent"-->
 <!--                android:layout_marginBottom="@dimen/_12sdp"/>-->

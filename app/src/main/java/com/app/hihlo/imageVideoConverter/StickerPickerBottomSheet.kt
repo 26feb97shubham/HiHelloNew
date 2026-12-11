@@ -107,7 +107,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         titleRow.addView(TextView(ctx).apply {
             text = "Stickers"
             setTextColor(Color.WHITE)
-            textSize = 20f * UiScale.factor()
+            textSize = 20f
             typeface = resources.getFont(R.font.manrope_semibold)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         titleRow.addView(ImageView(ctx).apply {
@@ -136,7 +136,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             hint = "Search: heart, fire, smile, dog…"
             setHintTextColor(MUTED)
             setTextColor(Color.WHITE)
-            textSize = 15f * UiScale.factor()
+            textSize = 15f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10f), 0, 0, 0)
@@ -159,7 +159,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         CATEGORIES.forEachIndexed { i, cat ->
             tabsRow.addView(TextView(ctx).apply {
                 text = cat.icon
-                textSize = 22f * UiScale.factor()
+                textSize = 22f
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
                 contentDescription = cat.title
@@ -287,7 +287,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             when (viewType) {
                 0 -> tv.apply {
                     setTextColor(MUTED)
-                    textSize = 13f * UiScale.factor()
+                    textSize = 13f
                     typeface = resources.getFont(R.font.manrope_semibold)
                     setPadding(dp(8f), dp(14f), dp(8f), dp(4f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
@@ -304,7 +304,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                 }
                 else -> tv.apply {
                     setTextColor(MUTED)
-                    textSize = 14f * UiScale.factor()
+                    textSize = 14f
                     gravity = Gravity.CENTER
                     setPadding(dp(8f), dp(12f), dp(8f), dp(12f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)

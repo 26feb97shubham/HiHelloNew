@@ -30,7 +30,7 @@
         android:gravity="center"
         android:text="@string/verify_info_title"
         android:textColor="@color/verify_white"
-        android:textSize="@dimen/_17ssp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView
@@ -40,7 +40,7 @@
         android:gravity="center"
         android:text="@string/verify_info_desc"
         android:textColor="@color/verify_white_70"
-        android:textSize="@dimen/_11ssp" />
+        android:textSize="14sp" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnSheetStart"

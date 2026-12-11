@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -180,7 +179,7 @@ object ProfileFieldEditor {
             android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         field.setSingleLine(true)
-        field.textSize = 18f * UiScale.factor()
+        field.textSize = 18f
 
         val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
         val progress = root.findViewById<View>(R.id.pbFieldStatus)
@@ -279,7 +278,7 @@ object ProfileFieldEditor {
         }
         fun text(t: String, sizeSp: Float, color: Int, fontId: Int, top: Int) = TextView(context).apply {
             text = t
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, (sizeSp) * UiScale.factor())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
             setTextColor(color)
             typeface = font(fontId) ?: Typeface.DEFAULT
             gravity = Gravity.CENTER

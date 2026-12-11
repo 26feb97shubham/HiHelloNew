@@ -14,7 +14,7 @@
         android:backgroundTint="@color/white"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="@dimen/_12ssp"
+        android:textSize="15sp"
         android:textColor="@color/black"
         android:fontFamily="@font/manrope_regular"
         android:text="How are you?">

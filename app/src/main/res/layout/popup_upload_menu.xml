@@ -61,7 +61,7 @@
                         android:includeFontPadding="false"
                         android:text="Thought"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_12ssp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
@@ -71,7 +71,7 @@
                         android:includeFontPadding="false"
                         android:text="Share what&#x2019;s on your mind"
                         android:textColor="#A3A3AA"
-                        android:textSize="@dimen/_10ssp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -121,7 +121,7 @@
                         android:includeFontPadding="false"
                         android:text="Post"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_12ssp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
@@ -131,7 +131,7 @@
                         android:includeFontPadding="false"
                         android:text="Share a photo or video"
                         android:textColor="#A3A3AA"
-                        android:textSize="@dimen/_10ssp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -181,7 +181,7 @@
                         android:includeFontPadding="false"
                         android:text="Story"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_12ssp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
@@ -191,7 +191,7 @@
                         android:includeFontPadding="false"
                         android:text="Visible for 24 hours"
                         android:textColor="#A3A3AA"
-                        android:textSize="@dimen/_10ssp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -241,7 +241,7 @@
                         android:includeFontPadding="false"
                         android:text="Clip"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_12ssp" />
+                        android:textSize="15sp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
@@ -251,7 +251,7 @@
                         android:includeFontPadding="false"
                         android:text="Upload a short video"
                         android:textColor="#A3A3AA"
-                        android:textSize="@dimen/_10ssp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView

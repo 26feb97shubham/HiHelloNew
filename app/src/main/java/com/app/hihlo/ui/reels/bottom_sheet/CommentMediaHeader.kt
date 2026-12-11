@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.reels.bottom_sheet
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -101,7 +100,7 @@ object CommentMediaHeader {
             area.addView(TextView(ctx).apply {
                 this.text = text
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, (17f) * UiScale.factor())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                 gravity = Gravity.CENTER
                 maxLines = 8
                 ellipsize = android.text.TextUtils.TruncateAt.END

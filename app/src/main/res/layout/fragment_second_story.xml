@@ -123,7 +123,7 @@
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="@dimen/_9ssp"
+                    android:textSize="12sp"
                     android:textColor="@color/white"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -165,7 +165,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_8ssp"
+                        android:textSize="10sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -186,7 +186,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_8ssp"
+                        android:textSize="10sp"
                         tools:text="19 hr" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -254,7 +254,7 @@
                     android:layout_marginStart="@dimen/_4sdp"
                     android:text="65"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_12ssp"
+                    android:textSize="16sp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
             </LinearLayout>
@@ -300,7 +300,7 @@
                 android:layout_height="wrap_content"
                 android:hint="Message"
                 android:fontFamily="@font/manrope_regular"
-                android:textSize="@dimen/_11ssp"
+                android:textSize="14sp"
                 android:textColorHint="@color/white"
                 android:textColor="@color/white"/>
 

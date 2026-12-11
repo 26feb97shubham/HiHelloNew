@@ -17,7 +17,7 @@
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="15sp"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white_40"
 
@@ -72,7 +72,7 @@
 <!--                    android:maxLines="1"-->
 <!--                    android:text=""-->
 <!--                    android:textColor="@color/white"-->
-<!--                    android:textSize="@dimen/_9ssp"-->
+<!--                    android:textSize="12sp"-->
 <!--                    android:layout_marginEnd="@dimen/_8sdp"-->
 <!--                    app:layout_constraintStart_toStartOf="parent"-->
 <!--                    app:layout_constraintEnd_toEndOf="parent"-->
@@ -86,7 +86,7 @@
 <!--                    android:fontFamily="@font/manrope_light"-->
 <!--                    android:text="i ma jasnjndf odsanodsa fansdonfas dfoasd fosajdofasd fosad fas dofsaodnfoa dsfoas dojasodfjasd foadsfjoisajdof aoasjdf saodfas dfosajdf aodsf aodsjfoasd "-->
 <!--                    android:textColor="@color/white"-->
-<!--                    android:textSize="@dimen/_9ssp"-->
+<!--                    android:textSize="12sp"-->
 <!--                    android:layout_marginEnd="@dimen/_8sdp"-->
 <!--                    app:layout_constraintStart_toStartOf="parent"-->
 <!--                    app:layout_constraintEnd_toEndOf="parent"-->
@@ -114,7 +114,7 @@
                 android:fontFamily="@font/manrope_regular"
                 android:text="i ma jasnjndf odsanodsa fansdonfas dfoasd fosajdofasd fosad fas dofsaodnfoa dsfoas dojasodfjasd foadsfjoisajdof aoasjdf saodfas dfosajdf aodsf aodsjfoasd "
                 android:textColor="@color/white"
-                android:textSize="@dimen/_9ssp"
+                android:textSize="12sp"
                 android:layout_marginEnd="@dimen/_8sdp"/>
 
                             <View
@@ -137,7 +137,7 @@
                 android:text=""
                 android:paddingEnd="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_regular"
-                android:textSize="@dimen/_11ssp" />
+                android:textSize="14sp" />
             <androidx.appcompat.widget.AppCompatTextView
                 app:layout_constraintEnd_toStartOf="@id/statusIcon"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -147,11 +147,11 @@
                 android:layout_marginEnd="@dimen/_4sdp"
                 app:layout_goneMarginStart="@dimen/_8sdp"
                 android:text="Today, 8.34pm"
-                android:textSize="@dimen/_7ssp"
                 android:id="@+id/timeView"
                 android:textColor="#DADADA"
-                android:fontFamily="@font/manrope_regular"
-                android:layout_marginStart="@dimen/_4sdp" />
+                android:layout_marginStart="@dimen/_4sdp"
+                android:fontFamily="@font/manrope_light"
+                android:textSize="9sp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="visible"
                 app:layout_constraintEnd_toEndOf="parent"

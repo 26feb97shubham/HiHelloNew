@@ -52,7 +52,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="User Name"
-                            android:fontFamily="@font/manrope_semibold"
+                            android:fontFamily="@font/golos_text_semibold"
                             android:textColor="@android:color/white"
                             android:textSize="15sp"
                             android:maxLines="1"
@@ -63,7 +63,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@username"
-                            android:fontFamily="@font/manrope_regular"
+                            android:fontFamily="@font/golos_text_regular"
                             android:textColor="#9E9E9E"
                             android:textSize="12sp"
                             android:maxLines="1"
@@ -79,7 +79,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="4dp"
                         android:text="Follow"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         android:textColor="@android:color/white"
                         android:textSize="12sp"
                         android:background="@drawable/bg_unfollow_dialog"
@@ -115,7 +115,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Option 1"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@android:color/white"
                         android:textSize="16sp" />
                 </LinearLayout>
@@ -140,7 +140,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Option 2"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@android:color/white"
                         android:textSize="16sp" />
                 </LinearLayout>
@@ -166,7 +166,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Option 3"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@android:color/white"
                         android:textSize="16sp" />
                 </LinearLayout>
@@ -192,7 +192,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Option 4"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@android:color/white"
                         android:textSize="16sp" />
                 </LinearLayout>

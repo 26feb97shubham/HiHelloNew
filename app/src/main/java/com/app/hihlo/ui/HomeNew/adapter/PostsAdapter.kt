@@ -109,7 +109,6 @@ class PostsAdapter(
 
     companion object {
         /** Thought posts show this many lines before "See more". */
-        private const val THOUGHT_LINES = 6
 
         /**
          * Feed cards are the FULL screen width on every phone (Ajay, 2026-12-08), with rounded
@@ -694,14 +693,16 @@ class PostsAdapter(
                         caption = post.caption,
                         isThought = isThought,
                         alreadyReposted = post.isReposted == 1
-                    )
+                    ),
+                    icon = binding.repostImage
                 ) { reposted ->
                     val was = post.isReposted == 1
                     post.isReposted = if (reposted) 1 else 0
                     if (was != reposted) {
                         post.repostsCount = ((post.repostsCount ?: 0) + if (reposted) 1 else -1).coerceAtLeast(0)
                     }
-                    if (adapterPosition == pos) bindRepost(post)
+                    // The icon itself is drawn by the repost spin (RepostAnimator).
+                    if (adapterPosition == pos) bindRepost(post, drawIcon = false)
                 }
             }
             binding.repostImage.setOnClickListener(repostClick)
@@ -1272,10 +1273,15 @@ class PostsAdapter(
                     // Feed "more" (Ajay, 2026-12-08): the chevron opens the rest of the caption
                     // right below the first line, in the card; again closes it.
                     val captionKey = post.id.toString()
+                    val startOpen = expandedCaptions.contains(captionKey)
+                    layoutCaptionChevron(startOpen)
                     com.app.hihlo.utils.MoreTextSheet.bindInline(
                         binding.captionCollapsed, binding.moreLessText, 1,
-                        startExpanded = expandedCaptions.contains(captionKey)
-                    ) { open -> if (open) expandedCaptions.add(captionKey) else expandedCaptions.remove(captionKey) }
+                        startExpanded = startOpen
+                    ) { open ->
+                        if (open) expandedCaptions.add(captionKey) else expandedCaptions.remove(captionKey)
+                        layoutCaptionChevron(open)
+                    }
                 } else {
                     binding.captionCollapsed.text = ""
                     binding.captionExpanded.text = ""
@@ -1284,6 +1290,20 @@ class PostsAdapter(
                 }
                 bindThought(post, isThought)
             }
+        }
+
+        /**
+         * Caption runs the full card width (Ajay 2026-12-11). Collapsed: one line with room
+         * for the chevron at its end. Open: every line full width (justified in XML) and
+         * the chevron drops under the last line, right side.
+         */
+        private fun layoutCaptionChevron(open: Boolean) {
+            val ctx = binding.root.context
+            binding.captionCollapsed.setPadding(
+                0, 0,
+                if (open) 0 else 32.toPx(ctx),
+                if (open) 22.toPx(ctx) else 0
+            )
         }
 
         /**
@@ -1296,7 +1316,7 @@ class PostsAdapter(
          * action row. Backend has no repost API yet, so this shows only when the feed
          * item carries `reposted_by`.
          */
-        private fun bindRepost(post: Post) {
+        private fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
             binding.repostHeader.isVisible = by != null
             if (by != null) {
@@ -1323,8 +1343,15 @@ class PostsAdapter(
             }
             binding.repostCount.text = RTVariable.formatCount(post.repostsCount ?: 0)
             val reposted = post.isReposted == 1
-            val tint = if (reposted) android.graphics.Color.parseColor("#FF2D55") else android.graphics.Color.WHITE
-            binding.repostImage.setColorFilter(tint)
+            val tint = if (reposted) com.app.hihlo.ui.repost.RepostAnimator.PINK else android.graphics.Color.WHITE
+            // Reposted = pink arrows with a check in the middle (Instagram-style, 2026-12-11).
+            if (drawIcon) {
+                binding.repostImage.animate().cancel()
+                binding.repostImage.rotation = 0f
+                binding.repostImage.scaleX = 1f
+                binding.repostImage.scaleY = 1f
+                com.app.hihlo.ui.repost.RepostAnimator.applyState(binding.repostImage, reposted)
+            }
             binding.repostCount.setTextColor(tint)
         }
 
@@ -1347,14 +1374,57 @@ class PostsAdapter(
             }
             tv.text = spannable
             tv.visibility = View.VISIBLE
-            // Up to THOUGHT_LINES lines; when cut, the "more" chevron opens the rest of the
-            // thought right here below, in the card, like Instagram's caption "more" (Ajay,
-            // 2026-12-10: no bottom sheet). Tapping again closes it.
-            val thoughtKey = "thought_" + post.id
-            com.app.hihlo.utils.MoreTextSheet.bindInline(
-                tv, more, THOUGHT_LINES,
-                startExpanded = expandedCaptions.contains(thoughtKey)
-            ) { open -> if (open) expandedCaptions.add(thoughtKey) else expandedCaptions.remove(thoughtKey) }
+            more.visibility = View.GONE
+            // Ajay 2026-12-11 (replaces the 6-line "more"): the whole thought shows, as tall as
+            // it is. Once it would be taller than a 1:1 square of the card width, the box stops
+            // at that square and the text scrolls inside it, with a thin line (scrollbar) at the
+            // side. Inner drags win over the feed until the text hits its top / bottom.
+            val ctx = tv.context
+            val boxWidth = (if (binding.root.width > 0) binding.root.width
+                else ctx.resources.displayMetrics.widthPixels) - 24.toPx(ctx)
+            tv.maxLines = Int.MAX_VALUE
+            tv.ellipsize = null
+            tv.maxHeight = boxWidth
+            tv.setOnClickListener(null)
+            tv.scrollTo(0, 0)
+            setThoughtScrollable(tv, false)
+            tv.post {
+                val layout = tv.layout ?: return@post
+                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                setThoughtScrollable(tv, layout.height > inner + 1)
+            }
+        }
+
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        private fun setThoughtScrollable(tv: android.widget.TextView, scrollable: Boolean) {
+            tv.isVerticalScrollBarEnabled = scrollable
+            tv.isScrollbarFadingEnabled = false
+            tv.setPadding(tv.paddingLeft, tv.paddingTop, if (scrollable) 10.toPx(tv.context) else 0, tv.paddingBottom)
+            if (!scrollable) {
+                tv.movementMethod = null
+                tv.setOnTouchListener(null)
+                return
+            }
+            tv.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
+            var lastY = 0f
+            tv.setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        lastY = e.y
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        val dy = e.y - lastY
+                        lastY = e.y
+                        // Finger down = content goes back to the top (-1); up = towards the end.
+                        val canGo = if (dy > 0) v.canScrollVertically(-1) else v.canScrollVertically(1)
+                        v.parent?.requestDisallowInterceptTouchEvent(canGo || dy == 0f)
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
         }
 
         fun showDoubleTapHeart(tapX: Float = -1f, tapY: Float = -1f) {

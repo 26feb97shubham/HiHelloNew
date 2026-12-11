@@ -39,7 +39,7 @@
                 android:text="Filters"
                 android:textColor="@color/white"
                 android:textSize="18sp"
-                android:fontFamily="@font/manrope_bold"
+                android:fontFamily="@font/golos_text_bold"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -67,7 +67,7 @@
                     android:text="Search by"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    android:fontFamily="@font/manrope_medium" />
+                    android:fontFamily="@font/golos_text_medium" />
 
                 <RadioGroup
                     android:id="@+id/rgGender"
@@ -90,7 +90,7 @@
                         android:paddingVertical="10dp"
                         android:text="All"
                         android:textColor="@color/selector_filter_text"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         android:checked="true" />
 
                     <RadioButton
@@ -106,7 +106,7 @@
                         android:paddingVertical="10dp"
                         android:text="Men"
                         android:textColor="@color/selector_filter_text"
-                        android:fontFamily="@font/manrope_medium" />
+                        android:fontFamily="@font/golos_text_medium" />
 
                     <RadioButton
                         android:id="@+id/rbFemale"
@@ -121,7 +121,7 @@
                         android:paddingVertical="10dp"
                         android:text="Women"
                         android:textColor="@color/selector_filter_text"
-                        android:fontFamily="@font/manrope_medium" />
+                        android:fontFamily="@font/golos_text_medium" />
 
                     <RadioButton
                         android:id="@+id/rbOther"
@@ -135,7 +135,7 @@
                         android:paddingVertical="10dp"
                         android:text="Other"
                         android:textColor="@color/selector_filter_text"
-                        android:fontFamily="@font/manrope_medium" />
+                        android:fontFamily="@font/golos_text_medium" />
 
                 </RadioGroup>
 
@@ -152,7 +152,7 @@
                         android:text="City"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -164,7 +164,7 @@
                         android:text="Reset"
                         android:textColor="#B90A66"
                         android:textSize="14sp"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -189,7 +189,7 @@
                         android:textColorHint="#888888"
                         android:textColor="#B90A66"
                         android:textSize="15sp"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toStartOf="@+id/ivClearLocation"
                         app:layout_constraintTop_toTopOf="parent"
@@ -221,7 +221,7 @@
                         android:text="Category"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -233,7 +233,7 @@
                         android:text="Reset"
                         android:textColor="#B90A66"
                         android:textSize="14sp"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -258,7 +258,7 @@
                         android:textColorHint="#888888"
                         android:textColor="#B90A66"
                         android:textSize="15sp"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toStartOf="@+id/ivArrowDown"
                         app:layout_constraintTop_toTopOf="parent"
@@ -299,7 +299,7 @@
                         android:text="Only verified profiles"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         app:layout_constraintStart_toEndOf="@+id/ivVerifiedBadge"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -339,7 +339,7 @@
                         android:text="Only online"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         app:layout_constraintStart_toEndOf="@+id/ivOnlineBadge"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent" />
@@ -378,7 +378,7 @@
             android:textColor="@color/white"
             android:textAllCaps="false"
             android:textSize="16sp"
-            android:fontFamily="@font/manrope_bold" />
+            android:fontFamily="@font/golos_text_bold" />
 
         <!--
             Navigation-bar spacer: height is set in code to

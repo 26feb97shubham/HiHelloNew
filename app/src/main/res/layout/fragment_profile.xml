@@ -135,7 +135,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:ellipsize="end"
-                            android:fontFamily="@font/manrope_bold"
+                            android:fontFamily="@font/golos_text_bold"
                             android:maxLines="1"
                             android:textColor="@color/white"
                             android:textSize="15.3sp" />
@@ -154,7 +154,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_marginTop="2dp"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         android:text=""
                         android:textColor="#D4D4D8"
                         android:textSize="13.7sp"
@@ -231,7 +231,7 @@
                                 android:id="@+id/addSocialLinkText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/manrope_medium"
+                                android:fontFamily="@font/golos_text_medium"
                                 android:text="+ Link"
                                 android:textColor="#E0E0E0"
                                 android:textSize="13sp" />
@@ -259,7 +259,7 @@
                         android:layout_marginTop="10dp"
                         android:layout_marginEnd="8dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         android:lineSpacingExtra="4dp"
                         android:maxLines="3"
                         android:textColor="@color/white"
@@ -395,7 +395,7 @@
                         android:layout_marginEnd="6dp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/black_303030"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:gravity="center"
                         android:paddingVertical="9dp"
                         android:text="Follow"
@@ -412,7 +412,7 @@
                         android:layout_marginStart="6dp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/theme"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:gravity="center"
                         android:paddingVertical="9dp"
                         android:text="Message"
@@ -465,7 +465,7 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_semibold"
+                            android:fontFamily="@font/golos_text_semibold"
                             android:text="Edit Profile"
                             android:textColor="@color/white"
                             android:textSize="16sp" />
@@ -496,7 +496,7 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/manrope_semibold"
+                            android:fontFamily="@font/golos_text_semibold"
                             android:text="Share"
                             android:textColor="@color/white"
                             android:textSize="16sp" />

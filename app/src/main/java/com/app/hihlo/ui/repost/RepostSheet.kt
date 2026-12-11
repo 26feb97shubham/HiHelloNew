@@ -28,7 +28,9 @@ import com.google.android.material.shape.CornerFamily
 import com.google.android.material.snackbar.Snackbar
 
 /**
- * Repost flow (Ajay, 2026-12-09): the Repost icon on a Home post card or on a Clip opens
+ * Repost flow. Since 2026-12-11 (Ajay) the Repost icon asks in a confirm popup and then
+ * spins into the reposted icon ([RepostAnimator]); the older full page below is unused.
+ * 2026-12-09: the Repost icon on a Home post card or on a Clip opened
  * this full page (was a bottom sheet until 2026-12-09). It previews the repost card from Ajay's mockup ("<you> reposted" over the
  * original post: creator, media, caption), lets you add an optional caption, then
  * Repost. If you already reposted it, the button is "Undo repost".
@@ -60,11 +62,58 @@ object RepostSheet {
         id != null && RepostStore.isReposted(context, RepostStore.key(kind, id))
 
     /**
-     * Opens the Repost PAGE (Ajay, 2026-12-09: a full page, not a bottom sheet): Back + title
-     * on top, a roomy caption box, the "<you> reposted" preview card, and the Repost button
-     * fixed at the bottom (it rides above the keyboard).
+     * Repost / Undo repost (Ajay 2026-12-11, replaces the full Repost page): a confirm popup
+     * (same dark card as Delete), then the repost is saved and [icon] (the tapped Repost icon)
+     * plays the Instagram-style spin into the pink "arrows + check" icon. Undo is the same:
+     * popup, then the reverse spin and the check goes away. [onChanged] runs right after the
+     * confirm; when [icon] is given the caller should let the animation draw the new state.
      */
-    fun show(context: Context, target: Target, onChanged: (reposted: Boolean) -> Unit) {
+    fun show(
+        context: Context,
+        target: Target,
+        icon: ImageView? = null,
+        onChanged: (reposted: Boolean) -> Unit
+    ) {
+        val activity = context.findActivity() ?: return
+        val key = RepostStore.key(target.kind, target.id)
+        val reposted = target.alreadyReposted || RepostStore.isReposted(activity, key)
+        val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
+        if (reposted) {
+            com.app.hihlo.utils.DeleteConfirmDialog.show(
+                activity,
+                title = "Undo repost?",
+                message = "This $what will be removed from your profile and from your followers' feeds.",
+                yesText = "Undo",
+                iconRes = R.drawable.ic_clip_repost
+            ) {
+                RepostStore.remove(activity, key)
+                sendToServer(target, null)
+                icon?.let { RepostAnimator.play(it, false) }
+                onChanged(false)
+            }
+        } else {
+            com.app.hihlo.utils.DeleteConfirmDialog.show(
+                activity,
+                title = "Repost this $what?",
+                message = "It will show on your profile and in your followers' feeds.",
+                yesText = "Repost",
+                iconRes = R.drawable.ic_clip_repost
+            ) {
+                RepostStore.save(activity, key, "")
+                sendToServer(target, "")
+                icon?.let { RepostAnimator.play(it, true) }
+                onChanged(true)
+            }
+        }
+    }
+
+    /**
+     * The old full Repost PAGE (2026-12-09, caption + preview). Not opened any more since
+     * Ajay's 2026-12-11 ask (popup + animation instead); kept for when a repost caption
+     * comes back.
+     */
+    @Suppress("unused")
+    private fun showFullPage(context: Context, target: Target, onChanged: (reposted: Boolean) -> Unit) {
         val activity = context.findActivity() ?: return
         val dm = activity.resources.displayMetrics
         fun dp(v: Float) = (v * dm.density).toInt()
@@ -80,7 +129,7 @@ object RepostSheet {
         val myName = listOf(me?.fullName, me?.name).firstOrNull { isRealName(it) }?.trim()
             ?: me?.name?.trim()?.removePrefix("@")?.takeIf { it.isNotEmpty() } ?: handle
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
-        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
+        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_semibold) } catch (e: Exception) { null }
 
         val dialog = androidx.activity.ComponentDialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val page = LinearLayout(activity).apply {
@@ -385,8 +434,8 @@ object RepostSheet {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
-        val bold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_bold) } catch (e: Exception) { null }
+        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_semibold) } catch (e: Exception) { null }
+        val bold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_bold) } catch (e: Exception) { null }
         nameRow.addView(TextView(activity).apply {
             text = name
             setTextColor(Color.WHITE)

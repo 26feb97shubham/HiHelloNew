@@ -212,6 +212,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         ) { _, _ ->
             // Re-tapping Home when already on Home -> ensure header is visible and scroll to top
             isHeaderHidden = false
+            (activity as? HomeActivity)?.setHomeBottomBarHidden(false)
             binding.appBar.setExpanded(true, true)
             binding.appBar.animate().translationY(0f).setDuration(150).start()
             binding.clHeader.animate().translationY(0f).setDuration(150).start()
@@ -337,6 +338,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
      */
     private fun updateHeaderOnScroll(rv: RecyclerView, dy: Int) {
         val b = _binding ?: return
+        // Ajay 2026-12-11: the bottom nav hides / returns with the scroll too (Twitter-style).
+        (activity as? HomeActivity)?.onPageScrolled(rv, dy)
         val atTop = !rv.canScrollVertically(-1)
         val hide = when {
             atTop -> false
@@ -351,7 +354,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .translationY(if (hide) -b.appBar.height.toFloat() else 0f)
             .setDuration(180)
             .start()
-        // Ajay 2026-12-10 (2nd): only the header hides on scroll; the bottom nav always stays.
     }
 
     /** The glass bottom bar floats over the feed, so the list's last post can scroll above it. */
@@ -1904,7 +1906,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         holdFeedVideoForUpload = false
         // Home shows the "Upload Done" card itself while it is on screen.
         BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
-        (requireActivity() as? HomeActivity)?.animateShowBottomNav()
+        (requireActivity() as? HomeActivity)?.let { it.animateShowBottomNav(); it.setHomeBottomBarHidden(false) }
         binding.root.post { padFeedForBottomBar() }
         // Coming back: header and bottom bar both start visible (they move together).
         if (isHeaderHidden) {

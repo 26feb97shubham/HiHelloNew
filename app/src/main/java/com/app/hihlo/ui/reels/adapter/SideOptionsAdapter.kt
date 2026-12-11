@@ -44,6 +44,7 @@ class SideOptionsAdapter(
 
     /** Set by [update] when the like state really changed, so the next bind animates. */
     private var pendingLikeAnimation = false
+    private var pendingRepostAnimation = false
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.apply {
@@ -74,7 +75,9 @@ class SideOptionsAdapter(
                     } else {
                         root.setOnClickListener {
                             com.app.hihlo.ui.repost.RepostSheet.show(root.context, target) {
-                                notifyItemChanged(REEL_SIDE_ROW_REPOST)
+                                // Rebind (same holders) and spin the icon into its new state.
+                                pendingRepostAnimation = true
+                                notifyDataSetChanged()
                             }
                         }
                     }
@@ -111,8 +114,22 @@ class SideOptionsAdapter(
 
             image.setImageResource(list[position])
             image.drawable?.mutate()?.alpha = 255
-            if (position == REEL_SIDE_ROW_REPOST && isRepostedHere(root.context)) {
-                image.setColorFilter(android.graphics.Color.parseColor("#FF2D55"))
+            if (position == REEL_SIDE_ROW_REPOST) {
+                // Reposted = pink arrows with a check (Ajay 2026-12-11); after the popup the
+                // icon spins from the old state into the new one (RepostAnimator).
+                val reposted = isRepostedHere(root.context)
+                val animate = pendingRepostAnimation
+                pendingRepostAnimation = false
+                image.animate().cancel()
+                image.rotation = 0f
+                image.scaleX = 1f
+                image.scaleY = 1f
+                if (animate) {
+                    com.app.hihlo.ui.repost.RepostAnimator.applyState(image, !reposted)
+                    com.app.hihlo.ui.repost.RepostAnimator.play(image, reposted)
+                } else {
+                    com.app.hihlo.ui.repost.RepostAnimator.applyState(image, reposted)
+                }
             } else {
                 image.clearColorFilter()
             }
@@ -137,7 +154,8 @@ class SideOptionsAdapter(
                     )
                     image.drawable?.mutate()?.alpha = 255
                 }
-            } else {
+            } else if (position != REEL_SIDE_ROW_REPOST) {
+                // (The repost row resets itself above, and may be mid-spin.)
                 image.animate().cancel()
                 image.scaleX = 1f
                 image.scaleY = 1f

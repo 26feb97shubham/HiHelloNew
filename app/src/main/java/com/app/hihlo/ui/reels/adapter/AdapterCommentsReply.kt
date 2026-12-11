@@ -294,7 +294,7 @@ class AdapterCommentsReply(
         val density = context.resources.displayMetrics.density
         val dpValue = 13.5f * (scaledDensity / density)
         val context = textView.context
-        val mentionTypeface: Typeface? = ResourcesCompat.getFont(context, R.font.manrope_semibold)
+        val mentionTypeface: Typeface? = ResourcesCompat.getFont(context, R.font.golos_text_semibold)
         val rawComment = reply.reply
         if (rawComment.isNullOrEmpty()) {
             textView.text = ""

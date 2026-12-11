@@ -42,6 +42,6 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/white"
         android:textSize="11sp"
-        android:fontFamily="@font/manrope_medium"
+        android:fontFamily="@font/golos_text_medium"
         android:text="Normal" />
 </LinearLayout>

@@ -285,13 +285,13 @@ object ProfileFieldEditor {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(top) })
         }
-        text("Discard changes?", 17f, Color.WHITE, R.font.manrope_bold, 0)
-        text("If you go back now, you will lose your changes.", 14f, Color.parseColor("#C8C8CC"), R.font.manrope_regular, 6)
-        text("Discard changes", 15f, context.getColor(R.color.theme), R.font.manrope_bold, 18).apply {
+        text("Discard changes?", 17f, Color.WHITE, R.font.golos_text_bold, 0)
+        text("If you go back now, you will lose your changes.", 14f, Color.parseColor("#C8C8CC"), R.font.golos_text_regular, 6)
+        text("Discard changes", 15f, context.getColor(R.color.theme), R.font.golos_text_bold, 18).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss(); onDiscard() }
         }
-        text("Keep editing", 15f, Color.WHITE, R.font.manrope_medium, 0).apply {
+        text("Keep editing", 15f, Color.WHITE, R.font.golos_text_medium, 0).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss() }
         }

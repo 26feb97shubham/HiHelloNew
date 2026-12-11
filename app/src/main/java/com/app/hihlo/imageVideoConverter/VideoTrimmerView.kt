@@ -132,10 +132,10 @@ class VideoTrimmerView @JvmOverloads constructor(
 
     // ── Paints ─────────────────────────────────────────────────────────────
     private val semibold: Typeface? = try {
-        ResourcesCompat.getFont(context, R.font.manrope_semibold)
+        ResourcesCompat.getFont(context, R.font.golos_text_semibold)
     } catch (e: Exception) { null }
     private val bold: Typeface? = try {
-        ResourcesCompat.getFont(context, R.font.manrope_bold)
+        ResourcesCompat.getFont(context, R.font.golos_text_bold)
     } catch (e: Exception) { null }
 
     private val accent = Color.parseColor("#FF4FA3")

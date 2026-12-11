@@ -183,7 +183,8 @@ class PostCaptionPage private constructor(
         val freeH = pager.height.takeIf { it > 0 } ?: return
         // Same small card as the story / video caption page (at most 60% of the screen
         // wide), so the neighbours peek in on both sides when there are several items.
-        val (w, h) = com.app.hihlo.utils.StoryCardLayout.captionPreviewSize(activity, ratio, freeH)
+        val (w, h) = if (items.size == 1) singleCardSize(screenW, freeH)
+            else com.app.hihlo.utils.StoryCardLayout.captionPreviewSize(activity, ratio, freeH)
         val cardW = w.toFloat()
         val cardH = h.toFloat()
         val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
@@ -206,6 +207,25 @@ class PostCaptionPage private constructor(
                 ?.scrollToPositionWithOffset(pager.currentItem, 0)
             rv.post { pager.requestTransform() }
         }
+    }
+
+    /**
+     * Single photo / video (Ajay 2026-12-11): the card is the screen width with a small
+     * side margin and its height follows the post's ratio, like the post will look in the
+     * feed. Only when that is taller than the free space does it shrink, keeping the ratio.
+     * The 3dp gradient ring sits outside the media, so the ratio is applied inside it.
+     */
+    private fun singleCardSize(screenW: Int, freeH: Int): Pair<Int, Int> {
+        val d = activity.resources.displayMetrics.density
+        val ring = 2 * (3 * d)
+        val r = if (ratio > 0f) ratio else 1f
+        var w = screenW - 2 * (12 * d)
+        var h = (w - ring) / r + ring
+        if (h > freeH) {
+            h = freeH.toFloat()
+            w = (h - ring) * r + ring
+        }
+        return Pair(w.toInt(), h.toInt())
     }
 
     private fun updateCounter(position: Int) {

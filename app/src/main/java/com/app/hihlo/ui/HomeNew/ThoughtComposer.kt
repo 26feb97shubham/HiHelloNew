@@ -34,10 +34,11 @@ import com.bumptech.glide.Glide
 
 /**
  * "Thought" composer from Ajay's Thought Flow design (a Twitter-like text post):
- *  - full screen, slides up; close, "New Thought", Post (grey until there is text,
- *    then the app's pink gradient)
+ *  - full screen, slides up; close, "New Thought", a done check at the top right and an
+ *    Upload button at the bottom (both grey until there is text; both post)
  *  - avatar, name and an audience chip: Everyone / Followers / Following
- *  - big text box, "What's on your mind?"
+ *  - big full-width text box, "What's on your mind?", in a NestedScrollView so long
+ *    text scrolls smoothly
  *  - counter "n/2000" with a ring; over 2000 turns red and Post is disabled
  *
  * Post sends add-post with only assetType "T" and the text as the caption (what the
@@ -99,7 +100,8 @@ object ThoughtComposer {
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm).toInt()
 
         val et = view.findViewById<EditText>(R.id.etThought)
-        val btnPost = view.findViewById<TextView>(R.id.btnThoughtPost)
+        val btnDone = view.findViewById<ImageView>(R.id.btnThoughtDone)
+        val btnUpload = view.findViewById<View>(R.id.btnThoughtUpload)
         val tvCount = view.findViewById<TextView>(R.id.tvThoughtCount)
         val ring = CounterRing(activity)
         view.findViewById<FrameLayout>(R.id.thoughtRingHolder).addView(ring, FrameLayout.LayoutParams(-1, -1))
@@ -186,9 +188,13 @@ object ThoughtComposer {
             tvCount.setTextColor(if (n > MAX_LENGTH) 0xFFFF4D4D.toInt() else 0xFF8B8B94.toInt())
             ring.progress = (n.toFloat() / MAX_LENGTH).coerceIn(0f, 1f)
             ring.over = n > MAX_LENGTH
-            btnPost.isEnabled = ok
-            btnPost.setBackgroundResource(if (ok) R.drawable.bg_thought_post_on else R.drawable.bg_thought_post_off)
-            btnPost.setTextColor(if (ok) Color.WHITE else 0xFF6B6B74.toInt())
+            btnDone.isEnabled = ok
+            btnDone.setBackgroundResource(if (ok) R.drawable.bg_story_caption_done else R.drawable.bg_thought_done_off)
+            btnDone.imageTintList = android.content.res.ColorStateList.valueOf(
+                if (ok) Color.WHITE else 0xFF6B6B74.toInt()
+            )
+            btnUpload.isEnabled = ok
+            btnUpload.alpha = if (ok) 1f else 0.45f
         }
         et.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -209,9 +215,11 @@ object ThoughtComposer {
             dialog.dismiss()
         }
 
-        btnPost.setOnClickListener {
+        // The cursor line stays in view by itself: the EditText asks the NestedScrollView
+        // (thoughtScroll) for its rectangle as it grows.
+        val post = View.OnClickListener {
             val text = et.text?.toString()?.trim().orEmpty()
-            if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@setOnClickListener
+            if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@OnClickListener
             val token = "Bearer " + (me?.authToken ?: "")
             hideKeyboard()
             // Same as posts / clips / stories: the composer closes at once and the
@@ -224,12 +232,14 @@ object ThoughtComposer {
                 if (res.status == 1) {
                     BackgroundUploadManager.Outcome(true, null)
                 } else {
-                    BackgroundUploadManager.Outcome(false, res.message.ifBlank { "Couldn't post your Thought" })
+                    BackgroundUploadManager.Outcome(false, (res.message as String?)?.takeIf { it.isNotBlank() } ?: "Couldn't post your Thought")
                 }
             }
             dialog.dismiss()
             onPosted()
         }
+        btnDone.setOnClickListener(post)
+        btnUpload.setOnClickListener(post)
 
         dialog.show()
         et.requestFocus()

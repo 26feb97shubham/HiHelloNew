@@ -43,7 +43,8 @@
                 android:text="Comments"
                 android:textColor="@color/white"
                 android:visibility="gone"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:textSize="14sp"/>
         </LinearLayout>
 
@@ -89,7 +90,8 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:text="No comments yet"
                 android:textColor="@color/white"
                 android:textSize="22sp" />
@@ -98,7 +100,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_8sdp"
-                android:fontFamily="@font/app_font_regular"
+                android:fontFamily="sans-serif"
                 android:text="Start the conversation."
                 android:textColor="#B3FFFFFF"
                 android:textSize="14sp" />
@@ -166,7 +168,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_bold"
+                                android:fontFamily="sans-serif"
+                                android:textFontWeight="700"
                                 android:maxLines="1"
                                 android:text="Creator"
                                 android:textColor="@color/white"
@@ -204,7 +207,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="sans-serif"
+                                android:textFontWeight="600"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
                                 android:textSize="11sp" />
@@ -223,7 +227,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="sans-serif"
+                                android:textFontWeight="600"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
                                 android:textSize="11sp" />
@@ -234,7 +239,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:fontFamily="@font/app_font_regular"
+                            android:fontFamily="sans-serif"
                             android:textColor="#A0A0A0"
                             android:textSize="11sp"
                             android:visibility="gone" />
@@ -245,7 +250,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/_25sdp"
                         android:backgroundTint="@android:color/transparent"
-                        android:fontFamily="@font/app_font_bold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="700"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:letterSpacing="0"
@@ -266,7 +272,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_6sdp"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/white"
                     android:textSize="13.5sp" />
@@ -277,7 +283,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_3sdp"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:textColor="#808080"
                     android:textSize="12sp"
                     android:visibility="gone" />
@@ -469,7 +475,7 @@
                     android:textColor="@color/white"
                     android:textColorHint="#9A9A9E"
                     android:textCursorDrawable="@null"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:textSize="15sp"/>
 
                 <!-- Send inside the pill (Clips only) -->

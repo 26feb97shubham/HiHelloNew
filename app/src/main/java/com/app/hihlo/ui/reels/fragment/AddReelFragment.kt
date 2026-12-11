@@ -1841,7 +1841,7 @@ class AddReelFragment : Fragment() {
             bar.addView(colors, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             val done = TextView(requireContext()).apply {
                 setBackgroundResource(R.drawable.bg_story_share_pill)
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.app_font_bold)
+                typeface = com.app.hihlo.utils.AppFont.bold
                 gravity = Gravity.CENTER
                 setPadding(dpToPx(18), 0, dpToPx(18), 0)
                 text = "Done"
@@ -2048,7 +2048,7 @@ class AddReelFragment : Fragment() {
         val fontItems = listOf(
             FontItem(
                 "Classic",
-                ResourcesCompat.getFont(requireContext(), R.font.app_font_bold)
+                com.app.hihlo.utils.AppFont.bold
                     ?: Typeface.DEFAULT_BOLD
             ),
             FontItem("Signature", Typeface.create("cursive", Typeface.NORMAL)),
@@ -2063,7 +2063,7 @@ class AddReelFragment : Fragment() {
             FontItem("Script", Typeface.create("casual", Typeface.ITALIC)),
             FontItem(
                 "Light",
-                ResourcesCompat.getFont(requireContext(), R.font.app_font_light)
+                com.app.hihlo.utils.AppFont.light
                     ?: Typeface.create("sans-serif-light", Typeface.NORMAL)
             )
         )

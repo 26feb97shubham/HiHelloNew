@@ -36,7 +36,8 @@
             android:id="@+id/tvFeedTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:includeFontPadding="false"
             android:textColor="@color/white"
             android:textSize="9.5sp" />
@@ -46,7 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_2sdp"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="sans-serif"
             android:includeFontPadding="false"
             android:textColor="#C4C4CA"
             android:textSize="9.5sp" />

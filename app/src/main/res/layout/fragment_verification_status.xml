@@ -40,7 +40,8 @@
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"/>
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="600"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -76,7 +77,8 @@
                         android:gravity="center"
                         android:textSize="24sp"
                         android:layout_marginTop="@dimen/_8sdp"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:text="Your Profile is under review "/>
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -86,7 +88,7 @@
                         android:gravity="center"
                         android:textSize="16sp"
                         android:layout_marginTop="@dimen/_8sdp"
-                        android:fontFamily="@font/app_font_regular"
+                        android:fontFamily="sans-serif"
                         android:text="Please wait for 24 hours"/>
 
                 </LinearLayout>
@@ -104,7 +106,8 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="500"
                         android:textSize="18sp"
                         android:id="@+id/captureButton"
                         android:layout_width="match_parent"

@@ -42,7 +42,8 @@
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:textColor="@color/white"
                         android:textSize="22sp"
                         android:text="Block" />
@@ -55,7 +56,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/headerLayout"
                     android:layout_marginTop="@dimen/_17sdp"
                     android:layout_marginHorizontal="@dimen/_15sdp"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:textColor="@color/white"
                     android:textSize="18sp"
                     android:text="Please select a reason:" />

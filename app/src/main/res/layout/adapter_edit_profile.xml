@@ -20,7 +20,8 @@
             android:layout_marginHorizontal="@dimen/_17sdp"
             android:layout_marginTop="@dimen/_10sdp"
             android:text="Name"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="500"
             android:textColor="@color/white"
             android:textSize="16sp" />
 
@@ -39,7 +40,7 @@
             android:backgroundTint="#282828"
             android:text="Name"
             android:textColorHint="#BFBBBB"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="sans-serif"
             android:textColor="@color/white"
             android:textSize="15sp" />
         <Spinner
@@ -57,7 +58,7 @@
             android:backgroundTint="#282828"
             android:text="Name"
             android:textColorHint="#BFBBBB"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="sans-serif"
             android:textColor="@color/white"
             android:textSize="15sp" />
 

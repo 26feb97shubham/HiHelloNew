@@ -20,7 +20,8 @@
             android:text="Call"
             android:textColor="@color/theme"
             android:textSize="20sp"
-            android:fontFamily="@font/app_font_bold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="700"
             android:gravity="center"
             android:paddingBottom="@dimen/_9sdp" />
 
@@ -53,7 +54,7 @@
                         android:id="@+id/audioCallCoins"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
+                        android:fontFamily="sans-serif"
                         android:textSize="18sp"
                         android:textColor="@color/black" />
 
@@ -77,7 +78,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Audio call"
-                        android:fontFamily="@font/app_font_regular"
+                        android:fontFamily="sans-serif"
                         android:textSize="18sp"
                         android:textColor="@color/black" />
 
@@ -111,7 +112,7 @@
                         android:id="@+id/videoCallCoins"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
+                        android:fontFamily="sans-serif"
                         android:textSize="18sp"
                         android:textColor="@color/black" />
 
@@ -135,7 +136,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Video call"
-                        android:fontFamily="@font/app_font_regular"
+                        android:fontFamily="sans-serif"
                         android:textSize="18sp"
                         android:textColor="@color/black" />
 
@@ -162,7 +163,8 @@
                 android:text="Block"
                 app:layout_constraintTop_toTopOf="parent"
                 android:textSize="18sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:textColor="@color/blue_329AF0"
                 android:gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />
@@ -180,7 +182,8 @@
                 android:text="Block"
                 app:layout_constraintTop_toTopOf="parent"
                 android:textSize="18sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:textColor="@color/blue_329AF0"
                 android:gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />

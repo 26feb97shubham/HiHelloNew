@@ -16,7 +16,8 @@
         android:text="Logout"
         android:paddingVertical="@dimen/_6sdp"
         android:paddingHorizontal="@dimen/_15sdp"
-        android:fontFamily="@font/app_font_light" />
+        android:fontFamily="sans-serif"
+        android:textFontWeight="300" />
 
     <View
         android:id="@+id/view_line"

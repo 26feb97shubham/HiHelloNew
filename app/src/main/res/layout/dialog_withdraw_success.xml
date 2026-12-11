@@ -34,7 +34,8 @@
                 android:text="Withdraw Successful!"
                 android:textColor="@color/white"
                 android:textSize="22sp"
-                android:fontFamily="@font/app_font_bold" />
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700" />
 
             <!-- Coins Description -->
             <androidx.appcompat.widget.AppCompatTextView
@@ -46,7 +47,8 @@
                 android:textColor="#8E93A6"
                 android:textSize="13sp"
                 android:gravity="center"
-                android:fontFamily="@font/app_font_medium" />
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500" />
 
             <!-- Statement Section Header (Matching Image 2) -->
             <LinearLayout
@@ -69,7 +71,8 @@
                     android:text="Receive Statement via"
                     android:textColor="@color/white"
                     android:textSize="14sp"
-                    android:fontFamily="@font/app_font_semibold" />
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="600" />
 
             </LinearLayout>
 
@@ -81,7 +84,8 @@
                 android:text="Email"
                 android:textColor="@color/white"
                 android:textSize="15sp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_11sdp" />
 
@@ -94,7 +98,8 @@
                 android:text="Download"
                 android:textColor="@color/white"
                 android:textSize="15sp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_11sdp" />
 
@@ -124,7 +129,8 @@
                     android:text="Skip Statement"
                     android:textColor="#8E93A6"
                     android:textSize="14sp"
-                    android:fontFamily="@font/app_font_semibold" />
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="600" />
 
             </LinearLayout>
 

@@ -147,7 +147,8 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     tools:text="Mayank Kumar"
-                    android:fontFamily="@font/app_font_bold"
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="700"
                     android:textSize="14sp"
                     android:includeFontPadding="false"/>
 
@@ -167,7 +168,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:ellipsize="end"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:maxLines="1"
                     android:shadowColor="#000000"
                     android:shadowDx="0"
@@ -204,7 +205,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:shadowColor="#000000"
@@ -300,7 +302,8 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:textSize="15sp"
                 android:includeFontPadding="false"/>
 
@@ -340,7 +343,8 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:textSize="15sp"/>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -430,7 +434,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/_8sdp"
                 android:background="@drawable/bg_story_reply_input"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:hint="Message..."
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="5"
@@ -512,7 +517,8 @@
             android:layout_height="wrap_content"
             android:alpha="0"
             android:background="@drawable/bg_story_reaction_toast"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_6sdp"
             android:textColor="@color/white"

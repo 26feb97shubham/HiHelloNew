@@ -42,7 +42,8 @@
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"/>
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="600"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -82,7 +83,8 @@
                     android:textColor="@color/white"
                     android:gravity="center"
                     android:textSize="24sp"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="sans-serif"
+                    android:textFontWeight="600"
                     android:text="Benefits of becoming a \n creator"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -112,7 +114,8 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="500"
                         android:textSize="18sp"
                         android:id="@+id/cancelButton"
                         android:layout_width="wrap_content"
@@ -128,7 +131,8 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="500"
                         android:textSize="18sp"
                         android:id="@+id/nexrButton"
                         android:layout_width="wrap_content"
@@ -179,7 +183,8 @@
                             android:textColor="@color/white"
                             android:gravity="center"
                             android:textSize="@dimen/_18ssp"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="600"
                             android:text="Your profile is not verified"/>
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -196,7 +201,7 @@
                             android:textColor="@color/white"
                             android:gravity="center"
                             android:textSize="@dimen/_10ssp"
-                            android:fontFamily="@font/app_font_regular"
+                            android:fontFamily="sans-serif"
                             android:text="Reject Reason"/>
 
                     </LinearLayout>
@@ -210,7 +215,8 @@
                         <com.google.android.material.button.MaterialButton
                             android:backgroundTint="@color/theme"
                             style="@style/MyButtonStyle"
-                            android:fontFamily="@font/app_font_medium"
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="500"
                             android:textSize="18sp"
                             android:layout_weight="1"
                             android:id="@+id/becomeCreatorAgainBtn"
@@ -223,7 +229,8 @@
                         <com.google.android.material.button.MaterialButton
                             android:backgroundTint="@color/theme"
                             style="@style/MyButtonStyle"
-                            android:fontFamily="@font/app_font_medium"
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="500"
                             android:textSize="18sp"
                             android:layout_weight="1"
                             android:id="@+id/becomeCreatorAgainCancelBtn"

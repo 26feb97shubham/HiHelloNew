@@ -62,7 +62,7 @@
                     android:drawableStart="@drawable/search_icon"
                     android:drawablePadding="@dimen/_6sdp"
                     android:ellipsize="end"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="sans-serif"
                     android:hint="Search"
                     android:inputType="text"
                     android:lines="1"

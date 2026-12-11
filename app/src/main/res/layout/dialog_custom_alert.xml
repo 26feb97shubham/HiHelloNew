@@ -16,7 +16,8 @@
         android:textColor="@color/white"
         android:textSize="18sp"
         android:letterSpacing="0"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="600"
         android:gravity="center"
         android:paddingBottom="@dimen/_8sdp" />
     <LinearLayout
@@ -31,7 +32,8 @@
             android:textColor="@color/white"
             android:textSize="18sp"
             android:letterSpacing="0"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:paddingBottom="@dimen/_8sdp" />
         <androidx.appcompat.widget.SwitchCompat
             android:layout_weight="1"
@@ -63,7 +65,8 @@
         android:textColor="@color/white"
         android:gravity="center"
         android:paddingVertical="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="600"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
         android:textSize="18sp" />
@@ -76,7 +79,8 @@
         android:layout_marginTop="@dimen/_8sdp"
         android:textSize="18sp"
         android:letterSpacing="0"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="600"
         android:gravity="center"
         android:paddingBottom="@dimen/_8sdp" />
     <LinearLayout
@@ -92,7 +96,8 @@
             android:textColor="@color/white"
             android:textSize="18sp"
             android:letterSpacing="0"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:paddingBottom="@dimen/_8sdp" />
     <androidx.appcompat.widget.SwitchCompat
         android:layout_weight="1"
@@ -129,7 +134,8 @@
         android:textColor="@color/white"
         android:gravity="center"
         android:paddingVertical="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="600"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
         android:textSize="18sp" />
@@ -141,7 +147,8 @@
         android:textAllCaps="false"
         android:layout_marginTop="@dimen/_19sdp"
         android:text="Update"
-        android:fontFamily="@font/app_font_medium"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="500"
         android:textSize="16sp"
         android:letterSpacing="0"
         android:background="@drawable/background_10dp_corner_round"

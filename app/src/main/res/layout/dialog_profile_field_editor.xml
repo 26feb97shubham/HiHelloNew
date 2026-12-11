@@ -34,7 +34,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_6sdp"
             android:layout_weight="1"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:textColor="@color/white"
             android:textSize="22sp" />
 
@@ -71,7 +72,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
                 android:textSize="13sp" />
@@ -80,7 +82,8 @@
                 android:id="@+id/tvFieldCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
                 android:textSize="13sp"
@@ -100,7 +103,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:includeFontPadding="false"
                 android:text="@"
                 android:textColor="@color/white"
@@ -113,7 +117,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@null"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:includeFontPadding="false"
                 android:padding="0dp"
                 android:textColor="@color/white"
@@ -145,7 +150,7 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_9sdp"
-        android:fontFamily="@font/app_font_regular"
+        android:fontFamily="sans-serif"
         android:lineSpacingExtra="3dp"
         android:textColor="#A6A6AB"
         android:textSize="13sp" />
@@ -181,7 +186,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:textSize="15sp" />
         </LinearLayout>
 
@@ -233,7 +239,8 @@
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_8sdp"
         android:layout_marginBottom="@dimen/_12sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="sans-serif"
+        android:textFontWeight="600"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Save"

@@ -46,7 +46,8 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/_11sdp"
             android:layout_marginBottom="@dimen/_9sdp"
-            android:fontFamily="@font/app_font_bold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="700"
             android:text="Share"
             android:textColor="#FFFFFF"
             android:textSize="18sp" />
@@ -87,7 +88,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:text="Your story"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -96,7 +98,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawablePadding="@dimen/_3sdp"
-                android:fontFamily="@font/app_font_regular"
+                android:fontFamily="sans-serif"
                 android:text="Sharing options &#x25BE;"
                 android:textColor="#A6FFFFFF"
                 android:textSize="14sp" />
@@ -146,7 +148,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:text="Close Friends"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -155,7 +158,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawablePadding="@dimen/_3sdp"
-                android:fontFamily="@font/app_font_regular"
+                android:fontFamily="sans-serif"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
                 android:textSize="14sp" />
@@ -205,7 +208,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:text="Message"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -253,7 +257,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:text="Custom list or highlights"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -262,7 +267,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawablePadding="@dimen/_3sdp"
-                android:fontFamily="@font/app_font_regular"
+                android:fontFamily="sans-serif"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
                 android:textSize="14sp" />
@@ -283,7 +288,8 @@
             android:layout_marginTop="@dimen/_18sdp"
             android:layout_marginEnd="@dimen/_15sdp"
             android:backgroundTint="@color/theme"
-            android:fontFamily="@font/app_font_bold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="700"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:letterSpacing="0"

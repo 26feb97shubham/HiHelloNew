@@ -38,7 +38,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#E4E4E7"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="500"
                 android:textSize="13sp"
                 android:includeFontPadding="false"/>
         </LinearLayout>

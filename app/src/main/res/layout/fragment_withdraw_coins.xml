@@ -37,7 +37,8 @@
                 android:text="Withdraw Money"
                 android:textColor="@color/white"
                 android:textSize="18sp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -50,7 +51,8 @@
                 android:text="Cancel"
                 android:textColor="#A0A5BD"
                 android:textSize="14sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:padding="@dimen/_5sdp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -90,7 +92,8 @@
                         android:text="Amount"
                         android:textColor="#8E93A6"
                         android:textSize="13sp"
-                        android:fontFamily="@font/app_font_medium" />
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="500" />
 
                     <!-- Large Center Amount Row -->
                     <LinearLayout
@@ -116,7 +119,8 @@
                             android:textColorHint="#33FFFFFF"
                             android:textColor="@color/white"
                             android:textSize="36sp"
-                            android:fontFamily="@font/app_font_bold"
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="700"
                             android:gravity="center"
                             android:background="@null"
                             android:cursorVisible="true"
@@ -148,7 +152,8 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/app_font_bold"
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="700"
                             tools:text="3,962" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -159,7 +164,8 @@
                             android:textColor="#8E93A6"
                             android:textSize="11sp"
                             android:letterSpacing="0.04"
-                            android:fontFamily="@font/app_font_semibold" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="600" />
 
                     </LinearLayout>
 
@@ -184,7 +190,8 @@
                         android:text="1,000"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -197,7 +204,8 @@
                         android:text="1,500"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -210,7 +218,8 @@
                         android:text="2,000"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="600"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -222,7 +231,8 @@
                         android:text="Max"
                         android:textColor="@color/theme"
                         android:textSize="13sp"
-                        android:fontFamily="@font/app_font_bold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="700"
                         android:background="@drawable/bg_quick_chip" />
 
                 </LinearLayout>
@@ -248,7 +258,8 @@
                         android:text="Withdraw Money To"
                         android:textColor="@color/white"
                         android:textSize="14sp"
-                        android:fontFamily="@font/app_font_bold" />
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="700" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvAddBeneficiary"
@@ -257,7 +268,8 @@
                         android:text="+ Add Beneficiary"
                         android:textColor="@color/theme"
                         android:textSize="12sp"
-                        android:fontFamily="@font/app_font_bold"
+                        android:fontFamily="sans-serif"
+                        android:textFontWeight="700"
                         android:paddingHorizontal="@dimen/_8sdp"
                         android:paddingVertical="@dimen/_5sdp"
                         android:background="@drawable/bg_add_beneficiary_btn" />
@@ -306,7 +318,8 @@
                             android:text="Primary Bank Account"
                             android:textColor="@color/white"
                             android:textSize="14sp"
-                            android:fontFamily="@font/app_font_bold" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="700" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:id="@+id/tvBankAccountMasked"
@@ -316,7 +329,8 @@
                             android:text="&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; 4327"
                             android:textColor="#8E93A6"
                             android:textSize="13sp"
-                            android:fontFamily="@font/app_font_medium" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="500" />
 
                     </LinearLayout>
 
@@ -357,7 +371,8 @@
                             android:text="Withdrawal Guidelines"
                             android:textColor="@color/white"
                             android:textSize="14sp"
-                            android:fontFamily="@font/app_font_bold" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="700" />
 
                     </LinearLayout>
 
@@ -381,7 +396,8 @@
                             android:text="1. Minimum Withdrawal Amount"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/app_font_semibold" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="600" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
@@ -391,7 +407,7 @@
                             android:textColor="#8E93A6"
                             android:textSize="12sp"
                             android:lineSpacingExtra="2dp"
-                            android:fontFamily="@font/app_font_regular" />
+                            android:fontFamily="sans-serif" />
 
                     </LinearLayout>
 
@@ -407,7 +423,8 @@
                             android:text="2. Withdrawal Increments"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/app_font_semibold" />
+                            android:fontFamily="sans-serif"
+                            android:textFontWeight="600" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
@@ -417,7 +434,7 @@
                             android:textColor="#8E93A6"
                             android:textSize="12sp"
                             android:lineSpacingExtra="2dp"
-                            android:fontFamily="@font/app_font_regular" />
+                            android:fontFamily="sans-serif" />
 
                     </LinearLayout>
 
@@ -446,7 +463,8 @@
                 android:text="Confirm Withdraw"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="700"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_12sdp"
                 app:elevation="@dimen/_3sdp" />

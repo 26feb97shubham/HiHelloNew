@@ -153,20 +153,20 @@ object ThoughtComposer {
                     text = a.title
                     setTextColor(Color.WHITE)
                     textSize = 14.5f
-                    typeface = activity.resources.getFont(R.font.app_font_bold)
+                    typeface = com.app.hihlo.utils.AppFont.bold
                 })
                 texts.addView(TextView(activity).apply {
                     text = a.subtitle
                     setTextColor(0xFFA1A1AA.toInt())
                     textSize = 12f
-                    typeface = activity.resources.getFont(R.font.app_font_regular)
+                    typeface = com.app.hihlo.utils.AppFont.regular
                 })
                 row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10f) })
                 row.addView(TextView(activity).apply {
                     text = "✓"
                     setTextColor(0xFFFF3D85.toInt())
                     textSize = 16f
-                    typeface = activity.resources.getFont(R.font.app_font_bold)
+                    typeface = com.app.hihlo.utils.AppFont.bold
                     visibility = if (a == audience) View.VISIBLE else View.INVISIBLE
                 })
                 menu.addView(row)

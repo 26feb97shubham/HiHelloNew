@@ -40,7 +40,8 @@
                 app:layout_constraintEnd_toStartOf="@id/settingsButton"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:text="Notifications"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="sans-serif"
+                android:textFontWeight="600"
                 android:textColor="@color/white"
                 android:textSize="22sp"/>
             <androidx.appcompat.widget.AppCompatImageView
@@ -72,7 +73,8 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Notifications Found"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="600"
             android:textColor="@color/white"
             android:textSize="22sp"
             app:layout_constraintTop_toTopOf="parent"

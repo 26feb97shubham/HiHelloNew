@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home header icon circle (Ajay 2026-12-11): the same dark glass as the selected bottom-nav
+     tab pill (bg_nav_selected_pill: #A3000000 + faint white edge), as a circle, with a ripple.
+     The header itself is now fully transparent, so this keeps the icons readable on the feed. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#A3000000" />
+            <stroke android:width="0.8dp" android:color="#12FFFFFF" />
+        </shape>
+    </item>
+</ripple>

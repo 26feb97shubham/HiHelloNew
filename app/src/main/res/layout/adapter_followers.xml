@@ -86,7 +86,7 @@
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:textSize="15sp"
                     android:textColor="@color/white"
                     android:text="Label"/>
 
@@ -101,7 +101,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/name"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="11sp"
+                    android:textSize="12.5sp"
                     android:textColor="@color/white"
                     android:text="Label"
                     app:layout_constraintEnd_toEndOf="parent"/>
@@ -127,7 +127,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/userName"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="9sp"
+                    android:textSize="10.5sp"
                     android:textColor="#D5D9DA"
                     android:text="Label" />
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -145,7 +145,7 @@
                 android:paddingVertical="@dimen/_6sdp"
                 android:paddingHorizontal="@dimen/_5sdp"
                 android:textColor="@color/white"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:fontFamily="@font/app_font_medium"
                 android:text="Follow Back"
                 android:src="@drawable/plus_button_reel" />

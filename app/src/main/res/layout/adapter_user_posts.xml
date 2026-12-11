@@ -105,11 +105,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="13dp"
+                        android:textSize="15.5sp"
                         tools:text="Isha_00" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -143,12 +143,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="9sp"
+                        android:textSize="13.5sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -165,12 +164,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="9sp"
+                        android:textSize="13.5sp"
                         tools:text="19 hr" />
 
                 </LinearLayout>
@@ -232,7 +230,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13dp"
+                android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                 app:layout_goneMarginEnd="0dp"
@@ -255,7 +253,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/app_font_regular"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13dp"
+                android:textSize="16sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -302,7 +300,7 @@
                 android:paddingVertical="@dimen/_2sdp"
                 android:text="1/1"
                 android:textColor="@color/white"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <!-- Dot indicators overlay (bottom center) -->
@@ -389,8 +387,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="14sp"
                     android:text="0"
                     android:textColor="@color/white" />
 
@@ -416,8 +414,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="14sp"
                     android:text="0"
                     android:textColor="@color/white" />
 

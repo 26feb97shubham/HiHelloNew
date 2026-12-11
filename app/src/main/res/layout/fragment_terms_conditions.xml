@@ -33,7 +33,7 @@
             android:layout_marginEnd="@dimen/dp_16"
             android:fontFamily="@font/app_font_bold"
             android:textColor="@color/white"
-            android:textSize="@dimen/dp_24"
+            android:textSize="27.5sp"
             app:layout_constraintBottom_toBottomOf="@+id/iv_back"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/iv_back"

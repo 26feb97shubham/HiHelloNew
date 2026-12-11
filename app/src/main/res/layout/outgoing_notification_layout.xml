@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="John Doe"
-                android:textSize="16sp"
+                android:textSize="18.5sp"
                 android:textStyle="bold"
                 android:textColor="@android:color/black" />
 
@@ -47,7 +47,7 @@
                 android:layout_marginStart="@dimen/_6sdp"
                 android:text="00:00"
                 android:visibility="visible"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textColor="@color/black" />
         </LinearLayout>
 
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_2sdp"
             android:text="Outgoing video call"
-            android:textSize="14sp"
+            android:textSize="16sp"
             android:textColor="@android:color/darker_gray" />
     </LinearLayout>
 

@@ -45,7 +45,7 @@
         android:layout_marginHorizontal="@dimen/_25sdp"
         android:gravity="center"
         android:textColor="@color/verify_white"
-        android:textSize="16sp"
+        android:textSize="18.5sp"
         android:textStyle="bold"
         android:shadowColor="#CC000000"
         android:shadowRadius="6"

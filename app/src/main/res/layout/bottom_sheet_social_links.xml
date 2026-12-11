@@ -34,7 +34,7 @@
             android:fontFamily="@font/app_font_semibold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textSize="20.5sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnSaveSocial"
@@ -47,7 +47,7 @@
             android:paddingVertical="@dimen/_6sdp"
             android:text="Save"
             android:textColor="@color/white"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
     </LinearLayout>
 
     <!-- Scrollable list of platforms -->

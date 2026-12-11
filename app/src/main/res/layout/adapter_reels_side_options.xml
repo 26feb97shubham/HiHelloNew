@@ -63,7 +63,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/imageContainer"
             android:fontFamily="@font/app_font_semibold"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:includeFontPadding="false"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

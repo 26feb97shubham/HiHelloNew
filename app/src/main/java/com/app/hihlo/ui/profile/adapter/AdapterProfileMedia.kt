@@ -145,9 +145,9 @@ class AdapterProfileMedia(
             val full = item.caption?.trim().orEmpty()
             val text = if (full.length > 700) full.substring(0, 700) else full
             val (sp, centred) = when {
-                full.length <= 60 -> 13f to true
-                full.length <= 180 -> 11f to true
-                else -> 9f to false
+                full.length <= 60 -> 15f to true
+                full.length <= 180 -> 12.5f to true
+                else -> 10.5f to false
             }
             thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
             thoughtTileText.gravity = if (centred) android.view.Gravity.CENTER

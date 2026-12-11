@@ -43,7 +43,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="@string/welcome_to_hihlo"
                 android:textColor="@color/white"
-                android:textSize="@dimen/dp_24"
+                android:textSize="27.5sp"
                 app:layout_constraintStart_toStartOf="@id/guidelineStart"
                 app:layout_constraintTop_toBottomOf="@id/iv_logo" />
 
@@ -130,7 +130,7 @@
                     android:gravity="center"
                     android:text="@string/i_agree_to_terms_amp_conditions_and_privacy_policy_of_the_app"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/dp_14"
+                    android:textSize="16sp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@id/cb_terms_conditions"
                     app:layout_constraintTop_toTopOf="@id/cb_terms_conditions" />
@@ -173,7 +173,7 @@
                     android:fontFamily="@font/app_font_semibold"
                     android:text="Forgot Password?"
                     android:textColor="@color/light_theme"
-                    android:textSize="@dimen/dp_14" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
             <!--<androidx.appcompat.widget.AppCompatTextView
@@ -198,7 +198,7 @@
                 android:fontFamily="@font/app_font_semibold"
                 android:text="@string/or_with"
                 android:textColor="@color/white"
-                android:textSize="@dimen/dp_18"
+                android:textSize="20.5sp"
                 app:layout_constraintEnd_toEndOf="@id/guidelineEnd"
                 app:layout_constraintStart_toStartOf="@id/guidelineStart"
                 app:layout_constraintTop_toBottomOf="@id/forgot_password_layout" />
@@ -230,7 +230,7 @@
                     android:fontFamily="@font/app_font_semibold"
                     android:text="@string/login_with_google"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/dp_16"
+                    android:textSize="18.5sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/iv_google"
@@ -258,7 +258,7 @@
                     android:fontFamily="@font/app_font_medium"
                     android:text="Don't have an account?"
                     android:textColor="#AAAAAA"
-                    android:textSize="14sp" />
+                    android:textSize="16sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tv_do_not_have_account"
@@ -273,7 +273,7 @@
                     android:paddingVertical="@dimen/_6sdp"
                     android:text="Sign Up"
                     android:textColor="@color/theme"
-                    android:textSize="14sp" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 

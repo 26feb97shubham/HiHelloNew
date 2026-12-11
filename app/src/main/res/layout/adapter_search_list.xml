@@ -68,7 +68,7 @@
 
             android:layout_marginStart="@dimen/_8sdp"
             android:fontFamily="@font/app_font_regular"
-            android:textSize="13sp"/>
+            android:textSize="15sp"/>
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/verifiedNameTick"
             android:layout_marginStart="@dimen/_3sdp"
@@ -85,7 +85,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:layout_marginEnd="@dimen/_8sdp"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:fontFamily="@font/app_font_light"
             android:textColor="@color/white_DADADA"
             app:layout_constraintEnd_toEndOf="parent"
@@ -109,7 +109,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_8sdp"
             android:fontFamily="@font/app_font_light"
-            android:textSize="13sp"/>
+            android:textSize="15sp"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

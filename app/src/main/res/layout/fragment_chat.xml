@@ -77,7 +77,7 @@
                     android:id="@+id/name"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textSize="15sp"
+                    android:textSize="17sp"
                     android:text="fadasdfasdfasdfsfafasdf"
                     android:fontFamily="@font/app_font_semibold"
                     android:textColor="@color/white"
@@ -102,7 +102,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:layout_marginEnd="@dimen/_8sdp"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:fontFamily="@font/app_font_light"
                 android:textColor="@color/white"
                 android:text="Abhay_06"
@@ -128,7 +128,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_8sdp"
                 android:fontFamily="@font/app_font_light"
-                android:textSize="11sp"
+                android:textSize="12.5sp"
                 android:lineSpacingExtra="0dp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/callIcon"
@@ -209,7 +209,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:layout_marginEnd="@dimen/_2sdp"
-                            android:textSize="18sp"
+                            android:textSize="20.5sp"
                             android:fontFamily="@font/app_font_semibold"
                             android:textColor="@color/white"
                             android:layout_width="wrap_content"
@@ -230,7 +230,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:layout_marginEnd="@dimen/_8sdp"
-                        android:textSize="13sp"
+                        android:textSize="15sp"
                         android:fontFamily="@font/app_font_light"
                         android:textColor="@color/white"
                         android:text="Abhay_06"
@@ -255,7 +255,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_8sdp"
                         android:fontFamily="@font/app_font_light"
-                        android:textSize="13sp"/>
+                        android:textSize="15sp"/>
                     <LinearLayout
                         android:visibility="visible"
                         android:layout_marginTop="@dimen/_15sdp"
@@ -276,7 +276,7 @@
                             android:text="View Profile"
                             android:gravity="center_horizontal"
                             android:fontFamily="@font/app_font_regular"
-                            android:textSize="16sp"/>
+                            android:textSize="18.5sp"/>
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -307,7 +307,7 @@
                                 android:text="Online"
                                 android:gravity="center_horizontal"
                                 android:fontFamily="@font/app_font_regular"
-                                android:textSize="16sp"/>
+                                android:textSize="18.5sp"/>
                         </androidx.constraintlayout.widget.ConstraintLayout>
                     </LinearLayout>
                     <androidx.constraintlayout.widget.ConstraintLayout
@@ -337,7 +337,7 @@
                             android:textColor="@color/white"
                             android:text="5 will be deducted for starting new chat"
                             android:fontFamily="@font/app_font_light"
-                            android:textSize="16sp"/>
+                            android:textSize="18.5sp"/>
                     </androidx.constraintlayout.widget.ConstraintLayout>
                 </LinearLayout>
                 <androidx.recyclerview.widget.RecyclerView
@@ -384,7 +384,7 @@
             android:includeFontPadding="false"
             android:gravity="center_horizontal"
             android:fontFamily="@font/app_font_regular"
-            android:textSize="16sp"/>
+            android:textSize="18.5sp"/>
         <androidx.appcompat.widget.AppCompatImageView
             android:paddingStart="@dimen/_9sdp"
             android:scaleType="fitXY"
@@ -475,7 +475,7 @@
                     android:text="Fast Reply"
                     android:fontFamily="@font/app_font_medium"
                     android:textColor="@color/white"
-                    android:textSize="20sp"/>
+                    android:textSize="23sp"/>
                 <androidx.recyclerview.widget.RecyclerView
                     tools:listitem="@layout/adapter_predefined_chat"
                     tools:itemCount="2"
@@ -550,7 +550,7 @@
                     android:ellipsize="end"
                     android:text=""
                     android:textColor="@color/theme"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:visibility="visible"
                     android:layout_marginEnd="@dimen/_8sdp"
                     app:layout_constraintStart_toStartOf="parent"
@@ -567,7 +567,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:layout_marginEnd="@dimen/_8sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -608,7 +608,7 @@
                 android:paddingBottom="@dimen/_10sdp"
                 android:hint="Message"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="16sp"
+                android:textSize="18.5sp"
                 android:textColorHint="@color/white"
                 android:textColor="@color/white"
                 android:background="@null"
@@ -638,7 +638,7 @@
                 android:layout_marginEnd="@dimen/_9sdp"
                 android:textColor="@color/theme"
                 android:text="Add"
-                android:textSize="16sp"
+                android:textSize="18.5sp"
                 android:fontFamily="@font/app_font_medium"
                 android:src="@drawable/profile_gallery_icon"
                 app:layout_constraintEnd_toStartOf="@+id/openGallery"
@@ -717,7 +717,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:fontFamily="@font/app_font_light"
-            android:textSize="13sp"/>
+            android:textSize="15sp"/>
 
 <!--        <androidx.appcompat.widget.AppCompatImageView-->
 <!--            android:id="@+id/recordAudioButton"-->

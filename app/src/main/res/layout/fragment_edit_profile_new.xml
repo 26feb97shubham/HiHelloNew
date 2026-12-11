@@ -49,7 +49,7 @@
                 android:gravity="start|center_vertical"
                 android:text="Edit profile"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="25.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/backButton"
@@ -122,7 +122,7 @@
                     android:text="Edit picture"
                     android:textColor="@color/theme"
                     android:fontFamily="@font/app_font_semibold"
-                    android:textSize="15sp"/>
+                    android:textSize="17sp"/>
 
                     <LinearLayout
                         android:id="@+id/llName"
@@ -142,7 +142,7 @@
                             android:text="@string/name"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etName"
@@ -156,7 +156,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:inputType="textPersonName"
                             android:maxLength="50"
                             android:maxLines="1" />
@@ -182,7 +182,7 @@
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
 
                         <androidx.appcompat.widget.AppCompatEditText
@@ -203,7 +203,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             app:layout_constraintEnd_toStartOf="@id/username_check"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toBottomOf="@+id/tvUserName" />
@@ -223,7 +223,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/app_font_medium"
                             android:textColor="@color/theme"
-                            android:textSize="12sp"
+                            android:textSize="14sp"
                             android:visibility="gone"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toBottomOf="@id/etUserName" />
@@ -254,7 +254,7 @@
                             android:textColor="#9A9AA0"
                             android:layout_weight="1"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -264,7 +264,7 @@
                             android:text="0/150"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         </LinearLayout>
 
@@ -280,7 +280,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:gravity="top|start"
                             android:imeOptions="actionDone"
                             android:inputType="textMultiLine|textCapSentences"
@@ -308,7 +308,7 @@
                             android:text="@string/gender"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -330,7 +330,7 @@
                                 android:popupBackground="@drawable/bg_edit_profile_dropdown"
                                 android:spinnerMode="dropdown"
                                 android:textColor="@color/white"
-                                android:textSize="16sp" />
+                                android:textSize="18.5sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivGenderDown"
@@ -349,7 +349,7 @@
                         android:fontFamily="@font/app_font_semibold"
                         android:text="Personal information"
                         android:textColor="@color/white"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
 
                     <LinearLayout
                         android:id="@+id/llPhoneNumber"
@@ -369,7 +369,7 @@
                             android:text="@string/phone_number"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etPhoneNumber"
@@ -383,7 +383,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:inputType="phone"
                             android:maxLength="10"
                             android:maxLines="1" />
@@ -407,7 +407,7 @@
                             android:text="@string/dob"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etDOB"
@@ -421,7 +421,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:focusable="false"
                             android:inputType="date"
                             android:maxLines="1" />
@@ -445,7 +445,7 @@
                             android:text="@string/email"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etEmail"
@@ -459,7 +459,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:focusable="false"
                             android:focusableInTouchMode="false"
                             android:inputType="textEmailAddress"
@@ -484,7 +484,7 @@
                             android:text="@string/country"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
                             android:id="@+id/etCountry"
@@ -498,7 +498,7 @@
                             android:padding="0dp"
                             android:textColor="@color/white"
                             android:textColorHint="#6E6E76"
-                            android:textSize="16sp"
+                            android:textSize="18.5sp"
                             android:focusable="false" />
                     </LinearLayout>
 
@@ -520,7 +520,7 @@
                             android:text="@string/city"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -538,7 +538,7 @@
                                 android:gravity="center_vertical"
                                 android:maxLines="1"
                                 android:textColor="@color/white"
-                                android:textSize="16sp" />
+                                android:textSize="18.5sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivCityDown"
@@ -566,7 +566,7 @@
                             android:text="@string/topic"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_medium"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -586,7 +586,7 @@
                                 android:hint="@string/choose_your_interest"
                                 android:textColorHint="#6E6E76"
                                 android:textColor="@color/white"
-                                android:textSize="16sp" />
+                                android:textSize="18.5sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivTopicDown"
@@ -624,7 +624,7 @@
                 android:textColor="@color/white"
                 app:backgroundTint="@color/theme"
                 android:fontFamily="@font/app_font_semibold"
-                android:textSize="16sp"
+                android:textSize="18.5sp"
                 android:textAllCaps="false"/>
 
         </LinearLayout>

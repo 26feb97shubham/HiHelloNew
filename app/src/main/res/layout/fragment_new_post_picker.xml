@@ -38,7 +38,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="New Post"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
+            android:textSize="23sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/btnClose"
             app:layout_constraintTop_toTopOf="parent" />
@@ -54,7 +54,7 @@
             android:paddingHorizontal="@dimen/_14sdp"
             android:text="Next"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:textSize="17sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -131,7 +131,7 @@
                                 android:fontFamily="@font/app_font_semibold"
                                 android:includeFontPadding="false"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="14sp" />
                         </LinearLayout>
                     </FrameLayout>
 
@@ -173,7 +173,7 @@
                         android:maxLines="1"
                         android:text="Recents"
                         android:textColor="#FFFFFF"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
 
                     <ImageView
                         android:id="@+id/ivDropdownArrow"
@@ -212,7 +212,7 @@
                         android:includeFontPadding="false"
                         android:text="Select Multiple"
                         android:textColor="#FFFFFF"
-                        android:textSize="13sp" />
+                        android:textSize="15sp" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -242,7 +242,7 @@
             android:gravity="center"
             android:paddingHorizontal="@dimen/_11sdp"
             android:textColor="#111111"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:visibility="gone"
             android:layout_gravity="top|end"
             app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
@@ -299,7 +299,7 @@
                     android:letterSpacing="0.06"
                     android:text="POST"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -329,7 +329,7 @@
                     android:letterSpacing="0.06"
                     android:text="STORY"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -359,7 +359,7 @@
                     android:letterSpacing="0.06"
                     android:text="CLIP"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
         </LinearLayout>
 

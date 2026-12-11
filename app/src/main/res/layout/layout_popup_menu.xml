@@ -54,7 +54,7 @@
                             android:text="User Name"
                             android:fontFamily="@font/app_font_semibold"
                             android:textColor="@android:color/white"
-                            android:textSize="15sp"
+                            android:textSize="17sp"
                             android:maxLines="1"
                             android:ellipsize="end" />
 
@@ -65,7 +65,7 @@
                             android:text="@username"
                             android:fontFamily="@font/app_font_regular"
                             android:textColor="#9E9E9E"
-                            android:textSize="12sp"
+                            android:textSize="14sp"
                             android:maxLines="1"
                             android:ellipsize="end" />
                     </LinearLayout>
@@ -81,7 +81,7 @@
                         android:text="Follow"
                         android:fontFamily="@font/app_font_bold"
                         android:textColor="@android:color/white"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:background="@drawable/bg_unfollow_dialog"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -117,7 +117,7 @@
                         android:text="Option 1"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@android:color/white"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
                 </LinearLayout>
 
                 <!-- Option 2 -->
@@ -142,7 +142,7 @@
                         android:text="Option 2"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@android:color/white"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
                 </LinearLayout>
 
                 <!-- Option 3 -->
@@ -168,7 +168,7 @@
                         android:text="Option 3"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@android:color/white"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
                 </LinearLayout>
 
                 <!-- Option 4 -->
@@ -194,7 +194,7 @@
                         android:text="Option 4"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@android:color/white"
-                        android:textSize="16sp" />
+                        android:textSize="18.5sp" />
                 </LinearLayout>
 
             </LinearLayout>

@@ -35,7 +35,7 @@
             android:paddingTop="@dimen/_25sdp"
             android:paddingBottom="@dimen/_22sdp"
             android:textColor="@color/white"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/image"
             app:layout_constraintEnd_toEndOf="@id/image"
@@ -114,7 +114,7 @@
                 android:fontFamily="@font/app_font_semibold"
                 android:includeFontPadding="false"
                 android:textColor="@color/white"
-                android:textSize="10sp" />
+                android:textSize="11.5sp" />
 
         </LinearLayout>
 
@@ -131,7 +131,7 @@
             android:paddingHorizontal="@dimen/_5sdp"
             android:paddingVertical="@dimen/_2sdp"
             android:textColor="@color/white"
-            android:textSize="11sp"
+            android:textSize="12.5sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

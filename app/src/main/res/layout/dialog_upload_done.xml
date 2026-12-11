@@ -32,7 +32,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="Upload Done"
             android:textColor="@color/white"
-            android:textSize="16sp" />
+            android:textSize="18.5sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvMessage"
@@ -42,7 +42,7 @@
             android:fontFamily="@font/app_font_regular"
             android:gravity="center"
             android:textColor="#D9FFFFFF"
-            android:textSize="12sp"
+            android:textSize="14sp"
             tools:text="Your Reel has been uploaded" />
     </LinearLayout>
 

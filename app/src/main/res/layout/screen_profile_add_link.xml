@@ -34,7 +34,7 @@
             android:fontFamily="@font/app_font_semibold"
             android:text="Add link"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="25.5sp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnAddLinkSave"
@@ -62,7 +62,7 @@
         android:textColor="@color/white"
         android:textColorHint="#8E8E93"
         android:textCursorDrawable="@null"
-        android:textSize="16sp" />
+        android:textSize="18.5sp" />
 
     <androidx.appcompat.widget.AppCompatEditText
         android:id="@+id/etLinkTitle"
@@ -81,7 +81,7 @@
         android:textColor="@color/white"
         android:textColorHint="#8E8E93"
         android:textCursorDrawable="@null"
-        android:textSize="16sp" />
+        android:textSize="18.5sp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/btnDeleteLink"
@@ -93,6 +93,6 @@
         android:gravity="center_vertical"
         android:text="Delete link"
         android:textColor="#FF4D4F"
-        android:textSize="15sp"
+        android:textSize="17sp"
         android:visibility="gone" />
 </LinearLayout>

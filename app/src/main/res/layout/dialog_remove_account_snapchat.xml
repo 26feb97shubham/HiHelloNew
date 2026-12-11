@@ -18,7 +18,7 @@
         android:gravity="center"
         android:text="Remove this account"
         android:textColor="@color/white"
-        android:textSize="18sp" />
+        android:textSize="20.5sp" />
 
     <TextView
         android:id="@+id/tvDialogMessage"
@@ -30,7 +30,7 @@
         android:lineSpacingExtra="2dp"
         android:text="Are you sure you want to remove saved login credentials?"
         android:textColor="#CCCCCC"
-        android:textSize="14sp" />
+        android:textSize="16sp" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnYes"
@@ -43,7 +43,7 @@
         android:text="Yes"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:textSize="17sp" />
 
     <TextView
         android:id="@+id/btnCancel"
@@ -55,6 +55,6 @@
         android:paddingVertical="@dimen/_11sdp"
         android:text="Cancel"
         android:textColor="#9E9E9E"
-        android:textSize="14sp" />
+        android:textSize="16sp" />
 
 </LinearLayout>

@@ -911,7 +911,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val start = length
             append(number)
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(android.text.style.RelativeSizeSpan(1.2f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.RelativeSizeSpan(15.5f / 15f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             append("\n")
             append(label)
         }

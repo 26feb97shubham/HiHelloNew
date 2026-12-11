@@ -44,7 +44,7 @@
                 android:textColor="@color/white"
                 android:visibility="gone"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="16sp"/>
+                android:textSize="15.5sp"/>
         </LinearLayout>
 
         <!-- Thin separator line below the title -->
@@ -92,7 +92,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="No comments yet"
                 android:textColor="@color/white"
-                android:textSize="25.5sp" />
+                android:textSize="21sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
@@ -101,7 +101,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:text="Start the conversation."
                 android:textColor="#B3FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <!-- Creator Header & Caption Section (Scrollable for More mode) -->
@@ -170,7 +170,7 @@
                                 android:maxLines="1"
                                 android:text="Creator"
                                 android:textColor="@color/white"
-                                android:textSize="16sp" />
+                                android:textSize="15.5sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivVerifiedBadge"
@@ -204,10 +204,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="@font/app_font_bold"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="12.5sp" />
+                                android:textSize="14sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivTimeIcon"
@@ -223,10 +223,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="@font/app_font_bold"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="12.5sp" />
+                                android:textSize="14sp" />
                         </LinearLayout>
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -236,7 +236,7 @@
                             android:layout_marginTop="1dp"
                             android:fontFamily="@font/app_font_regular"
                             android:textColor="#A0A0A0"
-                            android:textSize="12.5sp"
+                            android:textSize="13.5sp"
                             android:visibility="gone" />
                     </LinearLayout>
 
@@ -269,7 +269,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/white"
-                    android:textSize="15.5sp" />
+                    android:textSize="16sp" />
 
                 <!-- Standalone Caption Time (Hidden in favor of profile header time) -->
                 <androidx.appcompat.widget.AppCompatTextView
@@ -279,7 +279,7 @@
                     android:layout_marginTop="@dimen/_3sdp"
                     android:fontFamily="@font/app_font_regular"
                     android:textColor="#808080"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
@@ -331,7 +331,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x2764;&#xFE0F;"
-                    android:textSize="27.5sp"
+                    android:fontFamily="@font/app_font_regular"
+            android:textSize="21sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -470,7 +471,7 @@
                     android:textColorHint="#9A9A9E"
                     android:textCursorDrawable="@null"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="17sp"/>
+                    android:textSize="16.5sp"/>
 
                 <!-- Send inside the pill (Clips only) -->
                 <androidx.appcompat.widget.AppCompatImageView

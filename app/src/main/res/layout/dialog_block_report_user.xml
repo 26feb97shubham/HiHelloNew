@@ -16,7 +16,7 @@
         android:fontFamily="@font/app_font_bold"
         android:text="Block or Report"
         android:textColor="@color/theme"
-        android:textSize="20.5sp" />
+        android:textSize="21sp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvDesc"
@@ -27,7 +27,7 @@
         android:lineSpacingExtra="3dp"
         android:text="Do you think this is a suspicious account or fake account?"
         android:textColor="@color/white"
-        android:textSize="17sp" />
+        android:textSize="16sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -48,7 +48,7 @@
             android:text="Block"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             app:cornerRadius="@dimen/_18sdp" />
 
         <com.google.android.material.button.MaterialButton
@@ -63,7 +63,7 @@
             android:text="Report"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             app:cornerRadius="@dimen/_18sdp" />
 
     </LinearLayout>
@@ -74,12 +74,12 @@
         android:layout_height="@dimen/_34sdp"
         android:layout_marginTop="@dimen/_8sdp"
         android:backgroundTint="@android:color/transparent"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_bold"
         android:letterSpacing="0"
         android:text="Cancel"
         android:textAllCaps="false"
         android:textColor="#A8A8A8"
-        android:textSize="16sp"
+        android:textSize="15.5sp"
         app:strokeColor="#3E424B"
         app:strokeWidth="1dp"
         app:cornerRadius="@dimen/_18sdp" />

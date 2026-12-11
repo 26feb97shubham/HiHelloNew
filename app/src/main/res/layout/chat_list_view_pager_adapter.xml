@@ -37,9 +37,9 @@
             android:gravity="center_horizontal"
             android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Chat"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:textColor="@color/white"
-            android:textSize="25.5sp"
+            android:textSize="21sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />

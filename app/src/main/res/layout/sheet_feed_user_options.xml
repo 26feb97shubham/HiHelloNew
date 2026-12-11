@@ -47,7 +47,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="19.5sp" />
+        android:textSize="21sp" />
 
     <TextView
         android:id="@+id/tvOptionsUserHandle"
@@ -57,11 +57,11 @@
         android:layout_marginTop="@dimen/_2sdp"
         android:layout_marginEnd="@dimen/_18sdp"
         android:ellipsize="end"
-        android:fontFamily="@font/app_font_medium"
+        android:fontFamily="@font/app_font_regular"
         android:gravity="center"
         android:maxLines="1"
         android:textColor="#A9A9B3"
-        android:textSize="15sp" />
+        android:textSize="13.5sp" />
 
     <View
         android:layout_width="match_parent"
@@ -91,10 +91,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_17sdp"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:text="About this account"
             android:textColor="@color/white"
-            android:textSize="18.5sp" />
+            android:textSize="15.5sp" />
     </LinearLayout>
 
     <View
@@ -125,10 +125,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_17sdp"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:text="Block"
             android:textColor="#FF3B5C"
-            android:textSize="18.5sp" />
+            android:textSize="15.5sp" />
     </LinearLayout>
 
     <View
@@ -158,9 +158,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_17sdp"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:text="Report"
             android:textColor="#FF3B5C"
-            android:textSize="18.5sp" />
+            android:textSize="15.5sp" />
     </LinearLayout>
 </LinearLayout>

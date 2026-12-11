@@ -1846,7 +1846,7 @@ class AddReelFragment : Fragment() {
                 setPadding(dpToPx(18), 0, dpToPx(18), 0)
                 text = "Done"
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
                 setOnClickListener { stopPostDrawing() }
             }
             bar.addView(done, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(44)))
@@ -3627,7 +3627,7 @@ class AddReelFragment : Fragment() {
             cell.addView(TextView(ctx).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                textSize = 15f
+                textSize = 16f
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(10) })
             row.addView(cell, LinearLayout.LayoutParams(px(110), -2).apply {
@@ -3642,20 +3642,20 @@ class AddReelFragment : Fragment() {
         footer.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 16f
             setPadding(px(4), px(12), px(4), px(12))
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         footer.addView(TextView(ctx).apply {
             text = "Ratio"
             setTextColor(Color.WHITE)
-            textSize = 18.5f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         footer.addView(TextView(ctx).apply {
             text = "Done"
             setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
-            textSize = 17f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
             setPadding(px(4), px(12), px(4), px(12))
             setOnClickListener {
@@ -3846,19 +3846,19 @@ class AddReelFragment : Fragment() {
         header.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 16f
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         header.addView(TextView(ctx).apply {
             text = "Audio"
             setTextColor(Color.WHITE)
-            textSize = 18.5f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         header.addView(TextView(ctx).apply {
             text = "Done"
             setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
-            textSize = 17f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
             setOnClickListener {
                 done = true
@@ -3880,14 +3880,14 @@ class AddReelFragment : Fragment() {
         card.addView(TextView(ctx).apply {
             text = name
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 16f
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12); marginEnd = px(12) })
         card.addView(TextView(ctx).apply {
             text = "30"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_post_music_pill)
@@ -3935,7 +3935,7 @@ class AddReelFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "Drag to choose which part plays"
             setTextColor(Color.parseColor("#80FFFFFF"))
-            textSize = 14f
+            textSize = 13.5f
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
 

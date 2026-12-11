@@ -36,10 +36,10 @@
             android:id="@+id/tvFeedTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:textColor="@color/white"
-            android:textSize="11sp" />
+            android:textSize="12.5sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvFeedSubtitle"
@@ -49,7 +49,7 @@
             android:fontFamily="@font/app_font_regular"
             android:includeFontPadding="false"
             android:textColor="#C4C4CA"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatImageView

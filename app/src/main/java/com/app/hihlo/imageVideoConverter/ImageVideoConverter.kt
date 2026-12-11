@@ -1632,7 +1632,7 @@ class ImageVideoConverter : AppCompatActivity() {
             chip.addView(TextView(this).apply {
                 text = com.app.hihlo.utils.PostRatio.ratioText(code)
                 setTextColor(Color.WHITE)
-                textSize = 12.5f
+                textSize = 14f
                 includeFontPadding = false
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.app_font_semibold)
             }, LinearLayout.LayoutParams(

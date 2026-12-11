@@ -17,8 +17,8 @@
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="17sp"
-            android:fontFamily="@font/app_font_semibold"
+            android:textSize="13.5sp"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white_40"
 
             app:layout_constraintStart_toStartOf="parent"
@@ -114,7 +114,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:text="i ma jasnjndf odsanodsa fansdonfas dfoasd fosajdofasd fosad fas dofsaodnfoa dsfoas dojasodfjasd foadsfjoisajdof aoasjdf saodfas dfosajdf aodsf aodsjfoasd "
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:layout_marginEnd="@dimen/_8sdp"/>
 
                             <View
@@ -150,8 +150,8 @@
                 android:id="@+id/timeView"
                 android:textColor="#DADADA"
                 android:layout_marginStart="@dimen/_4sdp"
-                android:fontFamily="@font/app_font_light"
-                android:textSize="10.5sp"/>
+                android:fontFamily="@font/app_font_regular"
+                android:textSize="13sp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="visible"
                 app:layout_constraintEnd_toEndOf="parent"

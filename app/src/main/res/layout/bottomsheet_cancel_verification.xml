@@ -22,8 +22,8 @@
         android:gravity="center"
         android:text="@string/verify_cancel_title"
         android:textColor="@color/verify_white"
-        android:textSize="25.5sp"
-        android:textStyle="bold" />
+        android:fontFamily="@font/app_font_bold"
+            android:textSize="21sp" />
 
     <TextView
         android:layout_width="match_parent"
@@ -32,7 +32,8 @@
         android:gravity="center"
         android:text="@string/verify_cancel_desc"
         android:textColor="@color/verify_white_70"
-        android:textSize="16sp" />
+        android:fontFamily="@font/app_font_regular"
+            android:textSize="13.5sp" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnContinueVerification"

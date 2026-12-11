@@ -27,7 +27,7 @@
             android:layout_height="0dp"
             android:background="@drawable/bg_profile_thought_tile"
             android:ellipsize="end"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:gravity="center"
             android:includeFontPadding="false"
             android:lineSpacingExtra="2dp"
@@ -111,10 +111,10 @@
                 android:id="@+id/viewCountText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:includeFontPadding="false"
                 android:textColor="@color/white"
-                android:textSize="11.5sp" />
+                android:textSize="12.5sp" />
 
         </LinearLayout>
 
@@ -126,12 +126,12 @@
             android:layout_marginEnd="@dimen/_4sdp"
             android:layout_marginBottom="@dimen/_4sdp"
             android:background="@drawable/bg_picker_duration_pill"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:paddingHorizontal="@dimen/_5sdp"
             android:paddingVertical="@dimen/_2sdp"
             android:textColor="@color/white"
-            android:textSize="12.5sp"
+            android:textSize="14sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

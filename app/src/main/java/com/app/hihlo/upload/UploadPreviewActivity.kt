@@ -333,7 +333,7 @@ class UploadPreviewActivity : AppCompatActivity() {
             }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)))
             row.addView(TextView(this).apply {
                 text = label
-                textSize = 17f
+                textSize = 16f
                 typeface = font
                 setTextColor(if (done || isActive) Color.WHITE else Color.parseColor("#D9D9E3"))
                 maxLines = 1
@@ -346,7 +346,7 @@ class UploadPreviewActivity : AppCompatActivity() {
                 }, android.widget.LinearLayout.LayoutParams(dp(20), dp(20)))
                 isActive && percent != null && i in 1..2 -> row.addView(TextView(this).apply {
                     text = formatPercent(percent.toFloat())
-                    textSize = 17f
+                    textSize = 16f
                     typeface = font
                     setTextColor(Color.parseColor("#F013B8"))
                 })

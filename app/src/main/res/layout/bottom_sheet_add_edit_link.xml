@@ -49,7 +49,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Add link"
                 android:textColor="@color/white"
-                android:textSize="20.5sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="@id/btnBackForm"
                 app:layout_constraintStart_toEndOf="@id/btnBackForm"
                 app:layout_constraintTop_toTopOf="@id/btnBackForm" />
@@ -139,12 +139,12 @@
                     android:layout_marginBottom="@dimen/_5sdp"
                     android:background="@drawable/background_10dp_corner_round"
                     android:backgroundTint="#CC000000"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:paddingHorizontal="@dimen/_8sdp"
                     android:paddingVertical="@dimen/_2sdp"
                     android:text="Edit"
                     android:textColor="@color/white"
-                    android:textSize="12.5sp" />
+                    android:textSize="14sp" />
             </FrameLayout>
 
             <!-- URL Input Box with Curved Corners -->
@@ -164,7 +164,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:text="URL"
                     android:textColor="#999999"
                     android:textSize="14sp" />
@@ -182,14 +182,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@null"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_regular"
                         android:hint="https://example.com"
                         android:inputType="textUri"
                         android:maxLines="1"
                         android:paddingVertical="@dimen/_3sdp"
                         android:textColor="@color/white"
                         android:textColorHint="#666666"
-                        android:textSize="17sp" />
+                        android:textSize="16.5sp" />
 
                     <ImageView
                         android:id="@+id/btnClearUrl"
@@ -226,7 +226,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="Show as primary link"
                         android:textColor="@color/white"
-                        android:textSize="16sp" />
+                        android:textSize="15.5sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -235,7 +235,7 @@
                         android:fontFamily="@font/app_font_regular"
                         android:text="This link will appear highlighted at the top of your list."
                         android:textColor="#888888"
-                        android:textSize="12.5sp" />
+                        android:textSize="13.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
@@ -256,10 +256,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_15sdp"
                 android:layout_marginTop="@dimen/_15sdp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="@font/app_font_regular"
                 android:text="Preview"
                 android:textColor="#AAAAAA"
-                android:textSize="15sp"
+                android:textSize="13.5sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/switchPrimaryContainer" />
 
@@ -313,10 +313,10 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_11sdp"
                         android:layout_weight="1"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:text="example.com"
                         android:textColor="@color/white"
-                        android:textSize="17sp" />
+                        android:textSize="15.5sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -326,11 +326,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_18sdp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:padding="@dimen/_6sdp"
                 android:text="Remove link"
                 android:textColor="#FF4D4D"
-                android:textSize="16sp"
+                android:textSize="15.5sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

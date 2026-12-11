@@ -53,10 +53,10 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:text="Continue with Google"
                     android:textColor="@color/white"
-                    android:textSize="17sp"
+                    android:textSize="15.5sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -90,10 +90,10 @@
                     android:id="@+id/tvAlreadyHaveAccountLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_medium"
+                    android:fontFamily="@font/app_font_regular"
                     android:text="Already have an account?"
                     android:textColor="#AAAAAA"
-                    android:textSize="16sp" />
+                    android:textSize="13.5sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvAlreadyHaveAccount"
@@ -108,7 +108,7 @@
                     android:paddingVertical="@dimen/_6sdp"
                     android:text="Log in"
                     android:textColor="@color/theme"
-                    android:textSize="16sp" />
+                    android:textSize="15.5sp" />
 
             </LinearLayout>
 
@@ -171,11 +171,11 @@
                 android:layout_marginHorizontal="@dimen/_18sdp"
                 android:layout_marginBottom="@dimen/_22sdp"
                 android:background="@drawable/background_login_edittext"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Log in"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textSize="17sp"
+                android:textSize="15.5sp"
                 app:layout_constraintBottom_toTopOf="@+id/bottomOptionsLayout" />
 
             <LinearLayout
@@ -197,7 +197,7 @@
                     android:paddingVertical="@dimen/_8sdp"
                     android:text="Sign Up"
                     android:textColor="@color/white"
-                    android:textSize="17sp" />
+                    android:textSize="15.5sp" />
 
                 <View
                     android:id="@+id/dividerView"
@@ -215,7 +215,7 @@
                     android:paddingVertical="@dimen/_8sdp"
                     android:text="Switch Account"
                     android:textColor="@color/white"
-                    android:textSize="17sp" />
+                    android:textSize="15.5sp" />
 
             </LinearLayout>
 

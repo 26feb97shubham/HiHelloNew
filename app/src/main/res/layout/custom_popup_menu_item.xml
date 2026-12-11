@@ -12,11 +12,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="16sp"
         android:text="Logout"
         android:paddingVertical="@dimen/_6sdp"
         android:paddingHorizontal="@dimen/_15sdp"
-        android:fontFamily="@font/app_font_light" />
+        android:fontFamily="@font/app_font_regular" />
 
     <View
         android:id="@+id/view_line"

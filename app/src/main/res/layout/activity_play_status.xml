@@ -148,7 +148,7 @@
                     app:layout_constraintTop_toTopOf="parent"
                     tools:text="Mayank Kumar"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="16sp"
+                    android:textSize="15.5sp"
                     android:includeFontPadding="false"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -174,7 +174,7 @@
                     android:shadowDy="0"
                     android:shadowRadius="4"
                     android:textColor="@color/white_DADADA"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     app:layout_constraintBottom_toBottomOf="@id/tv_user_name"
                     app:layout_constraintStart_toEndOf="@id/iv_verified_name_tick"
                     app:layout_constraintTop_toTopOf="@id/tv_user_name"
@@ -204,7 +204,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:shadowColor="#000000"
@@ -212,7 +212,7 @@
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="11.5sp"
+                        android:textSize="12.5sp"
                         tools:text="Noida, India" />
                 </LinearLayout>
 
@@ -301,7 +301,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:includeFontPadding="false"/>
 
             <!-- Expand / collapse: white outlined box with a chevron (reference).
@@ -341,7 +341,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="17sp"/>
+                android:textSize="16sp"/>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -389,7 +389,8 @@
                     android:layout_marginStart="@dimen/_3sdp"
                     android:text="65"
                     android:textColor="@color/white"
-                    android:textSize="18.5sp"
+                    android:fontFamily="@font/app_font_regular"
+            android:textSize="16sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/iv_eye"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -430,7 +431,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/_8sdp"
                 android:background="@drawable/bg_story_reply_input"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:hint="Message..."
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="5"
@@ -439,7 +440,7 @@
                 android:paddingVertical="@dimen/_8sdp"
                 android:textColor="@color/white"
                 android:textColorHint="@color/white"
-                android:textSize="16sp"
+                android:textSize="16.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
                 app:layout_constraintStart_toStartOf="parent"
@@ -512,11 +513,11 @@
             android:layout_height="wrap_content"
             android:alpha="0"
             android:background="@drawable/bg_story_reaction_toast"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_6sdp"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="15.5sp"
             android:translationZ="@dimen/_24sdp"
             android:visibility="gone"
             app:layout_constraintTop_toTopOf="@id/storyFrame"

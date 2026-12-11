@@ -28,10 +28,10 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_8sdp"
             android:layout_marginBottom="@dimen/_5sdp"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:text="Choose Feed"
             android:textColor="#E6E6EA"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
 
         <LinearLayout
             android:id="@+id/feedMenuRows"

@@ -37,11 +37,11 @@
                     android:layout_toEndOf="@+id/ivBack"
                     android:layout_centerVertical="true"
                     android:text="Verification Instructions"
-                    android:textSize="22.5sp"
+                    android:textSize="21sp"
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"/>
+                    android:fontFamily="@font/app_font_bold"/>
 
             </RelativeLayout>
 
@@ -62,7 +62,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:fontFamily="@font/app_font_regular"
+            android:textSize="16sp"
                 android:layout_marginStart="@dimen/_15sdp"
                 android:layout_marginTop="@dimen/_9sdp"
                 android:layout_marginEnd="@dimen/_15sdp"

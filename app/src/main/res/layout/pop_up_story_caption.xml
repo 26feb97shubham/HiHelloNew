@@ -37,10 +37,10 @@
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="New Story"
                 android:textColor="@color/white"
-                android:textSize="23sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -117,13 +117,13 @@
                             android:background="@drawable/bg_story_duration_pill"
                             android:drawableEnd="@drawable/ic_story_caption_video"
                             android:drawablePadding="@dimen/_5sdp"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_bold"
                             android:gravity="center_vertical"
                             android:paddingHorizontal="@dimen/_8sdp"
                             android:paddingVertical="@dimen/_4sdp"
                             android:text="00:15"
                             android:textColor="@color/white"
-                            android:textSize="15sp"
+                            android:textSize="15.5sp"
                             android:visibility="gone" />
 
                         <androidx.appcompat.widget.AppCompatImageView
@@ -146,7 +146,7 @@
                             android:background="@drawable/bg_edit_cover_pill"
                             android:drawableStart="@drawable/ic_set_cover"
                             android:drawablePadding="@dimen/_5sdp"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_bold"
                             android:gravity="center"
                             android:paddingHorizontal="@dimen/_11sdp"
                             android:paddingVertical="@dimen/_5sdp"
@@ -164,10 +164,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_12sdp"
                     android:layout_marginBottom="@dimen/_5sdp"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:text="@string/caption"
                     android:textColor="@color/white"
-                    android:textSize="17sp"
+                    android:textSize="15.5sp"
                     app:layout_constraintBottom_toTopOf="@id/captionBox"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/previewBorder" />
@@ -177,10 +177,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/_12sdp"
-                    android:fontFamily="@font/app_font_medium"
+                    android:fontFamily="@font/app_font_regular"
                     android:text="0 / 500"
                     android:textColor="#A6A6AB"
-                    android:textSize="15sp"
+                    android:textSize="13.5sp"
                     app:layout_constraintBaseline_toBaselineOf="@id/tvCaptionLabel"
                     app:layout_constraintEnd_toEndOf="parent" />
 
@@ -213,7 +213,7 @@
                         android:paddingTop="@dimen/_8sdp"
                         android:textColor="@color/white"
                         android:textColorHint="#9A9AA0"
-                        android:textSize="17sp" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -261,11 +261,11 @@
             android:layout_marginHorizontal="@dimen/_12sdp"
             android:layout_marginBottom="@dimen/_9sdp"
             android:background="@drawable/bg_story_upload_gradient"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="Upload"
-            android:textSize="18.5sp"
+            android:textSize="15.5sp"
             app:backgroundTint="@null"
             app:icon="@drawable/ic_story_caption_upload"
             app:iconGravity="textStart"

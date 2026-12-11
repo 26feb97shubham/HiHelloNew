@@ -49,7 +49,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="Share"
             android:textColor="#FFFFFF"
-            android:textSize="20.5sp" />
+            android:textSize="21sp" />
 
     <LinearLayout
         android:id="@+id/rowYourStory"
@@ -87,10 +87,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Your story"
                 android:textColor="#FFFFFF"
-                android:textSize="18.5sp" />
+                android:textSize="15.5sp" />
             <TextView
                 android:id="@+id/tvSharingOptions"
                 android:layout_width="wrap_content"
@@ -99,7 +99,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:text="Sharing options &#x25BE;"
                 android:textColor="#A6FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <RadioButton
@@ -146,10 +146,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Close Friends"
                 android:textColor="#FFFFFF"
-                android:textSize="18.5sp" />
+                android:textSize="15.5sp" />
             <TextView
                 android:id="@+id/tvCloseFriendsCount"
                 android:layout_width="wrap_content"
@@ -158,7 +158,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <RadioButton
@@ -205,10 +205,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Message"
                 android:textColor="#FFFFFF"
-                android:textSize="18.5sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
@@ -253,10 +253,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Custom list or highlights"
                 android:textColor="#FFFFFF"
-                android:textSize="18.5sp" />
+                android:textSize="15.5sp" />
             <TextView
                 android:id="@+id/tvCustomListSub"
                 android:layout_width="wrap_content"
@@ -265,7 +265,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <ImageView
@@ -290,7 +290,7 @@
             android:text="Share"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="18.5sp"
+            android:textSize="15.5sp"
             app:cornerRadius="@dimen/_9sdp" />
     </LinearLayout>
 </LinearLayout>

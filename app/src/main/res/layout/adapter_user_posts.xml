@@ -295,7 +295,7 @@
                 android:layout_gravity="top|end"
                 android:layout_margin="@dimen/_8sdp"
                 android:background="@drawable/bg_counter_badge"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:paddingHorizontal="@dimen/_6sdp"
                 android:paddingVertical="@dimen/_2sdp"
                 android:text="1/1"

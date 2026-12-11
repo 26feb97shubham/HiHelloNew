@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:text="1. Earn Coins for Every Call"
             android:textColor="@color/white"
-            android:textSize="20.5sp"
+            android:textSize="16.5sp"
             android:fontFamily="@font/app_font_regular"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"/>

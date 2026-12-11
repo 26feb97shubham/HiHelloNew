@@ -70,7 +70,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
@@ -92,7 +92,7 @@
                     android:maxLines="1"
                     android:text="6m"
                     android:textColor="#9A9A9E"
-                    android:textSize="17sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -105,7 +105,7 @@
                 android:maxLines="1"
                 android:text="Abhay_06"
                 android:textColor="@color/white_40"
-                android:textSize="12.5sp"
+                android:textSize="13.5sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -121,7 +121,7 @@
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="@color/white_40"
-                android:textSize="11.5sp"
+                android:textSize="13sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -139,7 +139,7 @@
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation"
                 android:fontFamily="@font/app_font_regular"
-                android:textSize="15.5sp"/>
+                android:textSize="16sp"/>
 
             <LinearLayout
                 android:id="@+id/action_lay"
@@ -155,7 +155,7 @@
                     android:id="@+id/reply"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:text="Reply"
                     android:textColor="#3B8EF0"
                     android:textSize="14sp" />
@@ -168,7 +168,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:text="Delete"
                     android:textColor="@color/white_40"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -211,7 +211,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_8sdp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:paddingVertical="@dimen/_3sdp"
                 android:text="View all replies"
                 android:textAllCaps="false"

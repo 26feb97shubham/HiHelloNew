@@ -32,8 +32,8 @@
                 android:layout_weight="1"
                 android:text="Capture your video"
                 android:textColor="@color/white"
-                android:textSize="23sp"
-                android:textStyle="bold" />
+                android:fontFamily="@font/app_font_bold"
+            android:textSize="21sp" />
         </LinearLayout>
 
         <ScrollView
@@ -110,7 +110,8 @@
                     android:layout_marginTop="@dimen/_12sdp"
                     android:text="Record a video of yourself turning your head slowly from left to right."
                     android:textColor="@color/textDescColor"
-                    android:textSize="18.5sp" />
+                    android:fontFamily="@font/app_font_regular"
+            android:textSize="13.5sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/captureButton"
@@ -120,7 +121,8 @@
                     android:layout_marginTop="@dimen/_14sdp"
                     android:background="@drawable/capture_video_bg_btn"
                     android:text="Capture Video"
-                    android:textSize="20.5sp" />
+                    android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp" />
 
 <!--                <androidx.appcompat.widget.AppCompatButton-->
 <!--                    android:id="@+id/btnStart"-->
@@ -154,7 +156,8 @@
                     android:background="@drawable/submit_grey_btn_bg"
                     android:text="Submit"
                     android:enabled="false"
-                    android:textSize="20.5sp" />
+                    android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp" />
 
             </LinearLayout>
 

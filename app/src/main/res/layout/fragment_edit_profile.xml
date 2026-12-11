@@ -30,12 +30,12 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center_horizontal"
                 android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Edit Profile"
                 android:textColor="@color/white"
-                android:textSize="25.5sp"
+                android:textSize="21sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -74,12 +74,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_5sdp"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_regular"
             android:gravity="center_horizontal"
             android:paddingHorizontal="@dimen/_15sdp"
             android:text="Change Profile Picture"
             android:textColor="@color/white"
-            android:textSize="20.5sp"
+            android:textSize="16.5sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/profileCardView" />
@@ -105,10 +105,10 @@
             android:layout_marginTop="@dimen/_12sdp"
             android:layout_marginBottom="@dimen/_14sdp"
             android:backgroundTint="@color/theme"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_bold"
             android:paddingVertical="@dimen/_14sdp"
             android:text="Update Profile"
-            android:textSize="20.5sp"
+            android:textSize="15.5sp"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

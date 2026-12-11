@@ -100,7 +100,7 @@ object CommentMediaHeader {
             area.addView(TextView(ctx).apply {
                 this.text = text
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f)
                 gravity = Gravity.CENTER
                 maxLines = 8
                 ellipsize = android.text.TextUtils.TruncateAt.END

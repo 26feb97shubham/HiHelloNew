@@ -34,10 +34,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_6sdp"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:text="New Story"
                 android:textColor="@color/white"
-                android:textSize="25.5sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivBack"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -64,7 +64,7 @@
             android:fontFamily="@font/app_font_medium"
             android:text="@string/caption"
             android:textColor="@color/white"
-            android:textSize="18.5sp"
+            android:textSize="16sp"
             app:layout_constraintBottom_toBottomOf="@id/tvCaptionCount"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/tvCaptionCount" />
@@ -76,12 +76,12 @@
             android:layout_marginTop="@dimen/_3sdp"
             android:layout_marginEnd="@dimen/_9sdp"
             android:background="@drawable/bg_story_count_pill"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:paddingHorizontal="@dimen/_8sdp"
             android:paddingVertical="@dimen/_2sdp"
             android:text="0 / 500"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="15.5sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/headerLayout" />
 
@@ -117,7 +117,7 @@
                 android:textColor="@color/white"
                 android:textColorHint="#9A9AA0"
                 android:textCursorDrawable="@null"
-                android:textSize="18.5sp" />
+                android:textSize="16.5sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"

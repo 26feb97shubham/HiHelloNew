@@ -193,7 +193,7 @@ MessageAdapter(
         }
         root.addView(TextView(ctx).apply {
             id = R.id.date
-            textSize = 14f
+            textSize = 13.5f
             setTextColor(0xFF9A9AA3.toInt())
             gravity = android.view.Gravity.CENTER
             setPadding(0, dp(8f, ctx), 0, dp(8f, ctx))
@@ -201,7 +201,7 @@ MessageAdapter(
         }, android.widget.LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(ctx).apply {
             tag = "storyLabel"
-            textSize = 14f
+            textSize = 13.5f
             setTextColor(0xFFA0A0A8.toInt())
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(4f, ctx) })
         val frame = android.widget.FrameLayout(ctx).apply {
@@ -253,7 +253,7 @@ MessageAdapter(
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f, ctx) })
         root.addView(TextView(ctx).apply {
             tag = "storyTime"
-            textSize = 10.5f
+            textSize = 13f
             setTextColor(0xFFDADADA.toInt())
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3f, ctx) })
         return root

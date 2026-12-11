@@ -28,8 +28,26 @@ screenshot; the weight is the one whose ink coverage matched.
 | Profile link chip | 12.5sp Bold | "+ Link" 12.5sp Bold |
 | Highlight labels | 13.1-13.6sp Regular | (n/a) |
 
-## Everything else
-Instagram Sans is about 15% smaller than Manrope at the same size (x-height 0.478
-vs 0.5625, width about 1.15x). So every other text size was multiplied by 1.15
-(rounded to 0.5sp) to keep the same visible size as before. Emoji, 26sp+ text,
-the Story/Clip text-tool sizes and canvas-drawn text were not changed.
+## Every other screen: same Instagram styles by role
+Only the styles measured above are used. Each text element was given the
+measured style that matches its role (from its old size, weight and colour):
+
+| Role in our app (old Manrope size / weight) | Instagram style used |
+|---|---|
+| Inputs / search boxes (any size) | 16.5sp Regular (DM search) |
+| Buttons 14-19sp | 15.5sp Bold (Edit profile) |
+| Titles, bold 17sp and up | 21sp Bold (Messages title) |
+| Regular 17-19.9sp | 16.5sp Regular |
+| Regular 20-25.9sp | 21sp Regular |
+| Grey / secondary text 12.5sp and up | 13.5sp Regular (subtitle, time) |
+| Bold 12.5-16.9sp (names, usernames) | 15.5sp Bold (feed username) |
+| Medium 12.5-16.9sp | 16sp Medium (profile name) |
+| Regular 12.5-16.9sp (body, comments, captions) | 16sp Regular (caption) |
+| Bold 11-12.4sp | 14sp Bold (like count) |
+| Regular 11-12.4sp | 13.5sp Regular (subtitle, time) |
+| Bold below 11sp | 12.5sp Bold (link chip) |
+| Regular below 11sp | 13sp Regular (note label) |
+
+Kept as they were: emoji, text 26sp and up, small notification dots/badges, the
+Story/Clip text-tool sizes, canvas-drawn text, and the Thought tile mini text
+(scaled 1.15x so it keeps its size). Light weight becomes Regular.

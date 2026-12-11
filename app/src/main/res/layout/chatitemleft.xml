@@ -18,8 +18,8 @@
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="17sp"
-            android:fontFamily="@font/app_font_semibold"
+            android:textSize="13.5sp"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -66,11 +66,11 @@
                     android:id="@+id/replyUserName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_medium"
+                    android:fontFamily="@font/app_font_regular"
                     android:maxLines="6"
                     android:text=""
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:layout_marginEnd="@dimen/_8sdp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -93,7 +93,7 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/replyUserName"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="14sp"/>
+                    android:textSize="13.5sp"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -119,8 +119,8 @@
                 android:text="Today, 8.36pm"
                 android:id="@+id/timeView"
                 android:textColor="@color/white_DADADA"
-                android:fontFamily="@font/app_font_light"
-                android:textSize="10.5sp"/>
+                android:fontFamily="@font/app_font_regular"
+                android:textSize="13sp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

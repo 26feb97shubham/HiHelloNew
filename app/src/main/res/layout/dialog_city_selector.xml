@@ -28,7 +28,7 @@
             android:drawablePadding="@dimen/_8sdp"
             android:padding="@dimen/_8sdp"
             android:fontFamily="@font/app_font_regular"
-            android:textSize="16sp"
+            android:textSize="16.5sp"
             android:background="@drawable/background_search_edittext"
             android:textColorHint="@color/white_DADADA"
             android:textColor="@color/white"/>

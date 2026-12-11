@@ -34,9 +34,9 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_6sdp"
             android:layout_weight="1"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:textColor="@color/white"
-            android:textSize="25.5sp" />
+            android:textSize="21sp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldSave"
@@ -71,19 +71,19 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="15sp" />
+                android:textSize="13.5sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvFieldCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="15sp"
+                android:textSize="13.5sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -100,11 +100,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:includeFontPadding="false"
                 android:text="@"
                 android:textColor="@color/white"
-                android:textSize="23sp"
+                android:textSize="21sp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatEditText
@@ -113,13 +113,13 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@null"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:padding="0dp"
                 android:textColor="@color/white"
                 android:textColorHint="#6E6E76"
                 android:textCursorDrawable="@null"
-                android:textSize="18.5sp" />
+                android:textSize="16.5sp" />
 
             <ProgressBar
                 android:id="@+id/pbFieldStatus"
@@ -148,7 +148,7 @@
         android:fontFamily="@font/app_font_regular"
         android:lineSpacingExtra="3dp"
         android:textColor="#A6A6AB"
-        android:textSize="15sp" />
+        android:textSize="13.5sp" />
 
     <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
     <LinearLayout
@@ -182,7 +182,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="17sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -233,12 +233,12 @@
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_8sdp"
         android:layout_marginBottom="@dimen/_12sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_bold"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Save"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="18.5sp"
+        android:textSize="15.5sp"
         app:backgroundTint="@color/theme" />
 </LinearLayout>

@@ -22,7 +22,7 @@
             android:text="Name"
             android:fontFamily="@font/app_font_medium"
             android:textColor="@color/white"
-            android:textSize="18.5sp" />
+            android:textSize="16sp" />
 
         <androidx.appcompat.widget.AppCompatEditText
             android:id="@+id/editText"
@@ -41,7 +41,7 @@
             android:textColorHint="#BFBBBB"
             android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white"
-            android:textSize="17sp" />
+            android:textSize="16.5sp" />
         <Spinner
             android:id="@+id/spinner"
             android:layout_width="0dp"
@@ -59,7 +59,7 @@
             android:textColorHint="#BFBBBB"
             android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white"
-            android:textSize="17sp" />
+            android:textSize="16sp" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

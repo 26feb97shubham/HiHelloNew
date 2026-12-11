@@ -129,7 +129,7 @@ object StoryReactions {
         root.addView(TextView(activity).apply {
             text = "Reactions"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -174,7 +174,7 @@ object StoryReactions {
             val header = TextView(activity).apply {
                 text = cat.name
                 setTextColor(Color.parseColor("#AAAAAA"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
                 setPadding(dp(4f), dp(12f), 0, dp(4f))
             }
             content.addView(header)

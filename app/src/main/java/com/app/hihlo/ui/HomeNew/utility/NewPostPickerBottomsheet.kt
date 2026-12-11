@@ -811,13 +811,13 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         header.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 16f
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         header.addView(TextView(ctx).apply {
             text = "Select album"
             setTextColor(Color.WHITE)
-            textSize = 18.5f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
@@ -861,7 +861,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             cell.addView(TextView(ctx).apply {
                 text = album.name
                 setTextColor(Color.WHITE)
-                textSize = 14f
+                textSize = 13.5f
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
             quickRow.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
@@ -871,7 +871,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         root.addView(TextView(ctx).apply {
             text = "Albums"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 15.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18); bottomMargin = dp(8) })
 
@@ -896,14 +896,14 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                     cell.addView(TextView(ctx).apply {
                         id = R.id.txtType
                         setTextColor(Color.WHITE)
-                        textSize = 15f
+                        textSize = 16f
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
                     cell.addView(TextView(ctx).apply {
                         id = R.id.txtDuration
                         setTextColor(Color.parseColor("#99FFFFFF"))
-                        textSize = 14f
+                        textSize = 13.5f
                     })
                     return object : RecyclerView.ViewHolder(cell) {}
                 }

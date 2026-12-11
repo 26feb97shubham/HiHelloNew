@@ -48,11 +48,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Blocked Users"
-                    android:textSize="23sp"
+                    android:textSize="21sp"
                     android:layout_marginStart="@dimen/_6sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center_vertical"
-                    android:fontFamily="@font/app_font_semibold"/>
+                    android:fontFamily="@font/app_font_bold"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -81,10 +81,10 @@
                 android:id="@+id/noBlockId"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="No blocked users"
                 android:textColor="@color/white"
-                android:textSize="25.5sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

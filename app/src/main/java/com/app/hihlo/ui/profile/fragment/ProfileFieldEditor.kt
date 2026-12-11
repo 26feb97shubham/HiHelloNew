@@ -179,7 +179,7 @@ object ProfileFieldEditor {
             android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         field.setSingleLine(true)
-        field.textSize = 20.5f
+        field.textSize = 16.5f
 
         val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
         val progress = root.findViewById<View>(R.id.pbFieldStatus)
@@ -286,13 +286,13 @@ object ProfileFieldEditor {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(top) })
         }
-        text("Discard changes?", 19.5f, Color.WHITE, R.font.app_font_bold, 0)
+        text("Discard changes?", 21f, Color.WHITE, R.font.app_font_bold, 0)
         text("If you go back now, you will lose your changes.", 16f, Color.parseColor("#C8C8CC"), R.font.app_font_regular, 6)
-        text("Discard changes", 17.5f, context.getColor(R.color.theme), R.font.app_font_bold, 18).apply {
+        text("Discard changes", 15.5f, context.getColor(R.color.theme), R.font.app_font_bold, 18).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss(); onDiscard() }
         }
-        text("Keep editing", 17.5f, Color.WHITE, R.font.app_font_medium, 0).apply {
+        text("Keep editing", 15.5f, Color.WHITE, R.font.app_font_medium, 0).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss() }
         }

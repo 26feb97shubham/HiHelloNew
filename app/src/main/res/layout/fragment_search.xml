@@ -32,7 +32,7 @@
                 android:hint="Search"
                 android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"
-                android:textSize="15sp"
+                android:textSize="16.5sp"
                 android:textColor="@color/white"
                 android:background="@null"
                 android:drawablePadding="@dimen/_6sdp"

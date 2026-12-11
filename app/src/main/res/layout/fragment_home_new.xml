@@ -142,7 +142,7 @@
                         android:layout_marginTop="@dimen/_2sdp"
                         android:background="@drawable/notification_dot"
                         android:textColor="@color/white"
-                        android:textSize="10.5sp"
+                        android:textSize="9sp"
                         android:gravity="center"
                         android:paddingHorizontal="@dimen/_3sdp"
                         android:paddingVertical="1dp"
@@ -162,11 +162,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_regular"
             android:gravity="center"
             android:paddingHorizontal="@dimen/_25sdp"
             android:textColor="#9A9AA0"
-            android:textSize="17sp"
+            android:textSize="13.5sp"
             android:visibility="gone" />
 
         <ProgressBar

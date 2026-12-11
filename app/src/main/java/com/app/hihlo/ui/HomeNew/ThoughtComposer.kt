@@ -152,7 +152,7 @@ object ThoughtComposer {
                 texts.addView(TextView(activity).apply {
                     text = a.title
                     setTextColor(Color.WHITE)
-                    textSize = 16.5f
+                    textSize = 15.5f
                     typeface = activity.resources.getFont(R.font.app_font_bold)
                 })
                 texts.addView(TextView(activity).apply {
@@ -165,7 +165,7 @@ object ThoughtComposer {
                 row.addView(TextView(activity).apply {
                     text = "✓"
                     setTextColor(0xFFFF3D85.toInt())
-                    textSize = 18.5f
+                    textSize = 15.5f
                     typeface = activity.resources.getFont(R.font.app_font_bold)
                     visibility = if (a == audience) View.VISIBLE else View.INVISIBLE
                 })

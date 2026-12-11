@@ -14,8 +14,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
-            android:textSize="17sp"
-            android:fontFamily="@font/app_font_semibold"
+            android:textSize="13.5sp"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white_40"
             android:visibility="gone"
             android:paddingVertical="@dimen/_8sdp"
@@ -72,12 +72,12 @@
                 android:id="@+id/timeView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="10.5sp"
+                android:textSize="13sp"
                 android:textColor="@color/white_DADADA"
                 android:layout_marginEnd="@dimen/_8sdp"
                 android:layout_marginBottom="@dimen/_4sdp"
                 android:layout_marginTop="@dimen/_4sdp"
-                android:fontFamily="@font/app_font_light"
+                android:fontFamily="@font/app_font_regular"
                 app:layout_constraintBottom_toBottomOf="@id/imageCardview"
                 app:layout_constraintEnd_toEndOf="parent"/>
             <androidx.appcompat.widget.AppCompatImageView

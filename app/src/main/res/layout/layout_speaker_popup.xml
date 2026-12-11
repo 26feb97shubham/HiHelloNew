@@ -44,7 +44,8 @@
                         android:paddingVertical="@dimen/_5sdp"
                         android:text="Unsend"
                         android:textColor="@android:color/white"
-                        android:textSize="23sp" />
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="21sp" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivTick1"
                         android:layout_width="@dimen/_15sdp"
@@ -72,7 +73,8 @@
                         android:paddingVertical="@dimen/_5sdp"
                         android:text="Cancel"
                         android:textColor="@android:color/white"
-                        android:textSize="23sp" />
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="21sp" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivTick2"
                         android:layout_width="@dimen/_15sdp"
@@ -100,7 +102,8 @@
                         android:paddingVertical="@dimen/_5sdp"
                         android:text="Option 3"
                         android:textColor="@android:color/white"
-                        android:textSize="23sp"
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="21sp"
                         android:visibility="gone" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivTick3"
@@ -129,7 +132,8 @@
                         android:paddingVertical="@dimen/_5sdp"
                         android:text="Option 4"
                         android:textColor="@android:color/white"
-                        android:textSize="23sp"
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="21sp"
                         android:visibility="gone" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivTick4"

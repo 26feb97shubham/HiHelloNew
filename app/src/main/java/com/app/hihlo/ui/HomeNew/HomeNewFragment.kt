@@ -319,16 +319,32 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             if (statusBarHeight > 0) statusBarHeight + (4f * density).toInt() else (36f * density).toInt()
         b.clHeader.setPadding(0, topPadding, 0, (6f * density).toInt())
 
-        b.clHeader.post {
-            val safeBinding = _binding ?: return@post
-            // The header is transparent and sits over the feed: the first post starts just
-            // under it, the rest scroll behind it; the pull-to-refresh header starts below it.
-            val headerH = safeBinding.appBar.height
-            safeBinding.rvPost.setPadding(0, headerH, 0, (24f * density).toInt())
-            safeBinding.swipeRefresh.setHeaderInsetStartPx(headerH)
-            safeBinding.swipeRefresh.setHeaderHeightPx((68 * density).toInt())
-            safeBinding.swipeRefresh.setHeaderMaxDragRate(2.6f)
+        b.clHeader.post { padFeedUnderHeader() }
+        // The header's height can change after this (insets, logo load): keep the list's top
+        // padding equal to it, so the stories row starts right under the glass header and
+        // everything after scrolls under it (Ajay 2026-12-11).
+        if (b.appBar.getTag(R.id.tag_header_pad) != true) {
+            b.appBar.setTag(R.id.tag_header_pad, true)
+            b.appBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) _binding?.root?.post { padFeedUnderHeader() }
+            }
         }
+    }
+
+    private fun padFeedUnderHeader() {
+        val safeBinding = _binding ?: return
+        val density = resources.displayMetrics.density
+        // The header (glass, black 70%) sits over the feed: the first item starts just under
+        // it, the rest scroll behind it; the pull-to-refresh header starts below it.
+        val headerH = safeBinding.appBar.height
+        if (headerH <= 0) return
+        val rv = safeBinding.rvPost
+        // Keep the bottom padding (room for the glass bottom nav, padFeedForBottomBar).
+        val bottom = maxOf(rv.paddingBottom, (24f * density).toInt())
+        if (rv.paddingTop != headerH || rv.paddingBottom != bottom) rv.setPadding(0, headerH, 0, bottom)
+        safeBinding.swipeRefresh.setHeaderInsetStartPx(headerH)
+        safeBinding.swipeRefresh.setHeaderHeightPx((68 * density).toInt())
+        safeBinding.swipeRefresh.setHeaderMaxDragRate(2.6f)
     }
 
     /**

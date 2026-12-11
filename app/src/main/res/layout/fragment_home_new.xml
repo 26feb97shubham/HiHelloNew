@@ -34,12 +34,14 @@
 
         <!-- Header drawn OVER the feed (declared after it), so posts scroll under it. The list
              gets top padding = header height in code. Ajay 2026-12-11: same glass as the bottom
-             nav (nav_bar_glass, black 70%), also behind the status bar. -->
+             nav (nav_bar_glass, black 70%), also behind the status bar. The glass is on
+             cl_header, NOT on this AppBarLayout: AppBarLayout swaps a colour background for its
+             own MaterialShapeDrawable and the see-through colour did not show on device. -->
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/app_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/nav_bar_glass"
+            android:background="@android:color/transparent"
             android:outlineProvider="none"
             android:stateListAnimator="@null"
             app:elevation="0dp">
@@ -48,6 +50,7 @@
                 android:id="@+id/cl_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@color/nav_bar_glass"
                 android:paddingTop="@dimen/dp_36"
                 android:paddingBottom="6dp"
                 app:layout_scrollFlags="noScroll">

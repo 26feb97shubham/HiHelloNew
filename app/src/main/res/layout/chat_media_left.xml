@@ -15,7 +15,7 @@
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
             android:textSize="15sp"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:textColor="@color/white_40"
             android:visibility="gone"
             android:paddingVertical="10dp"
@@ -77,7 +77,7 @@
                 android:layout_marginEnd="10dp"
                 android:layout_marginBottom="5dp"
                 android:layout_marginTop="5dp"
-                android:fontFamily="@font/manrope_light"
+                android:fontFamily="@font/golos_text_regular"
                 app:layout_constraintBottom_toBottomOf="@id/imageCardview"
                 app:layout_constraintEnd_toEndOf="parent"/>
             <androidx.appcompat.widget.AppCompatImageView

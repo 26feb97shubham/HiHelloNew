@@ -31,7 +31,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:text="Links"
             android:textColor="@color/white"
             android:textSize="18sp" />
@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:background="@drawable/background_10dp_corner_round"
             android:backgroundTint="@color/theme"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:paddingHorizontal="20dp"
             android:paddingVertical="8dp"
             android:text="Save"

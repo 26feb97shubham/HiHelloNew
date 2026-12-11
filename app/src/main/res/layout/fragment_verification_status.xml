@@ -40,7 +40,7 @@
                     android:layout_marginStart="12dp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/manrope_semibold"/>
+                    android:fontFamily="@font/golos_text_semibold"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -76,7 +76,7 @@
                         android:gravity="center"
                         android:textSize="24sp"
                         android:layout_marginTop="10dp"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:text="Your Profile is under review "/>
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -86,7 +86,7 @@
                         android:gravity="center"
                         android:textSize="16sp"
                         android:layout_marginTop="10dp"
-                        android:fontFamily="@font/manrope_regular"
+                        android:fontFamily="@font/golos_text_regular"
                         android:text="Please wait for 24 hours"/>
 
                 </LinearLayout>
@@ -104,7 +104,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/manrope_medium"
+                        android:fontFamily="@font/golos_text_medium"
                         android:textSize="18sp"
                         android:id="@+id/captureButton"
                         android:layout_width="match_parent"

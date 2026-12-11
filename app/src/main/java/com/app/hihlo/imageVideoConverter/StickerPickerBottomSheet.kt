@@ -107,7 +107,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             text = "Stickers"
             setTextColor(Color.WHITE)
             textSize = 20f
-            typeface = resources.getFont(R.font.manrope_semibold)
+            typeface = resources.getFont(R.font.golos_text_semibold)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         titleRow.addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic_close)
@@ -139,7 +139,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10f), 0, 0, 0)
-            typeface = resources.getFont(R.font.manrope_regular)
+            typeface = resources.getFont(R.font.golos_text_regular)
         }
         search.addView(input, LinearLayout.LayoutParams(0, -1, 1f))
         root.addView(search, LinearLayout.LayoutParams(-1, dp(44f)).apply {
@@ -287,7 +287,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                 0 -> tv.apply {
                     setTextColor(MUTED)
                     textSize = 13f
-                    typeface = resources.getFont(R.font.manrope_semibold)
+                    typeface = resources.getFont(R.font.golos_text_semibold)
                     setPadding(dp(8f), dp(14f), dp(8f), dp(4f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
                 }

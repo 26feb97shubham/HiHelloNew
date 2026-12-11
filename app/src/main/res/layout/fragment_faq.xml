@@ -36,13 +36,13 @@
                 android:layout_marginStart="12dp"
                 android:textColor="@color/white"
                 android:layout_gravity="center"
-                android:fontFamily="@font/manrope_semibold"/>
+                android:fontFamily="@font/golos_text_semibold"/>
         </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_marginTop="30dp"
             android:gravity="center_horizontal"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:textSize="20sp"
             android:textColor="@color/white"
             android:layout_width="match_parent"

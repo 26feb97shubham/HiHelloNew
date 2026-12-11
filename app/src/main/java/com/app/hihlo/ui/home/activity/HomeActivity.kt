@@ -832,7 +832,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     /**
      * Ajay 2026-12-10: the bottom bar is the same glass panel (black 70%, content 30% visible)
-     * on every tab page and NEVER hides on scroll. On Home, Chat, Search and own Profile the
+     * on every tab page. Since 2026-12-11 it hides on scroll down (see setHomeBottomBarHidden). On Home, Chat, Search and own Profile the
      * page runs under the bar (and under the phone's navigation bar) so the content shows
      * through; their lists get bottom padding so the last item can still scroll above it.
      * Reels keeps the video above the bar (its comment bar / progress line sit at the bottom).
@@ -855,9 +855,59 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (on) host.viewTreeObserver.addOnGlobalLayoutListener(overlayPadListener)
     }
 
-    /** The bar no longer hides on scroll (Ajay 2026-12-10); kept so older callers compile. */
-    @Suppress("UNUSED_PARAMETER")
-    fun setHomeBottomBarHidden(hidden: Boolean) = Unit
+    private var scrollBarHidden = false
+
+    /**
+     * Ajay 2026-12-11 (replaces "never hides", PR 90): Twitter-style. On the glass tab pages
+     * (Home, Chat, Search, own Profile) the bottom bar slides down out of sight while the page
+     * scrolls down and comes back as soon as it scrolls up, and always at the very top. Clips
+     * keep the bar fixed (the video sits above it).
+     */
+    fun setHomeBottomBarHidden(hidden: Boolean) {
+        if (hidden && (overlayBar != true || !binding.clTabsContainer.isVisible)) return
+        if (scrollBarHidden == hidden) return
+        scrollBarHidden = hidden
+        val bar = binding.clBottomBar
+        bar.animate().cancel()
+        bar.animate()
+            .translationY(if (hidden) bar.height.toFloat() else 0f)
+            .setDuration(200)
+            .start()
+    }
+
+    /** Scroll step from any page list: dy > 0 = content moving up (scrolling down). */
+    fun onPageScrolled(scroller: View, dy: Int) {
+        val atTop = !scroller.canScrollVertically(-1)
+        when {
+            atTop -> setHomeBottomBarHidden(false)
+            dy > 6 -> setHomeBottomBarHidden(true)
+            dy < -6 -> setHomeBottomBarHidden(false)
+        }
+    }
+
+    /** Hooks a page's vertical list / scroll view once so its scrolling moves the bar. */
+    private fun watchScrollerForBar(v: View) {
+        if (v.getTag(R.id.tag_nav_bar_scroll) == true) return
+        v.setTag(R.id.tag_nav_bar_scroll, true)
+        when (v) {
+            is androidx.recyclerview.widget.RecyclerView ->
+                v.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+                    override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                        if (rv.isShown && overlayBar == true) onPageScrolled(rv, dy)
+                    }
+                })
+            else -> {
+                var lastY = v.scrollY
+                // Additive (does not replace a page's own scroll listener).
+                v.viewTreeObserver.addOnScrollChangedListener {
+                    val y = v.scrollY
+                    val dy = y - lastY
+                    lastY = y
+                    if (dy != 0 && v.isShown && overlayBar == true) onPageScrolled(v, dy)
+                }
+            }
+        }
+    }
 
     /** Height of the bottom bar (tabs + system nav space); pages pad their lists by this. */
     fun bottomBarHeight(): Int = binding.clBottomBar.height
@@ -888,6 +938,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             // Profile's floating + button sits on the bottom edge: keep it above the bar.
             if (v.id == R.id.addReel && v.translationY != -barH.toFloat()) v.translationY = -barH.toFloat()
             if (isVerticalScroller(v)) {
+                watchScrollerForBar(v)
                 val loc = IntArray(2).also { v.getLocationOnScreen(it) }
                 if (loc[1] + v.height >= hostBottom - 2) {
                     val applied = v.getTag(R.id.tag_nav_bar_pad) as? Int ?: 0
@@ -913,6 +964,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     @Suppress("UNUSED_PARAMETER")
     fun showNavigationView(showDivider: Boolean = true) {
         isBottomNavHidden = false
+        scrollBarHidden = false
         binding.clBottomBar.animate().cancel()
         binding.clBottomBar.translationY = 0f
         binding.clBottomBar.isVisible = true
@@ -923,6 +975,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     fun hideNavigationView() {
         isBottomNavHidden = false
+        scrollBarHidden = false
+        binding.clBottomBar.animate().cancel()
+        binding.clBottomBar.translationY = 0f
         binding.vBottomNavDivider.isVisible = false
         binding.clTabsContainer.isVisible = false
         binding.clBottomBar.isVisible = true

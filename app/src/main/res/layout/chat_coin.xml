@@ -18,7 +18,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="15sp"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -48,7 +48,7 @@
                     android:layout_width="35dp"
                     android:layout_height="35dp"
                     android:src="@drawable/iconoir_gift"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/golos_text_regular"
                     android:text="I am doing well, Can we meet tomorrow?"
                     android:textColor="@color/white"
                     android:textSize="17sp"
@@ -63,7 +63,7 @@
                     android:layout_height="wrap_content"
                     android:text="Coins"
                     android:textColor="@color/white"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/golos_text_regular"
                     android:textSize="15sp"                    android:visibility="visible"
                     app:layout_constraintTop_toTopOf="@id/coin_image"
                     app:layout_constraintBottom_toBottomOf="@id/coin_image"
@@ -78,7 +78,7 @@
                     android:text="Today, 8.36pm"
                     android:textSize="9sp"
                     android:id="@+id/timeView"
-                    android:fontFamily="@font/manrope_light"
+                    android:fontFamily="@font/golos_text_regular"
                     android:textColor="@color/white_DADADA"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>

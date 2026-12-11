@@ -83,7 +83,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
-                            android:fontFamily="@font/manrope_semibold"
+                            android:fontFamily="@font/golos_text_semibold"
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="@color/white"
@@ -116,7 +116,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:fontFamily="@font/manrope_medium"
+                            android:fontFamily="@font/golos_text_medium"
                             android:includeFontPadding="false"
                             android:text="Repost"
                             android:textColor="#9E9E9E"
@@ -132,7 +132,7 @@
                 android:layout_marginStart="12dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginEnd="12dp"
-                android:fontFamily="@font/manrope_medium"
+                android:fontFamily="@font/golos_text_medium"
                 android:textColor="@color/white"
                 android:textSize="13dp"
                 android:visibility="gone"
@@ -229,7 +229,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
@@ -267,7 +267,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
@@ -289,7 +289,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/manrope_bold"
+                        android:fontFamily="@font/golos_text_bold"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
@@ -324,7 +324,7 @@
                 android:layout_height="24dp"
                 android:layout_marginEnd="12dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_three_lines_filter"
+                android:src="@drawable/ic_feed_hamburger"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView" />
@@ -346,20 +346,22 @@
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
+                android:justificationMode="inter_word"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
                 android:textSize="13dp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/moreLessText"
-                app:layout_goneMarginEnd="0dp"
+                app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
 
-            <!-- Caption "more": story chevron box at the end of the last line; opens the caption inline. -->
+            <!-- Caption "more" chevron (Ajay 2026-12-11): the caption runs the FULL card width,
+                 justified. Collapsed: text keeps room for the chevron at the line end (end
+                 padding); open: the chevron sits under the last line (bottom padding).
+                 PostsAdapter.layoutCaptionChevron sets the paddings. -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
                 style="@style/CaptionMoreButton"
@@ -371,7 +373,7 @@
                 android:id="@+id/captionExpanded"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
                 android:textColor="@color/white_FEFEFF"
                 android:textSize="13dp"
                 android:visibility="gone"
@@ -383,17 +385,22 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Thought (text-only) post: the text is the post (PostsAdapter.bindThought) -->
+        <!-- Thought (text-only) post: the text is the post (PostsAdapter.bindThought). Full height up
+             to a 1:1 square of the width, then it scrolls inside with the side line. -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/thoughtText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/dp_12"
             android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/manrope_regular"
+            android:fontFamily="@font/golos_text_regular"
             android:lineSpacingExtra="3dp"
-            android:maxLines="6"
+            android:scrollbars="vertical"
+            android:scrollbarSize="3dp"
+            android:scrollbarStyle="insideOverlay"
+            android:scrollbarThumbVertical="@drawable/thought_scroll_thumb"
+            android:scrollbarTrackVertical="@drawable/thought_scroll_track"
+            android:fadeScrollbars="false"
             android:textColor="@color/white_FEFEFF"
             android:textSize="15sp"
             android:visibility="gone"
@@ -563,7 +570,7 @@
                 android:layout_gravity="top|end"
                 android:layout_margin="10dp"
                 android:background="@drawable/bg_counter_badge"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="1/1"
@@ -664,7 +671,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/golos_text_semibold"
                     android:textSize="13sp"
                     android:text="0"
                     android:textColor="@color/white" />
@@ -691,7 +698,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/golos_text_semibold"
                     android:textSize="13sp"
                     android:text="0"
                     android:textColor="@color/white" />
@@ -712,7 +719,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/golos_text_semibold"
                     android:textSize="13sp"
                     android:text="0"
                     android:textColor="@color/white" />
@@ -732,7 +739,7 @@
                     android:layout_width="23dp"
                     android:layout_height="23dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_gift_thick_white" />
+                    android:src="@drawable/ic_clip_gift" />
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>

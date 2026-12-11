@@ -39,7 +39,7 @@
                 android:layout_marginStart="12dp"
                 android:textColor="@color/white"
                 android:layout_gravity="center"
-                android:fontFamily="@font/manrope_semibold"/>
+                android:fontFamily="@font/golos_text_semibold"/>
         </LinearLayout>
 
         <ScrollView
@@ -68,7 +68,7 @@
                         android:layout_height="wrap_content"
                         android:text="Rate us"
                         android:textSize="20sp"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@color/white"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -144,7 +144,7 @@
                         android:layout_height="wrap_content"
                         android:text="Review"
                         android:textSize="20sp"
-                        android:fontFamily="@font/manrope_semibold"
+                        android:fontFamily="@font/golos_text_semibold"
                         android:textColor="@color/white"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -172,7 +172,7 @@
                                 android:maxLength="100"
                                 android:textSize="15sp"
                                 android:textColor="@color/white"
-                                android:fontFamily="@font/manrope_regular"
+                                android:fontFamily="@font/golos_text_regular"
                                 android:hint="Enter your reveiw here..."
                                 android:textColorHint="@color/textDescColor"
                                 android:background="@color/black"
@@ -186,7 +186,7 @@
                                 android:layout_height="wrap_content"
                                 android:textColor="@color/white"
                                 android:text="0/100"
-                                android:fontFamily="@font/manrope_semibold"
+                                android:fontFamily="@font/golos_text_semibold"
                                 android:textSize="14sp"
                                 android:layout_margin="10dp"
                                 app:layout_constraintBottom_toBottomOf="parent"
@@ -203,7 +203,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:text="Submit"
-                    android:fontFamily="@font/manrope_medium"
+                    android:fontFamily="@font/golos_text_medium"
                     android:textSize="18sp"
                     android:paddingVertical="12dp"
                     android:layout_marginTop="20dp"

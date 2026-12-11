@@ -52,7 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:gravity="center_horizontal"
             android:includeFontPadding="false"
             android:shadowColor="#80000000"

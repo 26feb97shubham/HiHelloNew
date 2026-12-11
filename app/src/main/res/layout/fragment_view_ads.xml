@@ -39,7 +39,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_marginStart="12dp"
                 android:text="View Ads"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
                 android:textColor="@color/white"
                 android:textSize="22sp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -52,7 +52,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="60dp"
             android:text="No Ads"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/golos_text_semibold"
             android:textColor="@color/white"
             android:textSize="22sp"
             app:layout_constraintTop_toTopOf="parent"

@@ -29,7 +29,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:paddingHorizontal="60dp"
                 android:text="Recharge Coins"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
                 android:textColor="@color/white"
                 android:textSize="22sp"/>
             <androidx.appcompat.widget.AppCompatImageView
@@ -53,7 +53,7 @@
             android:layout_marginTop="18dp"
             android:inputType="textMultiLine"
             android:textColor="@color/white"
-            android:fontFamily="@font/manrope_regular"
+            android:fontFamily="@font/golos_text_regular"
             android:hint="The final amount includes taxes (18% GST)"
             android:textColorHint="@color/textDescColor"
             android:background="@color/black"

@@ -76,7 +76,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="20dp"
                 android:text="Messages"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/golos_text_semibold"
                 android:textColor="@color/white"
                 android:textSize="22sp"
                 app:layout_constraintStart_toStartOf="parent"
@@ -101,7 +101,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:layout_constraintTop_toTopOf="parent"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/golos_text_regular"
                 android:hint="Search"
                 android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"
@@ -172,7 +172,7 @@
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/manrope_semibold" />
+                        android:fontFamily="@font/golos_text_semibold" />
 
                     <androidx.appcompat.widget.AppCompatTextView
 
@@ -187,7 +187,7 @@
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/manrope_semibold" />
+                        android:fontFamily="@font/golos_text_semibold" />
                 </LinearLayout>
             </FrameLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>

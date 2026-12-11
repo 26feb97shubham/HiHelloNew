@@ -32,13 +32,14 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
-        <!-- Transparent sticky header (Ajay, 2026-12-08): drawn OVER the feed (declared after
-             it), so posts scroll under it. The list gets top padding = header height in code. -->
+        <!-- Header drawn OVER the feed (declared after it), so posts scroll under it. The list
+             gets top padding = header height in code. Ajay 2026-12-11: same glass as the bottom
+             nav (nav_bar_glass, black 70%), also behind the status bar. -->
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/app_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:background="@color/nav_bar_glass"
             android:outlineProvider="none"
             android:stateListAnimator="@null"
             app:elevation="0dp">
@@ -154,7 +155,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:fontFamily="@font/manrope_medium"
+            android:fontFamily="@font/golos_text_medium"
             android:gravity="center"
             android:paddingHorizontal="32dp"
             android:textColor="#9A9AA0"

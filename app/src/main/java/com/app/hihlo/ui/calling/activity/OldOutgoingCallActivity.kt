@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.calling.activity
 
+import com.app.hihlo.utils.uiDensity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
@@ -913,7 +914,7 @@ class OldOutgoingCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>()
     }
 
     fun Int.dpToPx(): Int {
-        return (this * resources.displayMetrics.density).toInt()
+        return (this * resources.displayMetrics.uiDensity).toInt()
     }
 
     val matchParentParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)

@@ -8,16 +8,16 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:background="@drawable/background_15dp_corner_no_stroke"
-        android:layout_marginHorizontal="23dp"
-        android:layout_marginTop="26dp"
+        android:layout_marginHorizontal="@dimen/_18sdp"
+        android:layout_marginTop="@dimen/_20sdp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:backgroundTint="#282828">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/reason"
-            android:paddingVertical="15dp"
-            android:paddingStart="15dp"
+            android:paddingVertical="@dimen/_12sdp"
+            android:paddingStart="@dimen/_12sdp"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/selector"
@@ -25,18 +25,18 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:fontFamily="@font/manrope_regular"
-            android:textSize="17sp"
+            android:textSize="@dimen/_13ssp"
             android:text="Pretending to be someone"
             android:textColor="#BFBBBB" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/selector"
-            android:layout_marginEnd="15dp"
+            android:layout_marginEnd="@dimen/_12sdp"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
             android:src="@drawable/unselected_circle" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

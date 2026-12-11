@@ -12,13 +12,13 @@
     <!-- Top bar -->
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/btnThoughtClose"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
+        android:layout_width="@dimen/_31sdp"
+        android:layout_height="@dimen/_31sdp"
+        android:layout_marginStart="@dimen/_6sdp"
+        android:layout_marginTop="@dimen/_6sdp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Close"
-        android:padding="9dp"
+        android:padding="@dimen/_7sdp"
         android:src="@drawable/ic_close"
         app:tint="@color/white"
         app:layout_constraintStart_toStartOf="parent"
@@ -31,7 +31,7 @@
         android:fontFamily="@font/manrope_bold"
         android:text="New Thought"
         android:textColor="@color/white"
-        android:textSize="17sp"
+        android:textSize="@dimen/_13ssp"
         app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -41,13 +41,13 @@
          is text; then the app's pink circle. Posts the Thought, same as Upload below. -->
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/btnThoughtDone"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="@dimen/_31sdp"
+        android:layout_height="@dimen/_31sdp"
+        android:layout_marginEnd="@dimen/_9sdp"
         android:background="@drawable/bg_thought_done_off"
         android:contentDescription="Done"
         android:enabled="false"
-        android:padding="10dp"
+        android:padding="@dimen/_8sdp"
         android:src="@drawable/ic_story_caption_check"
         app:tint="#6B6B74"
         app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
@@ -57,10 +57,10 @@
     <!-- Who: avatar, name, audience chip -->
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/ivThoughtAvatar"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_width="@dimen/_34sdp"
+        android:layout_height="@dimen/_34sdp"
+        android:layout_marginStart="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_9sdp"
         android:padding="1dp"
         android:scaleType="centerCrop"
         android:src="@drawable/profile_placeholder"
@@ -68,19 +68,19 @@
         app:layout_constraintTop_toBottomOf="@id/btnThoughtClose"
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent"
         app:strokeColor="#FF5D9E"
-        app:strokeWidth="2dp" />
+        app:strokeWidth="@dimen/_2sdp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvThoughtName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:layout_marginEnd="@dimen/_12sdp"
         android:ellipsize="end"
         android:fontFamily="@font/manrope_bold"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="@dimen/_12ssp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/ivThoughtAvatar"
         app:layout_constraintTop_toTopOf="@id/ivThoughtAvatar" />
@@ -88,33 +88,33 @@
     <LinearLayout
         android:id="@+id/btnThoughtAudience"
         android:layout_width="wrap_content"
-        android:layout_height="26dp"
-        android:layout_marginTop="3dp"
+        android:layout_height="@dimen/_20sdp"
+        android:layout_marginTop="@dimen/_2sdp"
         android:background="@drawable/bg_thought_audience_chip"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="5dp"
-        android:paddingEnd="9dp"
+        android:paddingStart="@dimen/_4sdp"
+        android:paddingEnd="@dimen/_7sdp"
         app:layout_constraintStart_toStartOf="@id/tvThoughtName"
         app:layout_constraintTop_toBottomOf="@id/tvThoughtName">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivThoughtAudience"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="@dimen/_12sdp"
+            android:layout_height="@dimen/_12sdp"
             android:background="@drawable/bg_thought_audience_tile"
-            android:padding="2dp"
+            android:padding="@dimen/_2sdp"
             android:src="@drawable/ic_audience_everyone" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvThoughtAudience"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
+            android:layout_marginStart="@dimen/_4sdp"
             android:fontFamily="@font/manrope_medium"
             android:text="Everyone &#x25BE;"
             android:textColor="#D4D4D8"
-            android:textSize="12sp" />
+            android:textSize="@dimen/_9ssp" />
     </LinearLayout>
 
     <!-- Text: full width, starting at the same 16dp edge as the avatar. The EditText
@@ -124,7 +124,7 @@
         android:id="@+id/thoughtScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/_8sdp"
         android:fadeScrollbars="true"
         android:fillViewport="true"
         android:overScrollMode="never"
@@ -144,25 +144,25 @@
             android:gravity="top|start"
             android:hint="What&#x2019;s on your mind?"
             android:inputType="textMultiLine|textCapSentences"
-            android:lineSpacingExtra="4dp"
-            android:paddingStart="16dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="24dp"
+            android:lineSpacingExtra="@dimen/_3sdp"
+            android:paddingStart="@dimen/_12sdp"
+            android:paddingTop="@dimen/_3sdp"
+            android:paddingEnd="@dimen/_12sdp"
+            android:paddingBottom="@dimen/_18sdp"
             android:textColor="@color/white"
             android:textColorHint="#5F5F68"
             android:textCursorDrawable="@null"
-            android:textSize="20sp" />
+            android:textSize="@dimen/_15ssp" />
     </androidx.core.widget.NestedScrollView>
 
     <!-- Counter + ring, just above Upload -->
     <LinearLayout
         android:id="@+id/thoughtToolsBar"
         android:layout_width="0dp"
-        android:layout_height="40dp"
+        android:layout_height="@dimen/_31sdp"
         android:gravity="center_vertical|end"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/_12sdp"
         app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -171,16 +171,16 @@
             android:id="@+id/tvThoughtCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="@dimen/_6sdp"
             android:fontFamily="@font/manrope_medium"
             android:text="0/2000"
             android:textColor="#8B8B94"
-            android:textSize="13sp" />
+            android:textSize="@dimen/_10ssp" />
 
         <FrameLayout
             android:id="@+id/thoughtRingHolder"
-            android:layout_width="22dp"
-            android:layout_height="22dp" />
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp" />
     </LinearLayout>
 
     <!-- Upload at the bottom, same button as the Post / Story caption pages -->
@@ -188,9 +188,9 @@
         android:id="@+id/btnThoughtUpload"
         style="@style/MyButtonStyle"
         android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="12dp"
+        android:layout_height="@dimen/_37sdp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginBottom="@dimen/_9sdp"
         android:alpha="0.45"
         android:background="@drawable/bg_story_upload_gradient"
         android:enabled="false"
@@ -199,12 +199,12 @@
         android:insetBottom="0dp"
         android:text="Upload"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="@dimen/_12ssp"
         app:backgroundTint="@null"
         app:icon="@drawable/ic_story_caption_upload"
         app:iconGravity="textStart"
-        app:iconPadding="10dp"
-        app:iconSize="22dp"
+        app:iconPadding="@dimen/_8sdp"
+        app:iconSize="@dimen/_17sdp"
         app:iconTint="@color/white"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -221,13 +221,13 @@
     <!-- Audience menu (shown under the chip) -->
     <LinearLayout
         android:id="@+id/thoughtAudienceMenu"
-        android:layout_width="260dp"
+        android:layout_width="@dimen/_200sdp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="@dimen/_5sdp"
         android:background="@drawable/bg_thought_audience_menu"
-        android:elevation="12dp"
+        android:elevation="@dimen/_9sdp"
         android:orientation="vertical"
-        android:padding="6dp"
+        android:padding="@dimen/_5sdp"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="@id/btnThoughtAudience"
         app:layout_constraintTop_toBottomOf="@id/btnThoughtAudience" />
@@ -238,7 +238,7 @@
         android:layout_height="0dp"
         android:background="#99000000"
         android:clickable="true"
-        android:elevation="20dp"
+        android:elevation="@dimen/_15sdp"
         android:focusable="true"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -247,8 +247,8 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ProgressBar
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp"
             android:layout_gravity="center"
             android:indeterminateTint="@color/theme" />
     </FrameLayout>

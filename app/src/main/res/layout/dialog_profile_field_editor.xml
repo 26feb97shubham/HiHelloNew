@@ -13,38 +13,38 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/_43sdp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="@dimen/_3sdp"
+        android:paddingEnd="@dimen/_9sdp">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Close"
-            android:padding="12dp"
+            android:padding="@dimen/_9sdp"
             android:src="@drawable/ic_close" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvFieldTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/_6sdp"
             android:layout_weight="1"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="@dimen/_17ssp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldSave"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp"
             android:background="@drawable/bg_edit_profile_check"
             android:contentDescription="Save"
-            android:padding="9dp"
+            android:padding="@dimen/_7sdp"
             android:src="@drawable/ic_check" />
     </LinearLayout>
 
@@ -52,14 +52,14 @@
         android:id="@+id/fieldBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_6sdp"
         android:background="@drawable/bg_edit_profile_field"
-        android:minHeight="56dp"
+        android:minHeight="@dimen/_43sdp"
         android:orientation="vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingTop="9dp"
-        android:paddingBottom="9dp">
+        android:paddingHorizontal="@dimen/_11sdp"
+        android:paddingTop="@dimen/_7sdp"
+        android:paddingBottom="@dimen/_7sdp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -74,7 +74,7 @@
                 android:fontFamily="@font/manrope_medium"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="13sp" />
+                android:textSize="@dimen/_10ssp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvFieldCount"
@@ -83,7 +83,7 @@
                 android:fontFamily="@font/manrope_medium"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="13sp"
+                android:textSize="@dimen/_10ssp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -91,7 +91,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/_3sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -99,12 +99,12 @@
                 android:id="@+id/tvFieldPrefix"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="@dimen/_9sdp"
                 android:fontFamily="@font/manrope_semibold"
                 android:includeFontPadding="false"
                 android:text="@"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="@dimen/_15ssp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatEditText
@@ -119,21 +119,21 @@
                 android:textColor="@color/white"
                 android:textColorHint="#6E6E76"
                 android:textCursorDrawable="@null"
-                android:textSize="16sp" />
+                android:textSize="@dimen/_12ssp" />
 
             <ProgressBar
                 android:id="@+id/pbFieldStatus"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:indeterminateTint="#9A9AA0"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivFieldStatus"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:importantForAccessibility="no"
                 android:visibility="gone" />
         </LinearLayout>
@@ -143,20 +143,20 @@
         android:id="@+id/tvFieldHelp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_9sdp"
         android:fontFamily="@font/manrope_regular"
-        android:lineSpacingExtra="3dp"
+        android:lineSpacingExtra="@dimen/_2sdp"
         android:textColor="#A6A6AB"
-        android:textSize="13sp" />
+        android:textSize="@dimen/_10ssp" />
 
     <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
     <LinearLayout
         android:id="@+id/usernameRules"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginHorizontal="@dimen/_14sdp"
+        android:layout_marginTop="@dimen/_11sdp"
         android:orientation="vertical"
         android:visibility="gone">
 
@@ -164,15 +164,15 @@
             android:id="@+id/rowUsernameStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/_9sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivUsernameStatus"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_rule_check_circle" />
 
@@ -180,9 +180,9 @@
                 android:id="@+id/tvUsernameStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="@dimen/_9sdp"
                 android:fontFamily="@font/manrope_bold"
-                android:textSize="15sp" />
+                android:textSize="@dimen/_12ssp" />
         </LinearLayout>
 
         <LinearLayout
@@ -229,16 +229,16 @@
         android:id="@+id/btnFieldSaveBottom"
         style="@style/MyButtonStyle"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="16dp"
+        android:layout_height="@dimen/_37sdp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_12sdp"
         android:fontFamily="@font/manrope_semibold"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Save"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="@dimen/_12ssp"
         app:backgroundTint="@color/theme" />
 </LinearLayout>

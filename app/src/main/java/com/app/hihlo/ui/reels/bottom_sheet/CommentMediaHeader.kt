@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.reels.bottom_sheet
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -79,7 +81,7 @@ object CommentMediaHeader {
         if (coordinator.findViewWithTag<View>(TAG) != null) return
         val ctx = coordinator.context
         val dm = ctx.resources.displayMetrics
-        fun dp(v: Float) = (v * dm.density).toInt()
+        fun dp(v: Float) = (v * dm.uiDensity).toInt()
 
         val statusTop = ViewCompat.getRootWindowInsets(coordinator)
             ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: dp(28f)
@@ -99,7 +101,7 @@ object CommentMediaHeader {
             area.addView(TextView(ctx).apply {
                 this.text = text
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (17f) * UiScale.factor())
                 gravity = Gravity.CENTER
                 maxLines = 8
                 ellipsize = android.text.TextUtils.TruncateAt.END

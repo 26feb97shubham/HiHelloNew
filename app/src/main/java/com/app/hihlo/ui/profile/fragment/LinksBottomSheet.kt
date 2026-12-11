@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Dialog
 import android.net.Uri
 import android.os.Bundle
@@ -83,12 +84,12 @@ class LinksBottomSheet : BottomSheetDialogFragment() {
         for (platform in availablePlatforms) {
             val iconView = ImageView(ctx).apply {
                 layoutParams = android.widget.LinearLayout.LayoutParams(
-                    (40f * resources.displayMetrics.density).toInt(),
-                    (40f * resources.displayMetrics.density).toInt()
+                    (40f * resources.displayMetrics.uiDensity).toInt(),
+                    (40f * resources.displayMetrics.uiDensity).toInt()
                 ).apply {
-                    marginEnd = (12f * resources.displayMetrics.density).toInt()
+                    marginEnd = (12f * resources.displayMetrics.uiDensity).toInt()
                 }
-                val padding = (8f * resources.displayMetrics.density).toInt()
+                val padding = (8f * resources.displayMetrics.uiDensity).toInt()
                 setPadding(padding, padding, padding, padding)
                 setBackgroundResource(R.drawable.background_round_corners)
                 val meta = SocialLinkPrefs.getPlatformMeta(platform)

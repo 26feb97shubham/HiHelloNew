@@ -49,22 +49,22 @@
 
 
     <style name="EditorToolItem">
-        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_width">@dimen/_49sdp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center</item>
     </style>
 
     <style name="EditorToolIconBox">
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_width">@dimen/_37sdp</item>
+        <item name="android:layout_height">@dimen/_37sdp</item>
         <item name="android:background">@drawable/bg_editor_tool_icon</item>
         <item name="android:gravity">center</item>
     </style>
 
     <style name="EditorToolIcon">
-        <item name="android:layout_width">34dp</item>
-        <item name="android:layout_height">34dp</item>
+        <item name="android:layout_width">@dimen/_26sdp</item>
+        <item name="android:layout_height">@dimen/_26sdp</item>
         <item name="android:tint">#F5F5F7</item>
         <item name="android:scaleType">centerInside</item>
     </style>
@@ -72,10 +72,10 @@
     <style name="EditorToolLabel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginTop">@dimen/_5sdp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">#D0D0D5</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/_8ssp</item>
     </style>
 
 
@@ -87,31 +87,31 @@
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center_horizontal</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:paddingTop">10dp</item>
-        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingTop">@dimen/_8sdp</item>
+        <item name="android:paddingBottom">@dimen/_8sdp</item>
     </style>
 
     <style name="UploadTypeSegmentIcon">
-        <item name="android:layout_width">30dp</item>
-        <item name="android:layout_height">30dp</item>
+        <item name="android:layout_width">@dimen/_23sdp</item>
+        <item name="android:layout_height">@dimen/_23sdp</item>
     </style>
 
     <style name="UploadTypeSegmentLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginTop">@dimen/_5sdp</item>
         <item name="android:fontFamily">@font/manrope_bold</item>
         <item name="android:textColor">@color/white</item>
         <!-- 14sp so four labels (Clip / Post / Story / Thought) fit on small phones. -->
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/_11ssp</item>
         <item name="android:maxLines">1</item>
     </style>
 
     <style name="UploadTypeDivider">
         <item name="android:layout_width">1dp</item>
-        <item name="android:layout_height">40dp</item>
-        <item name="android:layout_marginStart">4dp</item>
-        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:layout_height">@dimen/_31sdp</item>
+        <item name="android:layout_marginStart">@dimen/_3sdp</item>
+        <item name="android:layout_marginEnd">@dimen/_3sdp</item>
         <item name="android:background">#33FFFFFF</item>
     </style>
 
@@ -121,7 +121,7 @@
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center</item>
-        <item name="android:textSize">23sp</item>
+        <item name="android:textSize">@dimen/_18ssp</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:includeFontPadding">false</item>
         <!-- Opaque colour: emoji take the text colour alpha, grey made them look dimmed. -->
@@ -131,10 +131,10 @@
     <!-- Big emoji in the story quick-reactions grid (4 per row, Instagram size). -->
     <style name="StoryGridEmoji">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">84dp</item>
+        <item name="android:layout_height">@dimen/_65sdp</item>
         <item name="android:layout_columnWeight">1</item>
         <item name="android:gravity">center</item>
-        <item name="android:textSize">44sp</item>
+        <item name="android:textSize">@dimen/_34ssp</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:includeFontPadding">false</item>
         <!-- Opaque colour: emoji take the text colour alpha. -->

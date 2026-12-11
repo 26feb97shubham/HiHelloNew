@@ -163,11 +163,11 @@ class AlternatingColumnLayoutManager : RecyclerView.LayoutManager() {
     }
 
     private fun dpToPx(dp: Int): Int {
-        return TypedValue.applyDimension(
+        return (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             dp.toFloat(),
             Resources.getSystem().displayMetrics
-        ).toInt()
+        ) * UiScale.factor()).toInt()
     }
     fun findLastVisibleItemPosition(): Int {
         var lastVisiblePosition = -1

@@ -13,16 +13,16 @@
             android:id="@+id/headerContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:elevation="6dp"
+            android:elevation="@dimen/_5sdp"
             android:background="@drawable/bottom_sheet_background"
             app:layout_constraintTop_toTopOf="parent">
 
             <!-- Drag handle bar -->
             <View
                 android:id="@+id/dragHandle"
-                android:layout_width="36dp"
-                android:layout_height="3.5dp"
-                android:layout_marginTop="8dp"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_3sdp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:background="@drawable/background_25dp_corner_no_stroke"
                 android:backgroundTint="#80FFFFFF"
                 app:layout_constraintTop_toTopOf="parent"
@@ -34,9 +34,9 @@
                 android:id="@+id/headerLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="6dp"
+                android:paddingHorizontal="@dimen/_12sdp"
+                android:paddingTop="@dimen/_3sdp"
+                android:paddingBottom="@dimen/_5sdp"
                 app:layout_constraintTop_toBottomOf="@id/dragHandle">
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -46,7 +46,7 @@
                     android:fontFamily="@font/manrope_bold"
                     android:text="Likes"
                     android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textSize="@dimen/_12ssp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/btnCloseSheet"
                     app:layout_constraintTop_toTopOf="parent"
@@ -54,10 +54,10 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/btnCloseSheet"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:padding="4dp"
+                    android:padding="@dimen/_3sdp"
                     android:src="@drawable/ic_close"
                     app:tint="@color/white"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -81,8 +81,8 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:clipToPadding="false"
-            android:paddingTop="8dp"
-            android:paddingBottom="24dp"
+            android:paddingTop="@dimen/_6sdp"
+            android:paddingBottom="@dimen/_18sdp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintTop_toBottomOf="@id/headerContainer"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -97,7 +97,7 @@
             android:text="No users found"
             android:fontFamily="@font/manrope_medium"
             android:textColor="#8E8E93"
-            android:textSize="14sp"
+            android:textSize="@dimen/_11ssp"
             android:visibility="gone"
             app:layout_constraintTop_toBottomOf="@id/headerContainer"
             app:layout_constraintBottom_toBottomOf="parent" />

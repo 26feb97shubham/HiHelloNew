@@ -19,7 +19,7 @@ class ShadowIconView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : AppCompatImageView(context, attrs, defStyleAttr) {
 
-    private val density = resources.displayMetrics.density
+    private val density = resources.displayMetrics.uiDensity
     private val darkFilter = PorterDuffColorFilter(Color.parseColor("#99000000"), PorterDuff.Mode.SRC_IN)
 
     override fun onDraw(canvas: Canvas) {

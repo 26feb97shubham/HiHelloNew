@@ -10,29 +10,29 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/_43sdp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="@dimen/_3sdp"
+        android:paddingEnd="@dimen/_9sdp">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnLinksBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:padding="12dp"
+            android:padding="@dimen/_9sdp"
             android:src="@drawable/ic_story_back_arrow" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/_6sdp"
             android:fontFamily="@font/manrope_semibold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="@dimen/_17ssp" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -44,25 +44,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="24dp">
+            android:paddingBottom="@dimen/_18sdp">
 
             <LinearLayout
                 android:id="@+id/rowAddLink"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
+                android:layout_height="@dimen/_49sdp"
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
+                android:paddingHorizontal="@dimen/_12sdp">
 
                 <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/_34sdp"
+                    android:layout_height="@dimen/_34sdp"
                     android:background="@drawable/bg_links_add_circle">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="@dimen/_17sdp"
+                        android:layout_height="@dimen/_17sdp"
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_plus_white" />
@@ -71,32 +71,32 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="@dimen/_12sdp"
                     android:fontFamily="@font/manrope_semibold"
                     android:text="Add link"
                     android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textSize="@dimen/_12ssp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvLinksNote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/_2sdp"
                 android:fontFamily="@font/manrope_medium"
-                android:lineSpacingExtra="2dp"
-                android:paddingHorizontal="16dp"
+                android:lineSpacingExtra="@dimen/_2sdp"
+                android:paddingHorizontal="@dimen/_12sdp"
                 android:text="Your links are visible to everyone on and off Hihlo."
                 android:textColor="#9A9AA0"
-                android:textSize="14sp" />
+                android:textSize="@dimen/_11ssp" />
 
             <LinearLayout
                 android:id="@+id/linksList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/_12sdp"
                 android:orientation="vertical"
-                android:paddingHorizontal="16dp" />
+                android:paddingHorizontal="@dimen/_12sdp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

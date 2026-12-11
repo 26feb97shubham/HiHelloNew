@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.HomeNew
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
@@ -99,7 +101,7 @@ object ThoughtComposer {
         }
 
         val dm = activity.resources.displayMetrics
-        fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm).toInt()
+        fun dp(v: Float) = (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm) * UiScale.factor()).toInt()
 
         val et = view.findViewById<EditText>(R.id.etThought)
         val btnDone = view.findViewById<ImageView>(R.id.btnThoughtDone)
@@ -150,20 +152,20 @@ object ThoughtComposer {
                 texts.addView(TextView(activity).apply {
                     text = a.title
                     setTextColor(Color.WHITE)
-                    textSize = 14.5f
+                    textSize = 14.5f * UiScale.factor()
                     typeface = activity.resources.getFont(R.font.manrope_bold)
                 })
                 texts.addView(TextView(activity).apply {
                     text = a.subtitle
                     setTextColor(0xFFA1A1AA.toInt())
-                    textSize = 12f
+                    textSize = 12f * UiScale.factor()
                     typeface = activity.resources.getFont(R.font.manrope_regular)
                 })
                 row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10f) })
                 row.addView(TextView(activity).apply {
                     text = "✓"
                     setTextColor(0xFFFF3D85.toInt())
-                    textSize = 16f
+                    textSize = 16f * UiScale.factor()
                     typeface = activity.resources.getFont(R.font.manrope_bold)
                     visibility = if (a == audience) View.VISIBLE else View.INVISIBLE
                 })
@@ -287,7 +289,7 @@ object ThoughtComposer {
         var over = false
             set(value) { field = value; invalidate() }
 
-        private val stroke = 3f * context.resources.displayMetrics.density
+        private val stroke = 3f * context.resources.displayMetrics.uiDensity
         private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = stroke; color = 0xFF2C2C33.toInt()
         }

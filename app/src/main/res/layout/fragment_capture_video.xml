@@ -9,7 +9,7 @@
         android:layout_height="match_parent"
         android:background="@color/screen_background_black"
         android:orientation="vertical"
-        android:paddingTop="16dp">
+        android:paddingTop="@dimen/_12sdp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -19,11 +19,11 @@
 
             <ImageButton
                 android:id="@+id/backButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/_37sdp"
+                android:layout_height="@dimen/_37sdp"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/cd_close"
-                android:padding="12dp"
+                android:padding="@dimen/_9sdp"
                 android:src="@drawable/back_button_pink" />
 
             <TextView
@@ -32,7 +32,7 @@
                 android:layout_weight="1"
                 android:text="Capture your video"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="@dimen/_15ssp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -46,13 +46,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="24dp">
+                android:paddingHorizontal="@dimen/_15sdp"
+                android:paddingBottom="@dimen/_18sdp">
 
 <!--                <FrameLayout-->
 <!--                    android:layout_width="match_parent"-->
-<!--                    android:layout_height="300dp"-->
-<!--                    android:layout_marginTop="24dp">-->
+<!--                    android:layout_height="@dimen/_231sdp"-->
+<!--                    android:layout_marginTop="@dimen/_18sdp">-->
 
 <!--                    <com.google.android.material.imageview.ShapeableImageView-->
 <!--                        android:id="@+id/ivCaptureVideo"-->
@@ -74,8 +74,8 @@
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="300dp"
-                    android:layout_marginTop="24dp">
+                    android:layout_height="@dimen/_231sdp"
+                    android:layout_marginTop="@dimen/_18sdp">
 
                     <androidx.media3.ui.PlayerView
                         android:id="@+id/captureVideoPlayer"
@@ -107,20 +107,20 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="@dimen/_12sdp"
                     android:text="Record a video of yourself turning your head slowly from left to right."
                     android:textColor="@color/textDescColor"
-                    android:textSize="16sp" />
+                    android:textSize="@dimen/_12ssp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/captureButton"
                     style="@style/MyButtonStyle"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_40sdp"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="@dimen/_14sdp"
                     android:background="@drawable/capture_video_bg_btn"
                     android:text="Capture Video"
-                    android:textSize="18sp" />
+                    android:textSize="@dimen/_14ssp" />
 
 <!--                <androidx.appcompat.widget.AppCompatButton-->
 <!--                    android:id="@+id/btnStart"-->
@@ -139,22 +139,22 @@
 <!--                    style="@style/MyButtonStyle"-->
 <!--                    android:layout_width="match_parent"-->
 <!--                    android:layout_height="@dimen/_40sdp"-->
-<!--                    android:layout_marginTop="12dp"-->
+<!--                    android:layout_marginTop="@dimen/_9sdp"-->
 <!--                    android:backgroundTint="@color/gray_303030"-->
 <!--                    android:enabled="false"-->
 <!--                    android:text="Submit"-->
-<!--                    android:textSize="18sp" />-->
+<!--                    android:textSize="@dimen/_14ssp" />-->
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnContinue"
                     style="@style/MyButtonStyle"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_40sdp"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="@dimen/_14sdp"
                     android:background="@drawable/submit_grey_btn_bg"
                     android:text="Submit"
                     android:enabled="false"
-                    android:textSize="18sp" />
+                    android:textSize="@dimen/_14ssp" />
 
             </LinearLayout>
 

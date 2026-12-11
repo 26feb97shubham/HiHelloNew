@@ -13,29 +13,29 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
-            android:layout_marginTop="20dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="13dp"
+            android:layout_marginTop="@dimen/_15sdp"
+            android:layout_marginStart="@dimen/_15sdp"
+            android:layout_marginEnd="@dimen/_10sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
                 android:background="@drawable/gredient_circle"
-                app:cardCornerRadius="80dp"
-                android:padding="4dp"
+                app:cardCornerRadius="@dimen/_62sdp"
+                android:padding="@dimen/_3sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <com.google.android.material.card.MaterialCardView
 
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="@dimen/_31sdp"
+                    android:layout_height="@dimen/_31sdp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="50dp"
+                    app:cardCornerRadius="@dimen/_38sdp"
                     android:id="@+id/inner_card"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -56,10 +56,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/onlineStatusImage"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_marginEnd="4dp"
-                android:layout_marginBottom="6.5dp"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/_3sdp"
+                android:layout_marginBottom="@dimen/_5sdp"
                 android:src="@drawable/online_status_green"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
@@ -67,7 +67,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/nameLayout"
                 android:layout_width="0dp"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="@dimen/_8sdp"
                 android:layout_height="wrap_content"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -79,14 +79,14 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:id="@+id/name"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:textColor="@color/white"
                     android:text="Label"/>
 
@@ -97,20 +97,20 @@
                     android:id="@+id/userName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     app:layout_constraintTop_toBottomOf="@+id/name"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/_8ssp"
                     android:textColor="@color/white"
                     android:text="Label"
                     app:layout_constraintEnd_toEndOf="parent"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_marginStart="4dp"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintStart_toEndOf="@+id/name"
                     app:layout_constraintTop_toTopOf="@+id/name"
@@ -122,12 +122,12 @@
                     android:id="@+id/userLocation"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/userName"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="9sp"
+                    android:textSize="@dimen/_7ssp"
                     android:textColor="#D5D9DA"
                     android:text="Label" />
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -142,10 +142,10 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingVertical="8dp"
-                android:paddingHorizontal="7dp"
+                android:paddingVertical="@dimen/_6sdp"
+                android:paddingHorizontal="@dimen/_5sdp"
                 android:textColor="@color/white"
-                android:textSize="12sp"
+                android:textSize="@dimen/_9ssp"
                 android:fontFamily="@font/manrope_medium"
                 android:text="Follow Back"
                 android:src="@drawable/plus_button_reel" />
@@ -153,7 +153,7 @@
             <LinearLayout
                 android:visibility="gone"
                 android:id="@+id/followButtonLayout2"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/_8sdp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:layout_marginEnd="1dp"
@@ -165,8 +165,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/followButtonImage2"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:src="@drawable/ic_follow_user"
                     android:scaleType="fitCenter" />
             </LinearLayout>
@@ -174,7 +174,7 @@
             <LinearLayout
                 android:visibility="gone"
                 android:id="@+id/followButtonLayout"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/_8sdp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:layout_marginEnd="1dp"
@@ -186,8 +186,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/followButtonImage"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:src="@drawable/ic_follow_user"
                     android:scaleType="fitCenter" />
             </LinearLayout>

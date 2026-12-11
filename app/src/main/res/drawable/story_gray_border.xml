@@ -8,7 +8,7 @@
     </item>
 
     <!-- Inner circle -->
-    <item android:top="3dp" android:bottom="3dp" android:left="3dp" android:right="3dp">
+    <item android:top="@dimen/_2sdp" android:bottom="@dimen/_2sdp" android:left="@dimen/_2sdp" android:right="@dimen/_2sdp">
         <shape android:shape="oval">
             <solid android:color="@color/screen_background_black" /> <!-- replace with your desired inner color -->
         </shape>

@@ -12,28 +12,28 @@
         android:background="@drawable/background_top_corners_round"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="16dp">
+        android:paddingBottom="@dimen/_12sdp">
 
         <View
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:layout_gravity="center_horizontal"
             android:id="@+id/topPredefinedView"
-            android:layout_width="50dp"
-            android:layout_height="2dp"
+            android:layout_width="@dimen/_38sdp"
+            android:layout_height="@dimen/_2sdp"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:background="@drawable/background_15dp_white_no_stroke"/>
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/closePredefined"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:paddingEnd="10dp"
+                android:layout_width="@dimen/_23sdp"
+                android:layout_height="@dimen/_23sdp"
+                android:paddingEnd="@dimen/_8sdp"
                 android:src="@drawable/cross_button_white"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"/>
@@ -47,25 +47,25 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:fontFamily="@font/manrope_medium"
                 android:textColor="@color/theme"
-                android:textSize="18sp"
+                android:textSize="@dimen/_14ssp"
                 android:text="Select Coins" />
             <androidx.appcompat.widget.AppCompatTextView
-                android:layout_marginStart="3dp"
+                android:layout_marginStart="@dimen/_2sdp"
                 android:id="@+id/totalCoins"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/white"
                 android:fontFamily="@font/manrope_medium"
-                android:textSize="14sp"
+                android:textSize="@dimen/_11ssp"
                 android:text="1 coin"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/coinImage"
                 app:layout_constraintTop_toTopOf="parent"/>
             <androidx.appcompat.widget.AppCompatImageView
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="@dimen/_9sdp"
                 android:id="@+id/coinImage"
-                android:layout_width="15dp"
-                android:layout_height="15dp"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
                 android:src="@drawable/coin_icon"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -76,17 +76,17 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/white"
                 android:fontFamily="@font/manrope_medium"
-                android:textSize="16sp"
+                android:textSize="@dimen/_12ssp"
                 android:text="Available"
-                android:layout_marginStart="3dp"
+                android:layout_marginStart="@dimen/_2sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/coinImage"
                 app:layout_constraintTop_toTopOf="parent"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.recyclerview.widget.RecyclerView
-            android:layout_marginTop="12dp"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginTop="@dimen/_9sdp"
+            android:layout_marginHorizontal="@dimen/_5sdp"
             android:nestedScrollingEnabled="false"
             tools:listitem="@layout/adapter_coins_type"
             android:id="@+id/coinsTypeRecycler"

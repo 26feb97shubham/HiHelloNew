@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.app.AlertDialog
@@ -295,7 +296,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         val root = binding.root
         val bottomLayout = binding.bottomLayout
         rootView = root  // store for removal in onDestroyView
-        val defaultMarginPx = (10 * resources.displayMetrics.density).toInt()
+        val defaultMarginPx = (10 * resources.displayMetrics.uiDensity).toInt()
 
         keyboardLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
             val rect = Rect()

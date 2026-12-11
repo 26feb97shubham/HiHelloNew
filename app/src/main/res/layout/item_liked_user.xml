@@ -7,23 +7,23 @@
         android:id="@+id/userItemLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp"
+        android:paddingHorizontal="@dimen/_12sdp"
+        android:paddingVertical="@dimen/_6sdp"
         android:background="?attr/selectableItemBackground">
 
         <!-- User Profile Avatar -->
         <FrameLayout
             android:id="@+id/avatarContainer"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="@dimen/_35sdp"
+            android:layout_height="@dimen/_35sdp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
 
             <androidx.cardview.widget.CardView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                app:cardCornerRadius="23dp"
+                android:layout_width="@dimen/_35sdp"
+                android:layout_height="@dimen/_35sdp"
+                app:cardCornerRadius="@dimen/_18sdp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/transparent">
 
@@ -37,11 +37,11 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/onlineStatusImage"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
                 android:layout_gravity="bottom|end"
-                android:layout_marginEnd="2dp"
-                android:layout_marginBottom="2dp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
                 android:src="@drawable/online_status_green"
                 android:visibility="gone"
                 tools:visibility="visible" />
@@ -52,8 +52,8 @@
             android:id="@+id/userInfoContainer"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="10dp"
+            android:layout_marginStart="@dimen/_9sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/followButtonContainer"
@@ -74,14 +74,14 @@
                     android:fontFamily="@font/manrope_bold"
                     android:maxLines="1"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/_11ssp"
                     tools:text="Rajesh Kumar" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedTick"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="4dp"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
                     android:src="@drawable/ic_verified_badge"
                     android:visibility="gone"
                     tools:visibility="visible" />
@@ -96,7 +96,7 @@
                 android:fontFamily="@font/manrope_regular"
                 android:maxLines="1"
                 android:textColor="#8E8E93"
-                android:textSize="12sp"
+                android:textSize="@dimen/_9ssp"
                 tools:text="@rajesh_k" />
 
             <!-- Location and Time Metadata -->
@@ -104,7 +104,7 @@
                 android:id="@+id/metaLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/_2sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone"
@@ -118,18 +118,18 @@
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:textColor="#D5D9DA"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/_8ssp"
                     tools:text="Delhi, India" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvDotSeparator"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="4dp"
+                    android:layout_marginHorizontal="@dimen/_3sdp"
                     android:fontFamily="@font/manrope_regular"
                     android:text="&#x2022;"
                     android:textColor="#8E8E93"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/_8ssp"
                     tools:text="&#x2022;" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -140,7 +140,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:textColor="#8E8E93"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/_8ssp"
                     tools:text="5m" />
             </LinearLayout>
         </LinearLayout>
@@ -148,16 +148,16 @@
         <!-- Follow / Following Action Button -->
         <FrameLayout
             android:id="@+id/followButtonContainer"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnFollowUser"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="@dimen/_20sdp"
                 android:layout_gravity="center"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_follow_user"

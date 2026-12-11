@@ -5,15 +5,15 @@
     android:layout_height="wrap_content"
     android:background="@color/black_303030"
     android:orientation="vertical"
-    android:paddingBottom="24dp">
+    android:paddingBottom="@dimen/_18sdp">
 
     <!-- Handle bar -->
     <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
+        android:layout_width="@dimen/_31sdp"
+        android:layout_height="@dimen/_3sdp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_5sdp"
         android:background="#55FFFFFF"
         android:backgroundTint="#55FFFFFF" />
 
@@ -23,9 +23,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="16dp">
+        android:paddingHorizontal="@dimen/_15sdp"
+        android:paddingTop="@dimen/_6sdp"
+        android:paddingBottom="@dimen/_12sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_width="0dp"
@@ -34,7 +34,7 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textSize="@dimen/_14ssp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnSaveSocial"
@@ -43,25 +43,25 @@
             android:background="@drawable/background_10dp_corner_round"
             android:backgroundTint="@color/theme"
             android:fontFamily="@font/manrope_semibold"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="8dp"
+            android:paddingHorizontal="@dimen/_15sdp"
+            android:paddingVertical="@dimen/_6sdp"
             android:text="Save"
             android:textColor="@color/white"
-            android:textSize="14sp" />
+            android:textSize="@dimen/_11ssp" />
     </LinearLayout>
 
     <!-- Scrollable list of platforms -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxHeight="500dp">
+        android:maxHeight="@dimen/_385sdp">
 
         <LinearLayout
             android:id="@+id/socialLinksContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp" />
+            android:paddingHorizontal="@dimen/_12sdp" />
 
     </ScrollView>
 </LinearLayout>

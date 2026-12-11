@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -63,7 +64,7 @@ class PostCropImageView @JvmOverloads constructor(
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(150, 255, 255, 255)
-        strokeWidth = resources.displayMetrics.density * 0.8f
+        strokeWidth = resources.displayMetrics.uiDensity * 0.8f
         style = Paint.Style.STROKE
     }
 

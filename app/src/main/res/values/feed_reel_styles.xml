@@ -7,27 +7,27 @@
          (measured from Ajay's Clip reference, 2026-12-09). -->
     <style name="FollowPillText">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">22dp</item>
-        <item name="android:minWidth">57dp</item>
+        <item name="android:layout_height">@dimen/_17sdp</item>
+        <item name="android:minWidth">@dimen/_44sdp</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingStart">13dp</item>
-        <item name="android:paddingEnd">13dp</item>
+        <item name="android:paddingStart">@dimen/_10sdp</item>
+        <item name="android:paddingEnd">@dimen/_10sdp</item>
         <item name="android:background">@drawable/bg_follow_pill</item>
         <item name="android:fontFamily">@font/manrope_semibold</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
         <item name="android:text">@string/follow_pill_follow</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">@dimen/_8ssp</item>
     </style>
 
     <!-- 24 x 17dp outlined box with a thin down chevron, at the end of a one-line caption. -->
     <!-- App-wide "more" (Ajay, 2026-12-08): the SAME chevron box as the story caption. -->
     <style name="CaptionMoreButton">
-        <item name="android:layout_width">26dp</item>
-        <item name="android:layout_height">20dp</item>
-        <item name="android:layout_marginStart">8dp</item>
-        <item name="android:padding">2dp</item>
+        <item name="android:layout_width">@dimen/_20sdp</item>
+        <item name="android:layout_height">@dimen/_15sdp</item>
+        <item name="android:layout_marginStart">@dimen/_6sdp</item>
+        <item name="android:padding">@dimen/_2sdp</item>
         <item name="android:background">@drawable/bg_story_caption_toggle</item>
         <item name="android:src">@drawable/ic_story_caption_chevron</item>
         <item name="android:scaleType">centerInside</item>

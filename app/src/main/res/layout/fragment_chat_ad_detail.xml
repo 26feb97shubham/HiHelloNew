@@ -17,7 +17,7 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="50dp"
+            android:layout_marginTop="@dimen/_38sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
@@ -27,7 +27,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:src="@drawable/back_button_pink_small"/>
@@ -39,11 +39,11 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:paddingHorizontal="60dp"
+                android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Message"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="@dimen/_17ssp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
         <ScrollView
             android:fillViewport="true"
@@ -56,9 +56,9 @@
                 android:orientation="vertical">
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/requireCoinImage"
-                    android:layout_marginTop="70dp"
-                    android:layout_width="187dp"
-                    android:layout_height="173dp"
+                    android:layout_marginTop="@dimen/_54sdp"
+                    android:layout_width="@dimen/_144sdp"
+                    android:layout_height="@dimen/_133sdp"
                     app:layout_constraintTop_toBottomOf="@id/headerLayout"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -67,86 +67,86 @@
                     app:layout_constraintTop_toBottomOf="@+id/requireCoinImage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="70dp"
+                    android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="18sp"
+                    android:textSize="@dimen/_14ssp"
                     android:text="You Need To Earn 10 Coins First To Unlock Chats"
                     android:textColor="@color/white"/>
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginTop="36dp"
+                    android:layout_marginTop="@dimen/_28sdp"
                     app:layout_constraintTop_toBottomOf="@+id/requireCoinImage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="70dp"
+                    android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="15sp"
+                    android:textSize="@dimen/_12ssp"
                     android:text="Watch one Ad and earn one coin"
                     android:textColor="@color/white_DADADA"/>
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginTop="32dp"
+                    android:layout_marginTop="@dimen/_25sdp"
                     app:layout_constraintTop_toBottomOf="@+id/requireCoinImage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="70dp"
+                    android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="15sp"
+                    android:textSize="@dimen/_12ssp"
                     android:text="Chat with creator 5 coins deducted"
                     android:textColor="@color/white"/>
                 <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="@dimen/_8sdp"
                     app:layout_constraintTop_toBottomOf="@+id/requireCoinImage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="70dp"
+                    android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="15sp"
+                    android:textSize="@dimen/_12ssp"
                     android:text="Chat with user 2 coins deducted"
                     android:textColor="@color/white"/>
                 <LinearLayout
                     android:id="@+id/clButtons"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="50dp"
-                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginTop="@dimen/_38sdp"
+                    android:layout_marginHorizontal="@dimen/_15sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent">
                     <com.google.android.material.button.MaterialButton
-                        android:layout_marginEnd="20dp"
+                        android:layout_marginEnd="@dimen/_15sdp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
                         android:fontFamily="@font/manrope_medium"
-                        android:textSize="18sp"
+                        android:textSize="@dimen/_14ssp"
                         android:id="@+id/viewAdsButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="View Ads"
-                        android:layout_marginBottom="18dp"
+                        android:layout_marginBottom="@dimen/_14sdp"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
-                        android:paddingVertical="12dp"/>
+                        android:paddingVertical="@dimen/_9sdp"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:layout_weight="1"
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
                         android:fontFamily="@font/manrope_medium"
-                        android:textSize="18sp"
+                        android:textSize="@dimen/_14ssp"
                         android:id="@+id/exitButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Exit"
-                        android:layout_marginBottom="18dp"
+                        android:layout_marginBottom="@dimen/_14sdp"
                         app:layout_constraintBottom_toBottomOf="parent"
-                        android:paddingVertical="12dp"
+                        android:paddingVertical="@dimen/_9sdp"
                         app:layout_constraintEnd_toEndOf="parent"/>
                 </LinearLayout>
             </LinearLayout>

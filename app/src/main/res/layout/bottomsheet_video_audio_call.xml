@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:background="@drawable/background_top_corners_round"
         android:backgroundTint="@color/white"
-        android:padding="16dp">
+        android:padding="@dimen/_12sdp">
 
         <!-- Title -->
         <androidx.appcompat.widget.AppCompatTextView
@@ -21,10 +21,10 @@
             android:layout_height="wrap_content"
             android:text="Call"
             android:textColor="@color/theme"
-            android:textSize="20sp"
+            android:textSize="@dimen/_15ssp"
             android:fontFamily="@font/manrope_bold"
             android:gravity="center"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="@dimen/_9sdp" />
 
         <!-- Two inner horizontal items -->
         <LinearLayout

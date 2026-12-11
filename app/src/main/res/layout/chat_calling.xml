@@ -13,11 +13,11 @@
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
             android:visibility="gone"
-            android:paddingBottom="10dp"
+            android:paddingBottom="@dimen/_8sdp"
             android:layout_width="match_parent"
             android:gravity="center_horizontal"
             android:layout_height="wrap_content"
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
@@ -32,17 +32,17 @@
             android:backgroundTint="@color/gray_303030"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="5dp"
-            android:layout_marginHorizontal="10dp"
+            android:layout_marginVertical="@dimen/_4sdp"
+            android:layout_marginHorizontal="@dimen/_8sdp"
             >
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/innerLayout"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_width="wrap_content"
-                android:paddingHorizontal="5dp"
-                android:paddingTop="5dp"
-                android:paddingBottom="2dp"
+                android:paddingHorizontal="@dimen/_4sdp"
+                android:paddingTop="@dimen/_4sdp"
+                android:paddingBottom="@dimen/_2sdp"
                 android:gravity="start"
                 android:orientation="horizontal"
                 android:layout_height="wrap_content">
@@ -52,20 +52,20 @@
                     android:id="@+id/messageLayout"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:paddingEnd="20dp"
-                    android:paddingStart="10dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp">
+                    android:paddingEnd="@dimen/_15sdp"
+                    android:paddingStart="@dimen/_8sdp"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:paddingBottom="@dimen/_5sdp">
                     <androidx.appcompat.widget.AppCompatImageView
 
                         android:id="@+id/callImage"
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
+                        android:layout_width="@dimen/_19sdp"
+                        android:layout_height="@dimen/_19sdp"
                         android:src="@drawable/video_call_icon_pink"
                         android:fontFamily="@font/manrope_light"
                         android:text="I am doing well, Can we meet tomorrow?"
                         android:textColor="@color/white"
-                        android:textSize="17sp"
+                        android:textSize="@dimen/_13ssp"
                         android:visibility="visible"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -75,11 +75,11 @@
                         android:id="@+id/callType"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="@dimen/_8sdp"
                         android:text="Coins"
                         android:textColor="@color/white"
                         android:fontFamily="@font/manrope_regular"
-                        android:textSize="15sp"                        android:visibility="visible"
+                        android:textSize="@dimen/_12ssp"                        android:visibility="visible"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintStart_toEndOf="@+id/callImage"
@@ -91,11 +91,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Today, 8.36pm"
-                    android:textSize="9sp"
+                    android:textSize="@dimen/_7ssp"
                     android:id="@+id/timeView"
                     android:fontFamily="@font/manrope_regular"
                     android:textColor="@color/white_DADADA"
-                    android:layout_marginTop="2dp"/>
+                    android:layout_marginTop="@dimen/_2sdp"/>
             </androidx.constraintlayout.widget.ConstraintLayout>
             <androidx.appcompat.widget.AppCompatTextView
                 android:visibility="gone"
@@ -105,8 +105,8 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/innerLayout"
                 android:text="&#x1F970;"
-                android:layout_marginTop="-7dp"
-                android:layout_marginStart="10dp"/>
+                android:layout_marginTop="@dimen/_minus5sdp"
+                android:layout_marginStart="@dimen/_8sdp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </RelativeLayout>
 </layout>

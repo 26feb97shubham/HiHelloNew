@@ -155,7 +155,7 @@ class ReusablePopup(
         val anchorY = location[1]
         val screenHeight = Resources.getSystem().displayMetrics.heightPixels
         val screenWidth = Resources.getSystem().displayMetrics.widthPixels
-        val density = Resources.getSystem().displayMetrics.density
+        val density = Resources.getSystem().displayMetrics.uiDensity
 
         // Position calculation
         val isTopHalf = anchorY < (screenHeight / 2)

@@ -7,10 +7,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_confirm_card"
-    android:paddingStart="22dp"
-    android:paddingTop="26dp"
-    android:paddingEnd="22dp"
-    android:paddingBottom="22dp">
+    android:paddingStart="@dimen/_17sdp"
+    android:paddingTop="@dimen/_20sdp"
+    android:paddingEnd="@dimen/_17sdp"
+    android:paddingBottom="@dimen/_17sdp">
 
     <!-- Kept for old callers; the new design has no X (tap outside or Cancel closes). -->
     <androidx.appcompat.widget.AppCompatImageView
@@ -23,8 +23,8 @@
 
     <FrameLayout
         android:id="@+id/deleteIconBox"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="@dimen/_40sdp"
+        android:layout_height="@dimen/_40sdp"
         android:background="@drawable/bg_confirm_icon_circle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -32,8 +32,8 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivDeleteIcon"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:layout_gravity="center"
             android:src="@drawable/ic_confirm_trash"
             app:tint="#FF3B5E" />
@@ -43,12 +43,12 @@
         android:id="@+id/tvDeleteTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/_12sdp"
         android:fontFamily="@font/manrope_bold"
         android:gravity="center"
         android:text="Delete story?"
         android:textColor="@color/white"
-        android:textSize="20sp"
+        android:textSize="@dimen/_15ssp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/deleteIconBox" />
@@ -57,13 +57,13 @@
         android:id="@+id/tvDeleteMessage"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/_6sdp"
         android:fontFamily="@font/manrope_medium"
         android:gravity="center"
-        android:lineSpacingExtra="3dp"
+        android:lineSpacingExtra="@dimen/_2sdp"
         android:text="This story will be permanently deleted.&#10;You can&#x2019;t undo this."
         android:textColor="#B9B9BF"
-        android:textSize="14sp"
+        android:textSize="@dimen/_11ssp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvDeleteTitle" />
@@ -71,15 +71,15 @@
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/btnDeleteNo"
         android:layout_width="0dp"
-        android:layout_height="50dp"
-        android:layout_marginTop="22dp"
-        android:layout_marginEnd="6dp"
+        android:layout_height="@dimen/_38sdp"
+        android:layout_marginTop="@dimen/_17sdp"
+        android:layout_marginEnd="@dimen/_5sdp"
         android:background="@drawable/bg_confirm_cancel"
         android:fontFamily="@font/manrope_bold"
         android:gravity="center"
         android:text="Cancel"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="@dimen/_12ssp"
         app:layout_constraintEnd_toStartOf="@id/btnDeleteYes"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvDeleteMessage" />
@@ -87,14 +87,14 @@
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/btnDeleteYes"
         android:layout_width="0dp"
-        android:layout_height="50dp"
-        android:layout_marginStart="6dp"
+        android:layout_height="@dimen/_38sdp"
+        android:layout_marginStart="@dimen/_5sdp"
         android:background="@drawable/bg_confirm_danger"
         android:fontFamily="@font/manrope_bold"
         android:gravity="center"
         android:text="Delete"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="@dimen/_12ssp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btnDeleteNo"
         app:layout_constraintTop_toTopOf="@id/btnDeleteNo" />

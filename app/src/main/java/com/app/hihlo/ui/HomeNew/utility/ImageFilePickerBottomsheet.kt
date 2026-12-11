@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew.utility
 
+import com.app.hihlo.utils.UiScale
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -215,7 +216,7 @@ class ImageFilePickerBottomsheet : BottomSheetDialogFragment() {
     }
 
     fun Float.toPx(context: android.content.Context): Float =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, this, context.resources.displayMetrics)
+        (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, this, context.resources.displayMetrics) * UiScale.factor())
 
     private fun checkPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

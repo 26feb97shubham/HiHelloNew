@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.reels.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.animation.ValueAnimator
 import android.Manifest
 import android.app.Activity.RESULT_OK
@@ -662,7 +664,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             val effectiveNav = if (navBarHeight > 0) navBarHeight else getSystemNavigationBarHeight()
 
             binding.backButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = if (statusBarHeight > 0) statusBarHeight + (8f * resources.displayMetrics.density).toInt() else (44f * resources.displayMetrics.density).toInt()
+                topMargin = if (statusBarHeight > 0) statusBarHeight + (8f * resources.displayMetrics.uiDensity).toInt() else (44f * resources.displayMetrics.uiDensity).toInt()
             }
 
             updateBottomCommentBarPadding(imeHeight)
@@ -2019,7 +2021,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun getTargetVideoScale(isMoreMode: Boolean, sheetHeightPx: Float = 0f): Float {
         val screenWidth = resources.displayMetrics.widthPixels.toFloat()
         val screenHeight = resources.displayMetrics.heightPixels.toFloat()
-        val density = resources.displayMetrics.density
+        val density = resources.displayMetrics.uiDensity
         val vpHeight = if (binding.viewPager.height > 0) binding.viewPager.height.toFloat() else screenHeight
 
         // 16dp left and 16dp right gap like Instagram
@@ -2039,7 +2041,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     private fun getTargetTranslationY(isMoreMode: Boolean = false, sheetHeightPx: Float = 0f): Float {
         val screenHeight = resources.displayMetrics.heightPixels.toFloat()
-        val density = resources.displayMetrics.density
+        val density = resources.displayMetrics.uiDensity
         val effectiveSheetHeight = if (sheetHeightPx > 0f) sheetHeightPx else if (isMoreMode) screenHeight * 0.35f else screenHeight * 0.68f
         val gapAboveSheetPx = 10f * density
         val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top?.toFloat() ?: (28f * density)
@@ -2055,7 +2057,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun getAvailableVideoHeight(isMoreMode: Boolean, sheetHeightPx: Float = 0f): Float {
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
-        val density = displayMetrics.density
+        val density = displayMetrics.uiDensity
         val topMarginPx = 10f * density
         val gapAboveSheetPx = 10f * density
 
@@ -2101,7 +2103,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val screenWidth = displayMetrics.widthPixels.toFloat()
-        val density = displayMetrics.density
+        val density = displayMetrics.uiDensity
 
         val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: (28 * density).toInt()
         val viewPagerLoc = IntArray(2)
@@ -2125,17 +2127,17 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun moveReelVideoUp(isMoreMode: Boolean = false) {
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
-        val density = displayMetrics.density
+        val density = displayMetrics.uiDensity
 
         binding.viewPager.isUserInputEnabled = false
         binding.swipeRefresh.isEnabled = false
         setOnlyCurrentReelVisible(true)
 
-        val standardRadius = TypedValue.applyDimension(
+        val standardRadius = (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             22f,
             resources.displayMetrics
-        )
+        ) * UiScale.factor())
 
         val effectiveSheetHeight = if (isMoreMode) screenHeight * 0.35f else screenHeight * 0.65f
         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
@@ -2179,7 +2181,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun restoreReelVideo() {
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
-        val density = displayMetrics.density
+        val density = displayMetrics.uiDensity
 
         val isMore = commentsBottomSheetFragment.arguments?.getBoolean("is_more_mode", false) ?: false
         if (isMore) {
@@ -2203,11 +2205,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = true)
         val effectiveSheetHeight = if (isMore) screenHeight * 0.35f else screenHeight * 0.65f
         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
-        val standardRadius = TypedValue.applyDimension(
+        val standardRadius = (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             22f,
             resources.displayMetrics
-        )
+        ) * UiScale.factor())
 
         val animator = ValueAnimator.ofFloat(1f, 0f).apply {
             duration = 240
@@ -2337,11 +2339,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 if (isAdded && context != null) {
                     isCommentsSheetOpen = true
                     setOnlyCurrentReelVisible(true)
-                    val standardRadius = TypedValue.applyDimension(
+                    val standardRadius = (TypedValue.applyDimension(
                         TypedValue.COMPLEX_UNIT_DIP,
                         22f,
                         resources.displayMetrics
-                    )
+                    ) * UiScale.factor())
 
                     if (sheetHeight > 0f && !isMoreMode) {
                         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(sheetHeight)
@@ -2500,7 +2502,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         binding.bottomCommentBar.isVisible = true
         // Instagram: the progress line sits in a thin strip just under the video, above the
         // comment bar, instead of on top of the video (and its bottom gradient).
-        adapter.setVideoBottomGap((4f * resources.displayMetrics.density).toInt())
+        adapter.setVideoBottomGap((4f * resources.displayMetrics.uiDensity).toInt())
 
         // Someone else's clip: tap "Add comment..." -> comments sheet opens with the keyboard up.
         binding.addCommentPill.setOnClickListener { openCommentsFromBar(focusInput = true) }
@@ -2553,18 +2555,18 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             if (nav > 0) return nav
         }
 
-        val ctx = context ?: return (48f * resources.displayMetrics.density).toInt()
+        val ctx = context ?: return (48f * resources.displayMetrics.uiDensity).toInt()
         val resourceId = ctx.resources.getIdentifier("navigation_bar_height", "dimen", "android")
         if (resourceId > 0) {
             val h = ctx.resources.getDimensionPixelSize(resourceId)
             if (h > 0) return h
         }
-        return (48f * resources.displayMetrics.density).toInt()
+        return (48f * resources.displayMetrics.uiDensity).toInt()
     }
 
     private fun updateBottomCommentBarPadding(imeHeight: Int = 0) {
-        val baseVerticalPadding = (6f * resources.displayMetrics.density).toInt()
-        val horizontalPadding = (14f * resources.displayMetrics.density).toInt()
+        val baseVerticalPadding = (6f * resources.displayMetrics.uiDensity).toInt()
+        val horizontalPadding = (14f * resources.displayMetrics.uiDensity).toInt()
         val extraBottom = if (imeHeight > 0) imeHeight else 0
         binding.bottomCommentBar.setPadding(
             horizontalPadding,

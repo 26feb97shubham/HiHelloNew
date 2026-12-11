@@ -16,22 +16,22 @@
         android:layout_gravity="top|center_horizontal"
         android:background="@drawable/bg_feed_menu_card"
         android:clickable="true"
-        android:elevation="16dp"
+        android:elevation="@dimen/_12sdp"
         android:focusable="true"
         android:orientation="vertical"
-        android:paddingHorizontal="6dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="6dp">
+        android:paddingHorizontal="@dimen/_5sdp"
+        android:paddingTop="@dimen/_8sdp"
+        android:paddingBottom="@dimen/_5sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginBottom="6dp"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginBottom="@dimen/_5sdp"
             android:fontFamily="@font/manrope_semibold"
             android:text="Choose Feed"
             android:textColor="#E6E6EA"
-            android:textSize="10.5sp" />
+            android:textSize="@dimen/_8ssp" />
 
         <LinearLayout
             android:id="@+id/feedMenuRows"

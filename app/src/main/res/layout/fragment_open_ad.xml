@@ -13,14 +13,14 @@
         tools:context=".ui.chat.fragment.OpenAdFragment">
         <SeekBar
             app:layout_constraintTop_toTopOf="parent"
-            android:layout_marginTop="35dp"
+            android:layout_marginTop="@dimen/_27sdp"
             android:id="@+id/idSeekBar"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="@dimen/_2sdp"
             android:progress="0"
             android:max="100"
             android:thumb="@null"
-            android:layout_marginHorizontal="-15dp"
+            android:layout_marginHorizontal="@dimen/_minus12sdp"
             android:progressDrawable="@drawable/story_seekbar_progress_drawable" />
 
         <androidx.appcompat.widget.AppCompatImageView

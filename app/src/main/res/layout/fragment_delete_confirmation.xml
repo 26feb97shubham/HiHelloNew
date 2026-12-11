@@ -14,7 +14,7 @@
         android:background="@color/screen_background_black">
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="35dp"
+            android:layout_marginTop="@dimen/_27sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
@@ -24,7 +24,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:src="@drawable/back_button_pink"/>
@@ -36,19 +36,19 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/backButton"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="@dimen/_9sdp"
                 android:text="Account Settings"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="@dimen/_17ssp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/deleteLayout"
             android:background="@drawable/background_15dp_white_no_stroke"
             android:backgroundTint="@color/gray_646464"
-            android:layout_margin="17dp"
-            android:padding="19dp"
+            android:layout_margin="@dimen/_13sdp"
+            android:padding="@dimen/_15sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fillViewport="true">
@@ -57,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/manrope_semibold"
-                android:textSize="16sp"
+                android:textSize="@dimen/_12ssp"
                 android:textColor="@color/white"
                 android:text="Delete Account"
                 app:layout_constraintStart_toStartOf="parent"
@@ -65,20 +65,20 @@
             <androidx.appcompat.widget.AppCompatImageView
                 android:src="@drawable/delete_icon_pink"
                 app:tint="@color/white"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
                 android:fontFamily="@font/manrope_semibold"
-                android:textSize="16sp"
+                android:textSize="@dimen/_12ssp"
                 android:textColor="@color/white"
                 android:text="Delete Account"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"/>
             <androidx.appcompat.widget.AppCompatTextView
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/_8sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/manrope_regular"
-                android:textSize="15sp"
+                android:textSize="@dimen/_12ssp"
                 android:textColor="@color/white"
                 android:text="Permanently delete your account and all associated data."
                 app:layout_constraintStart_toStartOf="parent"

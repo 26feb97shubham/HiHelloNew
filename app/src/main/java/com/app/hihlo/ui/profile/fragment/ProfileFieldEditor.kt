@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -178,7 +180,7 @@ object ProfileFieldEditor {
             android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         field.setSingleLine(true)
-        field.textSize = 18f
+        field.textSize = 18f * UiScale.factor()
 
         val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
         val progress = root.findViewById<View>(R.id.pbFieldStatus)
@@ -262,7 +264,7 @@ object ProfileFieldEditor {
 
     /** Instagram's "Discard changes?" box, in the app's dark card style. */
     fun showDiscardDialog(context: Context, onDiscard: () -> Unit) {
-        val d = context.resources.displayMetrics.density
+        val d = context.resources.displayMetrics.uiDensity
         fun dp(v: Int) = (v * d).toInt()
         val font = { id: Int -> ResourcesCompat.getFont(context, id) }
         val dialog = Dialog(context)
@@ -277,7 +279,7 @@ object ProfileFieldEditor {
         }
         fun text(t: String, sizeSp: Float, color: Int, fontId: Int, top: Int) = TextView(context).apply {
             text = t
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, (sizeSp) * UiScale.factor())
             setTextColor(color)
             typeface = font(fontId) ?: Typeface.DEFAULT
             gravity = Gravity.CENTER

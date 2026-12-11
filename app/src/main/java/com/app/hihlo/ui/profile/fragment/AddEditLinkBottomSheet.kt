@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.net.Uri
@@ -247,12 +249,12 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
                 val view = super.getView(position, convertView, parent)
                 val tv = view.findViewById<android.widget.TextView>(android.R.id.text1)
                 tv.setTextColor(android.graphics.Color.WHITE)
-                tv.textSize = 15f
+                tv.textSize = 15f * UiScale.factor()
                 tv.setPadding(
-                    (20f * resources.displayMetrics.density).toInt(),
-                    (14f * resources.displayMetrics.density).toInt(),
-                    (20f * resources.displayMetrics.density).toInt(),
-                    (14f * resources.displayMetrics.density).toInt()
+                    (20f * resources.displayMetrics.uiDensity).toInt(),
+                    (14f * resources.displayMetrics.uiDensity).toInt(),
+                    (20f * resources.displayMetrics.uiDensity).toInt(),
+                    (14f * resources.displayMetrics.uiDensity).toInt()
                 )
                 tv.typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
                 return view
@@ -262,13 +264,13 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
         val titleView = android.widget.TextView(requireContext()).apply {
             text = "Select Link Icon / Image"
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 17f
+            textSize = 17f * UiScale.factor()
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
             setPadding(
-                (20f * resources.displayMetrics.density).toInt(),
-                (20f * resources.displayMetrics.density).toInt(),
-                (20f * resources.displayMetrics.density).toInt(),
-                (10f * resources.displayMetrics.density).toInt()
+                (20f * resources.displayMetrics.uiDensity).toInt(),
+                (20f * resources.displayMetrics.uiDensity).toInt(),
+                (20f * resources.displayMetrics.uiDensity).toInt(),
+                (10f * resources.displayMetrics.uiDensity).toInt()
             )
         }
 

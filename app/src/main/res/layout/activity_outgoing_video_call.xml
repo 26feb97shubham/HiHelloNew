@@ -30,11 +30,11 @@
         <!-- Remote User Video (Small Floating Window) -->
         <FrameLayout
             android:id="@+id/remoteUser"
-            android:layout_width="120dp"
-            android:layout_height="160dp"
-            android:elevation="5dp"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="150dp"
+            android:layout_width="@dimen/_92sdp"
+            android:layout_height="@dimen/_123sdp"
+            android:elevation="@dimen/_4sdp"
+            android:layout_marginHorizontal="@dimen/_8sdp"
+            android:layout_marginBottom="@dimen/_115sdp"
             android:visibility="visible"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"/>
@@ -42,29 +42,29 @@
             android:visibility="gone"
             android:id="@+id/minimiseIconCardView"
             android:backgroundTint="@color/gray_303030"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="@dimen/_8sdp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/personName"
-            app:cardCornerRadius="30dp"
-            android:layout_width="40dp"
-            android:layout_height="40dp">
+            app:cardCornerRadius="@dimen/_23sdp"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp">
             <androidx.appcompat.widget.AppCompatImageView
                 android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 android:id="@+id/minimiseIcon"
-                android:layout_width="41dp"
-                android:layout_height="41dp"
+                android:layout_width="@dimen/_32sdp"
+                android:layout_height="@dimen/_32sdp"
                 android:src="@drawable/minimise"/>
 
         </androidx.cardview.widget.CardView>
 
         <androidx.appcompat.widget.AppCompatTextView
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="@dimen/_31sdp"
             android:gravity="center_horizontal"
-            android:layout_marginHorizontal="50dp"
+            android:layout_marginHorizontal="@dimen/_38sdp"
             android:maxLines="2"
             android:id="@+id/personName"
-            android:textSize="17sp"
+            android:textSize="@dimen/_13ssp"
             android:textColor="@color/white"
             android:fontFamily="@font/manrope_medium"
             android:layout_width="0dp"
@@ -79,17 +79,17 @@
             android:id="@+id/callTime"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="50dp"
+            android:layout_marginHorizontal="@dimen/_38sdp"
             android:fontFamily="@font/manrope_medium"
             android:gravity="center_horizontal"
             android:text="Ringing..."
             android:textColor="@color/white_DADADA"
-            android:textSize="13sp"/>
+            android:textSize="@dimen/_10ssp"/>
         <androidx.appcompat.widget.AppCompatTextView
             android:gravity="center_horizontal"
-            android:layout_marginHorizontal="20dp"
+            android:layout_marginHorizontal="@dimen/_15sdp"
             android:id="@+id/tvUserName"
-            android:textSize="20sp"
+            android:textSize="@dimen/_15ssp"
             android:visibility="gone"
             android:textColor="@color/white"
             android:fontFamily="@font/manrope_medium"
@@ -107,9 +107,9 @@
                 android:visibility="gone"
                 android:id="@+id/userImageCardView"
                 app:strokeColor="@color/theme"
-                app:cardCornerRadius="100dp"
-                android:layout_width="150dp"
-                android:layout_height="150dp"
+                app:cardCornerRadius="@dimen/_77sdp"
+                android:layout_width="@dimen/_115sdp"
+                android:layout_height="@dimen/_115sdp"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
@@ -124,20 +124,20 @@
                 android:id="@+id/tvCityCountry"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginHorizontal="@dimen/_15sdp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:fontFamily="@font/manrope_medium"
                 android:gravity="center_horizontal"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textSize="@dimen/_14ssp"
                 android:visibility="visible"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/userImageCardView" />
         </androidx.constraintlayout.widget.ConstraintLayout>
         <LinearLayout
-            android:paddingTop="20dp"
-            android:paddingBottom="40dp"
+            android:paddingTop="@dimen/_15sdp"
+            android:paddingBottom="@dimen/_31sdp"
             android:id="@+id/layoutBottom"
             android:orientation="horizontal"
             android:gravity="center"
@@ -149,8 +149,8 @@
             <LinearLayout
                 android:background="@drawable/background_25dp_corner_no_stroke"
                 android:backgroundTint="@color/white_20"
-                android:paddingVertical="11dp"
-                android:paddingHorizontal="5dp"
+                android:paddingVertical="@dimen/_8sdp"
+                android:paddingHorizontal="@dimen/_4sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
@@ -159,30 +159,30 @@
                     android:visibility="gone"
                     android:id="@+id/videoIconCardview"
                     app:cardElevation="0dp"
-                    app:cardCornerRadius="30dp"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
-                    android:layout_marginHorizontal="10dp">
+                    app:cardCornerRadius="@dimen/_23sdp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp"
+                    android:layout_marginHorizontal="@dimen/_8sdp">
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/videoIcon"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp"
                     android:src="@drawable/video_button_icon"
                     android:scaleType="centerCrop" />
                 </androidx.cardview.widget.CardView>
 
                 <androidx.cardview.widget.CardView
-                    android:layout_marginHorizontal="10dp"
+                    android:layout_marginHorizontal="@dimen/_8sdp"
                     android:id="@+id/speakerCardview"
                     android:visibility="gone"
                     app:cardElevation="0dp"
-                    app:cardCornerRadius="30dp"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp">
+                    app:cardCornerRadius="@dimen/_23sdp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp">
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/speaker"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="@dimen/_38sdp"
+                        android:layout_height="@dimen/_38sdp"
                         android:src="@drawable/speaker_off"
                         android:scaleType="centerCrop"/>
                 </androidx.cardview.widget.CardView>
@@ -190,17 +190,17 @@
 
                 <androidx.cardview.widget.CardView
                     android:backgroundTint="@color/white_30"
-                    android:layout_marginHorizontal="10dp"
+                    android:layout_marginHorizontal="@dimen/_8sdp"
                     android:id="@+id/muteCardview"
                     android:visibility="gone"
                     app:cardElevation="0dp"
-                    app:cardCornerRadius="30dp"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp">
+                    app:cardCornerRadius="@dimen/_23sdp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp">
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/mute"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="@dimen/_38sdp"
+                        android:layout_height="@dimen/_38sdp"
                         android:src="@drawable/mute_icon_with_round_border"
                         android:scaleType="centerCrop"/>
                 </androidx.cardview.widget.CardView>
@@ -211,28 +211,28 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:visibility="gone"
                     android:id="@+id/switchCamera"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp"
                     android:src="@drawable/switch_camera"
                     android:scaleType="centerCrop"
-                    android:layout_marginHorizontal="10dp" />
+                    android:layout_marginHorizontal="@dimen/_8sdp" />
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/idJoinId"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp"
                     android:text="Join"
                     android:src="@drawable/pick_call"
-                    android:textSize="30sp"
+                    android:textSize="@dimen/_23ssp"
                     android:textColor="@color/white"
                     android:scaleType="centerCrop"
-                    android:layout_marginHorizontal="10dp"/>
+                    android:layout_marginHorizontal="@dimen/_8sdp"/>
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/leaveBtn"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_38sdp"
                     android:src="@drawable/end_call"
                     android:scaleType="centerCrop"
-                    android:layout_marginHorizontal="10dp" />
+                    android:layout_marginHorizontal="@dimen/_8sdp" />
             </LinearLayout>
         </LinearLayout>
 

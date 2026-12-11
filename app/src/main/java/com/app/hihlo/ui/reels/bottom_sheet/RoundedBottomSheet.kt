@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.bottom_sheet
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
@@ -240,6 +241,6 @@ class RoundedBottomSheet : BottomSheetDialogFragment() {
         _binding = null
     }
     fun Context.dpToPx(dp: Int): Int =
-        (dp * resources.displayMetrics.density).toInt()
+        (dp * resources.displayMetrics.uiDensity).toInt()
 
 }

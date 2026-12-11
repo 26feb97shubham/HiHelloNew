@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -22,7 +23,7 @@ class CropAreaOverlay @JvmOverloads constructor(
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFF4081.toInt()
         style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density * 1.5f
+        strokeWidth = resources.displayMetrics.uiDensity * 1.5f
     }
 
     fun setTargetAspectRatio(ratio: Float) {

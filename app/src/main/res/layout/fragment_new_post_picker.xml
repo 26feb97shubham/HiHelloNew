@@ -15,16 +15,16 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:paddingStart="6dp"
-        android:paddingEnd="16dp">
+        android:layout_height="@dimen/_46sdp"
+        android:paddingStart="@dimen/_5sdp"
+        android:paddingEnd="@dimen/_12sdp">
 
         <ImageView
             android:id="@+id/btnClose"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
             android:contentDescription="Close"
-            android:padding="11dp"
+            android:padding="@dimen/_8sdp"
             android:src="@drawable/ic_close"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -34,11 +34,11 @@
             android:id="@+id/tvPickerTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="@dimen/_8sdp"
             android:fontFamily="@font/manrope_bold"
             android:text="New Post"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
+            android:textSize="@dimen/_15ssp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/btnClose"
             app:layout_constraintTop_toTopOf="parent" />
@@ -46,15 +46,15 @@
         <TextView
             android:id="@+id/btnNext"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="@dimen/_26sdp"
             android:background="@drawable/bg_picker_next_pill"
             android:fontFamily="@font/manrope_bold"
             android:gravity="center"
-            android:minWidth="68dp"
-            android:paddingHorizontal="18dp"
+            android:minWidth="@dimen/_52sdp"
+            android:paddingHorizontal="@dimen/_14sdp"
             android:text="Next"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -77,7 +77,7 @@
             <FrameLayout
                 android:id="@+id/previewContainer"
                 android:layout_width="match_parent"
-                android:layout_height="360dp"
+                android:layout_height="@dimen/_277sdp"
                 app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
                 <!-- Scaled from its bottom edge in code so it always fits the visible part -->
@@ -87,7 +87,7 @@
                     android:layout_height="match_parent"
                     android:clipChildren="false"
                     android:orientation="vertical"
-                    android:paddingTop="6dp">
+                    android:paddingTop="@dimen/_5sdp">
 
                     <FrameLayout
                         android:layout_width="match_parent"
@@ -106,20 +106,20 @@
                         <LinearLayout
                             android:id="@+id/selectedPill"
                             android:layout_width="wrap_content"
-                            android:layout_height="28dp"
+                            android:layout_height="@dimen/_22sdp"
                             android:layout_gravity="top|center_horizontal"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="@dimen/_8sdp"
                             android:background="@drawable/bg_picker_selected_pill"
-                            android:elevation="2dp"
+                            android:elevation="@dimen/_2sdp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="12dp"
+                            android:paddingStart="@dimen/_8sdp"
+                            android:paddingEnd="@dimen/_9sdp"
                             android:visibility="gone">
 
                             <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_picker_photos" />
 
@@ -127,18 +127,18 @@
                                 android:id="@+id/tvSelectedPill"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:fontFamily="@font/manrope_semibold"
                                 android:includeFontPadding="false"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="@dimen/_9ssp" />
                         </LinearLayout>
                     </FrameLayout>
 
                     <LinearLayout
                         android:id="@+id/previewDots"
                         android:layout_width="match_parent"
-                        android:layout_height="22dp"
+                        android:layout_height="@dimen/_17sdp"
                         android:gravity="center"
                         android:orientation="horizontal" />
                 </LinearLayout>
@@ -148,15 +148,15 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/filterRow"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="@dimen/_40sdp"
                 android:background="#0E0F12"
-                android:paddingStart="16dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="@dimen/_12sdp"
+                android:paddingEnd="@dimen/_11sdp">
 
                 <LinearLayout
                     android:id="@+id/filterDropdownLayout"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="@dimen/_31sdp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -169,17 +169,17 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_bold"
-                        android:maxWidth="180dp"
+                        android:maxWidth="@dimen/_138sdp"
                         android:maxLines="1"
                         android:text="Recents"
                         android:textColor="#FFFFFF"
-                        android:textSize="16sp" />
+                        android:textSize="@dimen/_12ssp" />
 
                     <ImageView
                         android:id="@+id/ivDropdownArrow"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_marginStart="4dp"
+                        android:layout_width="@dimen/_14sdp"
+                        android:layout_height="@dimen/_14sdp"
+                        android:layout_marginStart="@dimen/_3sdp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_picker_chevron_down" />
                 </LinearLayout>
@@ -187,19 +187,19 @@
                 <LinearLayout
                     android:id="@+id/btnSelectMulti"
                     android:layout_width="wrap_content"
-                    android:layout_height="34dp"
+                    android:layout_height="@dimen/_26sdp"
                     android:background="@drawable/bg_picker_select_pill"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="14dp"
+                    android:paddingStart="@dimen/_9sdp"
+                    android:paddingEnd="@dimen/_11sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent">
 
                     <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_picker_multi" />
 
@@ -207,12 +207,12 @@
                         android:id="@+id/tvSelectMulti"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="7dp"
+                        android:layout_marginStart="@dimen/_5sdp"
                         android:fontFamily="@font/manrope_semibold"
                         android:includeFontPadding="false"
                         android:text="Select Multiple"
                         android:textColor="#FFFFFF"
-                        android:textSize="13sp" />
+                        android:textSize="@dimen/_10ssp" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -224,25 +224,25 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="84dp"
+            android:paddingStart="@dimen/_9sdp"
+            android:paddingEnd="@dimen/_9sdp"
+            android:paddingBottom="@dimen/_65sdp"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
         <!-- Date shown while scrolling (Today, Yesterday, Nov 28) -->
         <TextView
             android:id="@+id/tvDateBubble"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="52dp"
+            android:layout_height="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:layout_marginEnd="@dimen/_40sdp"
             android:background="@drawable/bg_picker_date_bubble"
-            android:elevation="4dp"
+            android:elevation="@dimen/_3sdp"
             android:fontFamily="@font/manrope_semibold"
             android:gravity="center"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="@dimen/_11sdp"
             android:textColor="#111111"
-            android:textSize="13sp"
+            android:textSize="@dimen/_10ssp"
             android:visibility="gone"
             android:layout_gravity="top|end"
             app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
@@ -250,12 +250,12 @@
         <!-- Fast scroller on the right, like the Story / Video pickers -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivFastScroller"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
             android:layout_gravity="top|end"
-            android:layout_marginEnd="-16dp"
+            android:layout_marginEnd="@dimen/_minus12sdp"
             android:contentDescription="Fast scroll"
-            android:elevation="6dp"
+            android:elevation="@dimen/_5sdp"
             android:src="@drawable/ic_fast_scroll"
             android:visibility="invisible" />
 
@@ -263,29 +263,29 @@
         <LinearLayout
             android:id="@+id/tabsBar"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="@dimen/_37sdp"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="@dimen/_15sdp"
             android:background="@drawable/bg_picker_tabs"
-            android:elevation="6dp"
+            android:elevation="@dimen/_5sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="6dp">
+            android:paddingHorizontal="@dimen/_5sdp">
 
             <LinearLayout
                 android:id="@+id/tabPost"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="@dimen/_28sdp"
                 android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="@dimen/_9sdp"
+                android:paddingEnd="@dimen/_11sdp">
 
                 <ImageView
                     android:id="@+id/tabPostIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/_14sdp"
+                    android:layout_height="@dimen/_14sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/profile_gallery_icon" />
 
@@ -293,29 +293,29 @@
                     android:id="@+id/tvTabPost"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:letterSpacing="0.06"
                     android:text="POST"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/_10ssp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabStory"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="@dimen/_28sdp"
                 android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="@dimen/_9sdp"
+                android:paddingEnd="@dimen/_11sdp">
 
                 <ImageView
                     android:id="@+id/tabStoryIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/_14sdp"
+                    android:layout_height="@dimen/_14sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/btn_status_icon" />
 
@@ -323,29 +323,29 @@
                     android:id="@+id/tvTabStory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:letterSpacing="0.06"
                     android:text="STORY"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/_10ssp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabReel"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="@dimen/_28sdp"
                 android:background="@drawable/bg_picker_tab"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="@dimen/_9sdp"
+                android:paddingEnd="@dimen/_11sdp">
 
                 <ImageView
                     android:id="@+id/tabReelIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/_14sdp"
+                    android:layout_height="@dimen/_14sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/reel_icon_unselected" />
 
@@ -353,13 +353,13 @@
                     android:id="@+id/tvTabReel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:fontFamily="@font/manrope_bold"
                     android:includeFontPadding="false"
                     android:letterSpacing="0.06"
                     android:text="CLIP"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/_10ssp" />
             </LinearLayout>
         </LinearLayout>
 

@@ -12,9 +12,9 @@
     <!-- Notch pointing at the Upload button (Home only). x is set in code. -->
     <View
         android:id="@+id/uploadMenuArrow"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
-        android:layout_marginTop="3dp"
+        android:layout_width="@dimen/_11sdp"
+        android:layout_height="@dimen/_11sdp"
+        android:layout_marginTop="@dimen/_2sdp"
         android:background="@drawable/bg_upload_menu_arrow"
         android:rotation="45"
         android:visibility="gone" />
@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_upload_menu_card"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="@dimen/_6sdp">
 
             <LinearLayout
                 android:id="@+id/rowThought"
@@ -35,22 +35,22 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="60dp"
+                android:minHeight="@dimen/_46sdp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingVertical="@dimen/_6sdp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/_34sdp"
+                    android:layout_height="@dimen/_34sdp"
                     android:background="@drawable/bg_upload_menu_icon"
-                    android:padding="11dp"
+                    android:padding="@dimen/_8sdp"
                     android:src="@drawable/ic_upload_menu_thought" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -61,31 +61,31 @@
                         android:includeFontPadding="false"
                         android:text="Thought"
                         android:textColor="@color/white"
-                        android:textSize="15sp" />
+                        android:textSize="@dimen/_12ssp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/_3sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
                         android:text="Share what&#x2019;s on your mind"
                         android:textColor="#A3A3AA"
-                        android:textSize="12.5sp" />
+                        android:textSize="@dimen/_10ssp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:alpha="0.6"
                     android:src="@drawable/ic_chevron_right_white" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0.6dp"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="12dp"
+                android:layout_marginStart="@dimen/_55sdp"
+                android:layout_marginEnd="@dimen/_9sdp"
                 android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowPost"
@@ -95,22 +95,22 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="60dp"
+                android:minHeight="@dimen/_46sdp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingVertical="@dimen/_6sdp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/_34sdp"
+                    android:layout_height="@dimen/_34sdp"
                     android:background="@drawable/bg_upload_menu_icon"
-                    android:padding="11dp"
+                    android:padding="@dimen/_8sdp"
                     android:src="@drawable/ic_upload_menu_post" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -121,31 +121,31 @@
                         android:includeFontPadding="false"
                         android:text="Post"
                         android:textColor="@color/white"
-                        android:textSize="15sp" />
+                        android:textSize="@dimen/_12ssp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/_3sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
                         android:text="Share a photo or video"
                         android:textColor="#A3A3AA"
-                        android:textSize="12.5sp" />
+                        android:textSize="@dimen/_10ssp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:alpha="0.6"
                     android:src="@drawable/ic_chevron_right_white" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0.6dp"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="12dp"
+                android:layout_marginStart="@dimen/_55sdp"
+                android:layout_marginEnd="@dimen/_9sdp"
                 android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowStory"
@@ -155,22 +155,22 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="60dp"
+                android:minHeight="@dimen/_46sdp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingVertical="@dimen/_6sdp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/_34sdp"
+                    android:layout_height="@dimen/_34sdp"
                     android:background="@drawable/bg_upload_menu_icon"
-                    android:padding="11dp"
+                    android:padding="@dimen/_8sdp"
                     android:src="@drawable/ic_upload_menu_story" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -181,31 +181,31 @@
                         android:includeFontPadding="false"
                         android:text="Story"
                         android:textColor="@color/white"
-                        android:textSize="15sp" />
+                        android:textSize="@dimen/_12ssp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/_3sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
                         android:text="Visible for 24 hours"
                         android:textColor="#A3A3AA"
-                        android:textSize="12.5sp" />
+                        android:textSize="@dimen/_10ssp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:alpha="0.6"
                     android:src="@drawable/ic_chevron_right_white" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0.6dp"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="12dp"
+                android:layout_marginStart="@dimen/_55sdp"
+                android:layout_marginEnd="@dimen/_9sdp"
                 android:background="#2C2C31" />
             <LinearLayout
                 android:id="@+id/rowClip"
@@ -215,22 +215,22 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="60dp"
+                android:minHeight="@dimen/_46sdp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingVertical="@dimen/_6sdp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/_34sdp"
+                    android:layout_height="@dimen/_34sdp"
                     android:background="@drawable/bg_upload_menu_icon"
-                    android:padding="11dp"
+                    android:padding="@dimen/_8sdp"
                     android:src="@drawable/ic_upload_menu_clip" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -241,23 +241,23 @@
                         android:includeFontPadding="false"
                         android:text="Clip"
                         android:textColor="@color/white"
-                        android:textSize="15sp" />
+                        android:textSize="@dimen/_12ssp" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/_3sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:includeFontPadding="false"
                         android:text="Upload a short video"
                         android:textColor="#A3A3AA"
-                        android:textSize="12.5sp" />
+                        android:textSize="@dimen/_10ssp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:alpha="0.6"
                     android:src="@drawable/ic_chevron_right_white" />
             </LinearLayout>
@@ -267,9 +267,9 @@
     <!-- Covers the notch's lower half so it joins the card border cleanly. -->
     <View
         android:id="@+id/uploadMenuArrowCover"
-        android:layout_width="16dp"
-        android:layout_height="2dp"
-        android:layout_marginTop="9.5dp"
+        android:layout_width="@dimen/_12sdp"
+        android:layout_height="@dimen/_2sdp"
+        android:layout_marginTop="@dimen/_7sdp"
         android:background="#222226"
         android:visibility="gone" />
 </FrameLayout>

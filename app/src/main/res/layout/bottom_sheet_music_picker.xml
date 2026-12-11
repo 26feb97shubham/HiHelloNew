@@ -7,35 +7,35 @@
     android:orientation="vertical">
 
     <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
+        android:layout_width="@dimen/_31sdp"
+        android:layout_height="@dimen/_3sdp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:layout_marginBottom="@dimen/_6sdp"
         android:background="#33FFFFFF" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_margin="16dp"
+        android:layout_margin="@dimen/_12sdp"
         android:fontFamily="@font/manrope_bold"
         android:text="Music"
         android:textColor="@color/white"
-        android:textSize="18sp" />
+        android:textSize="@dimen/_14ssp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:padding="@dimen/_6sdp"
         android:gravity="center">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="For you"
-            android:padding="8dp"
+            android:padding="@dimen/_6sdp"
             android:textColor="@color/white"
             android:textStyle="bold" />
 
@@ -43,14 +43,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Trending"
-            android:padding="8dp"
+            android:padding="@dimen/_6sdp"
             android:textColor="#AAAAAA" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Saved"
-            android:padding="8dp"
+            android:padding="@dimen/_6sdp"
             android:textColor="#AAAAAA" />
     </LinearLayout>
 
@@ -58,17 +58,17 @@
         android:id="@+id/etSearchMusic"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginBottom="@dimen/_6sdp"
         android:background="@drawable/background_search_edittext"
         android:backgroundTint="#333333"
         android:drawableStart="@drawable/search_icon"
-        android:drawablePadding="8dp"
+        android:drawablePadding="@dimen/_6sdp"
         android:hint="Search MusicBrainz..."
         android:textColorHint="#888888"
         android:textColor="@color/white"
-        android:padding="12dp"
-        android:textSize="14sp"
+        android:padding="@dimen/_9sdp"
+        android:textSize="@dimen/_11ssp"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:maxLines="1" />

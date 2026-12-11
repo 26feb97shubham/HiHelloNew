@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.home.bottom_sheet
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.DialogInterface
 import android.graphics.Color
@@ -158,7 +160,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         val titleView = TextView(ctx).apply {
             text = titleText
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = 18f * UiScale.factor()
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(12))
         }
@@ -199,7 +201,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
 
         emptyView = TextView(ctx).apply {
             setTextColor(Color.parseColor(COLOR_MUTED))
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(16), dp(16), dp(16))
             isVisible = false
@@ -227,7 +229,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         val loadMoreBtn = TextView(ctx).apply {
             text = "Load more"
             setTextColor(Color.parseColor(COLOR_ACCENT))
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
@@ -306,7 +308,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         onDismissCb?.invoke(this)
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun dp(v: Int) = (v * resources.displayMetrics.uiDensity).toInt()
 }
 
 class ActorRowAdapter(
@@ -341,14 +343,14 @@ class ActorRowAdapter(
         }
         val name = TextView(ctx).apply {
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val username = TextView(ctx).apply {
             setTextColor(Color.parseColor("#8E8E93"))
-            textSize = 13f
+            textSize = 13f * UiScale.factor()
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(ctx, 2), 0, 0)
@@ -409,5 +411,5 @@ class ActorRowAdapter(
     ) : RecyclerView.ViewHolder(view)
 
     private fun dp(ctx: android.content.Context, v: Int) =
-        (v * ctx.resources.displayMetrics.density).toInt()
+        (v * ctx.resources.displayMetrics.uiDensity).toInt()
 }

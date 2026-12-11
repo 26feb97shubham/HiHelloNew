@@ -12,17 +12,17 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="26dp"
-        android:paddingBottom="22dp">
+        android:paddingHorizontal="@dimen/_18sdp"
+        android:paddingTop="@dimen/_20sdp"
+        android:paddingBottom="@dimen/_17sdp">
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardProfileImage"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginBottom="14dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
+            android:layout_marginBottom="@dimen/_11sdp"
             android:visibility="gone"
-            app:cardCornerRadius="28dp"
+            app:cardCornerRadius="@dimen/_22sdp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -42,19 +42,19 @@
             android:gravity="center"
             android:text="Unfollow user?"
             android:textColor="@color/white"
-            android:textSize="17sp" />
+            android:textSize="@dimen/_13ssp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvUnfollowDesc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/_6sdp"
             android:fontFamily="@font/manrope_regular"
             android:gravity="center"
-            android:lineSpacingExtra="2dp"
+            android:lineSpacingExtra="@dimen/_2sdp"
             android:text="You'll be removed from their followers."
             android:textColor="#A8A8A8"
-            android:textSize="13sp" />
+            android:textSize="@dimen/_10ssp" />
     </LinearLayout>
 
     <View
@@ -65,7 +65,7 @@
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/btnUnfollow"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="@dimen/_38sdp"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
@@ -73,7 +73,7 @@
         android:gravity="center"
         android:text="Unfollow"
         android:textColor="@color/theme"
-        android:textSize="15sp" />
+        android:textSize="@dimen/_12ssp" />
 
     <View
         android:layout_width="match_parent"
@@ -83,7 +83,7 @@
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/btnCancel"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="@dimen/_38sdp"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
@@ -91,6 +91,6 @@
         android:gravity="center"
         android:text="Cancel"
         android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:textSize="@dimen/_12ssp" />
 
 </LinearLayout>

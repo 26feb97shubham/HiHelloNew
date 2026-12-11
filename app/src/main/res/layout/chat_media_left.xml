@@ -10,15 +10,15 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/mainLayout"
-        android:layout_marginVertical="3dp"
+        android:layout_marginVertical="@dimen/_2sdp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white_40"
             android:visibility="gone"
-            android:paddingVertical="10dp"
+            android:paddingVertical="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:layout_constraintStart_toStartOf="parent"
@@ -31,15 +31,15 @@
             app:layout_constraintTop_toBottomOf="@id/date"
             app:layout_constraintStart_toStartOf="parent"
             android:background="@drawable/background_10dp_corner_round"
-            android:padding="8dp"
-            android:layout_width="230dp"
-            android:layout_height="180dp"
-            android:layout_marginVertical="5dp">
+            android:padding="@dimen/_6sdp"
+            android:layout_width="@dimen/_177sdp"
+            android:layout_height="@dimen/_138sdp"
+            android:layout_marginVertical="@dimen/_4sdp">
 
             <androidx.cardview.widget.CardView
                 app:cardElevation="0dp"
                 android:id="@+id/imageCardview"
-                app:cardCornerRadius="15dp"
+                app:cardCornerRadius="@dimen/_12sdp"
                 android:backgroundTint="@color/gray_303030"
 
                 app:layout_constraintStart_toStartOf="parent"
@@ -50,10 +50,10 @@
                 android:layout_height="0dp">
                 <androidx.cardview.widget.CardView
                     app:cardElevation="0dp"
-                    app:cardCornerRadius="15dp"
-                    android:layout_marginHorizontal="7dp"
-                    android:layout_marginTop="7dp"
-                    android:layout_marginBottom="25dp"                    android:layout_width="match_parent"
+                    app:cardCornerRadius="@dimen/_12sdp"
+                    android:layout_marginHorizontal="@dimen/_5sdp"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginBottom="@dimen/_19sdp"                    android:layout_width="match_parent"
                     android:layout_height="match_parent">
                     <androidx.appcompat.widget.AppCompatImageView
                         android:src="@drawable/profile_placeholder"
@@ -72,18 +72,18 @@
                 android:id="@+id/timeView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="9sp"
+                android:textSize="@dimen/_7ssp"
                 android:textColor="@color/white_DADADA"
-                android:layout_marginEnd="10dp"
-                android:layout_marginBottom="5dp"
-                android:layout_marginTop="5dp"
+                android:layout_marginEnd="@dimen/_8sdp"
+                android:layout_marginBottom="@dimen/_4sdp"
+                android:layout_marginTop="@dimen/_4sdp"
                 android:fontFamily="@font/manrope_light"
                 app:layout_constraintBottom_toBottomOf="@id/imageCardview"
                 app:layout_constraintEnd_toEndOf="parent"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="gone"
                 android:id="@+id/videoIcon"
-                android:elevation="5dp"
+                android:elevation="@dimen/_4sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:src="@drawable/icon_over_video"
@@ -102,7 +102,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/innerLayout"
             android:text="&#x1F970;"
-            android:layout_marginTop="-7dp"
-            android:layout_marginStart="10dp"/>
+            android:layout_marginTop="@dimen/_minus5sdp"
+            android:layout_marginStart="@dimen/_8sdp"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

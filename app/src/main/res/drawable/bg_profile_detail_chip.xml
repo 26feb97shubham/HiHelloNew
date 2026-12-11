@@ -2,5 +2,5 @@
 <!-- Profile details chip (Gender / Location / Topic), reference 2026-12-08: dark grey pill. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#26262A" />
-    <corners android:radius="16dp" />
+    <corners android:radius="@dimen/_12sdp" />
 </shape>

@@ -14,8 +14,8 @@
         android:background="@color/screen_background_black">
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="35dp"
-            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="@dimen/_27sdp"
+            android:layout_marginHorizontal="@dimen/_15sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
@@ -27,17 +27,17 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:paddingHorizontal="60dp"
+                android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Recharge Coins"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="@dimen/_17ssp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:src="@drawable/back_button_pink"/>
@@ -49,8 +49,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
-            android:paddingHorizontal="85dp"
-            android:layout_marginTop="18dp"
+            android:paddingHorizontal="@dimen/_65sdp"
+            android:layout_marginTop="@dimen/_14sdp"
             android:inputType="textMultiLine"
             android:textColor="@color/white"
             android:fontFamily="@font/manrope_regular"
@@ -71,9 +71,9 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_gravity="end"
-                android:layout_marginHorizontal="16dp"
+                android:layout_marginHorizontal="@dimen/_12sdp"
                 android:id="@+id/rechargeCoinsRecycler"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="@dimen/_25sdp"
                 android:orientation="vertical"
                 tools:listitem="@layout/adapter_recharge_coins"
                 app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"

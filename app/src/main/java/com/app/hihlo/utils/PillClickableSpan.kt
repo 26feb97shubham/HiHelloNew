@@ -35,7 +35,7 @@ class PillClickableSpan(
     ): Int {
         // Measure the text width + padding
         val textWidth = paint.measureText(text, start, end)
-        val density = context.resources.displayMetrics.density
+        val density = context.resources.displayMetrics.uiDensity
         val hPad = horizontalPaddingDp * density
         return (textWidth + hPad * 2 + 2).toInt()
     }
@@ -53,7 +53,7 @@ class PillClickableSpan(
     ) {
         val originalColor = paint.color
 
-        val density = context.resources.displayMetrics.density
+        val density = context.resources.displayMetrics.uiDensity
         val hPad = horizontalPaddingDp * density
         val vPad = verticalPaddingDp * density
         val borderWidth = borderWidthDp * density

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -522,7 +523,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
                     bg.setBounds(left, v.top, v.right, v.bottom)
                     bg.draw(c)
                     icon?.let {
-                        val d = resources.displayMetrics.density
+                        val d = resources.displayMetrics.uiDensity
                         val size = (22 * d).toInt()
                         val margin = (18 * d).toInt()
                         val top = v.top + (v.height - size) / 2
@@ -748,8 +749,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
 
                     // Draw centered trash can icon in the exposed swipe region
                     deleteIcon?.let { icon ->
-                        val iconMargin = (18 * resources.displayMetrics.density).toInt()
-                        val iconSize = (22 * resources.displayMetrics.density).toInt()
+                        val iconMargin = (18 * resources.displayMetrics.uiDensity).toInt()
+                        val iconSize = (22 * resources.displayMetrics.uiDensity).toInt()
                         val iconTop = top + ((itemView.height - iconSize) / 2)
                         val iconRight = right - iconMargin
                         val iconLeft = iconRight - iconSize

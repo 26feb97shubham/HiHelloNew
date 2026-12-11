@@ -38,8 +38,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:padding="16dp"
+            android:textSize="@dimen/_12ssp"
+            android:padding="@dimen/_12sdp"
             android:gravity="center_horizontal"
             android:background="@android:color/transparent"
             app:layout_constraintBottom_toBottomOf="@id/captionBackground"
@@ -49,9 +49,9 @@
         <!-- Back Button -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/backButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_margin="16dp"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp"
+            android:layout_margin="@dimen/_12sdp"
             android:src="@drawable/cross_button_round_pink"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

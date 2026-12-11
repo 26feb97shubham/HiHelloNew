@@ -13,18 +13,18 @@
     <View
         android:id="@+id/statusSpacer"
         android:layout_width="match_parent"
-        android:layout_height="24dp"
+        android:layout_height="@dimen/_18sdp"
         app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Top story line: kept hidden on this screen (Ajay's choice); only the header shows. -->
     <FrameLayout
         android:id="@+id/storyBar"
         android:layout_width="0dp"
-        android:layout_height="3dp"
+        android:layout_height="@dimen/_2sdp"
         android:visibility="gone"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="10dp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/_9sdp"
+        android:layout_marginEnd="@dimen/_8sdp"
         android:background="@drawable/bg_upload_line_track"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -40,18 +40,18 @@
     <!-- Header: avatar with "+", name, verified tick, time -->
     <FrameLayout
         android:id="@+id/avatarBox"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="14dp"
+        android:layout_width="@dimen/_37sdp"
+        android:layout_height="@dimen/_37sdp"
+        android:layout_marginStart="@dimen/_9sdp"
+        android:layout_marginTop="@dimen/_11sdp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/storyBar">
 
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             app:cardBackgroundColor="@color/black"
-            app:cardCornerRadius="24dp"
+            app:cardCornerRadius="@dimen/_18sdp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -69,12 +69,12 @@
         android:id="@+id/tvName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/_9sdp"
         android:ellipsize="end"
         android:fontFamily="@font/manrope_bold"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="17sp"
+        android:textSize="@dimen/_13ssp"
         app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="@id/avatarBox"
         app:layout_constraintEnd_toStartOf="@id/ivVerified"
@@ -86,9 +86,9 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/ivVerified"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginStart="6dp"
+        android:layout_width="@dimen/_12sdp"
+        android:layout_height="@dimen/_12sdp"
+        android:layout_marginStart="@dimen/_5sdp"
         android:src="@drawable/ic_verified_badge"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/tvName"
@@ -100,11 +100,11 @@
         android:id="@+id/tvWhen"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="@dimen/_6sdp"
         android:fontFamily="@font/manrope_regular"
         android:text="0s"
         android:textColor="#99FFFFFF"
-        android:textSize="15sp"
+        android:textSize="@dimen/_12ssp"
         app:layout_constraintBottom_toBottomOf="@id/tvName"
         app:layout_constraintEnd_toStartOf="@id/ivClose"
         app:layout_constraintStart_toEndOf="@id/ivVerified"
@@ -112,11 +112,11 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/ivClose"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="@dimen/_31sdp"
+        android:layout_height="@dimen/_31sdp"
+        android:layout_marginEnd="@dimen/_5sdp"
         android:contentDescription="Close"
-        android:padding="10dp"
+        android:padding="@dimen/_8sdp"
         android:src="@drawable/ic_close"
         app:layout_constraintBottom_toBottomOf="@id/avatarBox"
         app:layout_constraintEnd_toEndOf="parent"
@@ -126,8 +126,8 @@
     <!-- Soft purple glow behind the ring -->
     <View
         android:id="@+id/ringGlow"
-        android:layout_width="360dp"
-        android:layout_height="360dp"
+        android:layout_width="@dimen/_277sdp"
+        android:layout_height="@dimen/_277sdp"
         android:background="@drawable/bg_adding_story_glow"
         app:layout_constraintBottom_toBottomOf="@id/bigRing"
         app:layout_constraintEnd_toEndOf="@id/bigRing"
@@ -136,9 +136,9 @@
 
     <com.app.hihlo.upload.GradientRingProgressView
         android:id="@+id/bigRing"
-        android:layout_width="260dp"
-        android:layout_height="260dp"
-        android:layout_marginTop="28dp"
+        android:layout_width="@dimen/_200sdp"
+        android:layout_height="@dimen/_200sdp"
+        android:layout_marginTop="@dimen/_22sdp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/avatarBox" />
@@ -155,24 +155,24 @@
 
         <!-- Play icon with the pink upload badge -->
         <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="64dp">
+            android:layout_width="@dimen/_52sdp"
+            android:layout_height="@dimen/_49sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivTypeIcon"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
+                android:layout_width="@dimen/_45sdp"
+                android:layout_height="@dimen/_45sdp"
                 android:src="@drawable/ic_upload_play_big" />
 
             <FrameLayout
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="@dimen/_20sdp"
                 android:layout_gravity="bottom|end"
                 android:background="@drawable/bg_upload_badge">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_upload_arrow_up" />
             </FrameLayout>
@@ -182,37 +182,37 @@
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/_6sdp"
             android:fontFamily="@font/manrope_bold"
             android:text="Uploading Story"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="@dimen/_17ssp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvPercent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:background="@drawable/bg_upload_percent_pill"
             android:fontFamily="@font/manrope_bold"
             android:gravity="center"
-            android:minWidth="130dp"
-            android:paddingStart="20dp"
-            android:paddingTop="3dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="3dp"
+            android:minWidth="@dimen/_100sdp"
+            android:paddingStart="@dimen/_15sdp"
+            android:paddingTop="@dimen/_2sdp"
+            android:paddingEnd="@dimen/_15sdp"
+            android:paddingBottom="@dimen/_2sdp"
             android:textColor="@color/white"
-            android:textSize="26sp"
+            android:textSize="@dimen/_20ssp"
             tools:text="32.8%" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:fontFamily="@font/manrope_medium"
             android:textColor="#D0D0DC"
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             tools:text="Preparing video&#x2026;" />
     </LinearLayout>
 
@@ -221,13 +221,13 @@
         android:id="@+id/typeSelector"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="22dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="@dimen/_18sdp"
+        android:layout_marginTop="@dimen/_17sdp"
+        android:layout_marginEnd="@dimen/_18sdp"
         android:background="@drawable/bg_upload_type_selector"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:padding="@dimen/_6sdp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/bigRing">
@@ -290,7 +290,7 @@
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivSegThought"
                 style="@style/UploadTypeSegmentIcon"
-                android:padding="2dp"
+                android:padding="@dimen/_2sdp"
                 android:src="@drawable/ic_upload_menu_thought" />
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -305,9 +305,9 @@
         android:id="@+id/stepsList"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="@dimen/_18sdp"
+        android:layout_marginTop="@dimen/_11sdp"
+        android:layout_marginEnd="@dimen/_18sdp"
         android:orientation="vertical"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

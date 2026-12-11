@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew.utility
 
+import com.app.hihlo.utils.UiScale
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -810,13 +811,13 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         header.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         header.addView(TextView(ctx).apply {
             text = "Select album"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = 16f * UiScale.factor()
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
@@ -860,7 +861,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             cell.addView(TextView(ctx).apply {
                 text = album.name
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = 12f * UiScale.factor()
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
             quickRow.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
@@ -870,7 +871,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         root.addView(TextView(ctx).apply {
             text = "Albums"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18); bottomMargin = dp(8) })
 
@@ -895,14 +896,14 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                     cell.addView(TextView(ctx).apply {
                         id = R.id.txtType
                         setTextColor(Color.WHITE)
-                        textSize = 13f
+                        textSize = 13f * UiScale.factor()
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
                     cell.addView(TextView(ctx).apply {
                         id = R.id.txtDuration
                         setTextColor(Color.parseColor("#99FFFFFF"))
-                        textSize = 12f
+                        textSize = 12f * UiScale.factor()
                     })
                     return object : RecyclerView.ViewHolder(cell) {}
                 }
@@ -1355,7 +1356,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------
 
     private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
+        (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics) * UiScale.factor()).toInt()
 
     override fun onDismiss(dialog: android.content.DialogInterface) {
         super.onDismiss(dialog)

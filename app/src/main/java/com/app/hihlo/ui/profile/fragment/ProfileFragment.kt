@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.content.Context
@@ -770,7 +771,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     /** Last cover applied (file path / url); "" = no cover. Unset = nothing applied yet. */
     private var coverSourceKey: String? = null
 
-    private fun coverSmallHeight() = (150 * resources.displayMetrics.density).toInt()
+    private fun coverSmallHeight() = (150 * resources.displayMetrics.uiDensity).toInt()
 
     private fun expandCover() {
         if (_binding == null || coverExpanded) return
@@ -899,7 +900,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         return android.text.SpannableStringBuilder().apply {
             val icon = iconRes?.let { androidx.core.content.ContextCompat.getDrawable(requireContext(), it) }
             if (icon != null) {
-                val size = (18 * resources.displayMetrics.density).toInt()
+                val size = (18 * resources.displayMetrics.uiDensity).toInt()
                 icon.setBounds(0, 0, size, size)
                 append("x ")
                 setSpan(
@@ -2345,7 +2346,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                     View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
                 )
-                val density = resources.displayMetrics.density
+                val density = resources.displayMetrics.uiDensity
                 val tall = (rv.adapter as? com.app.hihlo.ui.profile.adapter.AdapterProfileMedia)?.tallTiles == true
                 val cell = ((w - rv.paddingLeft - rv.paddingRight) / 3f - density)
                 val tile = (if (tall) cell * 16f / 9f else cell * 4f / 3f) + density // + 0.5dp margins

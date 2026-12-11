@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -652,6 +653,6 @@ class CropOverlayView @JvmOverloads constructor(
     }
 
     private fun dpToPx(dp: Float): Float {
-        return dp * resources.displayMetrics.density
+        return dp * resources.displayMetrics.uiDensity
     }
 }

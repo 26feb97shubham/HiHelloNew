@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Activity.RESULT_OK
 import android.content.Context
 import android.content.Intent
@@ -115,7 +116,7 @@ class UploadStatusFragment : BaseFragment<FragmentUploadStatusBinding>() {
     }
 
     private fun dpToPx(): Int {
-        return (20 * Resources.getSystem().displayMetrics.density).toInt()
+        return (20 * Resources.getSystem().displayMetrics.uiDensity).toInt()
     }
 
     private fun setUI() {

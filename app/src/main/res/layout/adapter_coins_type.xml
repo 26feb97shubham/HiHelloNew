@@ -7,16 +7,16 @@
     </data>
 
     <com.google.android.material.card.MaterialCardView
-        app:cardCornerRadius="10dp"
+        app:cardCornerRadius="@dimen/_8sdp"
         android:backgroundTint="@color/white"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
-        android:layout_marginHorizontal="4dp">
+        android:layout_marginBottom="@dimen/_8sdp"
+        android:layout_marginHorizontal="@dimen/_3sdp">
         <LinearLayout
             android:background="@color/black_60"
-            android:paddingVertical="10dp"
-            android:paddingHorizontal="6dp"
+            android:paddingVertical="@dimen/_8sdp"
+            android:paddingHorizontal="@dimen/_5sdp"
             android:gravity="center_horizontal"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -24,12 +24,12 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:layout_gravity="center_horizontal"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="@dimen/_22sdp"
+                android:layout_height="@dimen/_22sdp"
                 android:src="@drawable/coin_icon" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/_3sdp"
                 android:layout_gravity="center_horizontal"
                 android:gravity="center_horizontal"
                 android:id="@+id/noOfCoins"
@@ -38,7 +38,7 @@
                 android:textColor="@color/white"
                 android:fontFamily="@font/manrope_medium"
                 android:maxLines="1"
-                android:textSize="13sp"
+                android:textSize="@dimen/_10ssp"
                 android:text="25 coins" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

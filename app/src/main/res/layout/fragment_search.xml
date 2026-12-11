@@ -16,15 +16,15 @@
             android:id="@+id/headerLayout"
             android:background="@drawable/background_search_edittext"
             android:backgroundTint="@color/gray_303030"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="55dp"
+            android:layout_marginHorizontal="@dimen/_9sdp"
+            android:layout_marginTop="@dimen/_42sdp"
             app:layout_constraintTop_toTopOf="parent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/searchEdittext"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp"
+                android:paddingHorizontal="@dimen/_9sdp"
+                android:paddingVertical="@dimen/_6sdp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:layout_constraintTop_toTopOf="parent"
@@ -32,24 +32,24 @@
                 android:hint="Search"
                 android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"
-                android:textSize="13sp"
+                android:textSize="@dimen/_10ssp"
                 android:textColor="@color/white"
                 android:background="@null"
-                android:drawablePadding="8dp"
+                android:drawablePadding="@dimen/_6sdp"
                 android:drawableStart="@drawable/search_icon"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="gone"
                 android:id="@+id/crossButton"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="@dimen/_17sdp"
+                android:layout_height="@dimen/_17sdp"
                 android:src="@drawable/cross_button_white"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="17dp"/>
+                android:layout_marginEnd="@dimen/_13sdp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
         <androidx.recyclerview.widget.RecyclerView
-            android:paddingTop="10dp"
+            android:paddingTop="@dimen/_8sdp"
             android:id="@+id/searchRecycler"
             tools:listitem="@layout/adapter_chat_list"
             android:layout_width="match_parent"

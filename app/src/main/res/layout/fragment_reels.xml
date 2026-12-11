@@ -49,9 +49,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/screen_background_black"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:paddingHorizontal="@dimen/_11sdp"
+            android:paddingTop="@dimen/_6sdp"
+            android:paddingBottom="@dimen/_6sdp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -61,33 +61,33 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/addCommentPill"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="@dimen/_34sdp"
                 android:background="@drawable/bg_reel_comment_pill"
                 android:fontFamily="@font/manrope_regular"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="@dimen/_14sdp"
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:text="Add comment&#x2026;"
                 android:textColor="#A8A8A8"
-                android:textSize="15sp"
+                android:textSize="@dimen/_12ssp"
                 android:visibility="gone" />
 
             <!-- Own clip: "View comments" pill -->
             <LinearLayout
                 android:id="@+id/viewCommentsContainer"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="@dimen/_34sdp"
                 android:background="@drawable/bg_reel_comment_pill"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="@dimen/_14sdp"
                 android:visibility="gone">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/viewCommentIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/_14sdp"
+                    android:layout_height="@dimen/_14sdp"
                     android:alpha="0.7"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comment_thick_white" />
@@ -96,11 +96,11 @@
                     android:id="@+id/barCommentHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     android:fontFamily="@font/manrope_regular"
                     android:text="View comments"
                     android:textColor="#A8A8A8"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/_10ssp" />
 
             </LinearLayout>
 
@@ -109,11 +109,11 @@
         <!-- Transparent back button overlay &#x2014; shown only when coming from profile -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/backButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             android:scaleType="center"
-            android:layout_marginStart="10dp"
-            android:layout_marginTop="44dp"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginTop="@dimen/_34sdp"
             android:src="@drawable/ic_back_grey_circle"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"

@@ -51,7 +51,7 @@ object DeleteConfirmDialog {
             // Soft blur of the page behind, like the reference (Android 12+ only).
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply { blurBehindRadius = (14 * context.resources.displayMetrics.density).toInt() }
+                attributes = attributes.apply { blurBehindRadius = (14 * context.resources.displayMetrics.uiDensity).toInt() }
             }
         }
         var deleting = false

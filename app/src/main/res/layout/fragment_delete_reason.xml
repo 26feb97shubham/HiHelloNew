@@ -14,8 +14,8 @@
         android:background="@color/screen_background_black">
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="50dp"
-            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="@dimen/_38sdp"
+            android:layout_marginHorizontal="@dimen/_12sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:text="Reason to Delete Account"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="@dimen/_15ssp"
                 android:fontFamily="@font/manrope_semibold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -51,7 +51,7 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="10dp">
+            android:layout_marginTop="@dimen/_8sdp">
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rcvCity"
                 android:layout_width="match_parent"
@@ -68,19 +68,19 @@
                 android:id="@+id/clNext"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="20dp"
+                android:layout_margin="@dimen/_15sdp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 android:background="@drawable/colored_background">
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvNext"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/_37sdp"
                     android:text="Next"
-                    android:textSize="20sp"
-                    android:layout_marginStart="16dp"
+                    android:textSize="@dimen/_15ssp"
+                    android:layout_marginStart="@dimen/_12sdp"
                     android:gravity="center_vertical"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginEnd="@dimen/_8sdp"
                     android:fontFamily="@font/manrope_semibold"
                     android:textColor="@color/white"
                     app:layout_constraintEnd_toStartOf="@id/ivArrow"
@@ -89,9 +89,9 @@
                     app:layout_constraintStart_toStartOf="parent"/>
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivArrow"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="10dp"
+                    android:layout_width="@dimen/_15sdp"
+                    android:layout_height="@dimen/_15sdp"
+                    android:layout_marginEnd="@dimen/_8sdp"
                     android:src="@drawable/arrow_right"
                     app:layout_constraintStart_toEndOf="@id/tvNext"
                     app:layout_constraintTop_toTopOf="parent"

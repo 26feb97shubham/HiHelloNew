@@ -5,25 +5,25 @@
     android:layout_height="match_parent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:paddingHorizontal="4dp"
-    android:paddingVertical="4dp">
+    android:paddingHorizontal="@dimen/_3sdp"
+    android:paddingVertical="@dimen/_3sdp">
 
     <androidx.cardview.widget.CardView
         android:id="@+id/iconCard"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="@dimen/_22sdp"
+        android:layout_height="@dimen/_22sdp"
         android:layout_gravity="center"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
-        app:cardCornerRadius="8dp"
+        app:cardCornerRadius="@dimen/_6sdp"
         app:cardElevation="1dp"
         app:cardBackgroundColor="#1976D2">
 
         <ImageView
             android:id="@+id/ivPlatformIcon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="@dimen/_12sdp"
+            android:layout_height="@dimen/_12sdp"
             android:layout_gravity="center"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_social_web" />

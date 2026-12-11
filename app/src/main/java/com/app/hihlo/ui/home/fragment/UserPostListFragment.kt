@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -147,7 +148,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
             if (inset > 0) return inset
             val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-            return if (id > 0) resources.getDimensionPixelSize(id) else (24 * dm.density).toInt()
+            return if (id > 0) resources.getDimensionPixelSize(id) else (24 * dm.uiDensity).toInt()
         }
         fun applyTop() {
             val b = _binding ?: return
@@ -155,7 +156,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             // Ajay 2026-12-10: avatars start at the left edge like Home (no 36dp shift), so
             // the first card begins just under the floating Back (11dp + 36dp + 5dp gap)
             // instead of beside it; cards still scroll up under the Back.
-            val backRow = (52 * dm.density).toInt()
+            val backRow = (52 * dm.uiDensity).toInt()
             b.postListRecycler.setPadding(b.postListRecycler.paddingLeft, top + backRow,
                 b.postListRecycler.paddingRight, b.postListRecycler.paddingBottom)
             b.headerLayout.setPadding(0, top, 0, 0)

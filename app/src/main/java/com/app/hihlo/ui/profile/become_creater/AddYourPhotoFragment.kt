@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.become_creater
 
+import com.app.hihlo.utils.UiScale
 import GridSpacingItemDecoration
 import android.app.Activity.RESULT_OK
 import android.content.Intent
@@ -102,9 +103,9 @@ class AddYourPhotoFragment : Fragment() {
         )
         binding.rcvAddImage.layoutManager = GridLayoutManager(requireActivity(), 2)
         binding.rcvAddImage.adapter = adapter
-        val spacingInPx = TypedValue.applyDimension(
+        val spacingInPx = (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, 10f, resources.displayMetrics
-        ).toInt()
+        ) * UiScale.factor()).toInt()
         binding.rcvAddImage.addItemDecoration(GridSpacingItemDecoration(2, spacingInPx))
     }
 

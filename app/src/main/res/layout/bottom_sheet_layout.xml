@@ -20,8 +20,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingTop="14dp"
-            android:paddingBottom="13dp"
+            android:paddingTop="@dimen/_11sdp"
+            android:paddingBottom="@dimen/_10sdp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -29,8 +29,8 @@
 
             <View
                 android:id="@+id/closeLine"
-                android:layout_width="36dp"
-                android:layout_height="3dp"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_2sdp"
                 android:background="@drawable/background_25dp_corner_no_stroke"
                 android:backgroundTint="#8A8A8E" />
 
@@ -38,13 +38,13 @@
                 android:id="@+id/titleTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="15dp"
+                android:layout_marginTop="@dimen/_12sdp"
                 android:fontFamily="@font/manrope_semibold"
                 android:gravity="center_horizontal"
                 android:includeFontPadding="false"
                 android:text="Comments"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="@dimen/_11ssp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -65,7 +65,7 @@
             android:layout_height="0dp"
             android:layout_marginTop="0dp"
             android:clipToPadding="false"
-            android:paddingBottom="8dp"
+            android:paddingBottom="@dimen/_6sdp"
             android:nestedScrollingEnabled="true"
             android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
@@ -93,16 +93,16 @@
                 android:fontFamily="@font/manrope_bold"
                 android:text="No comments yet"
                 android:textColor="@color/white"
-                android:textSize="22sp" />
+                android:textSize="@dimen/_17ssp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_regular"
                 android:text="Start the conversation."
                 android:textColor="#B3FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="@dimen/_11ssp" />
         </LinearLayout>
 
         <!-- Creator Header & Caption Section (Scrollable for More mode) -->
@@ -125,8 +125,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingBottom="16dp">
+                android:paddingHorizontal="@dimen/_12sdp"
+                android:paddingBottom="@dimen/_12sdp">
 
                 <!-- Creator Row -->
                 <LinearLayout
@@ -136,10 +136,10 @@
                     android:orientation="horizontal">
 
                     <androidx.cardview.widget.CardView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="10dp"
-                        app:cardCornerRadius="18dp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_28sdp"
+                        android:layout_marginEnd="@dimen/_8sdp"
+                        app:cardCornerRadius="@dimen/_14sdp"
                         app:cardElevation="0dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
@@ -171,13 +171,13 @@
                                 android:maxLines="1"
                                 android:text="Creator"
                                 android:textColor="@color/white"
-                                android:textSize="14sp" />
+                                android:textSize="@dimen/_11ssp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivVerifiedBadge"
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:layout_marginStart="4dp"
+                                android:layout_width="@dimen/_9sdp"
+                                android:layout_height="@dimen/_9sdp"
+                                android:layout_marginStart="@dimen/_3sdp"
                                 android:src="@drawable/ic_verified_badge"
                                 android:visibility="gone" />
                         </LinearLayout>
@@ -187,15 +187,15 @@
                             android:id="@+id/llCreatorLocationTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/_2sdp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:visibility="gone">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivLocationIcon"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
                                 android:src="@drawable/ic_location_pin"
                                 app:tint="#CCCCCC" />
 
@@ -203,18 +203,18 @@
                                 android:id="@+id/tvCreatorLocation"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="2dp"
+                                android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/manrope_semibold"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/_8ssp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivTimeIcon"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:layout_marginStart="6dp"
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:src="@drawable/ic_watch_time"
                                 app:tint="#CCCCCC" />
 
@@ -222,12 +222,12 @@
                                 android:id="@+id/tvCreatorTime"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="2dp"
+                                android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/manrope_semibold"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/_8ssp" />
                         </LinearLayout>
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -237,26 +237,26 @@
                             android:layout_marginTop="1dp"
                             android:fontFamily="@font/manrope_regular"
                             android:textColor="#A0A0A0"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/_8ssp"
                             android:visibility="gone" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFollowCaption"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="@dimen/_25sdp"
                         android:backgroundTint="@android:color/transparent"
                         android:fontFamily="@font/manrope_bold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:letterSpacing="0"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="@dimen/_11sdp"
                         android:text="Follow"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/_9ssp"
                         android:visibility="gone"
-                        app:cornerRadius="16dp"
+                        app:cornerRadius="@dimen/_12sdp"
                         app:strokeColor="#50FFFFFF"
                         app:strokeWidth="1dp" />
                 </LinearLayout>
@@ -266,21 +266,21 @@
                     android:id="@+id/tvFullCaption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:fontFamily="@font/manrope_regular"
-                    android:lineSpacingExtra="2dp"
+                    android:lineSpacingExtra="@dimen/_2sdp"
                     android:textColor="@color/white"
-                    android:textSize="13.5sp" />
+                    android:textSize="@dimen/_10ssp" />
 
                 <!-- Standalone Caption Time (Hidden in favor of profile header time) -->
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvCaptionTimeAgo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/_3sdp"
                     android:fontFamily="@font/manrope_regular"
                     android:textColor="#808080"
-                    android:textSize="12sp"
+                    android:textSize="@dimen/_9ssp"
                     android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
@@ -293,10 +293,10 @@
             android:id="@+id/bottomLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="6dp"
-            android:paddingTop="6dp"
+            android:paddingBottom="@dimen/_5sdp"
+            android:paddingTop="@dimen/_5sdp"
             android:layout_marginBottom="0dp"
-            android:elevation="12dp"
+            android:elevation="@dimen/_9sdp"
             android:background="@color/bottom_sheet_color"
             app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
             app:layout_constraintEnd_toEndOf="parent"
@@ -315,10 +315,10 @@
             <LinearLayout
                 android:id="@+id/llQuickEmojis"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="4dp"
-                android:paddingHorizontal="6dp"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:paddingHorizontal="@dimen/_5sdp"
                 android:orientation="horizontal"
                 android:visibility="gone"
                 app:layout_constraintTop_toBottomOf="@id/bottomTopDivider"
@@ -332,7 +332,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x2764;&#xFE0F;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -342,7 +342,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F64C;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -352,7 +352,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F525;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -362,7 +362,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F44F;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -372,7 +372,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F622;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -382,7 +382,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F60D;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -392,7 +392,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="&#x1F602;"
-                    android:textSize="27sp"
+                    android:textSize="@dimen/_21ssp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <FrameLayout
@@ -403,12 +403,12 @@
                     android:background="?attr/selectableItemBackgroundBorderless">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="@dimen/_25sdp"
+                        android:layout_height="@dimen/_25sdp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_comment_emoji_plus"
                         android:contentDescription="More emojis"
-                        android:padding="6dp"
+                        android:padding="@dimen/_5sdp"
                         android:src="@drawable/ic_plus_white" />
                 </FrameLayout>
 
@@ -416,12 +416,12 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/userImageCardView"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="13dp"
+                android:layout_width="@dimen/_31sdp"
+                android:layout_height="@dimen/_31sdp"
+                android:layout_marginStart="@dimen/_10sdp"
                 android:background="@android:color/transparent"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="@dimen/_15sdp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
                 app:layout_constraintStart_toStartOf="parent"
@@ -439,17 +439,17 @@
                 android:id="@+id/llEditComment"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="11dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="2dp"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
                 android:background="@drawable/bg_comment_input_pill"
                 android:gravity="center_vertical"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/_37sdp"
                 android:orientation="horizontal"
-                android:paddingStart="15dp"
-                android:paddingEnd="6dp"
-                android:paddingVertical="3dp"
-                app:layout_goneMarginEnd="12dp"
+                android:paddingStart="@dimen/_12sdp"
+                android:paddingEnd="@dimen/_5sdp"
+                android:paddingVertical="@dimen/_2sdp"
+                app:layout_goneMarginEnd="@dimen/_9sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/flRightAction"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -467,18 +467,18 @@
                     android:imeOptions="actionDone"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
-                    android:paddingVertical="6dp"
+                    android:paddingVertical="@dimen/_5sdp"
                     android:textColor="@color/white"
                     android:textColorHint="#9A9A9E"
                     android:textCursorDrawable="@null"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/_10ssp" />
 
                 <!-- Send inside the pill (Clips only) -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/sendButton"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_26sdp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:alpha="0.4"
                     android:contentDescription="Send"
                     android:src="@drawable/send_button_chat" />
@@ -487,10 +487,10 @@
             <!-- Right of the pill (plain sheet): gift, swapped for a white round Send when focused -->
             <FrameLayout
                 android:id="@+id/flRightAction"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="14dp"
+                android:layout_width="@dimen/_37sdp"
+                android:layout_height="@dimen/_37sdp"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/_11sdp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -499,8 +499,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCommentGift"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:layout_gravity="center"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Gift"
@@ -509,15 +509,15 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCommentSend"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="@dimen/_29sdp"
+                    android:layout_height="@dimen/_29sdp"
                     android:layout_gravity="center"
                     android:background="@drawable/bg_comment_send_circle"
                     android:contentDescription="Send"
-                    android:paddingStart="10dp"
-                    android:paddingTop="9dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="9dp"
+                    android:paddingStart="@dimen/_8sdp"
+                    android:paddingTop="@dimen/_7sdp"
+                    android:paddingEnd="@dimen/_6sdp"
+                    android:paddingBottom="@dimen/_7sdp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/fluent_send_filled"
                     android:visibility="gone"
@@ -529,8 +529,8 @@
         <View
             android:id="@+id/navBarSpacer"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:minHeight="48dp"
+            android:layout_height="@dimen/_37sdp"
+            android:minHeight="@dimen/_37sdp"
             android:background="@android:color/black"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

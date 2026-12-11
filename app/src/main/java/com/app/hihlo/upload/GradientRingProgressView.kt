@@ -1,5 +1,6 @@
 package com.app.hihlo.upload
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -26,7 +27,7 @@ class GradientRingProgressView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val density = resources.displayMetrics.density
+    private val density = resources.displayMetrics.uiDensity
 
     private val colors = intArrayOf(
         Color.parseColor("#19D9F7"), // cyan

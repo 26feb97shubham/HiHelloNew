@@ -11,12 +11,12 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="24dp"
+            android:layout_marginHorizontal="@dimen/_18sdp"
             android:background="@drawable/bg_snapchat_dialog"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="26dp"
-            android:paddingBottom="22dp">
+            android:paddingHorizontal="@dimen/_18sdp"
+            android:paddingTop="@dimen/_20sdp"
+            android:paddingBottom="@dimen/_17sdp">
 
             <!-- Title &#x2014; pink, bold (matches "Block or Report" heading) -->
             <androidx.appcompat.widget.AppCompatTextView
@@ -26,19 +26,19 @@
                 android:fontFamily="@font/manrope_bold"
                 android:text="Delete Post"
                 android:textColor="@color/theme"
-                android:textSize="18sp" />
+                android:textSize="@dimen/_14ssp" />
 
             <!-- Body / question text -->
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/dialogDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_regular"
-                android:lineSpacingExtra="3dp"
+                android:lineSpacingExtra="@dimen/_2sdp"
                 android:text="Description here"
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="@dimen/_12ssp"
                 android:visibility="gone" />
 
             <!-- Invisible horizontal divider (kept for binding compat) -->
@@ -52,15 +52,15 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="@dimen/_18sdp"
                 android:orientation="horizontal"
                 android:weightSum="2">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnYes"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_height="@dimen/_35sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
                     android:layout_weight="1"
                     android:backgroundTint="@color/theme"
                     android:fontFamily="@font/manrope_bold"
@@ -68,14 +68,14 @@
                     android:text="Yes"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="15sp"
-                    app:cornerRadius="24dp" />
+                    android:textSize="@dimen/_12ssp"
+                    app:cornerRadius="@dimen/_18sdp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnNo"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="@dimen/_35sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:layout_weight="1"
                     android:backgroundTint="@color/black_303030"
                     android:fontFamily="@font/manrope_bold"
@@ -83,8 +83,8 @@
                     android:text="No"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="15sp"
-                    app:cornerRadius="24dp" />
+                    android:textSize="@dimen/_12ssp"
+                    app:cornerRadius="@dimen/_18sdp" />
 
             </LinearLayout>
 

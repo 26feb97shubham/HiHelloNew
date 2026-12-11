@@ -1,5 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -58,9 +59,9 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
     private var selectedTab = -1
     private var searching = false
 
-    private fun dp(v: Float) = TypedValue.applyDimension(
+    private fun dp(v: Float) = (TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics
-    ).toInt()
+    ) * UiScale.factor()).toInt()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = BottomSheetDialog(requireContext(), theme)
@@ -106,7 +107,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         titleRow.addView(TextView(ctx).apply {
             text = "Stickers"
             setTextColor(Color.WHITE)
-            textSize = 20f
+            textSize = 20f * UiScale.factor()
             typeface = resources.getFont(R.font.manrope_semibold)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         titleRow.addView(ImageView(ctx).apply {
@@ -135,7 +136,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             hint = "Search: heart, fire, smile, dog…"
             setHintTextColor(MUTED)
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10f), 0, 0, 0)
@@ -158,7 +159,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         CATEGORIES.forEachIndexed { i, cat ->
             tabsRow.addView(TextView(ctx).apply {
                 text = cat.icon
-                textSize = 22f
+                textSize = 22f * UiScale.factor()
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
                 contentDescription = cat.title
@@ -286,7 +287,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             when (viewType) {
                 0 -> tv.apply {
                     setTextColor(MUTED)
-                    textSize = 13f
+                    textSize = 13f * UiScale.factor()
                     typeface = resources.getFont(R.font.manrope_semibold)
                     setPadding(dp(8f), dp(14f), dp(8f), dp(4f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
@@ -303,7 +304,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                 }
                 else -> tv.apply {
                     setTextColor(MUTED)
-                    textSize = 14f
+                    textSize = 14f * UiScale.factor()
                     gravity = Gravity.CENTER
                     setPadding(dp(8f), dp(12f), dp(8f), dp(12f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)

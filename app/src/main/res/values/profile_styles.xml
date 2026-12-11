@@ -5,8 +5,8 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">0dp</item>
         <item name="cornerSizeTopRight">0dp</item>
-        <item name="cornerSizeBottomLeft">22dp</item>
-        <item name="cornerSizeBottomRight">22dp</item>
+        <item name="cornerSizeBottomLeft">@dimen/_17sdp</item>
+        <item name="cornerSizeBottomRight">@dimen/_17sdp</item>
     </style>
 
     <!-- Profile stats (Post / Reels / Followers / Following) -->
@@ -16,14 +16,14 @@
         <item name="android:layout_weight">1</item>
         <item name="android:fontFamily">@font/manrope_medium</item>
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:lineSpacingExtra">@dimen/_2sdp</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/_11ssp</item>
     </style>
 
     <style name="ProfileStatDivider">
         <item name="android:layout_width">1dp</item>
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">@dimen/_28sdp</item>
         <item name="android:background">#2C2C31</item>
     </style>
 

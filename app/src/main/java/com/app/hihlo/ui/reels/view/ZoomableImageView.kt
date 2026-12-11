@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -92,7 +93,7 @@ class ZoomableImageView @JvmOverloads constructor(
         if (drawable == null) return null
         if (width <= 0 || height <= 0) return null
 
-        val safetyInset = resources.displayMetrics.density * 3f
+        val safetyInset = resources.displayMetrics.uiDensity * 3f
         val horizontalLimit = ((width * scaleX - width) / 2f - safetyInset).coerceAtLeast(0f)
         val verticalLimit = ((height * scaleY - height) / 2f - safetyInset).coerceAtLeast(0f)
         return horizontalLimit to verticalLimit

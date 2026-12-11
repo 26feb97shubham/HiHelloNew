@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import androidx.core.view.isVisible
 import com.app.hihlo.R
@@ -122,7 +123,7 @@ class CreatorAdapter(
     /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */
     private fun tileWidthPx(context: Context): Int {
         val dm = context.resources.displayMetrics
-        return ((dm.widthPixels - 16 * dm.density) / 2f - 16 * dm.density).toInt()
+        return ((dm.widthPixels - 16 * dm.uiDensity) / 2f - 16 * dm.uiDensity).toInt()
     }
 
     /** Cover image (url or file) and its height / width ratio, or null when there is none. */
@@ -142,7 +143,7 @@ class CreatorAdapter(
     }
 
     fun Int.dpToPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     fun addList(list: ArrayList<Creator>) {

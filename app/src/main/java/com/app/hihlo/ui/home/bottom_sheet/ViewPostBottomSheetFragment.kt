@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.bottom_sheet
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -85,5 +86,5 @@ class ViewPostBottomSheetFragment : BottomSheetDialogFragment() {
         _binding = null
     }
 
-    fun Float.toPx(context: Context): Float = this * context.resources.displayMetrics.density
+    fun Float.toPx(context: Context): Float = this * context.resources.displayMetrics.uiDensity
 }

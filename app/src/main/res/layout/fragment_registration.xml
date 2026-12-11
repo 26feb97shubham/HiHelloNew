@@ -20,8 +20,8 @@
             android:id="@+id/ivBack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginStart="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_9sdp"
             android:src="@drawable/back_button_pink"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -31,11 +31,11 @@
             android:id="@+id/tv_create_an_account"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/_12sdp"
             android:fontFamily="@font/manrope_bold"
             android:text="Create account"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="@dimen/_14ssp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -45,15 +45,15 @@
             android:id="@+id/btnTopNext"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="@dimen/_12sdp"
             android:background="@drawable/background_10dp_corner_round"
             android:backgroundTint="@color/theme"
             android:fontFamily="@font/manrope_semibold"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="7dp"
+            android:paddingHorizontal="@dimen/_12sdp"
+            android:paddingVertical="@dimen/_5sdp"
             android:text="Next"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="@dimen/_10ssp"
             app:layout_constraintBottom_toBottomOf="@+id/tv_create_an_account"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/tv_create_an_account" />
@@ -63,11 +63,11 @@
             android:id="@+id/tvStepIndicator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/_2sdp"
             android:fontFamily="@font/manrope_regular"
             android:text="Step 1 of 5"
             android:textColor="#999999"
-            android:textSize="13sp"
+            android:textSize="@dimen/_10ssp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tv_create_an_account" />
@@ -87,7 +87,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="24dp">
+                android:paddingBottom="@dimen/_18sdp">
 
                 <!-- Step 1: Name -->
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -103,12 +103,12 @@
                         android:id="@+id/tvNameTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="28dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_22sdp"
                         android:fontFamily="@font/manrope_bold"
                         android:text="What's your name?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/_15ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -127,8 +127,8 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvNameTitle"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_9sdp" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -146,12 +146,12 @@
                         android:id="@+id/tvUsernameTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="28dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_22sdp"
                         android:fontFamily="@font/manrope_bold"
                         android:text="Pick a username"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/_15ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -171,8 +171,8 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvUsernameTitle"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_9sdp" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_user_name_check"
@@ -200,12 +200,12 @@
                         android:id="@+id/tvEmailTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="28dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_22sdp"
                         android:fontFamily="@font/manrope_bold"
                         android:text="What's your email?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/_15ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -224,8 +224,8 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvEmailTitle"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_9sdp" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -243,12 +243,12 @@
                         android:id="@+id/tvMobileTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="28dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_22sdp"
                         android:fontFamily="@font/manrope_bold"
                         android:text="What's your mobile number?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/_15ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -268,8 +268,8 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvMobileTitle"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_9sdp" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -287,12 +287,12 @@
                         android:id="@+id/tvPasswordTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="28dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_22sdp"
                         android:fontFamily="@font/manrope_bold"
                         android:text="Set a password"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/_15ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -311,8 +311,8 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvPasswordTitle"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="12dp"/>
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_9sdp"/>
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_password_toggle"
@@ -332,12 +332,12 @@
                         android:id="@+id/tvPasswordHint"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:layout_marginStart="@dimen/_18sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:text="Your password should be at least 8 characters long."
                         android:textColor="#AAAAAA"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/_9ssp"
                         app:layout_constraintTop_toBottomOf="@+id/et_password"
                         app:layout_constraintStart_toStartOf="parent" />
 
@@ -346,12 +346,12 @@
                         android:id="@+id/tvConfirmPasswordLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:layout_marginTop="20dp"
+                        android:layout_marginStart="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_15sdp"
                         android:fontFamily="@font/manrope_semibold"
                         android:text="Confirm Password"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/_11ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvPasswordHint" />
 
@@ -367,8 +367,8 @@
                         android:text="@={viewModel.mConfirmPasswordLiveData}"
                         android:textColor="@color/white"
                         android:textColorHint="#AAAAAA"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginHorizontal="@dimen/_18sdp"
+                        android:layout_marginTop="@dimen/_6sdp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvConfirmPasswordLabel" />
@@ -398,8 +398,8 @@
             android:id="@+id/btnContinue"
             style="@style/buttonStyle"
             android:layout_width="match_parent"
-            android:layout_marginHorizontal="24dp"
-            android:layout_marginBottom="32dp"
+            android:layout_marginHorizontal="@dimen/_18sdp"
+            android:layout_marginBottom="@dimen/_25sdp"
             android:text="Continue"
             app:layout_constraintBottom_toBottomOf="parent" />
 

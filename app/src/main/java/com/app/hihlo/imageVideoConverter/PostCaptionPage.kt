@@ -1,5 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
@@ -148,7 +149,7 @@ class PostCaptionPage private constructor(
 
     private fun setupPager(startIndex: Int) {
         val dm = activity.resources.displayMetrics
-        val gap = (12 * dm.density).toInt()
+        val gap = (12 * dm.uiDensity).toInt()
         // The pager fills all the free height between the header and the caption; the card
         // gets the biggest size that fits it with the post's ratio (see applyCardSize).
         pager.post { applyCardSize() }
@@ -262,7 +263,7 @@ class PostCaptionPage private constructor(
     }
 
     private fun singleCardSize(screenW: Int, freeH: Int): Pair<Int, Int> {
-        val d = activity.resources.displayMetrics.density
+        val d = activity.resources.displayMetrics.uiDensity
         val ring = 2 * (3 * d)
         val r = singleRatio
         var w = screenW - 2 * (12 * d)

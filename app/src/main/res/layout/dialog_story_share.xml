@@ -8,12 +8,12 @@
     android:orientation="vertical">
 
     <com.google.android.material.card.MaterialCardView
-        android:layout_width="120dp"
-        android:layout_height="213dp"
+        android:layout_width="@dimen/_92sdp"
+        android:layout_height="@dimen/_164sdp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="@dimen/_12sdp"
         app:cardBackgroundColor="#000000"
-        app:cardCornerRadius="8dp"
+        app:cardCornerRadius="@dimen/_6sdp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
@@ -30,13 +30,13 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_story_share_sheet"
         android:orientation="vertical"
-        android:paddingBottom="16dp">
+        android:paddingBottom="@dimen/_12sdp">
 
         <View
-            android:layout_width="36dp"
-            android:layout_height="4dp"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_3sdp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:background="@drawable/bg_story_share_pill"
             android:backgroundTint="#66FFFFFF" />
 
@@ -44,12 +44,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginTop="@dimen/_11sdp"
+            android:layout_marginBottom="@dimen/_9sdp"
             android:fontFamily="@font/manrope_bold"
             android:text="Share"
             android:textColor="#FFFFFF"
-            android:textSize="18sp" />
+            android:textSize="@dimen/_14ssp" />
 
     <LinearLayout
         android:id="@+id/rowYourStory"
@@ -57,14 +57,14 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="76dp"
+        android:minHeight="@dimen/_58sdp"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:paddingStart="@dimen/_15sdp"
+        android:paddingEnd="@dimen/_15sdp">
 
         <FrameLayout
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
             android:background="@null">
 
             <ImageView
@@ -80,7 +80,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/_12sdp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -90,16 +90,16 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="Your story"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="@dimen/_12ssp" />
             <TextView
                 android:id="@+id/tvSharingOptions"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:drawablePadding="4dp"
+                android:drawablePadding="@dimen/_3sdp"
                 android:fontFamily="@font/manrope_regular"
                 android:text="Sharing options &#x25BE;"
                 android:textColor="#A6FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="@dimen/_11ssp" />
         </LinearLayout>
 
         <RadioButton
@@ -117,14 +117,14 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="76dp"
+        android:minHeight="@dimen/_58sdp"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:paddingStart="@dimen/_15sdp"
+        android:paddingEnd="@dimen/_15sdp">
 
         <FrameLayout
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
             android:background="@drawable/bg_close_friends_badge">
 
             <ImageView
@@ -132,14 +132,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:padding="16dp"
+                android:padding="@dimen/_12sdp"
                 android:src="@drawable/ic_close_friends_star" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/_12sdp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -149,16 +149,16 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="Close Friends"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="@dimen/_12ssp" />
             <TextView
                 android:id="@+id/tvCloseFriendsCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:drawablePadding="4dp"
+                android:drawablePadding="@dimen/_3sdp"
                 android:fontFamily="@font/manrope_regular"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="@dimen/_11ssp" />
         </LinearLayout>
 
         <RadioButton
@@ -176,14 +176,14 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="76dp"
+        android:minHeight="@dimen/_58sdp"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:paddingStart="@dimen/_15sdp"
+        android:paddingEnd="@dimen/_15sdp">
 
         <FrameLayout
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
             android:background="@drawable/bg_share_row_icon">
 
             <ImageView
@@ -191,14 +191,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:padding="15dp"
+                android:padding="@dimen/_12sdp"
                 android:src="@drawable/ic_share_message" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/_12sdp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -208,12 +208,12 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="Message"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="@dimen/_12ssp" />
         </LinearLayout>
 
         <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_right_white" />
     </LinearLayout>
@@ -224,14 +224,14 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="76dp"
+        android:minHeight="@dimen/_58sdp"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:paddingStart="@dimen/_15sdp"
+        android:paddingEnd="@dimen/_15sdp">
 
         <FrameLayout
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
             android:background="@drawable/bg_share_row_icon">
 
             <ImageView
@@ -239,14 +239,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:padding="15dp"
+                android:padding="@dimen/_12sdp"
                 android:src="@drawable/ic_share_plus" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/_12sdp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -256,21 +256,21 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="Custom list or highlights"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="@dimen/_12ssp" />
             <TextView
                 android:id="@+id/tvCustomListSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:drawablePadding="4dp"
+                android:drawablePadding="@dimen/_3sdp"
                 android:fontFamily="@font/manrope_regular"
                 android:text="Coming soon"
                 android:textColor="#A6FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="@dimen/_11ssp" />
         </LinearLayout>
 
         <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_right_white" />
     </LinearLayout>
@@ -278,10 +278,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShareStory"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginEnd="20dp"
+            android:layout_height="@dimen/_43sdp"
+            android:layout_marginStart="@dimen/_15sdp"
+            android:layout_marginTop="@dimen/_18sdp"
+            android:layout_marginEnd="@dimen/_15sdp"
             android:backgroundTint="@color/theme"
             android:fontFamily="@font/manrope_bold"
             android:insetTop="0dp"
@@ -290,7 +290,7 @@
             android:text="Share"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            app:cornerRadius="12dp" />
+            android:textSize="@dimen/_12ssp"
+            app:cornerRadius="@dimen/_9sdp" />
     </LinearLayout>
 </LinearLayout>

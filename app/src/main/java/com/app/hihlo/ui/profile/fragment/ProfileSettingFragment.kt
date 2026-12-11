@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -68,8 +69,8 @@ class ProfileSettingFragment : Fragment() {
         initViews()
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val extraBottomPadding = (60 * resources.displayMetrics.density).toInt()
-            val totalBottomSpace = maxOf(navInsets.bottom + extraBottomPadding, (80 * resources.displayMetrics.density).toInt())
+            val extraBottomPadding = (60 * resources.displayMetrics.uiDensity).toInt()
+            val totalBottomSpace = maxOf(navInsets.bottom + extraBottomPadding, (80 * resources.displayMetrics.uiDensity).toInt())
             binding.bottomSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
                 height = totalBottomSpace
             }

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.Spannable
@@ -1946,7 +1947,7 @@ class DrawableBackgroundSpan(
 
     companion object {
         fun dpToPx(context: Context, dp: Float): Float =
-            dp * context.resources.displayMetrics.density
+            dp * context.resources.displayMetrics.uiDensity
     }
 
     override fun getSize(
@@ -2021,7 +2022,7 @@ class GradientPillSpan(
 
     companion object {
         fun dp(context: Context, value: Float): Float =
-            value * context.resources.displayMetrics.density
+            value * context.resources.displayMetrics.uiDensity
     }
 
     override fun getSize(

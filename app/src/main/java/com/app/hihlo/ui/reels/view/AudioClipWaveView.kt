@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -47,7 +48,7 @@ class AudioClipWaveView @JvmOverloads constructor(
 
     var onStartChanged: ((Long) -> Unit)? = null
 
-    private val density = resources.displayMetrics.density
+    private val density = resources.displayMetrics.uiDensity
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#66FFFFFF") }
     private val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val playedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -1,5 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -63,7 +64,7 @@ class VideoTrimmerView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val density = context.resources.displayMetrics.density
+    private val density = context.resources.displayMetrics.uiDensity
     private fun dp(v: Float) = v * density
 
     // ── Geometry (dp) ──────────────────────────────────────────────────────

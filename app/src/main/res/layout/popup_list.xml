@@ -7,9 +7,9 @@
     </data>
 
     <FrameLayout
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="20dp"
-        android:paddingTop="15dp"
+        android:paddingHorizontal="@dimen/_18sdp"
+        android:paddingBottom="@dimen/_15sdp"
+        android:paddingTop="@dimen/_12sdp"
         android:background="@color/transparent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">

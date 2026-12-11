@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.HomeNew.activity
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -172,7 +174,7 @@ class PlayStatusActivity : AppCompatActivity() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(
                     0, 0, view.width, view.height,
-                    com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.density
+                    com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.uiDensity
                 )
             }
         }
@@ -217,10 +219,10 @@ class PlayStatusActivity : AppCompatActivity() {
             return
         }
 
-        swipeThreshold = 120 * resources.displayMetrics.density
-        clickThreshold = 10 * resources.displayMetrics.density
+        swipeThreshold = 120 * resources.displayMetrics.uiDensity
+        clickThreshold = 10 * resources.displayMetrics.uiDensity
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
-        val holdMovePx = HOLD_MOVE_THRESHOLD_DP * resources.displayMetrics.density
+        val holdMovePx = HOLD_MOVE_THRESHOLD_DP * resources.displayMetrics.uiDensity
 
         // ====== LEFT / RIGHT touch listeners with hold & swipe ======
         binding.rightClickArea.setOnTouchListener { v, event ->
@@ -387,7 +389,7 @@ class PlayStatusActivity : AppCompatActivity() {
         val h = binding.root.height
         if (w <= 0 || h <= 0) return
         val f = com.app.hihlo.utils.StoryCardLayout.compute(
-            w, h, storyStatusInset, storyNavInset, resources.displayMetrics.density
+            w, h, storyStatusInset, storyNavInset, resources.displayMetrics.uiDensity
         )
         if (f == storyFrameSpec) return
         storyFrameSpec = f
@@ -527,7 +529,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 // No label: an invisible one keeps the same height, so circles line up.
                 visibility = if (label == null) View.INVISIBLE else View.VISIBLE
                 setTextColor(Color.WHITE)
-                textSize = 13f
+                textSize = 13f * UiScale.factor()
                 maxLines = 1
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
                 // On the photo now: a soft shadow keeps it readable on bright stories.
@@ -571,7 +573,7 @@ class PlayStatusActivity : AppCompatActivity() {
         content.addView(TextView(this).apply {
             text = "Activity"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 17f * UiScale.factor()
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
         })
         val row = LinearLayout(this).apply {
@@ -586,7 +588,7 @@ class PlayStatusActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = if (count == 1) "1 view" else "$count views"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setPadding(dpToPx(10), 0, 0, 0)
         })
         content.addView(row)
@@ -722,7 +724,7 @@ class PlayStatusActivity : AppCompatActivity() {
                     val diff = event.rawY - downY
                     val diffX = kotlin.math.abs(event.rawX - downX)
 
-                    if (diff < -40 * resources.displayMetrics.density && diffX < kotlin.math.abs(diff) * 1.5f) {
+                    if (diff < -40 * resources.displayMetrics.uiDensity && diffX < kotlin.math.abs(diff) * 1.5f) {
                         isSwipingUp = true
                         cancelHold()
                     }
@@ -749,7 +751,7 @@ class PlayStatusActivity : AppCompatActivity() {
                     val diff = event.rawY - downY
                     val diffX = kotlin.math.abs(event.rawX - downX)
 
-                    if (isSwipingUp || (diff < -40 * resources.displayMetrics.density && diffX < kotlin.math.abs(diff) * 1.5f)) {
+                    if (isSwipingUp || (diff < -40 * resources.displayMetrics.uiDensity && diffX < kotlin.math.abs(diff) * 1.5f)) {
                         isHolding = false
                         isHoldPause = false
                         openCommentBoxWithKeyboard()
@@ -839,7 +841,7 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     private fun dpToPx(dp: Int): Int {
-        return (dp * resources.displayMetrics.density).toInt()
+        return (dp * resources.displayMetrics.uiDensity).toInt()
     }
 
     @OptIn(UnstableApi::class)
@@ -1532,7 +1534,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 val diffY = event.rawY - downY
                 val diffX = kotlin.math.abs(event.rawX - downX)
 
-                if (diffY < -40 * resources.displayMetrics.density && diffX < kotlin.math.abs(diffY) * 1.5f) {
+                if (diffY < -40 * resources.displayMetrics.uiDensity && diffX < kotlin.math.abs(diffY) * 1.5f) {
                     // Swiping UP
                     cancelHold()
                 }
@@ -1563,7 +1565,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 val totalMoveX = diffX
                 val totalMoveY = kotlin.math.abs(diffY)
 
-                if (diffY < -40 * resources.displayMetrics.density && diffX < kotlin.math.abs(diffY) * 1.5f) {
+                if (diffY < -40 * resources.displayMetrics.uiDensity && diffX < kotlin.math.abs(diffY) * 1.5f) {
                     // Swipe up detected - open comment box with keyboard
                     isHolding = false
                     isHoldPause = false

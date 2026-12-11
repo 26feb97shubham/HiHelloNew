@@ -2,6 +2,6 @@
     android:shape="oval">
     <solid android:color="@color/theme" />
     <stroke
-        android:width="2dp"
+        android:width="@dimen/_2sdp"
         android:color="@color/theme" />
 </shape>

@@ -17,25 +17,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             tools:ignore="MissingConstraints"
-            android:paddingTop="10dp"
-            android:paddingBottom="6dp"
-            android:paddingStart="18dp"
-            android:paddingEnd="16dp">
+            android:paddingTop="@dimen/_8sdp"
+            android:paddingBottom="@dimen/_5sdp"
+            android:paddingStart="@dimen/_14sdp"
+            android:paddingEnd="@dimen/_12sdp">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="@dimen/_32sdp"
+                android:layout_height="@dimen/_32sdp"
                 android:background="@drawable/gredient_circle_transparent"
-                android:padding="2dp"
+                android:padding="@dimen/_2sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/inner_card"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    app:cardCornerRadius="50dp"
+                    android:layout_width="@dimen/_29sdp"
+                    android:layout_height="@dimen/_29sdp"
+                    app:cardCornerRadius="@dimen/_38sdp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -58,7 +58,7 @@
                 android:id="@+id/name_lay"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -74,38 +74,38 @@
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/_9ssp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="5dp"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
                     android:src="@drawable/ic_verified_badge" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/commentTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="@dimen/_6sdp"
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:text="6m"
                     android:textColor="#9A9A9E"
-                    android:textSize="15sp" />
+                    android:textSize="@dimen/_12ssp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/userId"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/manrope_regular"
                 android:maxLines="1"
                 android:text="Abhay_06"
                 android:textColor="@color/white_40"
-                android:textSize="11sp"
+                android:textSize="@dimen/_8ssp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -115,13 +115,13 @@
                 android:id="@+id/userLocation"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/manrope_regular"
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="@color/white_40"
-                android:textSize="10sp"
+                android:textSize="@dimen/_8ssp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -131,13 +131,13 @@
                 android:id="@+id/comment"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="3dp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:layout_marginTop="@dimen/_2sdp"
                 android:fontFamily="@font/manrope_regular"
-                android:lineSpacingExtra="2.5dp"
+                android:lineSpacingExtra="@dimen/_2sdp"
                 android:text="Nature at its best."
                 android:textColor="@color/white"
-                android:textSize="13.5sp"
+                android:textSize="@dimen/_10ssp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation" />
@@ -146,8 +146,8 @@
                 android:id="@+id/action_lay"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="7dp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:layout_marginTop="@dimen/_5sdp"
                 android:orientation="horizontal"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/comment">
@@ -159,17 +159,17 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:text="Reply"
                     android:textColor="#3B8EF0"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/_9ssp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/delete"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="@dimen/_12sdp"
                     android:fontFamily="@font/manrope_regular"
                     android:text="Delete"
                     android:textColor="@color/white_40"
-                    android:textSize="12sp"
+                    android:textSize="@dimen/_9ssp"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -180,7 +180,7 @@
             android:id="@+id/commentReplyRecycler"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="72dp"
+            android:layout_marginStart="@dimen/_55sdp"
             android:nestedScrollingEnabled="false"
             android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
@@ -193,31 +193,31 @@
             android:id="@+id/view_more_layout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/_3sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingBottom="6dp"
+            android:paddingBottom="@dimen/_5sdp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/commentReplyRecycler">
 
             <View
-                android:layout_width="37dp"
+                android:layout_width="@dimen/_28sdp"
                 android:layout_height="1dp"
-                android:layout_marginStart="80dp"
+                android:layout_marginStart="@dimen/_62sdp"
                 android:background="#55575C" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/viewReplies"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_semibold"
-                android:paddingVertical="4dp"
+                android:paddingVertical="@dimen/_3sdp"
                 android:text="View all replies"
                 android:textAllCaps="false"
                 android:textColor="#A8A8AC"
-                android:textSize="12sp" />
+                android:textSize="@dimen/_9ssp" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

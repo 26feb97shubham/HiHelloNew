@@ -12,10 +12,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/white"
-        android:textSize="13sp"
+        android:textSize="@dimen/_10ssp"
         android:text="Logout"
-        android:paddingVertical="8dp"
-        android:paddingHorizontal="20dp"
+        android:paddingVertical="@dimen/_6sdp"
+        android:paddingHorizontal="@dimen/_15sdp"
         android:fontFamily="@font/manrope_light" />
 
     <View

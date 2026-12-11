@@ -14,8 +14,8 @@
         android:orientation="vertical"
         android:background="@drawable/bottom_sheet_background"
         android:backgroundTint="#121212"
-        android:paddingTop="20dp"
-        android:paddingHorizontal="20dp">
+        android:paddingTop="@dimen/_15sdp"
+        android:paddingHorizontal="@dimen/_15sdp">
 
         <!-- &#x2500;&#x2500; Header (always visible, never scrolls) &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; -->
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -24,8 +24,8 @@
 
             <ImageView
                 android:id="@+id/ivBack"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
                 android:src="@drawable/ic_back_arrow"
                 app:tint="@color/white"
                 app:layout_constraintStart_toStartOf="parent"
@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:text="Filters"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textSize="@dimen/_14ssp"
                 android:fontFamily="@font/manrope_bold"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -63,17 +63,17 @@
                     android:id="@+id/tvLookingToMeet"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="@dimen/_23sdp"
                     android:text="Search by"
                     android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textSize="@dimen/_12ssp"
                     android:fontFamily="@font/manrope_medium" />
 
                 <RadioGroup
                     android:id="@+id/rgGender"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/_9sdp"
                     android:orientation="horizontal"
                     android:weightSum="4">
 
@@ -82,12 +82,12 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/_3sdp"
                         android:background="@drawable/selector_filter_pill"
                         android:button="@null"
                         android:gravity="center"
                         android:paddingHorizontal="0dp"
-                        android:paddingVertical="10dp"
+                        android:paddingVertical="@dimen/_8sdp"
                         android:text="All"
                         android:textColor="@color/selector_filter_text"
                         android:fontFamily="@font/manrope_medium"
@@ -98,12 +98,12 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/_3sdp"
                         android:background="@drawable/selector_filter_pill"
                         android:button="@null"
                         android:gravity="center"
                         android:paddingHorizontal="0dp"
-                        android:paddingVertical="10dp"
+                        android:paddingVertical="@dimen/_8sdp"
                         android:text="Men"
                         android:textColor="@color/selector_filter_text"
                         android:fontFamily="@font/manrope_medium" />
@@ -113,12 +113,12 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/_3sdp"
                         android:background="@drawable/selector_filter_pill"
                         android:button="@null"
                         android:gravity="center"
                         android:paddingHorizontal="0dp"
-                        android:paddingVertical="10dp"
+                        android:paddingVertical="@dimen/_8sdp"
                         android:text="Women"
                         android:textColor="@color/selector_filter_text"
                         android:fontFamily="@font/manrope_medium" />
@@ -132,7 +132,7 @@
                         android:button="@null"
                         android:gravity="center"
                         android:paddingHorizontal="0dp"
-                        android:paddingVertical="10dp"
+                        android:paddingVertical="@dimen/_8sdp"
                         android:text="Other"
                         android:textColor="@color/selector_filter_text"
                         android:fontFamily="@font/manrope_medium" />
@@ -143,7 +143,7 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp">
+                    android:layout_marginTop="@dimen/_23sdp">
 
                     <TextView
                         android:id="@+id/tvLocation"
@@ -151,7 +151,7 @@
                         android:layout_height="wrap_content"
                         android:text="City"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_bold"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -163,7 +163,7 @@
                         android:layout_height="wrap_content"
                         android:text="Reset"
                         android:textColor="#B90A66"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/_11ssp"
                         android:fontFamily="@font/manrope_medium"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -175,10 +175,10 @@
                     android:id="@+id/clLocationInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/_9sdp"
                     android:background="@drawable/bg_rounded_border_dark"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingVertical="@dimen/_9sdp">
 
                     <TextView
                         android:id="@+id/etLocation"
@@ -188,7 +188,7 @@
                         android:hint="Select City"
                         android:textColorHint="#888888"
                         android:textColor="#B90A66"
-                        android:textSize="15sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_medium"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toStartOf="@+id/ivClearLocation"
@@ -197,8 +197,8 @@
 
                     <ImageView
                         android:id="@+id/ivClearLocation"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp"
                         android:src="@drawable/ic_close"
                         app:tint="#888888"
                         android:visibility="gone"
@@ -212,7 +212,7 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp">
+                    android:layout_marginTop="@dimen/_23sdp">
 
                     <TextView
                         android:id="@+id/tvCategory"
@@ -220,7 +220,7 @@
                         android:layout_height="wrap_content"
                         android:text="Category"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_bold"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -232,7 +232,7 @@
                         android:layout_height="wrap_content"
                         android:text="Reset"
                         android:textColor="#B90A66"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/_11ssp"
                         android:fontFamily="@font/manrope_medium"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -244,10 +244,10 @@
                     android:id="@+id/clCategoryInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/_9sdp"
                     android:background="@drawable/bg_rounded_border_dark"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingVertical="@dimen/_9sdp">
 
                     <TextView
                         android:id="@+id/spinnerCategory"
@@ -257,7 +257,7 @@
                         android:text="Select category"
                         android:textColorHint="#888888"
                         android:textColor="#B90A66"
-                        android:textSize="15sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_medium"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toStartOf="@+id/ivArrowDown"
@@ -266,8 +266,8 @@
 
                     <ImageView
                         android:id="@+id/ivArrowDown"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp"
                         android:src="@drawable/ic_arrow_down"
                         app:tint="#888888"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -281,12 +281,12 @@
                     android:id="@+id/clVerified"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp">
+                    android:layout_marginTop="@dimen/_23sdp">
 
                     <ImageView
                         android:id="@+id/ivVerifiedBadge"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="@dimen/_18sdp"
+                        android:layout_height="@dimen/_18sdp"
                         android:src="@drawable/ic_verified_badge"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -295,10 +295,10 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="@dimen/_9sdp"
                         android:text="Only verified profiles"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_bold"
                         app:layout_constraintStart_toEndOf="@+id/ivVerifiedBadge"
                         app:layout_constraintTop_toTopOf="parent"
@@ -321,12 +321,12 @@
                     android:id="@+id/clOnline"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp">
+                    android:layout_marginTop="@dimen/_15sdp">
 
                     <ImageView
                         android:id="@+id/ivOnlineBadge"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="@dimen/_18sdp"
+                        android:layout_height="@dimen/_18sdp"
                         android:src="@drawable/ic_online_badge"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -335,10 +335,10 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="@dimen/_9sdp"
                         android:text="Only online"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         android:fontFamily="@font/manrope_bold"
                         app:layout_constraintStart_toEndOf="@+id/ivOnlineBadge"
                         app:layout_constraintTop_toTopOf="parent"
@@ -371,13 +371,13 @@
             android:id="@+id/btnApply"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="40dp"
-            android:layout_marginBottom="20dp"
+            android:layout_marginTop="@dimen/_31sdp"
+            android:layout_marginBottom="@dimen/_15sdp"
             android:background="@drawable/btn_rounded_gradient"
             android:text="Apply Filters"
             android:textColor="@color/white"
             android:textAllCaps="false"
-            android:textSize="16sp"
+            android:textSize="@dimen/_12ssp"
             android:fontFamily="@font/manrope_bold" />
 
         <!--

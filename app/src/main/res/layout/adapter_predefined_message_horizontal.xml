@@ -6,15 +6,15 @@
     </data>
 
     <androidx.appcompat.widget.AppCompatTextView
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/_8sdp"
         android:id="@+id/predefinedText"
-        android:paddingVertical="4dp"
-        android:paddingHorizontal="40dp"
+        android:paddingVertical="@dimen/_3sdp"
+        android:paddingHorizontal="@dimen/_31sdp"
         android:background="@drawable/background_10dp_corner_round"
         android:backgroundTint="@color/white"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="15sp"
+        android:textSize="@dimen/_12ssp"
         android:textColor="@color/black"
         android:fontFamily="@font/manrope_regular"
         android:text="How are you?">

@@ -2,5 +2,5 @@
 <!-- Avatar: 3dp pink ring inside the 4dp black edge (profile design). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <solid android:color="@color/black" />
-    <stroke android:width="3dp" android:color="#FF5D9E" />
+    <stroke android:width="@dimen/_2sdp" android:color="#FF5D9E" />
 </shape>

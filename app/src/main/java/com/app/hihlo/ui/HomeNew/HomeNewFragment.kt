@@ -627,7 +627,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             }
 
                             PostsAdapter.PostClickAction.COMMENT -> {
-                                activeVideoHolder?.pauseVideo()
+                                // Video keeps playing behind the comment sheet (Ajay 2026-12-11, like Instagram).
                                 commentPost = post
                                 commentHeaderImage = if (::postAdapter.isInitialized) postAdapter.commentHeaderImage(post) else null
 

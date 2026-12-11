@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain comment sheet (Ajay reference 2026-12-11): 22dp top corners. -->
+<!-- Plain comment sheet (Ajay reference 2026-12-11): Instagram-like ~28dp top corners. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/bottom_sheet_color" />
-    <corners android:topLeftRadius="@dimen/_17sdp" android:topRightRadius="@dimen/_17sdp" />
+    <corners android:topLeftRadius="@dimen/_22sdp" android:topRightRadius="@dimen/_22sdp" />
 </shape>

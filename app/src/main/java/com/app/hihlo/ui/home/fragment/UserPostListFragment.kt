@@ -279,7 +279,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 sharePost(post.asset_url.toString())
             }
             PostsAdapter.PostClickAction.COMMENT -> {
-                activeFeedHolder?.pauseVideo()
+                // Video keeps playing behind the comment sheet (Ajay 2026-12-11).
                 commentHeaderImage = (binding.postListRecycler.adapter as? PostsAdapter)?.commentHeaderImage(post)
                 getSelectedPost(post, data, 3, position, view, view)
             }

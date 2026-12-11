@@ -60,14 +60,12 @@
         android:layout_height="@dimen/_34sdp"
         android:layout_marginStart="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_9sdp"
-        android:padding="1dp"
         android:scaleType="centerCrop"
         android:src="@drawable/profile_placeholder"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnThoughtClose"
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent"
-        app:strokeColor="#FF5D9E"
-        app:strokeWidth="@dimen/_2sdp" />
+        app:strokeWidth="0dp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvThoughtName"
@@ -116,6 +114,17 @@
             android:textSize="13.5sp" />
     </LinearLayout>
 
+    <!-- Thin divider under the Everyone + counter row (Ajay 2026-12-11) -->
+    <View
+        android:id="@+id/thoughtDivider"
+        android:layout_width="0dp"
+        android:layout_height="0.5dp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:background="#2A2A30"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnThoughtAudience" />
+
     <!-- Text: full width, starting at the same 16dp edge as the avatar. The EditText
          grows with the text inside a NestedScrollView, so long thoughts scroll smoothly
          with fling (an EditText scrolling itself moves in jerks and has no fling). -->
@@ -132,7 +141,7 @@
         app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/ivThoughtAvatar">
+        app:layout_constraintTop_toBottomOf="@id/thoughtDivider">
 
         <androidx.appcompat.widget.AppCompatEditText
             android:id="@+id/etThought"

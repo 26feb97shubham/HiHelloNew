@@ -20,7 +20,8 @@ object RepostAnimator {
     /** Draws the resting state: pink arrows with the check, or plain white arrows. */
     fun applyState(icon: ImageView, reposted: Boolean) {
         icon.setImageResource(if (reposted) R.drawable.ic_repost_checked else R.drawable.ic_clip_repost)
-        if (reposted) icon.setColorFilter(PINK) else icon.clearColorFilter()
+        // Always white, arrows and check (Ajay 2026-12-12): no red/pink when reposted.
+        icon.clearColorFilter()
     }
 
     /**

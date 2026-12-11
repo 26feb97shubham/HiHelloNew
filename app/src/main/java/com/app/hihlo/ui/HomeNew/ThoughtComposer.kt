@@ -93,6 +93,8 @@ object ThoughtComposer {
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
             )
         }
+        var onImeChange: (() -> Unit)? = null
+        var lastIme = -1
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
@@ -106,6 +108,7 @@ object ThoughtComposer {
                 sc.setPadding(0, 0, 0, maxOf(0, ime.bottom - bars.bottom - under))
                 (sc as? ViewGroup)?.clipToPadding = false
             }
+            if (ime.bottom != lastIme) { lastIme = ime.bottom; onImeChange?.invoke() }
             insets
         }
 
@@ -126,7 +129,9 @@ object ThoughtComposer {
         // Who is posting
         val me = Preferences.getCustomModelPreference<LoginResponse>(activity, LOGIN_DATA)?.payload
         view.findViewById<TextView>(R.id.tvThoughtName).text =
-            me?.name?.takeIf { it.isNotBlank() } ?: me?.username ?: me?.userName ?: ""
+            // Name, not username (Ajay 2026-12-11).
+            me?.fullName?.takeIf { it.isNotBlank() } ?: me?.name?.takeIf { it.isNotBlank() }
+                ?: me?.username ?: me?.userName ?: ""
         Glide.with(activity).load(me?.profileImage)
             .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
             .circleCrop().into(view.findViewById(R.id.ivThoughtAvatar))
@@ -209,12 +214,38 @@ object ThoughtComposer {
             btnUpload.isEnabled = ok
             btnUpload.alpha = if (ok) 1f else 0.45f
         }
+        // Cursor always in view (Ajay 2026-12-11): after a paste or while typing, the
+        // NestedScrollView scrolls by itself to the cursor line, so the user never has to
+        // scroll down by hand before pasting / typing again. Also on tap / focus and when
+        // the keyboard opens (the scroll gets smaller then).
+        val scroll = view.findViewById<androidx.core.widget.NestedScrollView>(R.id.thoughtScroll)
+        fun keepCursorInView() {
+            et.post {
+                val layout = et.layout ?: return@post
+                val sel = et.selectionEnd.coerceAtLeast(0)
+                val line = layout.getLineForOffset(sel)
+                val top = et.top + et.paddingTop + layout.getLineTop(line)
+                val bottom = et.top + et.paddingTop + layout.getLineBottom(line) + dp(12f)
+                val visTop = scroll.scrollY
+                val visBottom = scroll.scrollY + scroll.height - scroll.paddingBottom
+                when {
+                    bottom > visBottom -> scroll.smoothScrollTo(0, bottom - (scroll.height - scroll.paddingBottom))
+                    top < visTop -> scroll.smoothScrollTo(0, top)
+                }
+            }
+        }
+        et.setOnFocusChangeListener { _, has -> if (has) keepCursorInView() }
+        onImeChange = { if (et.hasFocus()) keepCursorInView() }
+        scroll.addOnLayoutChangeListener { _, _, _, _, b, _, _, _, ob -> if (b != ob && et.hasFocus()) keepCursorInView() }
         et.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 menu.isVisible = false
             }
-            override fun afterTextChanged(s: Editable?) = update()
+            override fun afterTextChanged(s: Editable?) {
+                update()
+                keepCursorInView()
+            }
         })
         update()
 

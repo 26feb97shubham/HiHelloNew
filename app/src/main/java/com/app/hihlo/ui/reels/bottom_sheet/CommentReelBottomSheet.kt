@@ -282,6 +282,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 params.flags = params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
             }
             window.attributes = params
+            blurBehind(window)
         }
         if (!isPost) {
             dialog?.findViewById<View>(com.google.android.material.R.id.touch_outside)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -360,7 +361,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             bs.outlineProvider = null
             bs.clipToOutline = false
             binding.mainContain.setBackgroundResource(
-                if (isPlainSheet()) R.drawable.bg_comment_sheet else R.drawable.bottom_sheet_background
+                // Same Instagram-like round corners on every comment sheet (Ajay 2026-12-11).
+                R.drawable.bg_comment_sheet
             )
 
             bs.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -539,6 +541,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 params.flags = params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
             }
             window.attributes = params
+            blurBehind(window)
         }
         return dialog
     }
@@ -1104,6 +1107,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 isMine && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
                 else -> "Add a comment\u2026"
             }
+            keepHintOneLine(binding.commentReplyEdittext)
             syncPlainBar()
             if (arguments?.getBoolean("focus_input", false) == true) {
                 binding.commentReplyEdittext.postDelayed({
@@ -1535,5 +1539,35 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }catch (e: Exception) {
             }
         }
+    }
+
+    /** Hint always on ONE line (Ajay 2026-12-11): while the box is empty it does not wrap. */
+    private fun keepHintOneLine(et: android.widget.EditText) {
+        fun apply() {
+            val empty = et.text.isNullOrEmpty()
+            et.setHorizontallyScrolling(empty)
+            et.maxLines = if (empty) 1 else 4
+        }
+        apply()
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val wasEmpty = et.maxLines == 1
+                if (wasEmpty == s.isNullOrEmpty()) return
+                apply()
+            }
+        })
+    }
+
+    /** Light blur of the screen behind the sheet (Ajay 2026-12-11). Android 12+ only. */
+    private fun blurBehind(window: android.view.Window) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            val p = window.attributes
+            p.blurBehindRadius = (6 * resources.displayMetrics.density).toInt()
+            window.attributes = p
+        } catch (_: Exception) { }
     }
 }

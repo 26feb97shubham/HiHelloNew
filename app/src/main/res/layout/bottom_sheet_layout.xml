@@ -29,8 +29,8 @@
 
             <View
                 android:id="@+id/closeLine"
-                android:layout_width="@dimen/_28sdp"
-                android:layout_height="@dimen/_2sdp"
+                android:layout_width="@dimen/_31sdp"
+                android:layout_height="@dimen/_3sdp"
                 android:background="@drawable/background_25dp_corner_no_stroke"
                 android:backgroundTint="#8A8A8E" />
 
@@ -444,11 +444,11 @@
                 android:layout_marginBottom="@dimen/_2sdp"
                 android:background="@drawable/bg_comment_input_pill"
                 android:gravity="center_vertical"
-                android:minHeight="@dimen/_37sdp"
+                android:minHeight="@dimen/_31sdp"
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/_12sdp"
                 android:paddingEnd="@dimen/_5sdp"
-                android:paddingVertical="@dimen/_2sdp"
+                android:paddingVertical="0dp"
                 app:layout_goneMarginEnd="@dimen/_9sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/flRightAction"
@@ -466,7 +466,8 @@
                     android:imeOptions="actionDone"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
-                    android:paddingVertical="@dimen/_5sdp"
+                    android:ellipsize="end"
+                    android:paddingVertical="@dimen/_3sdp"
                     android:textColor="@color/white"
                     android:textColorHint="#9A9A9E"
                     android:textCursorDrawable="@null"

@@ -1020,6 +1020,11 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) {
                 _binding?.sendButton?.alpha = if (s.isNullOrBlank()) 0.4f else 1f
+                // Typing always means the Send circle + emoji row (Ajay 2026-12-11).
+                if (!s.isNullOrEmpty() && !typingMode) {
+                    typingMode = true
+                    syncPlainBar()
+                }
             }
         })
         binding.commentsRecycler.isNestedScrollingEnabled = true
@@ -1054,6 +1059,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
         })
         binding.commentReplyEdittext.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) typingMode = true
             syncPlainBar()
             if (hasFocus && !isFullBox) {
                 grewForKeyboard = true
@@ -1065,9 +1071,17 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         // and when opened from the "Add comment..." bar under a clip, the box is focused
         // with the keyboard up straight away.
         if (arguments?.getBoolean("is_more_mode", false) != true) {
-            // Clips: emoji row always on. Plain sheet: only while the box is focused (syncPlainBar).
-            binding.llQuickEmojis.visibility = if (isPlainSheet()) View.GONE else View.VISIBLE
-            binding.flEmojiPlus.setOnClickListener { CommonUtils.openKeyboard(binding.commentReplyEdittext) }
+            // Emoji row only while typing (syncPlainBar), on every comment sheet incl. Clips.
+            binding.llQuickEmojis.visibility = View.GONE
+            // Tap on the box (even when it already has focus but the keyboard was closed):
+            // keyboard + Send circle + emoji row straight away.
+            binding.commentReplyEdittext.setOnClickListener {
+                typingMode = true
+                syncPlainBar()
+                CommonUtils.openKeyboard(binding.commentReplyEdittext)
+            }
+            // "+": the app's full emoji sheet (same one as story reactions); a pick goes in the box.
+            binding.flEmojiPlus.setOnClickListener { openFullEmojiSheet() }
             for (i in 0 until binding.llQuickEmojis.childCount) {
                 val emojiView = binding.llQuickEmojis.getChildAt(i) as? android.widget.TextView ?: continue
                 emojiView.setOnClickListener {
@@ -1083,8 +1097,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             val myHandle = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
                 ?.payload?.username?.trim()?.removePrefix("@")
             binding.commentReplyEdittext.hint = when {
-                // Plain sheet (Ajay reference 2026-12-11): always "Comment as <your username>...".
-                isPlainSheet() && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
+                // Ajay reference 2026-12-11 (posts and Clips): always "Comment as <your username>...".
+                !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
                 !isMine && !handle.isNullOrBlank() -> "Add a comment for $handle\u2026"
                 isMine && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
                 else -> "Add a comment\u2026"
@@ -1097,7 +1111,11 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
         }
 
-        val applyKeyboardInsets: (Int, Int) -> Unit = { keyboardOffset, navHeight ->
+        val applyKeyboardInsets: (Int, Int) -> Unit = applyInsets@{ keyboardOffset, navHeight ->
+            // Some of the views below report ime = 0 while the keyboard is still up (their insets
+            // were already used). Taking that 0 dropped the bar (and the emoji row) behind the
+            // keyboard and left typing mode (Ajay 2026-12-11), so ignore it then.
+            if (keyboardOffset == 0 && currentKeyboardInset > 0 && imeVisibleNow()) return@applyInsets
             currentKeyboardInset = keyboardOffset
             if (navHeight > 0) {
                 currentNavInset = navHeight
@@ -1109,17 +1127,15 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             if (keyboardOffset > 0 && !isFullBox) {
                 grewForKeyboard = true
                 toggleSheetSize(true)
-            } else if (keyboardOffset == 0 && keyboardSeenOpen) {
+            } else if (keyboardOffset == 0 && keyboardSeenOpen && !emojiSheetOpen) {
                 // Keyboard closed (Ajay, 2026-12-09 / 2026-12-10, every comment screen: Home
                 // posts, carousels, videos, Thoughts, profile posts, Clips): back to where the
                 // sheet was before, so the post / clip on top shows again.
-                keyboardSeenOpen = false
-                _binding?.commentReplyEdittext?.clearFocus()
-                syncPlainBar()
-                if (grewForKeyboard) {
-                    grewForKeyboard = false
-                    if (isFullBox) toggleSheetSize(false)
-                }
+                // A single 0 reading also comes while the keyboard is still up (another view's
+                // insets, or the sheet resizing), which used to hide the Send circle and the
+                // emoji row a moment after they showed (Ajay 2026-12-11). So check again shortly
+                // and only close typing mode if the keyboard is really gone.
+                confirmKeyboardClosed()
             }
         }
 
@@ -1175,6 +1191,65 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     var onGiftAction: (() -> Unit)? = null
 
+    /** The box is in typing mode: Send circle instead of gift, emoji row above. */
+    private var typingMode = false
+    /** The full emoji sheet is up (it hides the keyboard on purpose). */
+    private var emojiSheetOpen = false
+    private var closeCheck: Runnable? = null
+
+    private fun imeVisibleNow(): Boolean {
+        val decor = dialog?.window?.decorView ?: return false
+        val insets = ViewCompat.getRootWindowInsets(decor) ?: return false
+        return insets.isVisible(WindowInsetsCompat.Type.ime()) ||
+            insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > keyboardOpenThresholdPx()
+    }
+
+    private fun confirmKeyboardClosed() {
+        val root = _binding?.root ?: return
+        closeCheck?.let { root.removeCallbacks(it) }
+        val check = Runnable {
+            closeCheck = null
+            if (_binding == null || emojiSheetOpen || imeVisibleNow()) return@Runnable
+            keyboardSeenOpen = false
+            typingMode = false
+            _binding?.commentReplyEdittext?.clearFocus()
+            syncPlainBar()
+            if (grewForKeyboard) {
+                grewForKeyboard = false
+                if (isFullBox) toggleSheetSize(false)
+            }
+        }
+        closeCheck = check
+        root.postDelayed(check, 220)
+    }
+
+    private fun openFullEmojiSheet() {
+        val act = activity ?: return
+        val edit = _binding?.commentReplyEdittext ?: return
+        emojiSheetOpen = true
+        typingMode = true
+        syncPlainBar()
+        com.app.hihlo.ui.HomeNew.activity.StoryReactions.showSheet(
+            act,
+            onPick = { emoji ->
+                val e = _binding?.commentReplyEdittext
+                if (e != null) {
+                    val start = e.selectionStart.coerceAtLeast(0)
+                    e.text?.insert(start, emoji)
+                }
+            },
+            onDismiss = {
+                emojiSheetOpen = false
+                _binding?.commentReplyEdittext?.let { e ->
+                    e.requestFocus()
+                    CommonUtils.openKeyboard(e)
+                }
+            }
+        )
+        (act.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(edit.windowToken, 0)
+    }
+
     /** Home / Thought / profile / search posts: the plain sheet (not Clips, not the "more" caption). */
     private fun isPlainSheet(): Boolean =
         arguments?.getBoolean("is_post", false) == true &&
@@ -1186,12 +1261,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
      */
     private fun syncPlainBar() {
         val b = _binding ?: return
-        if (!isPlainSheet()) {
-            b.flRightAction.visibility = View.GONE
-            b.sendButton.visibility = View.VISIBLE
-            return
-        }
-        val typing = b.commentReplyEdittext.hasFocus()
+        if (arguments?.getBoolean("is_more_mode", false) == true) return
+        // Same bar on posts and Clips (Ajay 2026-12-11).
+        val typing = typingMode || b.commentReplyEdittext.hasFocus() ||
+            !b.commentReplyEdittext.text.isNullOrEmpty()
         b.sendButton.visibility = View.GONE
         // No gift on your own post (same as the post card); the pill then runs to the edge.
         val ownPost = arguments?.getBoolean("is_my_reel", false) == true

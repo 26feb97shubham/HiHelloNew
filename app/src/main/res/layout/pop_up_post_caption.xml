@@ -107,7 +107,9 @@
                     app:layout_constraintBaseline_toBaselineOf="@id/tvCaptionLabel"
                     app:layout_constraintEnd_toEndOf="parent" />
 
-                <!-- Read-only caption box: tapping it opens the full-screen editor -->
+                <!-- Read-only caption box: tapping it opens the full-screen editor. 88dp here;
+                     once the card is sized, code (StoryCardLayout.growCaptionBox) stretches
+                     it to all the height left above Upload (Ajay 2026-12-11). -->
                 <FrameLayout
                     android:id="@+id/captionBox"
                     android:layout_width="0dp"

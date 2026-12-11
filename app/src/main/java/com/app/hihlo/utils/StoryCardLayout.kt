@@ -130,4 +130,22 @@ object StoryCardLayout {
         }
         return Pair(w.toInt(), h.toInt())
     }
+
+    /**
+     * Caption pages (Post, Story, Clip/Video; Ajay 2026-12-11): once the preview card has its
+     * final size, the caption box grows into ALL the height left between the Caption label
+     * and the Upload button (it is constrained to the label above and to Upload below, so it
+     * can never overlap Upload). Never smaller than [minDp] (88dp, the old fixed box), so
+     * small phones look as before; tall phones / small cards get a big box.
+     */
+    fun growCaptionBox(box: android.view.View?, minDp: Int = 88) {
+        box ?: return
+        val lp = box.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams ?: return
+        val minPx = (minDp * box.resources.displayMetrics.density).toInt()
+        if (lp.height == androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT &&
+            lp.matchConstraintMinHeight == minPx) return
+        lp.height = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+        lp.matchConstraintMinHeight = minPx
+        box.layoutParams = lp
+    }
 }

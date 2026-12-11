@@ -196,6 +196,8 @@ class PostCaptionPage private constructor(
             lp.height = cardHeightPx
             pager.layoutParams = lp
         }
+        // The caption box takes all the height left above Upload (never over it).
+        com.app.hihlo.utils.StoryCardLayout.growCaptionBox(view.findViewById(R.id.captionBox))
         adapter.notifyDataSetChanged()
         // The pager was placed on the start item before the side padding existed, so the
         // selected card sat off-centre with the neighbour overlapping it and the scale of

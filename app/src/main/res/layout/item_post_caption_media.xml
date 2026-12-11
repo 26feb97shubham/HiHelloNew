@@ -48,7 +48,7 @@
                 android:background="@drawable/bg_story_duration_pill"
                 android:drawableEnd="@drawable/ic_story_caption_video"
                 android:drawablePadding="@dimen/_5sdp"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/_8sdp"
                 android:paddingVertical="@dimen/_4sdp"

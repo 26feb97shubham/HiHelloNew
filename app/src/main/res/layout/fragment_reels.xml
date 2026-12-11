@@ -63,7 +63,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_34sdp"
                 android:background="@drawable/bg_reel_comment_pill"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/app_font_regular"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/_14sdp"
                 android:singleLine="true"
@@ -99,7 +99,7 @@
                     android:layout_marginStart="@dimen/_8sdp"
                     android:text="View comments"
                     android:textColor="#A8A8A8"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/app_font_regular"
                     android:textSize="15sp"/>
 
             </LinearLayout>

@@ -311,7 +311,7 @@ class UploadPreviewActivity : AppCompatActivity() {
         val labels = stepLabels()
         val d = resources.displayMetrics.uiDensity
         fun dp(v: Int) = (v * d).toInt()
-        val font = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.manrope_medium)
+        val font = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.app_font_medium)
         stepsList.removeAllViews()
         labels.forEachIndexed { i, label ->
             val done = i < active

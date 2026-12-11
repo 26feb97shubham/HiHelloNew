@@ -530,7 +530,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 setTextColor(Color.WHITE)
                 textSize = 13f
                 maxLines = 1
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_semibold)
                 // On the photo now: a soft shadow keeps it readable on bright stories.
                 setShadowLayer(4f, 0f, 0f, Color.BLACK)
                 layoutParams = LinearLayout.LayoutParams(
@@ -573,7 +573,7 @@ class PlayStatusActivity : AppCompatActivity() {
             text = "Activity"
             setTextColor(Color.WHITE)
             textSize = 17f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_bold)
         })
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

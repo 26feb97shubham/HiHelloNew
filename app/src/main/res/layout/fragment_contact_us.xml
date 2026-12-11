@@ -37,7 +37,7 @@
                 android:layout_marginStart="@dimen/_9sdp"
                 android:textColor="@color/white"
                 android:layout_gravity="center"
-                android:fontFamily="@font/manrope_semibold"/>
+                android:fontFamily="@font/app_font_semibold"/>
         </LinearLayout>
 
 
@@ -66,7 +66,7 @@
                         android:layout_height="wrap_content"
                         android:text="Message"
                         android:textSize="16sp"
-                        android:fontFamily="@font/manrope_regular"
+                        android:fontFamily="@font/app_font_regular"
                         android:textColor="@color/white"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -93,7 +93,7 @@
                                 android:inputType="textMultiLine"
                                 android:textColor="@color/white"
                                 android:textSize="15sp"
-                                android:fontFamily="@font/manrope_regular"
+                                android:fontFamily="@font/app_font_regular"
                                 android:hint="@string/enter_your_message_here"
                                 android:textColorHint="@color/textDescColor"
                                 android:background="@color/black"
@@ -111,7 +111,7 @@
                         android:text="Contact"
                         android:textSize="16sp"
                         android:layout_marginTop="@dimen/_12sdp"
-                        android:fontFamily="@font/manrope_regular"
+                        android:fontFamily="@font/app_font_regular"
                         android:textColor="@color/white"
                         app:layout_constraintTop_toBottomOf="@id/cardMessage"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -139,7 +139,7 @@
                                 android:maxLength="10"
                                 android:textSize="15sp"
                                 android:textColor="@color/white"
-                                android:fontFamily="@font/manrope_regular"
+                                android:fontFamily="@font/app_font_regular"
                                 android:hint="Enter Your Phone Number"
                                 android:textColorHint="@color/textDescColor"
                                 android:background="@color/black"
@@ -157,7 +157,7 @@
                         android:text="Attach Your Image or Screenshot"
                         android:textSize="16sp"
                         android:layout_marginTop="@dimen/_12sdp"
-                        android:fontFamily="@font/manrope_regular"
+                        android:fontFamily="@font/app_font_regular"
                         android:textColor="@color/white"
                         app:layout_constraintTop_toBottomOf="@id/cardPhone"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -205,7 +205,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:text="Submit"
-                    android:fontFamily="@font/manrope_medium"
+                    android:fontFamily="@font/app_font_medium"
                     android:textSize="18sp"
                     android:paddingVertical="@dimen/_9sdp"
                     android:layout_marginTop="@dimen/_15sdp"

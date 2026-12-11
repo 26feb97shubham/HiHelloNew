@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_5sdp"
-            android:fontFamily="@font/manrope_bold"
+            android:fontFamily="@font/app_font_bold"
             android:text="Upload Done"
             android:textColor="@color/white"
             android:textSize="16sp" />
@@ -39,7 +39,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_2sdp"
-            android:fontFamily="@font/manrope_regular"
+            android:fontFamily="@font/app_font_regular"
             android:gravity="center"
             android:textColor="#D9FFFFFF"
             android:textSize="12sp"

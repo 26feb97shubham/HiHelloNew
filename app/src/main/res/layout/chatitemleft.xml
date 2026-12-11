@@ -19,7 +19,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="15sp"
-            android:fontFamily="@font/manrope_semibold"
+            android:fontFamily="@font/app_font_semibold"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -66,7 +66,7 @@
                     android:id="@+id/replyUserName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/manrope_medium"
+                    android:fontFamily="@font/app_font_medium"
                     android:maxLines="6"
                     android:text=""
                     android:textColor="@color/white"
@@ -92,7 +92,7 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/replyUserName"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/app_font_regular"
                     android:textSize="12sp"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -105,7 +105,7 @@
                 android:minWidth="@dimen/_46sdp"
                 android:text="I am doing well, Can we meet tomorrow?"
                 android:textColor="@color/white"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/app_font_regular"
                 android:textSize="14sp"
                 android:visibility="visible"
                 android:layout_marginEnd="@dimen/_8sdp"
@@ -119,7 +119,7 @@
                 android:text="Today, 8.36pm"
                 android:id="@+id/timeView"
                 android:textColor="@color/white_DADADA"
-                android:fontFamily="@font/manrope_light"
+                android:fontFamily="@font/app_font_light"
                 android:textSize="9sp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

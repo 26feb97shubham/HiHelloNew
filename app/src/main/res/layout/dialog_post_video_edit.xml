@@ -66,7 +66,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="center"
                 android:text="Trim"
                 android:textColor="#FFFFFF"
@@ -77,7 +77,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="center"
                 android:text="Cover"
                 android:textColor="#FFFFFF"
@@ -96,7 +96,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/manrope_bold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Trim clip"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -105,7 +105,7 @@
                 android:id="@+id/tvVideoEditTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_medium"
+                android:fontFamily="@font/app_font_medium"
                 android:textColor="#B0B0B6"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -140,7 +140,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/manrope_medium"
+                android:fontFamily="@font/app_font_medium"
                 android:gravity="center_vertical|start"
                 android:text="Cancel"
                 android:textColor="#FFFFFF"
@@ -149,7 +149,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/manrope_bold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Edit"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
@@ -159,7 +159,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/manrope_bold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center_vertical|end"
                 android:text="Done"
                 android:textColor="@color/theme"

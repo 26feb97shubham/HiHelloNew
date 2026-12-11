@@ -12,14 +12,16 @@
         android:layout_height="match_parent"
         android:background="@drawable/bottom_sheet_background">
 
+        <!-- Header measured on Ajay's comment reference (2026-12-11): grey 36x3dp handle 14dp from
+             the top, white "Comments" 16sp semibold, thin divider under it. -->
         <LinearLayout
             android:id="@+id/topHeaderContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="13dp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -27,30 +29,31 @@
 
             <View
                 android:id="@+id/closeLine"
-                android:layout_width="38dp"
-                android:layout_height="4dp"
+                android:layout_width="36dp"
+                android:layout_height="3dp"
                 android:background="@drawable/background_25dp_corner_no_stroke"
-                android:backgroundTint="#80FFFFFF" />
+                android:backgroundTint="#8A8A8E" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/titleTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:fontFamily="@font/golos_text_bold"
+                android:layout_marginTop="15dp"
+                android:fontFamily="@font/golos_text_semibold"
                 android:gravity="center_horizontal"
+                android:includeFontPadding="false"
                 android:text="Comments"
-                android:textColor="@color/theme"
-                android:textSize="14sp"
+                android:textColor="@color/white"
+                android:textSize="16sp"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Thin separator line below navigation bar -->
+        <!-- Thin separator line below the title -->
         <View
             android:id="@+id/headerDivider"
             android:layout_width="match_parent"
-            android:layout_height="0.3dp"
-            android:background="@color/gray_303030"
+            android:layout_height="0.6dp"
+            android:background="#2E3036"
             app:layout_constraintTop_toBottomOf="@id/topHeaderContainer"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -282,11 +285,14 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
+        <!-- Comment bar (Ajay reference 2026-12-11): thin line on top, optional emoji row
+             (7 emojis + "+" ring), then your photo 40dp, outlined 48dp pill and on the right a
+             gift that turns into a white round Send while the box is focused (plain sheet).
+             Clips keep Send inside the pill (flRightAction stays gone there). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/bottomLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
             android:paddingBottom="6dp"
             android:paddingTop="6dp"
             android:layout_marginBottom="0dp"
@@ -296,16 +302,26 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- Instagram-style quick emoji row above the comment box (Clip comments only;
-                 hidden by default, CommentReelBottomSheet shows it). Tap adds the emoji. -->
+            <View
+                android:id="@+id/bottomTopDivider"
+                android:layout_width="0dp"
+                android:layout_height="0.6dp"
+                android:background="#2E3036"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+
+            <!-- Quick emoji row: 8 equal 50dp-ish cells, last one is the "+" ring. Tap adds the emoji. -->
             <LinearLayout
                 android:id="@+id/llQuickEmojis"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginBottom="6dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:paddingHorizontal="6dp"
                 android:orientation="horizontal"
                 android:visibility="gone"
-                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/bottomTopDivider"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
 
@@ -314,8 +330,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x2764;&#xFE0F;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -323,8 +340,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F64C;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -332,8 +350,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F525;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -341,8 +360,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F44F;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -350,8 +370,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F622;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -359,8 +380,9 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F60D;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
 
                 <TextView
@@ -368,31 +390,38 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="&#x1F62E;"
-                    android:textSize="24sp"
-                    android:background="?attr/selectableItemBackgroundBorderless" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="&#x1F602;"
-                    android:textSize="24sp"
+                    android:textSize="27sp"
                     android:background="?attr/selectableItemBackgroundBorderless" />
+
+                <FrameLayout
+                    android:id="@+id/flEmojiPlus"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_comment_emoji_plus"
+                        android:contentDescription="More emojis"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_plus_white" />
+                </FrameLayout>
 
             </LinearLayout>
 
-            <!-- Instagram comment row (Ajay, 2026-12-09): your photo OUTSIDE on the left, then a
-                 rounded outlined pill with the text and the Send button INSIDE it on the right
-                 (IG has image / GIF there; we only need Send). -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/userImageCardView"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="13dp"
                 android:background="@android:color/transparent"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="18dp"
+                app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
                 app:layout_constraintStart_toStartOf="parent"
@@ -410,16 +439,19 @@
                 android:id="@+id/llEditComment"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="11dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="2dp"
                 android:background="@drawable/bg_comment_input_pill"
                 android:gravity="center_vertical"
-                android:minHeight="46dp"
+                android:minHeight="48dp"
                 android:orientation="horizontal"
-                android:paddingStart="16dp"
+                android:paddingStart="15dp"
                 android:paddingEnd="6dp"
                 android:paddingVertical="3dp"
+                app:layout_goneMarginEnd="12dp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/flRightAction"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/llQuickEmojis"
                 app:layout_constraintVertical_bias="0.0">
@@ -437,10 +469,11 @@
                     android:maxLines="4"
                     android:paddingVertical="6dp"
                     android:textColor="@color/white"
-                    android:textColorHint="@color/gray_hint"
-                    android:textSize="15sp" />
+                    android:textColorHint="#9A9A9E"
+                    android:textCursorDrawable="@null"
+                    android:textSize="16sp" />
 
-                <!-- Send, inside the pill -->
+                <!-- Send inside the pill (Clips only) -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/sendButton"
                     android:layout_width="34dp"
@@ -450,6 +483,46 @@
                     android:contentDescription="Send"
                     android:src="@drawable/send_button_chat" />
             </LinearLayout>
+
+            <!-- Right of the pill (plain sheet): gift, swapped for a white round Send when focused -->
+            <FrameLayout
+                android:id="@+id/flRightAction"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="14dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/llEditComment"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/llEditComment"
+                app:layout_constraintTop_toTopOf="@id/llEditComment">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivCommentGift"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Gift"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_clip_gift" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivCommentSend"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_comment_send_circle"
+                    android:contentDescription="Send"
+                    android:paddingStart="10dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/fluent_send_filled"
+                    android:visibility="gone"
+                    app:tint="#FF000000" />
+            </FrameLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Solid Black Bottom Navigation Bar Spacer -->

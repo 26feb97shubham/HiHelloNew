@@ -893,6 +893,16 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }
+                // Gift next to the comment box (Ajay reference 2026-12-11): same coins sheet as the post's gift.
+                onGiftAction = {
+                    commentPost?.let { p ->
+                        this@UserPostListFragment.openCoinsBottomSheet(
+                            p.id ?: 0,
+                            p.user_id ?: 0,
+                            p.creatorDetail?.name ?: p.creatorDetail?.username ?: ""
+                        )
+                    }
+                }
                 onCommentAction = { result ->
                     isCommentPosted = true // Set flag before post
                     viewModel.hitPostCommentApi(

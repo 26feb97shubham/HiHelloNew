@@ -92,7 +92,9 @@ class AdapterComments(
                 } else {
                     root.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
                 }
-            name.text = cUser?.username ?: ""
+            name.text = cUser?.username?.let { if (it.startsWith("@")) it else "@$it" } ?: ""
+            commentTime.text = com.app.hihlo.utils.TimeUtils.getRelativeTime(commentItem.created_at)
+            commentTime.isVisible = commentTime.text.isNotEmpty()
             userId.isVisible = false
             comment.text = commentItem.comment ?: ""
             verifiedNameTick.isVisible = cUser?.isCreator?.toInt() == 2

@@ -253,7 +253,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val isPost = arguments?.getBoolean("is_post", false) ?: false
+        // Ajay 2026-12-11: never a grey dim behind the comment sheet (posts included).
+        val isPost = false
         dialog?.window?.let { window ->
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -357,7 +358,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             androidx.core.view.ViewCompat.setElevation(bs, 0f)
             bs.outlineProvider = null
             bs.clipToOutline = false
-            binding.mainContain.setBackgroundResource(R.drawable.bottom_sheet_background)
+            binding.mainContain.setBackgroundResource(
+                if (isPlainSheet()) R.drawable.bg_comment_sheet else R.drawable.bottom_sheet_background
+            )
 
             bs.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                 updateBottomLayoutPosition()
@@ -507,7 +510,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 dismissAllowingStateLoss()
             }
         })
-        val isPost = arguments?.getBoolean("is_post", false) ?: false
+        // Ajay 2026-12-11: never a grey dim behind the comment sheet (posts included).
+        val isPost = false
         dialog.window?.let { window ->
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -1024,24 +1028,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
         //binding.commentsRecycler.setHasFixedSize(true)
         setupPagination()
-        binding.sendButton.setOnClickListener {
-            val message = binding.commentReplyEdittext.text.toString()
-            if (message.isEmpty()) return@setOnClickListener
-            binding.sendButton.isEnabled = false
-            if (isReplySelected) {
-                isReplySelected = false
-                val fullComment = RTVariable.REPLY_COMBINED_IMAGE_USERNAME + message
-                binding.commentReplyEdittext.setText("")
-                val request = ReplyToCommentRequest(reply = fullComment, commentId)
-                onReplyAction?.invoke(request)
-            } else {
-                binding.commentReplyEdittext.setText("")
-                hitPostCommentApi(message)
-            }
-            binding.sendButton.postDelayed({
-                binding.sendButton.isEnabled = true
-            }, 1000)
-        }
+        binding.sendButton.setOnClickListener { sendTypedComment(it) }
+        binding.ivCommentSend.setOnClickListener { sendTypedComment(it) }
+        binding.ivCommentGift.setOnClickListener { onGiftAction?.invoke() }
         Log.i("TAG", "onViewCreated: PBS " + UserDataManager.get_CommentPosition(binding.root.context))
         if (UserDataManager.isCommentToScroll(binding.root.context)) {
             val position = UserDataManager.get_CommentPosition(binding.root.context)
@@ -1065,6 +1054,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
         })
         binding.commentReplyEdittext.setOnFocusChangeListener { _, hasFocus ->
+            syncPlainBar()
             if (hasFocus && !isFullBox) {
                 grewForKeyboard = true
                 toggleSheetSize(true)
@@ -1075,7 +1065,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         // and when opened from the "Add comment..." bar under a clip, the box is focused
         // with the keyboard up straight away.
         if (arguments?.getBoolean("is_more_mode", false) != true) {
-            binding.llQuickEmojis.visibility = View.VISIBLE
+            // Clips: emoji row always on. Plain sheet: only while the box is focused (syncPlainBar).
+            binding.llQuickEmojis.visibility = if (isPlainSheet()) View.GONE else View.VISIBLE
+            binding.flEmojiPlus.setOnClickListener { CommonUtils.openKeyboard(binding.commentReplyEdittext) }
             for (i in 0 until binding.llQuickEmojis.childCount) {
                 val emojiView = binding.llQuickEmojis.getChildAt(i) as? android.widget.TextView ?: continue
                 emojiView.setOnClickListener {
@@ -1091,10 +1083,13 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             val myHandle = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
                 ?.payload?.username?.trim()?.removePrefix("@")
             binding.commentReplyEdittext.hint = when {
+                // Plain sheet (Ajay reference 2026-12-11): always "Comment as <your username>...".
+                isPlainSheet() && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
                 !isMine && !handle.isNullOrBlank() -> "Add a comment for $handle\u2026"
                 isMine && !myHandle.isNullOrBlank() -> "Comment as $myHandle\u2026"
                 else -> "Add a comment\u2026"
             }
+            syncPlainBar()
             if (arguments?.getBoolean("focus_input", false) == true) {
                 binding.commentReplyEdittext.postDelayed({
                     _binding?.let { CommonUtils.openKeyboard(it.commentReplyEdittext) }
@@ -1120,6 +1115,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 // sheet was before, so the post / clip on top shows again.
                 keyboardSeenOpen = false
                 _binding?.commentReplyEdittext?.clearFocus()
+                syncPlainBar()
                 if (grewForKeyboard) {
                     grewForKeyboard = false
                     if (isFullBox) toggleSheetSize(false)
@@ -1175,6 +1171,52 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    var onGiftAction: (() -> Unit)? = null
+
+    /** Home / Thought / profile / search posts: the plain sheet (not Clips, not the "more" caption). */
+    private fun isPlainSheet(): Boolean =
+        arguments?.getBoolean("is_post", false) == true &&
+            arguments?.getBoolean("is_more_mode", false) != true
+
+    /**
+     * Plain sheet bar (Ajay reference 2026-12-11): gift on the right of the pill; while the box
+     * is focused the gift hides, a white round Send takes its place and the emoji row shows.
+     */
+    private fun syncPlainBar() {
+        val b = _binding ?: return
+        if (!isPlainSheet()) {
+            b.flRightAction.visibility = View.GONE
+            b.sendButton.visibility = View.VISIBLE
+            return
+        }
+        val typing = b.commentReplyEdittext.hasFocus()
+        b.sendButton.visibility = View.GONE
+        // No gift on your own post (same as the post card); the pill then runs to the edge.
+        val ownPost = arguments?.getBoolean("is_my_reel", false) == true
+        b.flRightAction.visibility = if (typing || !ownPost) View.VISIBLE else View.GONE
+        b.ivCommentGift.visibility = if (typing) View.GONE else View.VISIBLE
+        b.ivCommentSend.visibility = if (typing) View.VISIBLE else View.GONE
+        b.llQuickEmojis.visibility = if (typing) View.VISIBLE else View.GONE
+    }
+
+    private fun sendTypedComment(button: View) {
+        val b = _binding ?: return
+        val message = b.commentReplyEdittext.text.toString()
+        if (message.isBlank()) return
+        button.isEnabled = false
+        if (isReplySelected) {
+            isReplySelected = false
+            val fullComment = RTVariable.REPLY_COMBINED_IMAGE_USERNAME + message
+            b.commentReplyEdittext.setText("")
+            val request = ReplyToCommentRequest(reply = fullComment, commentId)
+            onReplyAction?.invoke(request)
+        } else {
+            b.commentReplyEdittext.setText("")
+            hitPostCommentApi(message)
+        }
+        button.postDelayed({ button.isEnabled = true }, 1000)
     }
 
     private fun isRecyclerViewAtTop(recyclerView: RecyclerView): Boolean {

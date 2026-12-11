@@ -100,7 +100,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:text="View comments"
                     android:textColor="#A8A8A8"
-                    android:textSize="15sp" />
+                    android:textSize="13sp" />
 
             </LinearLayout>
 

@@ -54,7 +54,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:text="Fitness"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="10sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@id/interestImage"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -88,7 +88,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:text="Online"
                     android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textSize="10sp" />
 
             </LinearLayout>
 
@@ -136,7 +136,7 @@
                     android:maxLines="1"
                     android:text="Isha_00dsadddddddddd"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="10sp"
                     app:layout_constraintBottom_toTopOf="@+id/userLocation"
                     app:layout_constraintStart_toEndOf="@+id/userImageCardView"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -161,7 +161,7 @@
                     android:maxLines="1"
                     android:text="Jaipur, India"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="6sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/userImageCardView"
                     app:layout_constraintTop_toBottomOf="@+id/userName" />

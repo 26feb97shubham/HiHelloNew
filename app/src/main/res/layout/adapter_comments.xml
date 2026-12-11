@@ -92,7 +92,7 @@
                     android:maxLines="1"
                     android:text="6m"
                     android:textColor="#9A9A9E"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -105,7 +105,7 @@
                 android:maxLines="1"
                 android:text="Abhay_06"
                 android:textColor="@color/white_40"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -121,7 +121,7 @@
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="@color/white_40"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -139,7 +139,7 @@
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation"
                 android:fontFamily="@font/app_font_regular"
-                android:textSize="14sp"/>
+                android:textSize="13.5sp"/>
 
             <LinearLayout
                 android:id="@+id/action_lay"

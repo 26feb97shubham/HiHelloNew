@@ -179,7 +179,7 @@ object ProfileFieldEditor {
             android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         field.setSingleLine(true)
-        field.textSize = 16f
+        field.textSize = 18f
 
         val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
         val progress = root.findViewById<View>(R.id.pbFieldStatus)
@@ -292,7 +292,7 @@ object ProfileFieldEditor {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss(); onDiscard() }
         }
-        text("Keep editing", 15f, Color.WHITE, R.font.app_font_regular, 0).apply {
+        text("Keep editing", 15f, Color.WHITE, R.font.app_font_medium, 0).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss() }
         }

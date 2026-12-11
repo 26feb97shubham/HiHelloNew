@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:text="Withdraw Money"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:fontFamily="@font/app_font_bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -89,8 +89,8 @@
                         android:layout_height="wrap_content"
                         android:text="Amount"
                         android:textColor="#8E93A6"
-                        android:textSize="14sp"
-                        android:fontFamily="@font/app_font_regular" />
+                        android:textSize="13sp"
+                        android:fontFamily="@font/app_font_medium" />
 
                     <!-- Large Center Amount Row -->
                     <LinearLayout
@@ -147,7 +147,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/white"
-                            android:textSize="14sp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/app_font_bold"
                             tools:text="3,962" />
 
@@ -157,7 +157,7 @@
                             android:layout_marginStart="@dimen/_3sdp"
                             android:text="AVAILABLE BALANCE"
                             android:textColor="#8E93A6"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:letterSpacing="0.04"
                             android:fontFamily="@font/app_font_semibold" />
 
@@ -183,7 +183,7 @@
                         android:gravity="center"
                         android:text="1,000"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/app_font_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -196,7 +196,7 @@
                         android:gravity="center"
                         android:text="1,500"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/app_font_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -209,7 +209,7 @@
                         android:gravity="center"
                         android:text="2,000"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/app_font_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -221,7 +221,7 @@
                         android:gravity="center"
                         android:text="Max"
                         android:textColor="@color/theme"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:fontFamily="@font/app_font_bold"
                         android:background="@drawable/bg_quick_chip" />
 
@@ -315,8 +315,8 @@
                             android:layout_marginTop="@dimen/_2sdp"
                             android:text="&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; 4327"
                             android:textColor="#8E93A6"
-                            android:textSize="14sp"
-                            android:fontFamily="@font/app_font_regular" />
+                            android:textSize="13sp"
+                            android:fontFamily="@font/app_font_medium" />
 
                     </LinearLayout>
 
@@ -380,7 +380,7 @@
                             android:layout_height="wrap_content"
                             android:text="1. Minimum Withdrawal Amount"
                             android:textColor="@color/white"
-                            android:textSize="14sp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/app_font_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -406,7 +406,7 @@
                             android:layout_height="wrap_content"
                             android:text="2. Withdrawal Increments"
                             android:textColor="@color/white"
-                            android:textSize="14sp"
+                            android:textSize="13sp"
                             android:fontFamily="@font/app_font_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView

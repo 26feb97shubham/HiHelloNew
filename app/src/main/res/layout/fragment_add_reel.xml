@@ -31,11 +31,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_23sdp"
-                android:fontFamily="@font/app_font_regular"
+                android:fontFamily="@font/app_font_medium"
                 android:gravity="start"
                 android:text="New Post"
                 android:textColor="@color/white"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 app:layout_constraintBottom_toBottomOf="@+id/backButton"
                 app:layout_constraintStart_toEndOf="@+id/backButton"
                 app:layout_constraintTop_toTopOf="@+id/backButton" />
@@ -51,7 +51,7 @@
                 android:text="Ok"
                 android:textAllCaps="false"
                 android:textColor="@android:color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@+id/backButton"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -216,7 +216,7 @@
                         android:paddingVertical="@dimen/_3sdp"
                         android:text="1/1"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:visibility="gone" />
 
                     <!-- Photo post: remove this photo from the carousel -->
@@ -276,7 +276,7 @@
                             android:shadowRadius="3"
                             android:text="Text"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -311,7 +311,7 @@
                             android:shadowRadius="3"
                             android:text="Stickers"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -346,7 +346,7 @@
                             android:shadowRadius="3"
                             android:text="Music"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -381,7 +381,7 @@
                             android:shadowRadius="3"
                             android:text="Effects"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -416,7 +416,7 @@
                             android:shadowRadius="3"
                             android:text="Draw"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -451,7 +451,7 @@
                             android:shadowRadius="3"
                             android:text="Save"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -488,7 +488,7 @@
                             android:shadowRadius="3"
                             android:text="Edit"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -524,7 +524,7 @@
                             android:shadowRadius="3"
                             android:text="Edit"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -560,7 +560,7 @@
                             android:shadowRadius="3"
                             android:text="Ratio"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <ImageView
                             android:layout_width="@dimen/_34sdp"
@@ -647,7 +647,7 @@
                                 android:includeFontPadding="false"
                                 android:text="16:9"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -681,7 +681,7 @@
                                 android:includeFontPadding="false"
                                 android:text="4:3"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -715,7 +715,7 @@
                                 android:includeFontPadding="false"
                                 android:text="1:1"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -749,7 +749,7 @@
                                 android:includeFontPadding="false"
                                 android:text="4:5"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -783,7 +783,7 @@
                                 android:includeFontPadding="false"
                                 android:text="3:4"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -817,7 +817,7 @@
                                 android:includeFontPadding="false"
                                 android:text="5:7"
                                 android:textColor="#FFFFFF"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -864,7 +864,7 @@
                             android:fontFamily="@font/app_font_semibold"
                             android:text="Rotate"
                             android:textColor="#AAAAAA"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                     </LinearLayout>
 
@@ -892,7 +892,7 @@
                             android:paddingVertical="@dimen/_5sdp"
                             android:text="0&#xB0;"
                             android:textColor="@color/black"
-                            android:textSize="14sp" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvAngleReset"
@@ -905,7 +905,7 @@
                             android:paddingVertical="@dimen/_5sdp"
                             android:text="&#x2715;"
                             android:textColor="#FF5555"
-                            android:textSize="20sp" />
+                            android:textSize="18sp" />
 
                     </LinearLayout>
 
@@ -966,7 +966,7 @@
                             android:id="@+id/btnEditReset"
                             android:layout_width="wrap_content"
                             android:layout_height="@dimen/_28sdp"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_medium"
                             android:gravity="center"
                             android:text="Reset"
                             android:textColor="#B3FFFFFF"
@@ -980,7 +980,7 @@
                             android:gravity="center"
                             android:text="Edit"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/btnEditDone"
@@ -1003,10 +1003,10 @@
                         <TextView
                             android:layout_width="@dimen/_68sdp"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_regular"
+                            android:fontFamily="@font/app_font_medium"
                             android:text="Brightness"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <SeekBar
                             android:id="@+id/sbBrightness"
@@ -1039,10 +1039,10 @@
                         <TextView
                             android:layout_width="@dimen/_68sdp"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_regular"
+                            android:fontFamily="@font/app_font_medium"
                             android:text="Contrast"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <SeekBar
                             android:id="@+id/sbContrast"
@@ -1075,10 +1075,10 @@
                         <TextView
                             android:layout_width="@dimen/_68sdp"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_regular"
+                            android:fontFamily="@font/app_font_medium"
                             android:text="Saturation"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="13sp" />
 
                         <SeekBar
                             android:id="@+id/sbSaturation"
@@ -1126,7 +1126,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         tools:text="Track Title" />
 
                     <ImageView
@@ -1222,7 +1222,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_12sdp"
                     android:layout_marginTop="@dimen/_9sdp"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="@font/app_font_medium"
                     android:text="@string/caption"
                     android:textColor="@color/white"
                     android:textSize="14sp"
@@ -1262,7 +1262,7 @@
                         android:textAlignment="viewStart"
                         android:textColor="@color/white"
                         android:textColorHint="#BFBBBB"
-                        android:textSize="14sp"
+                        android:textSize="15sp"
                         app:layout_constraintTop_toTopOf="parent"
                         tools:text="India" />
 
@@ -1278,10 +1278,10 @@
                     android:layout_marginTop="@dimen/_15sdp"
                     android:layout_marginBottom="@dimen/_31sdp"
                     android:backgroundTint="@color/theme"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_medium"
                     android:paddingVertical="@dimen/_12sdp"
                     android:text="Upload"
-                    android:textSize="20sp"
+                    android:textSize="18sp"
                     android:visibility="gone"
                     app:layout_constraintTop_toBottomOf="@id/cl_captain"
                     app:layout_constraintBottom_toBottomOf="parent" />
@@ -1319,7 +1319,7 @@
                 android:fontFamily="@font/app_font_semibold"
                 android:text="Loading..."
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

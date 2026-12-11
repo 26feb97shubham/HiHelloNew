@@ -183,7 +183,7 @@ object RepostSheet {
             hint = "Write a caption..."
             setHintTextColor(Color.parseColor("#80FFFFFF"))
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.TOP or Gravity.START
             minHeight = dp(140f)
             maxLines = 8
@@ -266,7 +266,7 @@ object RepostSheet {
         body.addView(TextView(activity).apply {
             text = "Preview"
             setTextColor(Color.parseColor("#99FFFFFF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(18f); bottomMargin = dp(8f) })
         val card = LinearLayout(activity).apply {
@@ -293,7 +293,7 @@ object RepostSheet {
         repostedRow.addView(TextView(activity).apply {
             text = "Reposted"
             setTextColor(Color.parseColor("#B3FFFFFF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         })
         card.addView(repostedRow)
         // Your caption shows on the preview as you type.
@@ -337,7 +337,7 @@ object RepostSheet {
             card.addView(TextView(activity).apply {
                 text = originalCaption
                 setTextColor(Color.parseColor("#E6FFFFFF"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (target.isThought) 14f else 14f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (target.isThought) 15f else 13f)
                 maxLines = if (target.isThought) 6 else 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(14f), dp(10f), dp(14f), dp(12f))
@@ -440,7 +440,7 @@ object RepostSheet {
         nameRow.addView(TextView(activity).apply {
             text = name
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = semibold ?: Typeface.DEFAULT_BOLD
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -462,7 +462,7 @@ object RepostSheet {
             locRow.addView(TextView(activity).apply {
                 text = location
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 typeface = bold ?: Typeface.DEFAULT_BOLD
                 maxLines = 1
             })

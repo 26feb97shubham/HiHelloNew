@@ -34,7 +34,7 @@
             android:fontFamily="@font/app_font_semibold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnSaveSocial"

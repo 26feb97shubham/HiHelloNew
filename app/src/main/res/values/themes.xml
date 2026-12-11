@@ -229,7 +229,7 @@
 
     <style name="DialogNegativeButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
         <item name="android:textColor">@color/theme</item>
-        <item name="android:fontFamily">@font/app_font_regular</item>
+        <item name="android:fontFamily">@font/app_font_medium</item>
         <item name="android:textSize">14sp</item>
     </style>
 

@@ -56,7 +56,7 @@
                     android:fontFamily="@font/app_font_semibold"
                     android:text="Continue with Google"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -90,7 +90,7 @@
                     android:id="@+id/tvAlreadyHaveAccountLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="@font/app_font_medium"
                     android:text="Already have an account?"
                     android:textColor="#AAAAAA"
                     android:textSize="14sp" />
@@ -175,7 +175,7 @@
                 android:text="Log in"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:layout_constraintBottom_toTopOf="@+id/bottomOptionsLayout" />
 
             <LinearLayout
@@ -197,7 +197,7 @@
                     android:paddingVertical="@dimen/_8sdp"
                     android:text="Sign Up"
                     android:textColor="@color/white"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
                 <View
                     android:id="@+id/dividerView"
@@ -215,7 +215,7 @@
                     android:paddingVertical="@dimen/_8sdp"
                     android:text="Switch Account"
                     android:textColor="@color/white"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
             </LinearLayout>
 

@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:text="Set Coins For Audio Call"
         android:textColor="@color/white"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:letterSpacing="0"
         android:fontFamily="@font/app_font_semibold"
         android:gravity="center"
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:text="Audio Call"
             android:textColor="@color/white"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:letterSpacing="0"
             android:fontFamily="@font/app_font_semibold"
             android:paddingBottom="@dimen/_8sdp" />
@@ -66,7 +66,7 @@
         android:fontFamily="@font/app_font_semibold"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
-        android:textSize="20sp" />
+        android:textSize="18sp" />
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvVideoCall"
         android:layout_width="match_parent"
@@ -74,7 +74,7 @@
         android:text="Set Coins For Video Call"
         android:textColor="@color/white"
         android:layout_marginTop="@dimen/_8sdp"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:letterSpacing="0"
         android:fontFamily="@font/app_font_semibold"
         android:gravity="center"
@@ -90,7 +90,7 @@
             android:layout_height="wrap_content"
             android:text="Video Call"
             android:textColor="@color/white"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:letterSpacing="0"
             android:fontFamily="@font/app_font_semibold"
             android:paddingBottom="@dimen/_8sdp" />
@@ -132,7 +132,7 @@
         android:fontFamily="@font/app_font_semibold"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
-        android:textSize="20sp" />
+        android:textSize="18sp" />
     <Button
         android:id="@+id/btnYes"
         android:layout_width="match_parent"
@@ -141,7 +141,7 @@
         android:textAllCaps="false"
         android:layout_marginTop="@dimen/_19sdp"
         android:text="Update"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_medium"
         android:textSize="16sp"
         android:letterSpacing="0"
         android:background="@drawable/background_10dp_corner_round"

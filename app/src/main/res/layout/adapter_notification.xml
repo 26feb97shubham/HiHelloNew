@@ -109,7 +109,7 @@
             android:fontFamily="@font/app_font_regular"
             android:lineSpacingExtra="2dp"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="13sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
             app:layout_constraintStart_toEndOf="@id/avatarContainer"

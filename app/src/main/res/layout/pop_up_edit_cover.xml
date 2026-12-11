@@ -68,7 +68,7 @@
         android:gravity="center"
         android:text="Select a cover image from your video or camera roll and add text."
         android:textColor="#8E8E93"
-        android:textSize="14sp"
+        android:textSize="13sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerLayout" />
@@ -117,7 +117,7 @@
             android:gravity="center"
             android:text="Aa"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:clickable="true"
             android:focusable="true" />
 
@@ -177,7 +177,7 @@
         android:gravity="center"
         android:text="Add from camera roll"
         android:textColor="@color/white"
-        android:textSize="14sp"
+        android:textSize="15sp"
         app:layout_constraintBottom_toTopOf="@id/navBarSpacer" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

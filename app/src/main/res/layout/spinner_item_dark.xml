@@ -8,7 +8,7 @@
     android:paddingTop="@dimen/_9sdp"
     android:paddingBottom="@dimen/_9sdp"
     android:textColor="@color/white"
-    android:textSize="14sp"
+    android:textSize="15sp"
     android:background="@color/bottom_sheet_color"
     android:fontFamily="sans-serif"
     android:gravity="center_vertical" />

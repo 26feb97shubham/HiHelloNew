@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="FAQ"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:layout_marginEnd="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:textColor="@color/white"

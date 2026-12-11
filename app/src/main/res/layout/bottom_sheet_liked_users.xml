@@ -95,7 +95,7 @@
             android:layout_height="0dp"
             android:gravity="center"
             android:text="No users found"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_medium"
             android:textColor="#8E8E93"
             android:textSize="14sp"
             android:visibility="gone"

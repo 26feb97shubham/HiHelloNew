@@ -31,7 +31,7 @@
         android:fontFamily="@font/app_font_bold"
         android:text="New Thought"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="17sp"
         app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -80,7 +80,7 @@
         android:fontFamily="@font/app_font_bold"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="14sp"
+        android:textSize="15sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/ivThoughtAvatar"
         app:layout_constraintTop_toTopOf="@id/ivThoughtAvatar" />
@@ -111,7 +111,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_4sdp"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_medium"
             android:text="Everyone &#x25BE;"
             android:textColor="#D4D4D8"
             android:textSize="12sp" />
@@ -172,10 +172,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/_6sdp"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_medium"
             android:text="0/2000"
             android:textColor="#8B8B94"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <FrameLayout
             android:id="@+id/thoughtRingHolder"

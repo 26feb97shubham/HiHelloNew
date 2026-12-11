@@ -54,7 +54,7 @@
             android:paddingHorizontal="@dimen/_14sdp"
             android:text="Next"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="15sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -212,7 +212,7 @@
                         android:includeFontPadding="false"
                         android:text="Select Multiple"
                         android:textColor="#FFFFFF"
-                        android:textSize="14sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -242,7 +242,7 @@
             android:gravity="center"
             android:paddingHorizontal="@dimen/_11sdp"
             android:textColor="#111111"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:visibility="gone"
             android:layout_gravity="top|end"
             app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
@@ -299,7 +299,7 @@
                     android:letterSpacing="0.06"
                     android:text="POST"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -329,7 +329,7 @@
                     android:letterSpacing="0.06"
                     android:text="STORY"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -359,7 +359,7 @@
                     android:letterSpacing="0.06"
                     android:text="CLIP"
                     android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 

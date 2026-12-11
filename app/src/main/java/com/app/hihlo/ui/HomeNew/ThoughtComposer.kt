@@ -152,7 +152,7 @@ object ThoughtComposer {
                 texts.addView(TextView(activity).apply {
                     text = a.title
                     setTextColor(Color.WHITE)
-                    textSize = 14f
+                    textSize = 14.5f
                     typeface = activity.resources.getFont(R.font.app_font_bold)
                 })
                 texts.addView(TextView(activity).apply {

@@ -1,15 +1,19 @@
-# App font
+# Instagram Sans font
 
-All text takes its font from five aliases in `app/src/main/res/font/`
-(`app_font_light / regular / medium / semibold / bold`). They point at Roboto 3
-(Google Fonts, Apache 2.0), the Android system font the Instagram app uses for
-its UI. To change the font family, change only these five files.
+All text in the app takes its font from five files in `app/src/main/res/font/`:
 
-Instagram Sans is Meta's brand font. Instagram uses it for marketing and for the
-Story / Reels text tool, not for the app UI (Ajay chose Roboto UI, 2026-12-11).
+| Alias (used everywhere) | Weight | Today   | Instagram Sans file           |
+|-------------------------|--------|---------|-------------------------------|
+| `app_font_light`        | 300    | Manrope | `instagram_sans_light.ttf`    |
+| `app_font_regular`      | 400    | Manrope | `instagram_sans_regular.ttf`  |
+| `app_font_medium`       | 500    | Manrope | `instagram_sans_medium.ttf`   |
+| `app_font_semibold`     | 600    | Manrope | `instagram_sans_bold.ttf` (*) |
+| `app_font_bold`         | 700    | Manrope | `instagram_sans_bold.ttf`     |
 
-Instagram type scale used on Home feed, Clips, Profile, Comments and Story viewer:
-- 14sp semibold: usernames, counts, buttons
-- 14sp regular: captions, comments, bio, inputs
-- 12sp regular: location, time, secondary text
-- 16sp bold: sheet titles ("Comments"); profile stat count 16sp semibold
+(*) Instagram Sans ships Light, Regular, Medium and Bold only (no SemiBold),
+so SemiBold text maps to Bold. Change that one line to `instagram_sans_medium`
+if it looks too heavy.
+
+To switch: copy the `.ttf` files into `res/font/` with the names above
+(lowercase, underscores only) and change `android:font` in each alias XML.
+Text sizes, weights, letter spacing and layouts are not touched.

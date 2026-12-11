@@ -21,9 +21,9 @@
             android:maxLines="1"
             android:layout_height="wrap_content"
             android:text="Male"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textColor="@color/white"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_light"
             android:paddingEnd="@dimen/_12sdp"
             android:paddingVertical="@dimen/_4sdp">
         </androidx.appcompat.widget.AppCompatTextView>

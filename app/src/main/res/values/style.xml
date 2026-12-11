@@ -15,7 +15,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">@dimen/dp_48</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/dp_16</item>
         <item name="android:paddingHorizontal">@dimen/dp_24</item>
         <item name="android:fontFamily">@font/app_font_semibold</item>
         <item name="android:gravity">center</item>
@@ -29,7 +29,7 @@
         <item name="android:layout_marginTop">@dimen/dp_20</item>
         <item name="android:fontFamily">@font/app_font_semibold</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/dp_14</item>
     </style>
 
     <style name="editTextStyle" parent="Widget.AppCompat.EditText">
@@ -43,7 +43,7 @@
         <item name="android:paddingHorizontal">@dimen/dp_12</item>
         <item name="android:textColor">@color/white</item>
         <item name="android:textColorHint">@color/color_BFBBBB</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/dp_16</item>
         <item name="android:imeOptions">actionNext</item>
     </style>
 
@@ -75,7 +75,7 @@
         <item name="android:layout_marginTop">@dimen/_5sdp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">#D0D0D5</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">11sp</item>
     </style>
 
 
@@ -121,7 +121,7 @@
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">23sp</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:includeFontPadding">false</item>
         <!-- Opaque colour: emoji take the text colour alpha, grey made them look dimmed. -->

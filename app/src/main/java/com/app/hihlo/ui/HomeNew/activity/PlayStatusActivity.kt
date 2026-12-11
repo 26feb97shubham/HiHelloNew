@@ -528,7 +528,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 // No label: an invisible one keeps the same height, so circles line up.
                 visibility = if (label == null) View.INVISIBLE else View.VISIBLE
                 setTextColor(Color.WHITE)
-                textSize = 14f
+                textSize = 13f
                 maxLines = 1
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_semibold)
                 // On the photo now: a soft shadow keeps it readable on bright stories.
@@ -572,7 +572,7 @@ class PlayStatusActivity : AppCompatActivity() {
         content.addView(TextView(this).apply {
             text = "Activity"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = 17f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_bold)
         })
         val row = LinearLayout(this).apply {
@@ -587,7 +587,7 @@ class PlayStatusActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = if (count == 1) "1 view" else "$count views"
             setTextColor(Color.WHITE)
-            textSize = 14f
+            textSize = 15f
             setPadding(dpToPx(10), 0, 0, 0)
         })
         content.addView(row)

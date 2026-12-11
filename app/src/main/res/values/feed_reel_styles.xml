@@ -3,7 +3,7 @@
      (2026-12-08): outlined Follow pill and the boxed caption "more" chevron. -->
 <resources>
 
-    <!-- About 57 x 22dp for "Follow": white 1.5dp outline, fully round, semibold 12sp text (Instagram)
+    <!-- About 57 x 22dp for "Follow": white 1.5dp outline, fully round, semibold 10sp text
          (measured from Ajay's Clip reference, 2026-12-09). -->
     <style name="FollowPillText">
         <item name="android:layout_width">wrap_content</item>
@@ -18,7 +18,7 @@
         <item name="android:maxLines">1</item>
         <item name="android:text">@string/follow_pill_follow</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">10sp</item>
     </style>
 
     <!-- 24 x 17dp outlined box with a thin down chevron, at the end of a one-line caption. -->

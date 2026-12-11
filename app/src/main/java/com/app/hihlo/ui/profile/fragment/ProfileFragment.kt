@@ -892,7 +892,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /**
-     * "10" semibold 16sp on top (Instagram), the label under it (profile stats row).
+     * "10" bold and a bit bigger on top, the label under it (profile stats row).
      * [iconRes]: optional icon left of the number (Followers / Following, Ajay's icons).
      */
     private fun statText(count: Int?, label: String, iconRes: Int? = null): CharSequence {
@@ -910,14 +910,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             }
             val start = length
             append(number)
-            // Instagram: count 16sp semibold over a 14sp regular label.
-            val semibold = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.app_font_semibold)
-            if (semibold != null) {
-                setSpan(android.text.style.TypefaceSpan(semibold), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            } else {
-                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-            setSpan(android.text.style.RelativeSizeSpan(16f / 14f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.RelativeSizeSpan(1.2f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             append("\n")
             append(label)
         }

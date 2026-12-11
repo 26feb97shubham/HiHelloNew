@@ -84,7 +84,9 @@ class AdapterCommentsReply(
                 }else{
                     root.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
                 }
-            name.text = replyUser?.username ?: ""
+            name.text = replyUser?.username?.let { if (it.startsWith("@")) it else "@$it" } ?: ""
+            commentTime.text = com.app.hihlo.utils.TimeUtils.getRelativeTime(replies.getOrNull(position)?.created_at)
+            commentTime.isVisible = commentTime.text.isNotEmpty()
             userId.isVisible=false
             var user_id = replies?.get(position)?.user?.id
             verifiedNameTick.isVisible = replies?.get(position)?.user?.isCreator?.toInt() == 2
@@ -313,90 +315,29 @@ class AdapterCommentsReply(
         val imageUrl = parts[0].trim()
         val mention = parts[1].trim()
         val restText = parts[2].trim()
-        val builder = SpannableStringBuilder()
-        builder.append(" ")
-        builder.append(" ")
-        builder.append(mention)
-        builder.append(" ")
-        builder.append(restText)
-        textView.text = builder
-        val targetSize = (textView.textSize * 0.85f).toInt()
-        Glide.with(context)
-            .asBitmap()
-            .load(imageUrl)
-            .placeholder(R.drawable.profile_placeholder)
-            .error(R.drawable.profile_placeholder)
-            .circleCrop()
-            .into(object : CustomTarget<Bitmap>(targetSize, targetSize) {
-                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                    val drawable = BitmapDrawable(context.resources, resource)
-                    drawable.setBounds(0, 0, targetSize, targetSize)
-                    val imageTopMargin = -8
-                    val imageSpan = object : ImageSpan(drawable, ImageSpan.ALIGN_BASELINE) {
-                        override fun getSize(
-                            paint: Paint,
-                            text: CharSequence?,
-                            start: Int,
-                            end: Int,
-                            fm: Paint.FontMetricsInt?
-                        ): Int {
-                            val size = super.getSize(paint, text, start, end, fm)
-                            if (fm != null) {
-                                val imageHeight = drawable.bounds.height()
-                                val fontHeight = fm.bottom - fm.top
-                                val padding = (fontHeight - imageHeight) / 2
-                                fm.top = padding
-                                fm.ascent = padding
-                                fm.bottom = padding + imageHeight
-                                fm.descent = padding + imageHeight
-                            }
-                            return size
-                        }
-                        override fun draw(
-                            canvas: Canvas,
-                            text: CharSequence?,
-                            start: Int,
-                            end: Int,
-                            x: Float,
-                            top: Int,
-                            y: Int,
-                            bottom: Int,
-                            paint: Paint
-                        ) {
-                            val b = drawable.bounds
-                            var transY = (bottom - top - b.height()) / 2 + top
-                            transY += imageTopMargin
-                            canvas.save()
-                            canvas.translate(x, transY.toFloat())
-                            drawable.draw(canvas)
-                            canvas.restore()
-                        }
-                    }
-                    val spannable = SpannableStringBuilder(textView.text)
-                    spannable.setSpan(imageSpan, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    val mentionStart = 2
-                    val mentionEnd = mentionStart + mention.length
-                    val clickableStart = 0
-                    val clickableEnd = mentionEnd
-                    val clickableSpan = object : android.text.style.ClickableSpan() {
-                        override fun onClick(widget: View) {
-                            UserDataManager.postCommentIsShow(context, true)
-                            onMentionClick(mention)
-                        }
-                        override fun updateDrawState(ds: android.text.TextPaint) {
-                            super.updateDrawState(ds)
-                            ds.isUnderlineText = false
-                            ds.color = Color.parseColor("#B90A66")
-                            mentionTypeface?.let {
-                                ds.typeface = it
-                            }
-                        }
-                    }
-                    spannable.setSpan(clickableSpan, clickableStart, clickableEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    textView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
-                    textView.text = spannable
-                }
-                override fun onLoadCleared(placeholder: Drawable?) {}
-            })
+        // Ajay reference 2026-12-11: "@handle" in blue (regular weight, no little photo), then the text.
+        val shown = if (mention.startsWith("@")) mention else "@$mention"
+        val spannable = SpannableStringBuilder()
+        spannable.append(shown)
+        spannable.append(" ")
+        spannable.append(restText)
+        val clickableSpan = object : android.text.style.ClickableSpan() {
+            override fun onClick(widget: View) {
+                UserDataManager.postCommentIsShow(context, true)
+                onMentionClick(mention.removePrefix("@"))
+            }
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                super.updateDrawState(ds)
+                ds.isUnderlineText = false
+                ds.color = Color.parseColor(COMMENT_LINK_BLUE)
+            }
+        }
+        spannable.setSpan(clickableSpan, 0, shown.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        textView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        textView.highlightColor = Color.TRANSPARENT
+        textView.text = spannable
     }
 }
+
+/** Blue used for Reply and @mentions in the comment sheet (Ajay reference 2026-12-11). */
+const val COMMENT_LINK_BLUE = "#3B8EF0"

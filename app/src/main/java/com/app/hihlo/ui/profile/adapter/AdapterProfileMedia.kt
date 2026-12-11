@@ -292,8 +292,10 @@ class AdapterProfileMedia(
     fun updateList(posts:Posts){
         val start = if (this.posts.data.isNotEmpty())
             this.posts.data.size else 0
-        this.posts.data.addAll(posts.data)
-        notifyItemRangeInserted(start, this.posts.data.size)
+        // The cover post (is_cover) is never shown as a post (Ajay, 2026-12-11).
+        val visible = posts.data.filterNot { com.app.hihlo.utils.CoverPost.isCover(it.is_cover) }
+        this.posts.data.addAll(visible)
+        notifyItemRangeInserted(start, visible.size)
     }
 
     fun clearList(){

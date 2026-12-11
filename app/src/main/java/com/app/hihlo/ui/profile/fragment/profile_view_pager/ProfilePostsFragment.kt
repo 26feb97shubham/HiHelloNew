@@ -59,7 +59,9 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
         isMyProfile = requireArguments().getString("isMyProfile")!!
         userId = requireArguments().getString("userId")!!
 
-        if (posts.pagination.total == 0) {
+        // The hidden cover post counts in total but isn't shown (Ajay, 2026-12-11).
+        posts.data.removeAll { com.app.hihlo.utils.CoverPost.isCover(it.is_cover) }
+        if (posts.pagination.total == 0 || (posts.pagination.total == 1 && posts.data.isEmpty())) {
             binding.noPostsFoundPlaceholder.isVisible = true
             binding.placeholderImage.isVisible = false
             binding.noPostsFoundPlaceholderText.text =

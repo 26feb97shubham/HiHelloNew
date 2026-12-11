@@ -1,32 +1,33 @@
 package com.app.hihlo.utils
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.util.Log
-import com.app.hihlo.network_call.RetrofitBuilder
-import com.app.hihlo.model.edit_profile.request.UpdateCoverRequest
+import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.upload.UploaderFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Collections
 
 /**
- * Sends your cover to the server so OTHER people see it on your profile (Ajay, 2026-12-11:
- * "dusre ki profile kholta hun to uski cover page show nahi ho rahi").
+ * Sends your cover to the server so OTHER people see it on your profile (Ajay, 2026-12-11).
  *
- * Until now the cover lived only on the phone (CoverStore), so nobody else could ever see it.
- * Flow: the cropped cover file is uploaded to the app's normal media storage (S3 / Bunny via
- * UploaderFactory, same as posts) -> its URL + ratio go to POST update-cover-photo.
- * It is NOT a post: nothing appears in the feed or the grid.
- * Others' profiles already read cover_image / cover_ratio from profile-detail (UserDetailsX)
- * and Search reads them from the creators list.
+ * The server has no "upload cover" API. Its only cover API is set-cover-photo (post_id +
+ * is_cover), the same one the old app used: the cover is a photo post marked is_cover = TRUE,
+ * and profiles show that post's photo as the cover. So:
+ *   1. the cropped cover is posted as a photo post (add-post, no caption),
+ *   2. the new post is found in GET profile and marked as cover (set-cover-photo TRUE),
+ *   3. the previous cover post is deleted, so old covers never turn into normal posts.
+ * The app hides is_cover posts everywhere (CoverPost.isCover: profile grid, Home feed), so the
+ * cover still never LOOKS like a post (Ajay rule 2026-12-08).
  *
- * If the endpoint is missing or fails, the cover stays on the phone as before and is tried
- * again the next time your profile opens (once per app run per file).
+ * Runs once per cover file. A failure is retried the next time your profile opens
+ * (once per app run per file).
  */
 object CoverSync {
     private const val TAG = "CoverSync"
@@ -35,68 +36,90 @@ object CoverSync {
     /** Cover files already tried in this app run (sent or failed), so we never loop. */
     private val tried = Collections.synchronizedSet(HashSet<String>())
 
-    /** Path of the local cover file whose upload the server accepted. */
-    private fun syncedPath(ctx: Context, userId: String): String? =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("synced_path_$userId", null)
-
-    /**
-     * Uploads [cover] unless that exact file was already accepted by the server
-     * or already tried in this app run.
-     */
     fun syncIfNeeded(context: Context, userId: String, cover: CoverStore.Cover) {
         if (userId.isBlank()) return
         val ctx = context.applicationContext
         val path = cover.file.path
-        if (syncedPath(ctx, userId) == path) return
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("cover_post_path_$userId", null) == path) return
         if (!tried.add(path)) return
-        val payload = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload
-        val token = payload?.authToken?.takeIf { it.isNotBlank() } ?: return
-        val ratio = coverRatioString(cover)
-        try {
-            UploaderFactory.create(ctx).upload(
-                file = cover.file,
-                assetType = "I",
-                uploadType = "post",
-                onProgress = {},
-                onSuccess = { url -> sendToServer(ctx, userId, path, token, url, ratio) },
-                onError = { e -> Log.e(TAG, "Cover file upload failed", e) },
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Cover file upload failed", e)
-        }
-    }
-
-    private fun sendToServer(
-        ctx: Context, userId: String, path: String, token: String, url: String, ratio: String,
-    ) {
-        if (url.isBlank()) return
+        val token = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)
+            ?.payload?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" } ?: return
         scope.launch {
             try {
-                val res = RetrofitBuilder.apiService.updateCoverPhoto(
-                    "Bearer $token",
-                    UpdateCoverRequest(cover_image = url, cover_ratio = ratio),
-                )
-                if (!res.error) {
-                    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                        .putString("synced_path_$userId", path)
-                        .putString("synced_url_$userId", url)
-                        .apply()
-                    Log.d(TAG, "Cover saved on server: $url ($ratio)")
-                } else {
-                    Log.e(TAG, "update-cover-photo refused: ${res.message}")
-                }
+                sync(ctx, userId, cover.file, token)
             } catch (e: Exception) {
-                // Most likely the backend hasn't added update-cover-photo yet (404).
-                Log.e(TAG, "update-cover-photo failed", e)
+                Log.e(TAG, "Cover sync failed", e)
             }
         }
     }
 
-    /** "width:height" of the cover, e.g. "1080:1440"; the profile parses it as height / width. */
-    private fun coverRatioString(cover: CoverStore.Cover): String {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(cover.file.absolutePath, o)
-        return if (o.outWidth > 0 && o.outHeight > 0) "${o.outWidth}:${o.outHeight}"
-        else "1000:${(cover.ratio * 1000).toInt().coerceAtLeast(1)}"
+    private suspend fun sync(ctx: Context, userId: String, file: File, token: String) {
+        val repo = ApiRepository()
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val oldCoverPostId = prefs.getString("cover_post_id_$userId", null)
+
+        // Photo posts that exist before the upload, so the new one can be told apart.
+        val before = photoPostIds(repo, token)
+
+        val thumb = ImageThumbnailUtils.createImageThumbnail(ctx, file) ?: file
+        val added = repo.addPostApiMultiPart(token, "I", "", ratioCode(file), thumb, listOf(file))
+        if (added.status != 1) {
+            Log.e(TAG, "add-post for cover refused: ${added.message}")
+            return
+        }
+
+        val newId = photoPostIds(repo, token).filter { it !in before }.maxOrNull()
+        if (newId == null) {
+            Log.e(TAG, "Cover post not found after upload")
+            return
+        }
+        val set = repo.setRemoveCoverApi(token, newId.toString(), "TRUE")
+        if (set.status != 1) {
+            Log.e(TAG, "set-cover-photo refused: ${set.message}")
+            return
+        }
+        prefs.edit()
+            .putString("cover_post_path_$userId", file.path)
+            .putString("cover_post_id_$userId", newId.toString())
+            .apply()
+        Log.d(TAG, "Cover saved on server as hidden post $newId")
+
+        // The old cover post would otherwise show up as a normal post once it isn't the cover.
+        if (!oldCoverPostId.isNullOrBlank() && oldCoverPostId != newId.toString()) {
+            try {
+                repo.deletePostApi(token, oldCoverPostId)
+            } catch (e: Exception) {
+                Log.e(TAG, "Deleting old cover post $oldCoverPostId failed", e)
+            }
+        }
+    }
+
+    /** Ids of your newest photo posts with no caption (first profile page). */
+    private suspend fun photoPostIds(repo: ApiRepository, token: String): Set<Int> {
+        val res = repo.getProfileApi(token, "1", "14")
+        return res.payload.posts.data
+            .filter { !it.asset_type.equals("V", true) && it.caption.isNullOrBlank() }
+            .mapNotNull { it.id }
+            .toSet()
+    }
+
+    private fun ratioCode(file: File): Int {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, o)
+        return if (o.outWidth > 0 && o.outHeight > 0) PostRatio.closestTo(o.outWidth.toFloat() / o.outHeight)
+        else PostRatio.PORTRAIT_3_4
+    }
+}
+
+/** A post the server marks as the profile cover (set-cover-photo). Never shown as a post. */
+object CoverPost {
+    fun isCover(value: Any?): Boolean = when (value) {
+        is Boolean -> value
+        is Number -> value.toInt() == 1
+        is String -> value.trim().let {
+            it.equals("TRUE", true) || it == "1" || it.equals("Y", true) || it.equals("YES", true)
+        }
+        else -> false
     }
 }

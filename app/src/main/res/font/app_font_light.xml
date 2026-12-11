@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    App-wide font, weight 300. Every layout, style and Kotlin typeface uses
+    @font/app_font_light, so the app's font family is changed only here.
+    Instagram Sans: put the .ttf files in res/font and point android:font
+    below at them (see docs/instagram-sans-font.md).
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/manrope_light"
+        android:fontStyle="normal"
+        android:fontWeight="300" />
+</font-family>

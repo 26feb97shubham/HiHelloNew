@@ -22,7 +22,7 @@
             android:text="Call"
             android:textColor="@color/theme"
             android:textSize="20sp"
-            android:fontFamily="@font/manrope_bold"
+            android:fontFamily="@font/app_font_bold"
             android:gravity="center"
             android:paddingBottom="@dimen/_9sdp" />
 

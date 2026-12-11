@@ -23,7 +23,7 @@
             android:text="Male"
             android:textSize="13sp"
             android:textColor="@color/white"
-            android:fontFamily="@font/manrope_light"
+            android:fontFamily="@font/app_font_light"
             android:paddingEnd="@dimen/_12sdp"
             android:paddingVertical="@dimen/_4sdp">
         </androidx.appcompat.widget.AppCompatTextView>

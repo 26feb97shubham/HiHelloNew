@@ -18,7 +18,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 android:textSize="18sp"
                 android:textColor="@color/white"
-                android:fontFamily="@font/manrope_semibold"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="center_horizontal"
                 android:layout_gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />

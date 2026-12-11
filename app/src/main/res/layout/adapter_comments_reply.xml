@@ -70,7 +70,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/app_font_semibold"
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
@@ -88,7 +88,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_6sdp"
-                    android:fontFamily="@font/manrope_regular"
+                    android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
                     android:text="6m"
                     android:textColor="#9A9A9E"
@@ -101,7 +101,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_7sdp"
                 android:ellipsize="end"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/app_font_regular"
                 android:maxLines="1"
                 android:text="Abhay_06"
                 android:textColor="@color/white_40"
@@ -117,7 +117,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_7sdp"
                 android:ellipsize="end"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/app_font_regular"
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="@color/white_40"
@@ -138,7 +138,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation"
-                android:fontFamily="@font/manrope_regular"
+                android:fontFamily="@font/app_font_regular"
                 android:textSize="13.5sp"/>
 
             <LinearLayout
@@ -155,7 +155,7 @@
                     android:id="@+id/reply"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/manrope_semibold"
+                    android:fontFamily="@font/app_font_semibold"
                     android:text="Reply"
                     android:textColor="#3B8EF0"
                     android:textSize="12sp" />

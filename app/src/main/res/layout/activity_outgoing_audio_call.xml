@@ -43,7 +43,7 @@
             android:id="@+id/personName"
             android:textSize="22sp"
             android:textColor="@color/white"
-            android:fontFamily="@font/manrope_medium"
+            android:fontFamily="@font/app_font_medium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent"

@@ -2659,7 +2659,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         border.layoutParams = lp
                     }
                     // The caption box takes all the height left above Upload (never over it).
-                    com.app.hihlo.utils.StoryCardLayout.growCaptionBox(dialogView.findViewById(R.id.captionBox))
+                    com.app.hihlo.utils.StoryCardLayout.growCaptionBox(
+                        dialogView.findViewById(R.id.captionBox), dialogView.findViewById(R.id.btnUpload))
                     return false
                 }
             })

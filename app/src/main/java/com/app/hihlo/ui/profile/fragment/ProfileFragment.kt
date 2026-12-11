@@ -439,6 +439,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
             lastRefreshTime = System.currentTimeMillis()
 
+            // Ajay 2026-12-11: pull-to-refresh is a FULL refresh, so it always comes back on
+            // the first tab (Posts) at the top, whatever tab was open before.
+            selectedMediaTab = 0
+            if (binding.viewPager.currentItem != 0) binding.viewPager.setCurrentItem(0, false)
+            updateTabIndicators(0)
+            binding.scrollView.scrollTo(0, 0)
+
             if (isMyProfile == "0" && userId != Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString()) {
                 // Other user's profile
                 forceOtherProfileMediaRefresh = true

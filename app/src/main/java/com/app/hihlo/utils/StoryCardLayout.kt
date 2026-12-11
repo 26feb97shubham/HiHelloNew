@@ -1,5 +1,7 @@
 package com.app.hihlo.utils
 
+import com.app.hihlo.R
+
 /**
  * Where the 9:16 story card sits. Shared by the story viewer (PlayStatusActivity
  * storyFrame) and the story editor (ImageVideoConverter mediaContainer), so a story
@@ -132,20 +134,35 @@ object StoryCardLayout {
     }
 
     /**
-     * Caption pages (Post, Story, Clip/Video; Ajay 2026-12-11): once the preview card has its
-     * final size, the caption box grows into ALL the height left between the Caption label
-     * and the Upload button (it is constrained to the label above and to Upload below, so it
-     * can never overlap Upload). Never smaller than [minDp] (88dp, the old fixed box), so
-     * small phones look as before; tall phones / small cards get a big box.
+     * Caption pages (Post, Story, Clip/Video; Ajay 2026-12-11): the caption box grows down to
+     * just above the Upload button ([gapDp] above it), on every phone. PR 93 tried this with a
+     * 0dp (match-constraint) box, but inside the packed vertical chain ConstraintLayout keeps
+     * a 0dp item at its wrap size, so the box never grew on device. Now the height is set in
+     * px from the real positions (Upload top - box top - gap) after every layout pass, never
+     * below [minDp] (the old 88dp box).
      */
-    fun growCaptionBox(box: android.view.View?, minDp: Int = 88) {
+    fun growCaptionBox(box: android.view.View?, upload: android.view.View?, minDp: Int = 88, gapDp: Int = 10) {
         box ?: return
-        val lp = box.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams ?: return
-        val minPx = (minDp * box.resources.displayMetrics.density).toInt()
-        if (lp.height == androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT &&
-            lp.matchConstraintMinHeight == minPx) return
-        lp.height = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
-        lp.matchConstraintMinHeight = minPx
-        box.layoutParams = lp
+        upload ?: return
+        val d = box.resources.displayMetrics.density
+        val minPx = (minDp * d).toInt()
+        val gapPx = (gapDp * d).toInt()
+        fun fit() {
+            if (box.height == 0 || upload.top == 0) return
+            val want = maxOf(minPx, upload.top - gapPx - box.top)
+            val lp = box.layoutParams ?: return
+            if (lp.height != want) {
+                lp.height = want
+                box.layoutParams = lp
+            }
+        }
+        if (box.getTag(R.id.tag_caption_box_fit) != true) {
+            box.setTag(R.id.tag_caption_box_fit, true)
+            // Upload or the card moving (card resized, insets) re-fits the box.
+            (box.parent as? android.view.View)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                box.post { fit() }
+            }
+        }
+        box.post { fit() }
     }
 }

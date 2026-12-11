@@ -4,4 +4,6 @@
     <!-- Bottom padding HomeActivity added to a list that scrolls under the glass bottom nav. -->
     <item name="tag_nav_bar_pad" type="id" />
     <item name="tag_nav_bar_scroll" type="id" />
+    <item name="tag_caption_box_fit" type="id" />
+    <item name="tag_header_pad" type="id" />
 </resources>

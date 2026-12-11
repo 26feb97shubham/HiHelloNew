@@ -96,7 +96,16 @@ object ThoughtComposer {
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(0, bars.top, 0, maxOf(bars.bottom, ime.bottom))
+            // Upload stays fixed at the bottom (Ajay 2026-12-11): the keyboard covers it
+            // instead of pushing it up. Only the text scroll gets room for the keyboard.
+            v.setPadding(0, bars.top, 0, bars.bottom)
+            v.findViewById<View>(R.id.thoughtScroll)?.let { sc ->
+                val upload = v.findViewById<View>(R.id.btnThoughtUpload)
+                val under = (upload?.height ?: 0) + (upload?.let {
+                    (it.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin } ?: 0)
+                sc.setPadding(0, 0, 0, maxOf(0, ime.bottom - bars.bottom - under))
+                (sc as? ViewGroup)?.clipToPadding = false
+            }
             insets
         }
 
@@ -187,12 +196,12 @@ object ThoughtComposer {
         fun update() {
             val text = et.text?.toString().orEmpty()
             val n = text.codePointCount(0, text.length)
-            val ok = text.isNotBlank() && n <= MAX_LENGTH
+            // Upload is on whenever there is text; over 2000 a popup explains (Ajay 2026-12-11).
+            val ok = text.isNotBlank()
             tvCount.text = "$n/$MAX_LENGTH"
             tvCount.setTextColor(if (n > MAX_LENGTH) 0xFFFF4D4D.toInt() else 0xFF8B8B94.toInt())
             ring.progress = (n.toFloat() / MAX_LENGTH).coerceIn(0f, 1f)
             ring.over = n > MAX_LENGTH
-            btnDone.isEnabled = ok
             btnDone.setBackgroundResource(if (ok) R.drawable.bg_story_caption_done else R.drawable.bg_thought_done_off)
             btnDone.imageTintList = android.content.res.ColorStateList.valueOf(
                 if (ok) Color.WHITE else 0xFF6B6B74.toInt()
@@ -250,7 +259,12 @@ object ThoughtComposer {
         // (thoughtScroll) for its rectangle as it grows.
         val post = View.OnClickListener {
             val text = et.text?.toString()?.trim().orEmpty()
-            if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_LENGTH) return@OnClickListener
+            if (text.isEmpty()) return@OnClickListener
+            if (text.codePointCount(0, text.length) > MAX_LENGTH) {
+                hideKeyboard()
+                showOverLimit(activity)
+                return@OnClickListener
+            }
             val token = "Bearer " + (me?.authToken ?: "")
             hideKeyboard()
             // Same as posts / clips / stories: the composer closes at once and the
@@ -269,12 +283,26 @@ object ThoughtComposer {
             dialog.dismiss()
             onPosted()
         }
-        btnDone.setOnClickListener(post)
+        // Tick only closes the keyboard; Upload is the one button that posts (Ajay 2026-12-11).
+        btnDone.setOnClickListener {
+            hideKeyboard()
+            et.clearFocus()
+        }
         btnUpload.setOnClickListener(post)
 
         dialog.show()
         et.requestFocus()
         return dialog
+    }
+
+    /** Popup when the Thought is longer than [MAX_LENGTH]. */
+    private fun showOverLimit(activity: Activity) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        android.app.AlertDialog.Builder(activity)
+            .setTitle("Word limit exceeded")
+            .setMessage("Word limit $MAX_LENGTH se jyada hai. Apna Thought $MAX_LENGTH tak chhota karke upload karein.")
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     /** The only place that talks to the backend for Thoughts. */

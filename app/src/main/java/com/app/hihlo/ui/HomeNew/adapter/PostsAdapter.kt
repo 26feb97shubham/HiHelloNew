@@ -1275,13 +1275,11 @@ class PostsAdapter(
                     // right below the first line, in the card; again closes it.
                     val captionKey = post.id.toString()
                     val startOpen = expandedCaptions.contains(captionKey)
-                    layoutCaptionChevron(startOpen)
-                    com.app.hihlo.utils.MoreTextSheet.bindInline(
-                        binding.captionCollapsed, binding.moreLessText, 1,
+                    com.app.hihlo.utils.MoreTextSheet.bindInlineCaption(
+                        binding.captionCollapsed, binding.moreLessText, fullText.orEmpty(), 1,
                         startExpanded = startOpen
                     ) { open ->
                         if (open) expandedCaptions.add(captionKey) else expandedCaptions.remove(captionKey)
-                        layoutCaptionChevron(open)
                     }
                 } else {
                     binding.captionCollapsed.text = ""
@@ -1291,20 +1289,6 @@ class PostsAdapter(
                 }
                 bindThought(post, isThought)
             }
-        }
-
-        /**
-         * Caption runs the full card width (Ajay 2026-12-11). Collapsed: one line with room
-         * for the chevron at its end. Open: every line full width (justified in XML) and
-         * the chevron drops under the last line, right side.
-         */
-        private fun layoutCaptionChevron(open: Boolean) {
-            val ctx = binding.root.context
-            binding.captionCollapsed.setPadding(
-                0, 0,
-                if (open) 0 else 32.toPx(ctx),
-                if (open) 22.toPx(ctx) else 0
-            )
         }
 
         /**

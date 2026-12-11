@@ -46,7 +46,6 @@
         android:layout_marginEnd="@dimen/_9sdp"
         android:background="@drawable/bg_thought_done_off"
         android:contentDescription="Done"
-        android:enabled="false"
         android:padding="@dimen/_8sdp"
         android:src="@drawable/ic_story_caption_check"
         app:tint="#6B6B74"
@@ -130,7 +129,7 @@
         android:overScrollMode="never"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical"
-        app:layout_constraintBottom_toTopOf="@id/thoughtToolsBar"
+        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ivThoughtAvatar">
@@ -155,17 +154,17 @@
             android:textSize="16.5sp" />
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Counter + ring, just above Upload -->
+    <!-- Counter + ring at the END of the audience (Everyone) row (Ajay 2026-12-11) -->
     <LinearLayout
         android:id="@+id/thoughtToolsBar"
-        android:layout_width="0dp"
-        android:layout_height="@dimen/_31sdp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/_12sdp"
         android:gravity="center_vertical|end"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/_12sdp"
-        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
+        app:layout_constraintBottom_toBottomOf="@id/btnThoughtAudience"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        app:layout_constraintTop_toTopOf="@id/btnThoughtAudience">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvThoughtCount"
@@ -209,14 +208,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
-
-    <View
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="#222228"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/thoughtToolsBar" />
 
     <!-- Audience menu (shown under the chip) -->
     <LinearLayout

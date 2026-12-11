@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    App-wide font, weight 700. Every layout, style and Kotlin typeface uses
-    @font/app_font_bold, so the app's font family is changed only here.
-    Instagram Sans: put the .ttf files in res/font and point android:font
-    below at them (see docs/instagram-sans-font.md).
+    App-wide font. Every layout, style and Kotlin typeface uses these
+    app_font_* aliases, so the font family is changed only here.
+    Roboto 3 (Google Fonts, Apache 2.0) = the Android system font that the
+    Instagram app uses for its UI.
 -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android">
     <font
-        android:font="@font/manrope_bold"
+        android:font="@font/roboto_bold"
         android:fontStyle="normal"
         android:fontWeight="700" />
 </font-family>

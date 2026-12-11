@@ -87,7 +87,7 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="@color/white"
-                            android:textSize="13dp"
+                            android:textSize="14sp"
                             tools:text="Funny Bunny" />
 
                         <androidx.appcompat.widget.AppCompatImageView
@@ -116,11 +116,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/_3sdp"
-                            android:fontFamily="@font/app_font_medium"
+                            android:fontFamily="@font/app_font_regular"
                             android:includeFontPadding="false"
                             android:text="Repost"
                             android:textColor="#9E9E9E"
-                            android:textSize="11dp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -132,9 +132,9 @@
                 android:layout_marginStart="@dimen/_9sdp"
                 android:layout_marginTop="@dimen/_6sdp"
                 android:layout_marginEnd="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:textColor="@color/white"
-                android:textSize="13dp"
+                android:textSize="14sp"
                 android:visibility="gone"
                 tools:text="Ye line har kisi ko padhni chahiye"
                 tools:visibility="visible" />
@@ -233,7 +233,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="13dp"
+                        android:textSize="14sp"
                         tools:text="Isha_00" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -267,12 +267,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="9sp"
+                        android:textSize="12sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -289,12 +288,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
+                        android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="9sp"
+                        android:textSize="12sp"
                         tools:text="19 hr" />
 
                 </LinearLayout>
@@ -346,12 +344,12 @@
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_regular"
                 android:justificationMode="inter_word"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13dp"
+                android:textSize="14sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -373,9 +371,9 @@
                 android:id="@+id/captionExpanded"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_regular"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="13dp"
+                android:textSize="14sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -672,7 +670,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:text="0"
                     android:textColor="@color/white" />
 
@@ -699,7 +697,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:text="0"
                     android:textColor="@color/white" />
 
@@ -720,7 +718,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:fontFamily="@font/app_font_semibold"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:text="0"
                     android:textColor="@color/white" />
             </LinearLayout>

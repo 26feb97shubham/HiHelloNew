@@ -44,7 +44,7 @@
                 android:textColor="@color/white"
                 android:visibility="gone"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="14sp"/>
+                android:textSize="16sp"/>
         </LinearLayout>
 
         <!-- Thin separator line below the title -->
@@ -166,7 +166,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_bold"
+                                android:fontFamily="@font/app_font_semibold"
                                 android:maxLines="1"
                                 android:text="Creator"
                                 android:textColor="@color/white"
@@ -204,10 +204,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="@font/app_font_regular"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivTimeIcon"
@@ -223,10 +223,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/_2sdp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
+                                android:fontFamily="@font/app_font_regular"
                                 android:maxLines="1"
                                 android:textColor="#CCCCCC"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -269,7 +269,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/white"
-                    android:textSize="13.5sp" />
+                    android:textSize="14sp" />
 
                 <!-- Standalone Caption Time (Hidden in favor of profile header time) -->
                 <androidx.appcompat.widget.AppCompatTextView
@@ -470,7 +470,7 @@
                     android:textColorHint="#9A9A9E"
                     android:textCursorDrawable="@null"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="15sp"/>
+                    android:textSize="14sp"/>
 
                 <!-- Send inside the pill (Clips only) -->
                 <androidx.appcompat.widget.AppCompatImageView

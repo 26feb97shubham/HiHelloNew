@@ -2281,6 +2281,16 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     followSelected(reel.creatorId, commentOnReelPosition, reel.isFollowing)
                 }
             }
+            // Gift next to the comment box (Ajay 2026-12-11): same coins sheet as the Clip rail gift.
+            onGiftAction = {
+                currentReel?.let { reel ->
+                    this@ReelsFragment.openCoinsBottomSheet(
+                        reel.id,
+                        reel.creatorId,
+                        reel.creator.name.ifEmpty { reel.creator.username }
+                    )
+                }
+            }
             onCommentAction = { result ->
                 context?.let { c ->
                     isCommentPosted = true

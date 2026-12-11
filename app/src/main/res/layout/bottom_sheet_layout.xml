@@ -287,8 +287,8 @@
 
         <!-- Comment bar (Ajay reference 2026-12-11): thin line on top, optional emoji row
              (7 emojis + "+" ring), then your photo 40dp, outlined 48dp pill and on the right a
-             gift that turns into a white round Send while the box is focused (plain sheet).
-             Clips keep Send inside the pill (flRightAction stays gone there). -->
+             gift (28dp, Ajay 2026-12-11: smaller) that turns into a white round Send while
+             typing. Same bar on posts and Clips; the old Send inside the pill stays gone. -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/bottomLayout"
             android:layout_width="match_parent"
@@ -499,8 +499,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCommentGift"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:layout_gravity="center"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Gift"

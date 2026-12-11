@@ -19,6 +19,7 @@ import com.app.hihlo.model.deduct_call_coin.DeductCallCoinResponse
 import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.delete_comment.DeleteResponse
 import com.app.hihlo.model.edit_profile.request.EditProfileRequest
+import com.app.hihlo.model.edit_profile.request.UpdateCoverRequest
 import com.app.hihlo.model.edit_profile.response.EditProfileResponse
 import com.app.hihlo.model.end_call.request.EndCallRequest
 import com.app.hihlo.model.faq.response.FaqResponse
@@ -188,6 +189,17 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body request: EditProfileRequest,
     ): EditProfileResponse
+
+    /**
+     * Saves the profile cover (URL already uploaded to media storage + "width:height").
+     * Backend must store it on the user and return cover_image / cover_ratio in
+     * get-profile, profile-detail/{userId} and the creators list. See CoverSync.
+     */
+    @POST("update-cover-photo")
+    suspend fun updateCoverPhoto(
+        @Header("Authorization") token: String,
+        @Body request: UpdateCoverRequest,
+    ): CommonResponse
 
     @GET("profile-detail/{userId}")
     suspend fun getOtherUserProfile(

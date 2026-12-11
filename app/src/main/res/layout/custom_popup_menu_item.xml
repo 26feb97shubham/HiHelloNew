@@ -16,7 +16,7 @@
         android:text="Logout"
         android:paddingVertical="8dp"
         android:paddingHorizontal="20dp"
-        android:fontFamily="@font/golos_text_regular" />
+        android:fontFamily="@font/manrope_light" />
 
     <View
         android:id="@+id/view_line"

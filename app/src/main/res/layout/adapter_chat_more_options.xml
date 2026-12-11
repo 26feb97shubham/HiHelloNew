@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Emojis"
-            android:fontFamily="@font/golos_text_semibold"
+            android:fontFamily="@font/manrope_semibold"
             android:textSize="18sp"
             android:textColor="@color/blue_329AF0" />
     </LinearLayout>

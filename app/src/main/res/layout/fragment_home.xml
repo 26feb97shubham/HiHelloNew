@@ -95,7 +95,7 @@
                     android:layout_height="wrap_content"
                     android:drawableEnd="@drawable/white_arrow_down"
                     android:drawablePadding="8dp"
-                    android:fontFamily="@font/golos_text_regular"
+                    android:fontFamily="@font/manrope_regular"
                     android:paddingHorizontal="17dp"
                     android:paddingVertical="6dp"
                     android:src="@drawable/home_all_button"

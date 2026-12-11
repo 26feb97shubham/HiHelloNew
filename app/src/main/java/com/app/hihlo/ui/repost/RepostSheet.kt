@@ -129,7 +129,7 @@ object RepostSheet {
         val myName = listOf(me?.fullName, me?.name).firstOrNull { isRealName(it) }?.trim()
             ?: me?.name?.trim()?.removePrefix("@")?.takeIf { it.isNotEmpty() } ?: handle
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
-        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_semibold) } catch (e: Exception) { null }
+        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
 
         val dialog = androidx.activity.ComponentDialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val page = LinearLayout(activity).apply {
@@ -434,8 +434,8 @@ object RepostSheet {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_semibold) } catch (e: Exception) { null }
-        val bold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.golos_text_bold) } catch (e: Exception) { null }
+        val semibold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_semibold) } catch (e: Exception) { null }
+        val bold = try { androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.manrope_bold) } catch (e: Exception) { null }
         nameRow.addView(TextView(activity).apply {
             text = name
             setTextColor(Color.WHITE)

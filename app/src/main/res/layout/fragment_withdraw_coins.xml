@@ -37,7 +37,7 @@
                 android:text="Withdraw Money"
                 android:textColor="@color/white"
                 android:textSize="18sp"
-                android:fontFamily="@font/golos_text_bold"
+                android:fontFamily="@font/manrope_bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -50,7 +50,7 @@
                 android:text="Cancel"
                 android:textColor="#A0A5BD"
                 android:textSize="14sp"
-                android:fontFamily="@font/golos_text_semibold"
+                android:fontFamily="@font/manrope_semibold"
                 android:padding="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -90,7 +90,7 @@
                         android:text="Amount"
                         android:textColor="#8E93A6"
                         android:textSize="13sp"
-                        android:fontFamily="@font/golos_text_medium" />
+                        android:fontFamily="@font/manrope_medium" />
 
                     <!-- Large Center Amount Row -->
                     <LinearLayout
@@ -116,7 +116,7 @@
                             android:textColorHint="#33FFFFFF"
                             android:textColor="@color/white"
                             android:textSize="36sp"
-                            android:fontFamily="@font/golos_text_bold"
+                            android:fontFamily="@font/manrope_bold"
                             android:gravity="center"
                             android:background="@null"
                             android:cursorVisible="true"
@@ -148,7 +148,7 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/golos_text_bold"
+                            android:fontFamily="@font/manrope_bold"
                             tools:text="3,962" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -159,7 +159,7 @@
                             android:textColor="#8E93A6"
                             android:textSize="11sp"
                             android:letterSpacing="0.04"
-                            android:fontFamily="@font/golos_text_semibold" />
+                            android:fontFamily="@font/manrope_semibold" />
 
                     </LinearLayout>
 
@@ -184,7 +184,7 @@
                         android:text="1,000"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/golos_text_semibold"
+                        android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -197,7 +197,7 @@
                         android:text="1,500"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/golos_text_semibold"
+                        android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -210,7 +210,7 @@
                         android:text="2,000"
                         android:textColor="@color/white"
                         android:textSize="13sp"
-                        android:fontFamily="@font/golos_text_semibold"
+                        android:fontFamily="@font/manrope_semibold"
                         android:background="@drawable/bg_quick_chip" />
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -222,7 +222,7 @@
                         android:text="Max"
                         android:textColor="@color/theme"
                         android:textSize="13sp"
-                        android:fontFamily="@font/golos_text_bold"
+                        android:fontFamily="@font/manrope_bold"
                         android:background="@drawable/bg_quick_chip" />
 
                 </LinearLayout>
@@ -248,7 +248,7 @@
                         android:text="Withdraw Money To"
                         android:textColor="@color/white"
                         android:textSize="14sp"
-                        android:fontFamily="@font/golos_text_bold" />
+                        android:fontFamily="@font/manrope_bold" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvAddBeneficiary"
@@ -257,7 +257,7 @@
                         android:text="+ Add Beneficiary"
                         android:textColor="@color/theme"
                         android:textSize="12sp"
-                        android:fontFamily="@font/golos_text_bold"
+                        android:fontFamily="@font/manrope_bold"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
                         android:background="@drawable/bg_add_beneficiary_btn" />
@@ -306,7 +306,7 @@
                             android:text="Primary Bank Account"
                             android:textColor="@color/white"
                             android:textSize="14sp"
-                            android:fontFamily="@font/golos_text_bold" />
+                            android:fontFamily="@font/manrope_bold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:id="@+id/tvBankAccountMasked"
@@ -316,7 +316,7 @@
                             android:text="&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; &#x2022;&#x2022;&#x2022;&#x2022; 4327"
                             android:textColor="#8E93A6"
                             android:textSize="13sp"
-                            android:fontFamily="@font/golos_text_medium" />
+                            android:fontFamily="@font/manrope_medium" />
 
                     </LinearLayout>
 
@@ -357,7 +357,7 @@
                             android:text="Withdrawal Guidelines"
                             android:textColor="@color/white"
                             android:textSize="14sp"
-                            android:fontFamily="@font/golos_text_bold" />
+                            android:fontFamily="@font/manrope_bold" />
 
                     </LinearLayout>
 
@@ -381,7 +381,7 @@
                             android:text="1. Minimum Withdrawal Amount"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/golos_text_semibold" />
+                            android:fontFamily="@font/manrope_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
@@ -391,7 +391,7 @@
                             android:textColor="#8E93A6"
                             android:textSize="12sp"
                             android:lineSpacingExtra="2dp"
-                            android:fontFamily="@font/golos_text_regular" />
+                            android:fontFamily="@font/manrope_regular" />
 
                     </LinearLayout>
 
@@ -407,7 +407,7 @@
                             android:text="2. Withdrawal Increments"
                             android:textColor="@color/white"
                             android:textSize="13sp"
-                            android:fontFamily="@font/golos_text_semibold" />
+                            android:fontFamily="@font/manrope_semibold" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
@@ -417,7 +417,7 @@
                             android:textColor="#8E93A6"
                             android:textSize="12sp"
                             android:lineSpacingExtra="2dp"
-                            android:fontFamily="@font/golos_text_regular" />
+                            android:fontFamily="@font/manrope_regular" />
 
                     </LinearLayout>
 
@@ -446,7 +446,7 @@
                 android:text="Confirm Withdraw"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="@font/golos_text_bold"
+                android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="16dp"
                 app:elevation="4dp" />

@@ -578,7 +578,7 @@ class EditProfileNewFragment : Fragment() {
             text = "Change profile photo"
             setTextColor(Color.WHITE)
             textSize = 17f
-            typeface = resources.getFont(R.font.golos_text_semibold)
+            typeface = resources.getFont(R.font.manrope_semibold)
             setPadding(dp(4), 0, 0, dp(6))
         })
         fun row(icon: Int, label: String, onClick: () -> Unit) {
@@ -597,7 +597,7 @@ class EditProfileNewFragment : Fragment() {
                     text = label
                     setTextColor(Color.WHITE)
                     textSize = 15f
-                    typeface = resources.getFont(R.font.golos_text_medium)
+                    typeface = resources.getFont(R.font.manrope_medium)
                 }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
                 setOnClickListener {
                     dialog.dismiss()

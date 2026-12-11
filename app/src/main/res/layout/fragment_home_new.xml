@@ -162,7 +162,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:fontFamily="@font/golos_text_medium"
+            android:fontFamily="@font/manrope_medium"
             android:gravity="center"
             android:paddingHorizontal="32dp"
             android:textColor="#9A9AA0"

@@ -27,7 +27,7 @@
                     android:id="@+id/title1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/golos_text_semibold"
+                    android:fontFamily="@font/manrope_semibold"
                     android:textSize="18sp"
                     android:textColor="@color/white" />
 
@@ -43,7 +43,7 @@
                     android:id="@+id/title2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/golos_text_semibold"
+                    android:fontFamily="@font/manrope_semibold"
                     android:textSize="18sp"
                     android:textColor="@color/white" />
             </LinearLayout>

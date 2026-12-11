@@ -20,6 +20,6 @@
         android:layout_height="wrap_content"
         android:textColor="@android:color/white"
         android:textSize="16sp"
-        android:fontFamily="@font/golos_text_regular"/>
+        android:fontFamily="@font/manrope_regular"/>
 
 </LinearLayout>

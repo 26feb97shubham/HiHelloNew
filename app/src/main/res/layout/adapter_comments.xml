@@ -74,7 +74,7 @@
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
@@ -137,7 +137,7 @@
                 android:lineSpacingExtra="2.5dp"
                 android:text="Nature at its best."
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="13.5sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation" />
@@ -159,7 +159,7 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:text="Reply"
                     android:textColor="#3B8EF0"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/delete"
@@ -169,7 +169,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:text="Delete"
                     android:textColor="@color/white_40"
-                    android:textSize="15sp"
+                    android:textSize="12sp"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -217,7 +217,7 @@
                 android:text="View all replies"
                 android:textAllCaps="false"
                 android:textColor="#A8A8AC"
-                android:textSize="15sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

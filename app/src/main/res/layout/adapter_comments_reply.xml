@@ -74,7 +74,7 @@
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
@@ -121,7 +121,7 @@
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="@color/white_40"
-                android:textSize="10sp"
+                android:textSize="13sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
@@ -137,7 +137,7 @@
                 android:lineSpacingExtra="2.5dp"
                 android:text="Nature at its best."
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="13.5sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"
                 app:layout_constraintTop_toBottomOf="@id/userLocation" />
@@ -159,7 +159,7 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:text="Reply"
                     android:textColor="#3B8EF0"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
 
             </LinearLayout>
 

@@ -47,7 +47,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="17sp" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/tvOptionsUserHandle"
@@ -57,11 +57,11 @@
         android:layout_marginTop="@dimen/_2sdp"
         android:layout_marginEnd="@dimen/_18sdp"
         android:ellipsize="end"
-        android:fontFamily="@font/app_font_medium"
+        android:fontFamily="@font/app_font_regular"
         android:gravity="center"
         android:maxLines="1"
         android:textColor="#A9A9B3"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 
     <View
         android:layout_width="match_parent"

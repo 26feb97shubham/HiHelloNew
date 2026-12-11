@@ -20,7 +20,7 @@
             android:layout_marginHorizontal="@dimen/_17sdp"
             android:layout_marginTop="@dimen/_10sdp"
             android:text="Name"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white"
             android:textSize="16sp" />
 
@@ -41,7 +41,7 @@
             android:textColorHint="#BFBBBB"
             android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
         <Spinner
             android:id="@+id/spinner"
             android:layout_width="0dp"
@@ -59,7 +59,7 @@
             android:textColorHint="#BFBBBB"
             android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

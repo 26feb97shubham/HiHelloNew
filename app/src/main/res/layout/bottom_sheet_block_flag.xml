@@ -44,7 +44,7 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         android:fontFamily="@font/app_font_semibold"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="24sp"
                         android:text="Block" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -57,7 +57,7 @@
                     android:layout_marginHorizontal="@dimen/_15sdp"
                     android:fontFamily="@font/app_font_regular"
                     android:textColor="@color/white"
-                    android:textSize="18sp"
+                    android:textSize="20sp"
                     android:text="Please select a reason:" />
 
                 <androidx.recyclerview.widget.RecyclerView

@@ -811,7 +811,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         header.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 14f
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         header.addView(TextView(ctx).apply {
@@ -871,7 +871,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         root.addView(TextView(ctx).apply {
             text = "Albums"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 14f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18); bottomMargin = dp(8) })
 
@@ -896,7 +896,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
                     cell.addView(TextView(ctx).apply {
                         id = R.id.txtType
                         setTextColor(Color.WHITE)
-                        textSize = 13f
+                        textSize = 14f
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })

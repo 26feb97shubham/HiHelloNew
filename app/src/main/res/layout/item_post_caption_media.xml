@@ -54,7 +54,7 @@
                 android:paddingVertical="@dimen/_4sdp"
                 android:text="00:00"
                 android:textColor="@color/white"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView

@@ -62,7 +62,7 @@
         android:text="Next"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:cornerRadius="@dimen/_23sdp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -88,7 +88,7 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_rotation_tooltip"
             android:textColor="@color/black"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:fontFamily="@font/app_font_semibold"
             android:gravity="center"
             android:paddingHorizontal="@dimen/_9sdp"
@@ -179,7 +179,7 @@
         android:text="00:00 sec - 00:00 sec"
         android:textColor="@color/white"
         android:visibility="gone"
-        android:textSize="16dp"
+        android:textSize="16sp"
         app:layout_constraintBottom_toTopOf="@+id/videoTrimmerView"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -253,7 +253,7 @@
                 android:shadowRadius="3"
                 android:text="Text"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -292,7 +292,7 @@
                 android:shadowRadius="3"
                 android:text="Stickers"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -331,7 +331,7 @@
                 android:shadowRadius="3"
                 android:text="Music"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -370,7 +370,7 @@
                 android:shadowRadius="3"
                 android:text="Effects"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -409,7 +409,7 @@
                 android:shadowRadius="3"
                 android:text="Label AI"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <ImageView
@@ -448,7 +448,7 @@
                 android:shadowRadius="3"
                 android:text="Mute volume"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <ImageView
@@ -487,7 +487,7 @@
                 android:shadowRadius="3"
                 android:text="Mention"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <ImageView
@@ -526,7 +526,7 @@
                 android:shadowRadius="3"
                 android:text="Draw"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -565,7 +565,7 @@
                 android:shadowRadius="3"
                 android:text="Save"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="visible" />
 
             <ImageView
@@ -604,7 +604,7 @@
                 android:shadowRadius="3"
                 android:text="More"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <ImageView
@@ -681,7 +681,7 @@
         android:text="Done"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -699,7 +699,7 @@
         android:text="Ok"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -751,7 +751,7 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/_12sdp"
             android:layout_marginTop="@dimen/_3sdp"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_regular"
             android:text="@string/caption"
             android:textColor="@color/white"
             android:textSize="14sp"
@@ -777,7 +777,7 @@
             android:textAlignment="viewStart"
             android:textColor="@color/white"
             android:textColorHint="#BFBBBB"
-            android:textSize="15sp"
+            android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             tools:text="India" />
 
@@ -795,7 +795,7 @@
         android:gravity="center"
         android:text="Share"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -816,7 +816,7 @@
         android:text="Next"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:cornerRadius="@dimen/_23sdp"
         app:layout_constraintTop_toBottomOf="@id/videoTrimmerView"
@@ -856,7 +856,7 @@
         android:text="Next"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:cornerRadius="@dimen/_23sdp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -872,7 +872,7 @@
         android:layout_marginBottom="@dimen/_9sdp"
         android:background="@null"
         android:elevation="@dimen/_28sdp"
-        android:fontFamily="@font/app_font_medium"
+        android:fontFamily="@font/app_font_regular"
         android:hint="Add a caption&#x2026;"
         android:imeOptions="actionDone"
         android:importantForAutofill="no"
@@ -885,7 +885,7 @@
         android:shadowRadius="3"
         android:textColor="#FFFFFF"
         android:textColorHint="#CCFFFFFF"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/mediaContainer"
         app:layout_constraintEnd_toEndOf="@id/mediaContainer"

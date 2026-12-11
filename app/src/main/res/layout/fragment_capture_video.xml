@@ -120,7 +120,7 @@
                     android:layout_marginTop="@dimen/_14sdp"
                     android:background="@drawable/capture_video_bg_btn"
                     android:text="Capture Video"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
 
 <!--                <androidx.appcompat.widget.AppCompatButton-->
 <!--                    android:id="@+id/btnStart"-->
@@ -154,7 +154,7 @@
                     android:background="@drawable/submit_grey_btn_bg"
                     android:text="Submit"
                     android:enabled="false"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
 
             </LinearLayout>
 

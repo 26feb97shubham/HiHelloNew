@@ -35,7 +35,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="Create account"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="20sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -53,7 +53,7 @@
             android:paddingVertical="@dimen/_5sdp"
             android:text="Next"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="@+id/tv_create_an_account"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/tv_create_an_account" />
@@ -67,7 +67,7 @@
             android:fontFamily="@font/app_font_regular"
             android:text="Step 1 of 5"
             android:textColor="#999999"
-            android:textSize="13sp"
+            android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tv_create_an_account" />

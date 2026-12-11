@@ -516,7 +516,7 @@
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_6sdp"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:translationZ="@dimen/_24sdp"
             android:visibility="gone"
             app:layout_constraintTop_toTopOf="@id/storyFrame"

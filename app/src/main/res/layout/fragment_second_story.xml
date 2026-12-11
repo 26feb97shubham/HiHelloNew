@@ -165,7 +165,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="12sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -186,7 +186,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="12sp"
                         tools:text="19 hr" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>

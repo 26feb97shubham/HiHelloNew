@@ -129,7 +129,7 @@ object StoryReactions {
         root.addView(TextView(activity).apply {
             text = "Reactions"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -205,7 +205,7 @@ object StoryReactions {
             val icon = TextView(activity).apply {
                 text = cat.icon
                 setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 setPadding(0, dp(8f), 0, dp(7f))

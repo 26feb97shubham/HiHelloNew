@@ -105,9 +105,9 @@
                 android:id="@+id/tvVideoEditTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:textColor="#B0B0B6"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
         <FrameLayout
@@ -140,7 +140,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="center_vertical|start"
                 android:text="Cancel"
                 android:textColor="#FFFFFF"

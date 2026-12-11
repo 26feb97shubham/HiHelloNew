@@ -143,7 +143,7 @@ object PostOptionsMenu {
                 text = label
                 typeface = font ?: Typeface.DEFAULT_BOLD
                 setTextColor(color)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 includeFontPadding = false
                 maxLines = 1
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -212,7 +212,7 @@ object PostOptionsMenu {
             text = message
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = ResourcesCompat.getFont(activity, R.font.app_font_medium) ?: Typeface.DEFAULT
+            typeface = ResourcesCompat.getFont(activity, R.font.app_font_regular) ?: Typeface.DEFAULT
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(14f); marginEnd = dp(12f)
         })

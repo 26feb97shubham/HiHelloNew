@@ -36,7 +36,7 @@
             android:layout_weight="1"
             android:fontFamily="@font/app_font_semibold"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="24sp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldSave"
@@ -71,19 +71,19 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvFieldCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:textColor="#9A9AA0"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -113,7 +113,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@null"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:padding="0dp"
                 android:textColor="@color/white"
@@ -148,7 +148,7 @@
         android:fontFamily="@font/app_font_regular"
         android:lineSpacingExtra="3dp"
         android:textColor="#A6A6AB"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 
     <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
     <LinearLayout
@@ -182,7 +182,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout

@@ -58,7 +58,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_medium"
+        android:fontFamily="@font/app_font_regular"
         android:gravity="center"
         android:lineSpacingExtra="3dp"
         android:text="This story will be permanently deleted.&#10;You can&#x2019;t undo this."
@@ -79,7 +79,7 @@
         android:gravity="center"
         android:text="Cancel"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         app:layout_constraintEnd_toStartOf="@id/btnDeleteYes"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvDeleteMessage" />
@@ -94,7 +94,7 @@
         android:gravity="center"
         android:text="Delete"
         android:textColor="@color/white"
-        android:textSize="15sp"
+        android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btnDeleteNo"
         app:layout_constraintTop_toTopOf="@id/btnDeleteNo" />

@@ -16,5 +16,5 @@
         android:paddingEnd="@dimen/_12sdp"
         android:text="Classic"
         android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:textSize="14sp" />
 </FrameLayout>

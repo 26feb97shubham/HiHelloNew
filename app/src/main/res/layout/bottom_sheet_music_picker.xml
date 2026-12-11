@@ -22,7 +22,7 @@
         android:fontFamily="@font/app_font_bold"
         android:text="Music"
         android:textColor="@color/white"
-        android:textSize="18sp" />
+        android:textSize="20sp" />
 
     <LinearLayout
         android:layout_width="match_parent"

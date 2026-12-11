@@ -400,7 +400,7 @@
             android:scrollbarTrackVertical="@drawable/thought_scroll_track"
             android:fadeScrollbars="false"
             android:textColor="@color/white_FEFEFF"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

@@ -27,7 +27,7 @@
                 android:layout_marginStart="@dimen/_6sdp"
                 android:text="@string/info"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="24sp"
                 android:fontFamily="@font/app_font_semibold" />
         </LinearLayout>
 

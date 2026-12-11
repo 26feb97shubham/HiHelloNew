@@ -253,7 +253,7 @@ MessageAdapter(
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f, ctx) })
         root.addView(TextView(ctx).apply {
             tag = "storyTime"
-            textSize = 9f
+            textSize = 12f
             setTextColor(0xFFDADADA.toInt())
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3f, ctx) })
         return root

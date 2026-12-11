@@ -118,7 +118,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
                     android:textColor="#D5D9DA"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     tools:text="Delhi, India" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -140,7 +140,7 @@
                     android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
                     android:textColor="#8E8E93"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     tools:text="5m" />
             </LinearLayout>
         </LinearLayout>

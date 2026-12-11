@@ -117,7 +117,7 @@
             android:shadowColor="#99000000"
             android:shadowRadius="4"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"

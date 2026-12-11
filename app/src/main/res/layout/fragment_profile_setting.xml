@@ -31,7 +31,7 @@
                 android:text="Settings"
                 android:fontFamily="@font/app_font_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="24sp"/>
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
@@ -103,16 +103,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Name"
-                        android:fontFamily="@font/app_font_medium"
+                        android:fontFamily="@font/app_font_regular"
                         android:textColor="@color/white"
-                        android:textSize="18sp"/>
+                        android:textSize="20sp"/>
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvUserName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_2sdp"
                         android:text="userN_name"
-                        android:textSize="13sp"
+                        android:textSize="14sp"
                         android:textColor="@color/white_DADADA"
                         android:fontFamily="@font/app_font_regular"/>
                     <androidx.appcompat.widget.AppCompatTextView
@@ -121,7 +121,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_2sdp"
                         android:text="Location"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textColor="@color/white_DADADA"
                         android:fontFamily="@font/app_font_semibold"/>
                 </LinearLayout>
@@ -167,7 +167,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Online"
-                                android:textSize="13sp"
+                                android:textSize="14sp"
                                 android:maxLines="1"
                                 android:singleLine="true"
                                 android:ellipsize="none"
@@ -175,7 +175,7 @@
                                 app:autoSizeMinTextSize="10sp"
                                 app:autoSizeMaxTextSize="13sp"
                                 app:autoSizeStepGranularity="0.5sp"
-                                android:fontFamily="@font/app_font_medium"
+                                android:fontFamily="@font/app_font_regular"
                                 android:textColor="@color/white"/>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
@@ -210,7 +210,7 @@
                                 android:text="--"
                                 android:layout_marginStart="@dimen/_3sdp"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/app_font_medium"
+                                android:fontFamily="@font/app_font_regular"
                                 android:textColor="@color/white"/>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>

@@ -46,7 +46,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Recents"
                 android:textColor="@color/white"
-                android:textSize="18sp" />
+                android:textSize="20sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivDropdownArrow"
@@ -68,7 +68,7 @@
             android:paddingVertical="@dimen/_3sdp"
             android:text="0/10"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/filterDropdownLayout"
             app:layout_constraintEnd_toStartOf="@id/btnNext"
@@ -116,7 +116,7 @@
             android:gravity="center"
             android:text="&#x2715;  Tap to cancel multi-select"
             android:textColor="#FF4081"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

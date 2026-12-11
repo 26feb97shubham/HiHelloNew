@@ -22,7 +22,7 @@
         android:layout_height="wrap_content"
         android:text="Enter headline caption"
         android:textColor="#FFFFFF"
-        android:textSize="18sp"
+        android:textSize="20sp"
         android:layout_marginTop="@dimen/_8sdp"
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:fontFamily="@font/app_font_semibold"
@@ -55,8 +55,8 @@
 
         <com.google.android.material.button.MaterialButton
             android:backgroundTint="@color/theme"
-            android:fontFamily="@font/app_font_medium"
-            android:textSize="15sp"
+            android:fontFamily="@font/app_font_semibold"
+            android:textSize="14sp"
             android:textAllCaps="false"
             android:letterSpacing="0"
             app:cornerRadius="@dimen/_23sdp"
@@ -74,8 +74,8 @@
 
         <com.google.android.material.button.MaterialButton
             android:backgroundTint="@color/black_303030"
-            android:fontFamily="@font/app_font_medium"
-            android:textSize="15sp"
+            android:fontFamily="@font/app_font_semibold"
+            android:textSize="14sp"
             android:textAllCaps="false"
             app:cornerRadius="@dimen/_23sdp"
             android:layout_weight="1"

@@ -41,7 +41,7 @@
                 android:fontFamily="@font/app_font_semibold"
                 android:text="@string/check_your_email"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="24sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/iv_back"
@@ -66,7 +66,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="@string/check_your_email"
             android:textColor="@color/white"
-            android:textSize="@dimen/dp_24"
+            android:textSize="24sp"
             app:layout_constraintStart_toStartOf="@id/guidelineStart"
             app:layout_constraintTop_toBottomOf="@id/iv_back" />-->
 
@@ -78,7 +78,7 @@
             android:fontFamily="@font/app_font_regular"
             android:text="@string/we_sent_a_reset_link_to_your_registered_email_id_enter_4_digit_code_that_mentioned_in_the_email"
             android:textColor="@color/textDescColor"
-            android:textSize="@dimen/dp_16"
+            android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/guidelineEnd"
             app:layout_constraintStart_toStartOf="@id/guidelineStart"
             app:layout_constraintTop_toBottomOf="@id/otp_header_layout" />
@@ -95,7 +95,7 @@
             android:fontFamily="@font/app_font_regular"
             android:inputType="phone"
             android:textColor="@color/white"
-            android:textSize="@dimen/dp_20"
+            android:textSize="20sp"
             app:cursorColor="@color/white"
             app:cursorWidth="@dimen/dp_3"
             app:hideLineWhenFilled="false"
@@ -136,7 +136,7 @@
                 android:fontFamily="@font/app_font_semibold"
                 android:text="@string/did_not_receive_otp"
                 android:textColor="@color/white"
-                android:textSize="@dimen/dp_12"
+                android:textSize="12sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
@@ -148,7 +148,7 @@
                 android:padding="@dimen/dp_8"
                 android:text="@{viewModel.resendOtpText}"
                 android:textColor="@color/color_B90A66"
-                android:textSize="@dimen/dp_16"
+                android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="@+id/tv_did_not_receive_otp"
                 app:layout_constraintStart_toEndOf="@+id/tv_did_not_receive_otp"
                 app:layout_constraintTop_toTopOf="@+id/tv_did_not_receive_otp"

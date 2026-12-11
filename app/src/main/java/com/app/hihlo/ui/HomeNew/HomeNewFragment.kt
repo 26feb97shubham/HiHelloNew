@@ -335,7 +335,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun padFeedUnderHeader() {
         val safeBinding = _binding ?: return
         val density = resources.displayMetrics.uiDensity
-        // The header (glass, black 70%) sits over the feed: the first item starts just under
+        // The header (transparent, glass icon circles) sits over the feed: the first item starts just under
         // it, the rest scroll behind it; the pull-to-refresh header starts below it.
         val headerH = safeBinding.appBar.height
         if (headerH <= 0) return

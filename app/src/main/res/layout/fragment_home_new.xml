@@ -33,10 +33,9 @@
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
         <!-- Header drawn OVER the feed (declared after it), so posts scroll under it. The list
-             gets top padding = header height in code. Ajay 2026-12-11: same glass as the bottom
-             nav (nav_bar_glass, black 70%), also behind the status bar. The glass is on
-             cl_header, NOT on this AppBarLayout: AppBarLayout swaps a colour background for its
-             own MaterialShapeDrawable and the see-through colour did not show on device. -->
+             gets top padding = header height in code. Ajay 2026-12-11 (later): NO header
+             background at all (transparent, the feed shows behind it); instead each header icon
+             sits on the bottom nav's dark glass circle (bg_home_header_icon_glass). -->
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/app_bar"
             android:layout_width="match_parent"
@@ -50,22 +49,21 @@
                 android:id="@+id/cl_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/nav_bar_glass"
+                android:background="@android:color/transparent"
                 android:paddingTop="@dimen/dp_36"
                 android:paddingBottom="@dimen/_5sdp"
                 app:layout_scrollFlags="noScroll">
                 <!-- Header (Ajay, 2026-12-08): hides while the feed scrolls down, back on scroll up (HomeNewFragment.updateHeaderOnScroll). -->
 
-                <!-- Settings + bell (Ajay 2026-12-11): the old HiHello app's Home icons, as they
-                     were there: plain white icons, no dark circles. Gear 23x20dp (40dp touch
-                     area, same 16dp left edge), bell 28dp. Same PNGs (setting,
-                     ic_notification_bell_custom). -->
+                <!-- Settings + bell (Ajay 2026-12-11, replaces "no circles"): the old HiHello PNGs
+                     (setting, ic_notification_bell_custom), plain white, each on a 31sdp dark glass
+                     circle like the selected bottom-nav pill (bg_home_header_icon_glass). -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_setting"
                     android:layout_width="@dimen/_31sdp"
                     android:layout_height="@dimen/_31sdp"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_marginStart="@dimen/_10sdp"
+                    android:background="@drawable/bg_home_header_icon_glass"
                     android:contentDescription="Settings"
                     android:paddingHorizontal="@dimen/_7sdp"
                     android:paddingVertical="@dimen/_8sdp"
@@ -114,22 +112,26 @@
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/iv_notification"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/dp_16"
-                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:layout_width="@dimen/_31sdp"
+                    android:layout_height="@dimen/_31sdp"
+                    android:layout_marginEnd="@dimen/_10sdp"
+                    android:background="@drawable/bg_home_header_icon_glass"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:layout_constraintBottom_toBottomOf="@+id/feedSwitcher"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
+                    app:layout_constraintTop_toTopOf="@+id/feedSwitcher">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/notification"
-                        android:layout_width="@dimen/_22sdp"
-                        android:layout_height="@dimen/_22sdp"
-                        android:layout_marginVertical="@dimen/_5sdp"
+                        android:layout_width="@dimen/_19sdp"
+                        android:layout_height="@dimen/_19sdp"
                         android:contentDescription="Notifications"
                         android:src="@drawable/ic_notification_bell_custom"
                         android:tint="@color/white"
+                        app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
                     <TextView

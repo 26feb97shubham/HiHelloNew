@@ -688,7 +688,13 @@ class ImageVideoConverter : AppCompatActivity() {
         val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
         // When in Step 2: zoom out stops at the white border side lines (fitWidthScale)
-        val minScale = if (currentStep == MediaStep.TEXT_OVERLAY || isStory) fitWidthScale else 1f
+        // Post video (Ajay 2026-12-11): like a post photo, the video always covers the whole
+        // card; it can't be pinched smaller than the card, so no black bars ever show.
+        val minScale = when {
+            isPostVideo -> fillScale
+            currentStep == MediaStep.TEXT_OVERLAY || isStory -> fitWidthScale
+            else -> 1f
+        }
         val maxScale = maxOf(fillScale * 2.5f, 4f)
 
         currentVideoScale = if (maxScale >= minScale) currentVideoScale.coerceIn(minScale, maxScale) else minScale
@@ -886,7 +892,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                     val fitWidthScale = if (videoContentW > 0f) frameW / videoContentW else 1f
                     val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
-                    val minScale = fitWidthScale
+                    val minScale = if (isPostVideo) fillScale else fitWidthScale
                     val maxScale = maxOf(fillScale * 2.5f, 4f)
 
                     val oldScale = currentVideoScale
@@ -951,7 +957,8 @@ class ImageVideoConverter : AppCompatActivity() {
                             if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
                                 isDragging = true
                             }
-                            if (isDragging && currentVideoScale > 1.01f) {
+                            // Post video: always movable; the clamp keeps the card covered.
+                            if (isDragging && (isPostVideo || currentVideoScale > 1.01f)) {
                                 videoTransX += dx
                                 videoTransY += dy
                                 clampVideoTranslation()

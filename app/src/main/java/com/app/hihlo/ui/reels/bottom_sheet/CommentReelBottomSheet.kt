@@ -1088,6 +1088,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             binding.flEmojiPlus.setOnClickListener { openFullEmojiSheet() }
             for (i in 0 until binding.llQuickEmojis.childCount) {
                 val emojiView = binding.llQuickEmojis.getChildAt(i) as? android.widget.TextView ?: continue
+                // Emojis in full colour (Ajay 2026-12-12): the theme's grey, semi-transparent
+                // text colour was washing them out. Opaque white = normal emoji.
+                emojiView.setTextColor(android.graphics.Color.WHITE)
+                emojiView.alpha = 1f
                 emojiView.setOnClickListener {
                     val edit = binding.commentReplyEdittext
                     val start = edit.selectionStart.coerceAtLeast(0)
@@ -1249,7 +1253,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                     e.requestFocus()
                     CommonUtils.openKeyboard(e)
                 }
-            }
+            },
+            noDim = true
         )
         (act.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
             ?.hideSoftInputFromWindow(edit.windowToken, 0)
@@ -1562,11 +1567,17 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     /** Light blur of the screen behind the sheet (Ajay 2026-12-11). Android 12+ only. */
     private fun blurBehind(window: android.view.Window) {
+        // Dark overlay behind the sheet on every phone (Ajay 2026-12-12), plus a real blur
+        // on Android 12+.
+        // Clips keep the live video above the sheet clear, so only posts get it.
+        if (arguments?.getBoolean("is_post", false) != true) return
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(0.45f)
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
         try {
             window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             val p = window.attributes
-            p.blurBehindRadius = (6 * resources.displayMetrics.density).toInt()
+            p.blurBehindRadius = (10 * resources.displayMetrics.density).toInt()
             window.attributes = p
         } catch (_: Exception) { }
     }

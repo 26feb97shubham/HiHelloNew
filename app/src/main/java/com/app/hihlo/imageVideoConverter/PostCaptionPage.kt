@@ -197,7 +197,7 @@ class PostCaptionPage private constructor(
             pager.layoutParams = lp
         }
         // The caption box takes all the height left above Upload (never over it).
-        com.app.hihlo.utils.StoryCardLayout.growCaptionBox(view.findViewById(R.id.captionBox))
+        com.app.hihlo.utils.StoryCardLayout.growCaptionBox(view.findViewById(R.id.captionBox), btnUpload)
         adapter.notifyDataSetChanged()
         // The pager was placed on the start item before the side padding existed, so the
         // selected card sat off-centre with the neighbour overlapping it and the scale of
@@ -217,10 +217,54 @@ class PostCaptionPage private constructor(
      * feed. Only when that is taller than the free space does it shrink, keeping the ratio.
      * The 3dp gradient ring sits outside the media, so the ratio is applied inside it.
      */
+    /**
+     * The single item's OWN width / height. The editor frame ratio the screen passes can
+     * differ from the prepared file (Ajay 2026-12-11 screenshot: the photo's left side was
+     * cut by centerCrop), so the card follows the real picture / video and nothing is cut.
+     */
+    private val singleRatio: Float by lazy {
+        items.singleOrNull()?.let { mediaRatio(it) }?.takeIf { it > 0f } ?: (if (ratio > 0f) ratio else 1f)
+    }
+
+    private fun mediaRatio(item: Item): Float? = try {
+        if (item.isVideo) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(activity, item.uri)
+                val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 0f
+                val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 0f
+                val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                if (w <= 0f || h <= 0f) null else if (rot == 90 || rot == 270) h / w else w / h
+            } finally {
+                try { r.release() } catch (_: Exception) {}
+            }
+        } else {
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            activity.contentResolver.openInputStream(item.uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+            val rotated = activity.contentResolver.openInputStream(item.uri)?.use {
+                when (android.media.ExifInterface(it).getAttributeInt(
+                    android.media.ExifInterface.TAG_ORIENTATION,
+                    android.media.ExifInterface.ORIENTATION_NORMAL
+                )) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90,
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270,
+                    android.media.ExifInterface.ORIENTATION_TRANSPOSE,
+                    android.media.ExifInterface.ORIENTATION_TRANSVERSE -> true
+                    else -> false
+                }
+            } ?: false
+            val w = o.outWidth.toFloat()
+            val h = o.outHeight.toFloat()
+            if (w <= 0f || h <= 0f) null else if (rotated) h / w else w / h
+        }
+    } catch (_: Exception) {
+        null
+    }
+
     private fun singleCardSize(screenW: Int, freeH: Int): Pair<Int, Int> {
         val d = activity.resources.displayMetrics.density
         val ring = 2 * (3 * d)
-        val r = if (ratio > 0f) ratio else 1f
+        val r = singleRatio
         var w = screenW - 2 * (12 * d)
         var h = (w - ring) / r + ring
         if (h > freeH) {
@@ -257,7 +301,14 @@ class PostCaptionPage private constructor(
                     border.layoutParams = border.layoutParams.apply { height = cardHeightPx }
                 }
             }
-            Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
+            // One item: the card already has the picture's ratio; fitCenter makes sure no
+            // edge is ever cut. Several items keep the filled (centerCrop) cards.
+            if (items.size == 1) {
+                holder.image.scaleType = ImageView.ScaleType.FIT_CENTER
+                Glide.with(activity).load(item.uri).fitCenter().into(holder.image)
+            } else {
+                Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
+            }
             holder.image.visibility = View.VISIBLE
             holder.playerView.visibility = View.GONE
             holder.playerView.player = null

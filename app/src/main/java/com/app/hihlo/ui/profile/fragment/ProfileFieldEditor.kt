@@ -265,7 +265,7 @@ object ProfileFieldEditor {
     fun showDiscardDialog(context: Context, onDiscard: () -> Unit) {
         val d = context.resources.displayMetrics.uiDensity
         fun dp(v: Int) = (v * d).toInt()
-        val font = { weight: Int -> com.app.hihlo.utils.AppFont.weight(weight) }
+        val font = { id: Int -> ResourcesCompat.getFont(context, id) }
         val dialog = Dialog(context)
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -286,13 +286,13 @@ object ProfileFieldEditor {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(top) })
         }
-        text("Discard changes?", 17f, Color.WHITE, 700, 0)
-        text("If you go back now, you will lose your changes.", 14f, Color.parseColor("#C8C8CC"), 400, 6)
-        text("Discard changes", 15f, context.getColor(R.color.theme), 700, 18).apply {
+        text("Discard changes?", 17f, Color.WHITE, R.font.app_font_bold, 0)
+        text("If you go back now, you will lose your changes.", 14f, Color.parseColor("#C8C8CC"), R.font.app_font_regular, 6)
+        text("Discard changes", 15f, context.getColor(R.color.theme), R.font.app_font_bold, 18).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss(); onDiscard() }
         }
-        text("Keep editing", 15f, Color.WHITE, 500, 0).apply {
+        text("Keep editing", 15f, Color.WHITE, R.font.app_font_medium, 0).apply {
             minHeight = dp(44)
             setOnClickListener { dialog.dismiss() }
         }

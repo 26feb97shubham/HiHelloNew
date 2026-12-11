@@ -24,7 +24,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/app_font_regular"
             android:textSize="17sp"
             android:text="Pretending to be someone"
             android:textColor="#BFBBBB" />

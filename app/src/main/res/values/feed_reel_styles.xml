@@ -13,8 +13,7 @@
         <item name="android:paddingStart">@dimen/_10sdp</item>
         <item name="android:paddingEnd">@dimen/_10sdp</item>
         <item name="android:background">@drawable/bg_follow_pill</item>
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
         <item name="android:text">@string/follow_pill_follow</item>

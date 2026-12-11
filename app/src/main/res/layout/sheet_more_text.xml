@@ -23,8 +23,7 @@
         android:layout_marginStart="@dimen/_15sdp"
         android:layout_marginEnd="@dimen/_15sdp"
         android:layout_marginBottom="@dimen/_6sdp"
-        android:fontFamily="sans-serif"
-        android:textFontWeight="600"
+        android:fontFamily="@font/app_font_semibold"
         android:text="Caption"
         android:textColor="#FFFFFF"
         android:textSize="16sp" />
@@ -42,7 +41,7 @@
             android:layout_height="wrap_content"
             android:paddingStart="@dimen/_15sdp"
             android:paddingEnd="@dimen/_15sdp"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/app_font_regular"
             android:lineSpacingExtra="3dp"
             android:textColor="#FFFFFF"
             android:textIsSelectable="false"

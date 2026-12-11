@@ -42,7 +42,6 @@
         android:layout_marginTop="@dimen/_3sdp"
         android:textColor="@color/white"
         android:textSize="11sp"
-        android:fontFamily="sans-serif"
-        android:textFontWeight="500"
+        android:fontFamily="@font/app_font_medium"
         android:text="Normal" />
 </LinearLayout>

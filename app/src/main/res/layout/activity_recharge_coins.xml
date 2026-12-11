@@ -35,8 +35,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:text="Wallet"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:textColor="@color/white"
                 android:textSize="22sp"
                 app:layout_constraintTop_toTopOf="parent"
@@ -68,8 +67,7 @@
                     android:textColor="@color/white"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/app_font_semibold"
                     android:textSize="20sp"
                     android:text="" />
             </LinearLayout>
@@ -102,8 +100,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Purchase Coins"
-                        android:fontFamily="sans-serif"
-                        android:textFontWeight="600"
+                        android:fontFamily="@font/app_font_semibold"
                         android:textColor="@color/white"
                         android:textSize="15sp" />
 
@@ -115,8 +112,7 @@
                         android:paddingVertical="@dimen/_4sdp"
                         android:background="@drawable/background_theme_color_border"
                         android:text="Withdraw"
-                        android:fontFamily="sans-serif"
-                        android:textFontWeight="600"
+                        android:fontFamily="@font/app_font_semibold"
                         android:textColor="@color/theme"
                         android:textSize="12sp"
                         android:visibility="gone" />
@@ -130,7 +126,7 @@
                     android:layout_marginTop="@dimen/_3sdp"
                     android:text="The final amount includes taxes (18% GST)"
                     android:textColor="@color/textDescColor"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="@font/app_font_regular"
                     android:textSize="12sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -154,8 +150,7 @@
                     android:layout_marginStart="@dimen/_12sdp"
                     android:layout_marginTop="@dimen/_15sdp"
                     android:text="Wallet History"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/app_font_semibold"
                     android:textColor="@color/white"
                     android:textSize="15sp" />
 

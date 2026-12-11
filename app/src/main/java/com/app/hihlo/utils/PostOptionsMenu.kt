@@ -116,7 +116,7 @@ object PostOptionsMenu {
         var picked = false
         popup.setOnDismissListener { if (!picked) onClosed() }
 
-        val font = com.app.hihlo.utils.AppFont.semibold
+        val font = ResourcesCompat.getFont(ctx, R.font.app_font_semibold)
         rows.forEachIndexed { i, r ->
             val icon = r.icon; val label = r.label; val action = r.action
             val isLast = i == rows.lastIndex
@@ -212,7 +212,7 @@ object PostOptionsMenu {
             text = message
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = com.app.hihlo.utils.AppFont.medium ?: Typeface.DEFAULT
+            typeface = ResourcesCompat.getFont(activity, R.font.app_font_medium) ?: Typeface.DEFAULT
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(14f); marginEnd = dp(12f)
         })
@@ -226,7 +226,7 @@ object PostOptionsMenu {
                 text = "Undo"
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                typeface = com.app.hihlo.utils.AppFont.semibold ?: Typeface.DEFAULT_BOLD
+                typeface = ResourcesCompat.getFont(activity, R.font.app_font_semibold) ?: Typeface.DEFAULT_BOLD
                 setPadding(dp(6f), dp(6f), dp(2f), dp(6f))
                 setOnClickListener { hide(); onUndo() }
             })

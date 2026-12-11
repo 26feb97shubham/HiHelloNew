@@ -28,8 +28,7 @@
                 android:text="@string/info"
                 android:textColor="@color/white"
                 android:textSize="22sp"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600" />
+                android:fontFamily="@font/app_font_semibold" />
         </LinearLayout>
 
         <LinearLayout
@@ -45,7 +44,7 @@
                 android:paddingVertical="@dimen/_12sdp"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/app_font_regular"
                 android:text="@string/about_us" />
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/contact_us"
@@ -54,7 +53,7 @@
                 android:paddingVertical="@dimen/_12sdp"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/app_font_regular"
                 android:text="@string/contact_us" />
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/terms_and_conditions"
@@ -63,7 +62,7 @@
                 android:paddingVertical="@dimen/_12sdp"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/app_font_regular"
                 android:text="@string/terms_and_conditions" />
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/privacy_policy"
@@ -72,7 +71,7 @@
                 android:paddingVertical="@dimen/_12sdp"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/app_font_regular"
                 android:text="@string/privacy_policy" />
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/faq"
@@ -81,7 +80,7 @@
                 android:paddingVertical="@dimen/_12sdp"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@font/app_font_regular"
                 android:text="@string/faq" />
         </LinearLayout>
     </LinearLayout>

@@ -297,7 +297,7 @@ class AdapterCommentsReply(
         val density = context.resources.displayMetrics.uiDensity
         val dpValue = 13.5f * (scaledDensity / density)
         val context = textView.context
-        val mentionTypeface: Typeface? = com.app.hihlo.utils.AppFont.semibold
+        val mentionTypeface: Typeface? = ResourcesCompat.getFont(context, R.font.app_font_semibold)
         val rawComment = reply.reply
         if (rawComment.isNullOrEmpty()) {
             textView.text = ""

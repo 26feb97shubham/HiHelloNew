@@ -18,8 +18,7 @@
             android:gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:textSize="15sp"
-            android:fontFamily="sans-serif"
-            android:textFontWeight="600"
+            android:fontFamily="@font/app_font_semibold"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -70,7 +69,7 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
 
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/app_font_regular"
 
                         android:textSize="17sp"/>
 
@@ -81,7 +80,7 @@
                         android:layout_marginStart="@dimen/_8sdp"
                         android:text="Coins"
                         android:textColor="@color/white"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="@font/app_font_regular"
                         android:textSize="15sp"                        android:visibility="visible"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -97,8 +96,7 @@
                     android:id="@+id/timeView"
                     android:textColor="@color/white_DADADA"
                     android:layout_marginTop="@dimen/_2sdp"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="300"
+                    android:fontFamily="@font/app_font_light"
                     android:textSize="9sp"/>
             </androidx.constraintlayout.widget.ConstraintLayout>
             <androidx.appcompat.widget.AppCompatTextView

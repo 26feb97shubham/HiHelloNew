@@ -22,8 +22,7 @@
         android:textColor="@color/white"
         android:textSize="14sp"
         android:singleLine="true"
-        android:fontFamily="sans-serif"
-        android:textFontWeight="500"
+        android:fontFamily="@font/app_font_medium"
         android:text="" />
 
 </LinearLayout>

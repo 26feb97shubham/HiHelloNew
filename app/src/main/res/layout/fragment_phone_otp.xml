@@ -42,8 +42,7 @@
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"/>
+                    android:fontFamily="@font/app_font_semibold"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -66,8 +65,7 @@
                     android:textColor="@color/white"
                     android:layout_marginTop="@dimen/_31sdp"
                     android:textSize="24sp"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="700"
+                    android:fontFamily="@font/app_font_bold"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"/>
@@ -81,7 +79,7 @@
                     android:layout_marginTop="@dimen/_12sdp"
                     android:textSize="16sp"
                     app:layout_constraintTop_toBottomOf="@id/tvCheckEmail"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="@font/app_font_regular"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"/>
 
@@ -191,8 +189,7 @@
                         android:textColor="@color/white"
                         android:text="Didn't recieve otp?"
                         android:textSize="16sp"
-                        android:fontFamily="sans-serif"
-                        android:textFontWeight="600"/>
+                        android:fontFamily="@font/app_font_semibold"/>
                     <LinearLayout
                         android:id="@+id/llResendCode"
                         android:layout_width="wrap_content"
@@ -206,8 +203,7 @@
                             android:text="0:00"
                             android:textSize="16sp"
                             android:visibility="gone"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="600"/>
+                            android:fontFamily="@font/app_font_semibold"/>
                         <androidx.appcompat.widget.AppCompatTextView
                             android:id="@+id/tvResend"
                             android:layout_width="wrap_content"
@@ -216,8 +212,7 @@
                             android:textColor="@color/theme"
                             android:text="Resend"
                             android:textSize="16sp"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="600"/>
+                            android:fontFamily="@font/app_font_semibold"/>
                     </LinearLayout>
 
 

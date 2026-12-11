@@ -32,8 +32,7 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:text="Verification Status"
                 android:textColor="@color/white"
@@ -62,8 +61,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="25sp"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:text="Your Profile is under review "
                 android:textColor="@color/white"/>
             <androidx.appcompat.widget.AppCompatTextView
@@ -71,8 +69,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="18sp"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="500"
+                android:fontFamily="@font/app_font_medium"
                 android:text="Please wait for 24 hours"
                 android:textColor="@color/white"/>
         </LinearLayout>
@@ -93,8 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="24sp"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:text=" Your profile is verified"
                 android:textColor="@color/white"/>
 
@@ -102,8 +98,7 @@
         <com.google.android.material.button.MaterialButton
             android:backgroundTint="@color/theme"
             style="@style/MyButtonStyle"
-            android:fontFamily="sans-serif"
-            android:textFontWeight="500"
+            android:fontFamily="@font/app_font_medium"
             android:textSize="18sp"
             android:id="@+id/exitButton"
             android:layout_width="match_parent"

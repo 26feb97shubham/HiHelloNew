@@ -106,7 +106,7 @@
             android:layout_marginStart="@dimen/_6sdp"
             android:layout_marginEnd="@dimen/_6sdp"
             android:ellipsize="end"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/app_font_regular"
             android:lineSpacingExtra="2dp"
             android:textColor="@color/white"
             android:textSize="13sp"

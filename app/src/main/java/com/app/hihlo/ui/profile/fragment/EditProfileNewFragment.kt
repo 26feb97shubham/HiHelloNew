@@ -579,7 +579,7 @@ class EditProfileNewFragment : Fragment() {
             text = "Change profile photo"
             setTextColor(Color.WHITE)
             textSize = 17f
-            typeface = com.app.hihlo.utils.AppFont.semibold
+            typeface = resources.getFont(R.font.app_font_semibold)
             setPadding(dp(4), 0, 0, dp(6))
         })
         fun row(icon: Int, label: String, onClick: () -> Unit) {
@@ -598,7 +598,7 @@ class EditProfileNewFragment : Fragment() {
                     text = label
                     setTextColor(Color.WHITE)
                     textSize = 15f
-                    typeface = com.app.hihlo.utils.AppFont.medium
+                    typeface = resources.getFont(R.font.app_font_medium)
                 }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
                 setOnClickListener {
                     dialog.dismiss()

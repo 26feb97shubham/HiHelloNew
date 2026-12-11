@@ -28,8 +28,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_8sdp"
             android:layout_marginBottom="@dimen/_5sdp"
-            android:fontFamily="sans-serif"
-            android:textFontWeight="600"
+            android:fontFamily="@font/app_font_semibold"
             android:text="Choose Feed"
             android:textColor="#E6E6EA"
             android:textSize="10.5sp" />

@@ -27,8 +27,7 @@
                     android:id="@+id/title1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/app_font_semibold"
                     android:textSize="18sp"
                     android:textColor="@color/white" />
 
@@ -44,8 +43,7 @@
                     android:id="@+id/title2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/app_font_semibold"
                     android:textSize="18sp"
                     android:textColor="@color/white" />
             </LinearLayout>

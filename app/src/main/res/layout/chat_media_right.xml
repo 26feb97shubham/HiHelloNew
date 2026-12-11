@@ -16,8 +16,7 @@
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
             android:textSize="15sp"
-            android:fontFamily="sans-serif"
-            android:textFontWeight="600"
+            android:fontFamily="@font/app_font_semibold"
             android:textColor="@color/white_40"
             android:visibility="gone"
             android:paddingVertical="@dimen/_8sdp"
@@ -90,8 +89,7 @@
                 android:text="data"
                 android:textSize="9sp"
                 android:textColor="#DADADA"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="300"
+                android:fontFamily="@font/app_font_light"
                 android:layout_marginEnd="@dimen/_8sdp"
                 android:layout_marginBottom="@dimen/_4sdp"
                 app:layout_constraintEnd_toStartOf="@id/statusIcon"/>

@@ -27,7 +27,7 @@
             android:drawableStart="@drawable/search_icon"
             android:drawablePadding="@dimen/_8sdp"
             android:padding="@dimen/_8sdp"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/app_font_regular"
             android:textSize="14sp"
             android:background="@drawable/background_search_edittext"
             android:textColorHint="@color/white_DADADA"

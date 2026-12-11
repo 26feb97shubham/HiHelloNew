@@ -16,7 +16,7 @@
             android:id="@+id/tv_toast"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
+            android:fontFamily="@font/app_font_regular"
             android:gravity="center"
             android:paddingHorizontal="@dimen/_15sdp"
             android:paddingVertical="@dimen/_9sdp"

@@ -41,8 +41,7 @@
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"/>
+                    android:fontFamily="@font/app_font_semibold"/>
 
             </RelativeLayout>
 

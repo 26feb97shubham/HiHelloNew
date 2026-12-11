@@ -108,7 +108,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             text = "Stickers"
             setTextColor(Color.WHITE)
             textSize = 20f
-            typeface = com.app.hihlo.utils.AppFont.semibold
+            typeface = resources.getFont(R.font.app_font_semibold)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         titleRow.addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic_close)
@@ -140,7 +140,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10f), 0, 0, 0)
-            typeface = com.app.hihlo.utils.AppFont.regular
+            typeface = resources.getFont(R.font.app_font_regular)
         }
         search.addView(input, LinearLayout.LayoutParams(0, -1, 1f))
         root.addView(search, LinearLayout.LayoutParams(-1, dp(44f)).apply {
@@ -288,7 +288,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
                 0 -> tv.apply {
                     setTextColor(MUTED)
                     textSize = 13f
-                    typeface = com.app.hihlo.utils.AppFont.semibold
+                    typeface = resources.getFont(R.font.app_font_semibold)
                     setPadding(dp(8f), dp(14f), dp(8f), dp(4f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
                 }

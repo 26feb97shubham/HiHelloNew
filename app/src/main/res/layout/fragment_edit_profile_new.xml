@@ -45,8 +45,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_6sdp"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:gravity="start|center_vertical"
                 android:text="Edit profile"
                 android:textColor="@color/white"
@@ -122,8 +121,7 @@
                     android:paddingVertical="@dimen/_3sdp"
                     android:text="Edit picture"
                     android:textColor="@color/theme"
-                    android:fontFamily="sans-serif"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/app_font_semibold"
                     android:textSize="15sp"/>
 
                     <LinearLayout
@@ -143,8 +141,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/name"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
@@ -153,8 +150,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_you_name"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -185,8 +181,7 @@
                             android:textColor="#9A9AA0"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
 
@@ -198,8 +193,7 @@
                             android:layout_marginEnd="@dimen/_6sdp"
                             android:background="@null"
                             android:capitalize="none"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_your_user_name"
                             android:imeOptions="actionDone"
                             android:includeFontPadding="false"
@@ -227,8 +221,7 @@
                             android:id="@+id/usernameWarning"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textColor="@color/theme"
                             android:textSize="12sp"
                             android:visibility="gone"
@@ -260,8 +253,7 @@
                             android:text="@string/bio"
                             android:textColor="#9A9AA0"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
 
@@ -271,8 +263,7 @@
                             android:layout_height="wrap_content"
                             android:text="0/150"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         </LinearLayout>
@@ -283,8 +274,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/it_s_like_what_i_have"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -317,8 +307,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/gender"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
@@ -357,8 +346,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_15sdp"
-                        android:fontFamily="sans-serif"
-                        android:textFontWeight="600"
+                        android:fontFamily="@font/app_font_semibold"
                         android:text="Personal information"
                         android:textColor="@color/white"
                         android:textSize="16sp" />
@@ -380,8 +368,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/phone_number"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
@@ -390,8 +377,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_your_phone_number"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -420,8 +406,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/dob"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
@@ -430,8 +415,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_your_date_of_birth"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -460,8 +444,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/email"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
@@ -470,8 +453,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_your_email"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -501,8 +483,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/country"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <androidx.appcompat.widget.AppCompatEditText
@@ -511,8 +492,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_3sdp"
                             android:background="@null"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:hint="@string/enter_your_country"
                             android:includeFontPadding="false"
                             android:padding="0dp"
@@ -539,8 +519,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/city"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
@@ -555,8 +534,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="@dimen/_22sdp"
                                 android:layout_weight="1"
-                                android:fontFamily="sans-serif"
-                                android:textFontWeight="500"
+                                android:fontFamily="@font/app_font_medium"
                                 android:gravity="center_vertical"
                                 android:maxLines="1"
                                 android:textColor="@color/white"
@@ -587,8 +565,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/topic"
                             android:textColor="#9A9AA0"
-                            android:fontFamily="sans-serif"
-                            android:textFontWeight="500"
+                            android:fontFamily="@font/app_font_medium"
                             android:textSize="13sp"
                             android:includeFontPadding="false"/>
                         <LinearLayout
@@ -603,8 +580,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="@dimen/_22sdp"
                                 android:layout_weight="1"
-                                android:fontFamily="sans-serif"
-                                android:textFontWeight="500"
+                                android:fontFamily="@font/app_font_medium"
                                 android:gravity="center_vertical"
                                 android:maxLines="1"
                                 android:hint="@string/choose_your_interest"
@@ -647,8 +623,7 @@
                 android:text="Save"
                 android:textColor="@color/white"
                 app:backgroundTint="@color/theme"
-                android:fontFamily="sans-serif"
-                android:textFontWeight="600"
+                android:fontFamily="@font/app_font_semibold"
                 android:textSize="16sp"
                 android:textAllCaps="false"/>
 

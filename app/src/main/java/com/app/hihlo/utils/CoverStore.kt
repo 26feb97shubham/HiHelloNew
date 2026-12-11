@@ -5,10 +5,9 @@ import android.graphics.BitmapFactory
 import java.io.File
 
 /**
- * Profile cover kept on this phone (Ajay, 2026-12-08): the cover must never become a post
- * or be uploaded anywhere, and the backend has no cover API yet. So your own cover photo
- * is stored in the app's files and shown from there.
- * When the backend adds a cover field, upload it there and read it back instead.
+ * Profile cover kept on this phone (Ajay, 2026-12-08): the cover must never become a post.
+ * Your own cover is stored in the app's files and shown from there instantly; CoverSync
+ * also sends it to the server (update-cover-photo, 2026-12-11) so others can see it.
  */
 object CoverStore {
     private const val PREFS = "profile_cover"

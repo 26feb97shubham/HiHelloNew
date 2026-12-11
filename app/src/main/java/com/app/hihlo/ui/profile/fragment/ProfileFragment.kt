@@ -680,6 +680,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myId) else null
         val remote = details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+        // Ajay (2026-12-11): others must see your cover, so your phone cover is sent to the
+        // server (CoverSync; skipped when this exact file was already accepted).
+        if (own && local != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, local)
         // Root cause #2 (2026-12-09): applyCover runs again on EVERY profile / posts response
         // (setProfileMediaViewPager -> applyCover), and it used to collapse + reload the cover
         // each time. So a cover the user had just opened snapped back to 150dp (and the image
@@ -863,7 +866,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             hit(b.coverCameraButton) || hit(b.profileCardView))
     }
 
-    /** The cropped cover becomes your cover; nothing is posted or uploaded. */
+    /**
+     * The cropped cover becomes your cover. It is never a post; the file goes to media storage
+     * and its URL to update-cover-photo (CoverSync, called from applyCover) so others see it.
+     */
     private fun saveCover(cropped: File) {
         val ctx = context ?: return
         val saved = com.app.hihlo.utils.CoverStore.save(ctx, myUserIdForCover(), cropped)

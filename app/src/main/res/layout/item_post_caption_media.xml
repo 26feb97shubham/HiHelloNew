@@ -48,13 +48,13 @@
                 android:background="@drawable/bg_story_duration_pill"
                 android:drawableEnd="@drawable/ic_story_caption_video"
                 android:drawablePadding="@dimen/_5sdp"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/_8sdp"
                 android:paddingVertical="@dimen/_4sdp"
                 android:text="00:00"
                 android:textColor="@color/white"
-                android:textSize="13sp"
+                android:textSize="15.5sp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView

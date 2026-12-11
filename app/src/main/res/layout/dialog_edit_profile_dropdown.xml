@@ -24,7 +24,7 @@
         android:paddingHorizontal="@dimen/_9sdp"
         android:textColor="@color/white"
         android:textColorHint="#8E8E96"
-        android:textSize="14sp" />
+        android:textSize="16.5sp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCities"

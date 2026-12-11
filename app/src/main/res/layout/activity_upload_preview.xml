@@ -74,7 +74,7 @@
         android:fontFamily="@font/app_font_bold"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="17sp"
+        android:textSize="21sp"
         app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="@id/avatarBox"
         app:layout_constraintEnd_toStartOf="@id/ivVerified"
@@ -104,7 +104,7 @@
         android:fontFamily="@font/app_font_regular"
         android:text="0s"
         android:textColor="#99FFFFFF"
-        android:textSize="15sp"
+        android:textSize="13.5sp"
         app:layout_constraintBottom_toBottomOf="@id/tvName"
         app:layout_constraintEnd_toStartOf="@id/ivClose"
         app:layout_constraintStart_toEndOf="@id/ivVerified"
@@ -186,7 +186,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="Uploading Story"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="21sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvPercent"
@@ -210,9 +210,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_8sdp"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="#D0D0DC"
-            android:textSize="15sp"
+            android:textSize="13.5sp"
             tools:text="Preparing video&#x2026;" />
     </LinearLayout>
 

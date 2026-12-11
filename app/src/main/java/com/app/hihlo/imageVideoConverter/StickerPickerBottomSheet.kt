@@ -107,7 +107,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
         titleRow.addView(TextView(ctx).apply {
             text = "Stickers"
             setTextColor(Color.WHITE)
-            textSize = 20f
+            textSize = 21f
             typeface = resources.getFont(R.font.app_font_semibold)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         titleRow.addView(ImageView(ctx).apply {
@@ -136,7 +136,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             hint = "Search: heart, fire, smile, dog…"
             setHintTextColor(MUTED)
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 16f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10f), 0, 0, 0)
@@ -287,7 +287,7 @@ class StickerPickerBottomSheet : BottomSheetDialogFragment() {
             when (viewType) {
                 0 -> tv.apply {
                     setTextColor(MUTED)
-                    textSize = 13f
+                    textSize = 15.5f
                     typeface = resources.getFont(R.font.app_font_semibold)
                     setPadding(dp(8f), dp(14f), dp(8f), dp(4f))
                     layoutParams = RecyclerView.LayoutParams(-1, -2)

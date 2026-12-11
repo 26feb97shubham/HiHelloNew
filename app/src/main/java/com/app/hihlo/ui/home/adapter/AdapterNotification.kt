@@ -106,7 +106,7 @@ class AdapterNotification(
                         override fun updateDrawState(ds: TextPaint) {
                             ds.color = highlight
                             ds.isUnderlineText = false
-                            ds.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                            ds.typeface = Typeface.create(ds.typeface, Typeface.BOLD)
                         }
                     },
                     start,
@@ -298,7 +298,7 @@ class CustomClickableSpan(
         ds.isUnderlineText = false
         ds.color = color
         if (isBold) {
-            ds.typeface = Typeface.DEFAULT_BOLD
+            ds.typeface = Typeface.create(ds.typeface, Typeface.BOLD)
         }
     }
 }

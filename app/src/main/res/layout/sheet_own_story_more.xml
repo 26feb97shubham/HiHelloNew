@@ -37,6 +37,7 @@
             android:layout_marginStart="@dimen/_17sdp"
             android:text="Delete"
             android:textColor="#FF3B5C"
+            android:fontFamily="@font/app_font_regular"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -70,6 +71,7 @@
             android:layout_marginStart="@dimen/_17sdp"
             android:text="Save photo"
             android:textColor="#FFFFFF"
+            android:fontFamily="@font/app_font_regular"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -102,6 +104,7 @@
             android:layout_marginStart="@dimen/_17sdp"
             android:text="Share"
             android:textColor="#FFFFFF"
+            android:fontFamily="@font/app_font_regular"
             android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

@@ -35,7 +35,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="Create account"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="21sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -48,12 +48,12 @@
             android:layout_marginEnd="@dimen/_12sdp"
             android:background="@drawable/background_10dp_corner_round"
             android:backgroundTint="@color/theme"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_5sdp"
             android:text="Next"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="15.5sp"
             app:layout_constraintBottom_toBottomOf="@+id/tv_create_an_account"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/tv_create_an_account" />
@@ -67,7 +67,7 @@
             android:fontFamily="@font/app_font_regular"
             android:text="Step 1 of 5"
             android:textColor="#999999"
-            android:textSize="13sp"
+            android:textSize="13.5sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tv_create_an_account" />
@@ -108,7 +108,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="What's your name?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -151,7 +151,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="Pick a username"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -205,7 +205,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="What's your email?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -248,7 +248,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="What's your mobile number?"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -292,7 +292,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:text="Set a password"
                         android:textColor="@color/white"
-                        android:textSize="20sp"
+                        android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
@@ -337,7 +337,7 @@
                         android:fontFamily="@font/app_font_regular"
                         android:text="Your password should be at least 8 characters long."
                         android:textColor="#AAAAAA"
-                        android:textSize="12sp"
+                        android:textSize="13.5sp"
                         app:layout_constraintTop_toBottomOf="@+id/et_password"
                         app:layout_constraintStart_toStartOf="parent" />
 
@@ -348,10 +348,10 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_18sdp"
                         android:layout_marginTop="@dimen/_15sdp"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:text="Confirm Password"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="15.5sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvPasswordHint" />
 

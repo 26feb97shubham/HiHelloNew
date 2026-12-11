@@ -32,7 +32,7 @@
                 android:layout_marginVertical="@dimen/_12sdp"
                 android:text="Converting : Please Wait"
                 android:textColor="@color/white"
-                android:textSize="@dimen/dp_16"
+                android:textSize="15.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

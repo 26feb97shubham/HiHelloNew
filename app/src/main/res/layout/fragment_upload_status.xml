@@ -30,11 +30,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_23sdp"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:gravity="start"
                 android:text="@string/upload_status"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="@+id/backButton"
                 app:layout_constraintStart_toEndOf="@+id/backButton"
                 app:layout_constraintTop_toTopOf="@+id/backButton" />
@@ -49,7 +49,8 @@
                 android:text="Done"
                 android:textAllCaps="false"
                 android:textColor="@color/theme"
-                android:textSize="18sp"
+                android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp"
                 app:cornerRadius="@dimen/_23sdp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -99,7 +100,7 @@
                     android:fontFamily="@font/app_font_medium"
                     android:text="@string/caption"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="16sp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/view" />
 
@@ -129,7 +130,7 @@
                         android:textAlignment="viewStart"
                         android:textColor="@color/white"
                         android:textColorHint="#BFBBBB"
-                        android:textSize="15sp"
+                        android:textSize="16.5sp"
                         app:layout_constraintTop_toTopOf="parent"
                         tools:text="India" />
 
@@ -144,10 +145,10 @@
                     android:layout_marginTop="@dimen/_18sdp"
                     android:layout_marginBottom="@dimen/_25sdp"
                     android:backgroundTint="@color/theme"
-                    android:fontFamily="@font/app_font_medium"
+                    android:fontFamily="@font/app_font_bold"
                     android:paddingVertical="@dimen/_12sdp"
                     android:text="Upload"
-                    android:textSize="18sp"
+                    android:textSize="15.5sp"
                     app:layout_constraintTop_toBottomOf="@id/cl_captain"
                     app:layout_constraintBottom_toBottomOf="parent" />
 

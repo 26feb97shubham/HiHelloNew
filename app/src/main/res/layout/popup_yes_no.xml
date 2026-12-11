@@ -26,7 +26,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Delete Post"
                 android:textColor="@color/theme"
-                android:textSize="18sp" />
+                android:textSize="21sp" />
 
             <!-- Body / question text -->
             <androidx.appcompat.widget.AppCompatTextView
@@ -38,7 +38,7 @@
                 android:lineSpacingExtra="3dp"
                 android:text="Description here"
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:visibility="gone" />
 
             <!-- Invisible horizontal divider (kept for binding compat) -->
@@ -68,7 +68,7 @@
                     android:text="Yes"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     app:cornerRadius="@dimen/_18sdp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -83,7 +83,7 @@
                     android:text="No"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     app:cornerRadius="@dimen/_18sdp" />
 
             </LinearLayout>

@@ -26,8 +26,8 @@
             android:layout_height="wrap_content"
             android:text="Song Name"
             android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/tvArtistName"
@@ -35,7 +35,8 @@
             android:layout_height="wrap_content"
             android:text="Artist Name"
             android:textColor="#AAAAAA"
-            android:textSize="14sp" />
+            android:fontFamily="@font/app_font_regular"
+            android:textSize="13.5sp" />
     </LinearLayout>
 
 </LinearLayout>

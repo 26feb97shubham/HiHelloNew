@@ -302,7 +302,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="12sp"
+                    android:textSize="15.5sp"
                     android:includeFontPadding="false"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -339,14 +339,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
                         android:shadowColor="#000000"
                         android:shadowDx="0"
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="13.5sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -363,14 +363,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
                         android:shadowColor="#000000"
                         android:shadowDx="0"
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="13.5sp"
                         tools:text="19 hr" />
                 </LinearLayout>
 
@@ -394,10 +394,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
                     android:textColor="@color/white_FEFEFF"
-                    android:textSize="13sp"
+                    android:textSize="15sp"
                     android:visibility="visible"
                     app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                     app:layout_constraintStart_toStartOf="parent"
@@ -421,10 +421,10 @@
                     android:id="@+id/captionExpanded"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_regular"
                     android:maxLines="15"
                     android:textColor="@color/white_FEFEFF"
-                    android:textSize="13sp"
+                    android:textSize="15sp"
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -442,7 +442,7 @@
                     android:paddingVertical="@dimen/_2sdp"
                     android:text="Less"
                     android:textColor="@color/theme"
-                    android:textSize="13sp"
+                    android:textSize="15sp"
                     android:visibility="gone"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/captionExpanded" />

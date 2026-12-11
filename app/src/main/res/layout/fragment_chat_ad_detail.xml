@@ -41,9 +41,9 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Message"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="21sp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
         <ScrollView
             android:fillViewport="true"
@@ -69,8 +69,8 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="18sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="21sp"
                     android:text="You Need To Earn 10 Coins First To Unlock Chats"
                     android:textColor="@color/white"/>
 
@@ -81,8 +81,8 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="15sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="15.5sp"
                     android:text="Watch one Ad and earn one coin"
                     android:textColor="@color/white_DADADA"/>
 
@@ -93,8 +93,8 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="15sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="15.5sp"
                     android:text="Chat with creator 5 coins deducted"
                     android:textColor="@color/white"/>
                 <androidx.appcompat.widget.AppCompatTextView
@@ -104,8 +104,8 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="@dimen/_54sdp"
                     android:gravity="center_horizontal"
-                    android:fontFamily="@font/app_font_semibold"
-                    android:textSize="15sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="15.5sp"
                     android:text="Chat with user 2 coins deducted"
                     android:textColor="@color/white"/>
                 <LinearLayout
@@ -122,8 +122,8 @@
                         android:layout_weight="1"
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
-                        android:textSize="18sp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:textSize="15.5sp"
                         android:id="@+id/viewAdsButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -138,8 +138,8 @@
                         android:layout_weight="1"
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
-                        android:textSize="18sp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:textSize="15.5sp"
                         android:id="@+id/exitButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

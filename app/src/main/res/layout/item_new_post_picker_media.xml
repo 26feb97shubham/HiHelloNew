@@ -40,12 +40,12 @@
         android:layout_gravity="bottom|start"
         android:layout_margin="@dimen/_4sdp"
         android:background="@drawable/bg_picker_duration_pill"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_bold"
         android:includeFontPadding="false"
         android:paddingHorizontal="@dimen/_5sdp"
         android:paddingVertical="@dimen/_2sdp"
         android:textColor="#FFFFFF"
-        android:textSize="11sp"
+        android:textSize="14sp"
         android:visibility="gone" />
 
     <!-- Photo / video badge: grey circle, top-left -->
@@ -73,7 +73,7 @@
         android:gravity="center"
         android:includeFontPadding="false"
         android:textColor="#FFFFFF"
-        android:textSize="11sp"
+        android:textSize="14sp"
         android:visibility="gone" />
 
 </FrameLayout>

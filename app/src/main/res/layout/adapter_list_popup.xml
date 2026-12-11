@@ -16,9 +16,9 @@
                 android:id="@+id/title"
                 android:text="Block"
                 app:layout_constraintTop_toTopOf="parent"
-                android:textSize="18sp"
+                android:textSize="21sp"
                 android:textColor="@color/white"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center_horizontal"
                 android:layout_gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />

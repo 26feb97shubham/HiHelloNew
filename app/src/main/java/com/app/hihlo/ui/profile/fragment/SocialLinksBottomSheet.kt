@@ -121,7 +121,7 @@ class SocialLinksBottomSheet : BottomSheetDialogFragment() {
                 hint = "Add ${platform.name} link"
                 setHintTextColor(0xFF888888.toInt())
                 setTextColor(0xFFFFFFFF.toInt())
-                textSize = 13f
+                textSize = 16f
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 background = null
                 maxLines = 1

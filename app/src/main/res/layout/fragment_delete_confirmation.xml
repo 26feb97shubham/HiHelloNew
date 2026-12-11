@@ -38,9 +38,9 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:text="Account Settings"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="21sp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -56,8 +56,8 @@
                 android:id="@+id/deleteAccount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
-                android:textSize="16sp"
+                android:fontFamily="@font/app_font_bold"
+                android:textSize="15.5sp"
                 android:textColor="@color/white"
                 android:text="Delete Account"
                 app:layout_constraintStart_toStartOf="parent"
@@ -67,8 +67,8 @@
                 app:tint="@color/white"
                 android:layout_width="@dimen/_15sdp"
                 android:layout_height="@dimen/_15sdp"
-                android:fontFamily="@font/app_font_semibold"
-                android:textSize="16sp"
+                android:fontFamily="@font/app_font_bold"
+                android:textSize="15.5sp"
                 android:textColor="@color/white"
                 android:text="Delete Account"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -78,7 +78,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/app_font_regular"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textColor="@color/white"
                 android:text="Permanently delete your account and all associated data."
                 app:layout_constraintStart_toStartOf="parent"

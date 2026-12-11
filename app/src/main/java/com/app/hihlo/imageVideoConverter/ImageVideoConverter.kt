@@ -1632,7 +1632,7 @@ class ImageVideoConverter : AppCompatActivity() {
             chip.addView(TextView(this).apply {
                 text = com.app.hihlo.utils.PostRatio.ratioText(code)
                 setTextColor(Color.WHITE)
-                textSize = 11f
+                textSize = 14f
                 includeFontPadding = false
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.app_font_semibold)
             }, LinearLayout.LayoutParams(
@@ -1894,7 +1894,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 tag = "ai_label"
                 text = "✦ AI info"
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = 14f
                 typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.app_font_semibold)
                 setBackgroundResource(R.drawable.bg_ai_label_chip)
                 setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))

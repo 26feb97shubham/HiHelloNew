@@ -56,7 +56,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/app_font_bold"
                         android:textColor="@android:color/white"
-                        android:textSize="15sp"
+                        android:textSize="15.5sp"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:text="Creator Name" />
@@ -67,7 +67,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/app_font_regular"
                         android:textColor="#A0A0A0"
-                        android:textSize="12sp"
+                        android:textSize="13.5sp"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:text="@creator &#x2022; 2d" />
@@ -103,7 +103,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/app_font_regular"
                     android:textColor="#E8E8E8"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:lineSpacingExtra="4dp"
                     android:textIsSelectable="true"
                     android:text="Caption text will appear here..." />

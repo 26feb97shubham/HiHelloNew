@@ -48,7 +48,8 @@
                         android:layout_marginStart="@dimen/_6sdp"
                         android:text="Audio Call "
                         android:textColor="@android:color/white"
-                        android:textSize="18sp" />
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="16.5sp" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:layout_gravity="end"
                         android:id="@+id/audioCoinImage"
@@ -89,7 +90,8 @@
                         android:layout_marginStart="@dimen/_6sdp"
                         android:text="Video Call "
                         android:textColor="@android:color/white"
-                        android:textSize="18sp" />
+                        android:fontFamily="@font/app_font_regular"
+            android:textSize="16.5sp" />
                     <androidx.appcompat.widget.AppCompatImageView
                         android:layout_gravity="end"
                         android:id="@+id/videoCoinImage"

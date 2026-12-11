@@ -136,7 +136,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="13.5sp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
@@ -176,10 +176,9 @@
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="12.5sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -197,10 +196,9 @@
                         android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_bold"
-                        android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="12.5sp"
                         tools:text="19 hr" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -254,7 +252,8 @@
                     android:layout_marginStart="@dimen/_4sdp"
                     android:text="65"
                     android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:fontFamily="@font/app_font_regular"
+            android:textSize="16sp" />
 
             </LinearLayout>
 

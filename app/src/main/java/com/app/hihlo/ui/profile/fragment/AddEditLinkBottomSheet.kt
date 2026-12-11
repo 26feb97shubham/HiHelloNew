@@ -248,7 +248,7 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
                 val view = super.getView(position, convertView, parent)
                 val tv = view.findViewById<android.widget.TextView>(android.R.id.text1)
                 tv.setTextColor(android.graphics.Color.WHITE)
-                tv.textSize = 15f
+                tv.textSize = 16f
                 tv.setPadding(
                     (20f * resources.displayMetrics.uiDensity).toInt(),
                     (14f * resources.displayMetrics.uiDensity).toInt(),
@@ -263,7 +263,7 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
         val titleView = android.widget.TextView(requireContext()).apply {
             text = "Select Link Icon / Image"
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 17f
+            textSize = 21f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_bold)
             setPadding(
                 (20f * resources.displayMetrics.uiDensity).toInt(),

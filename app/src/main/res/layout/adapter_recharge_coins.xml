@@ -34,8 +34,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/white"
-                android:fontFamily="@font/app_font_semibold"
-                android:textSize="10sp"
+                android:fontFamily="@font/app_font_bold"
+                android:textSize="12.5sp"
                 android:text="Popular" />
 
             <LinearLayout
@@ -63,7 +63,7 @@
                     android:layout_marginTop="@dimen/_5sdp"
                     android:textColor="@color/white"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     android:text="100" />
             </LinearLayout>
 
@@ -76,7 +76,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/theme"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="14sp"
+                android:textSize="15.5sp"
                 android:text="&#x20B9;100"
                 app:layout_constraintTop_toBottomOf="@id/coinNumberLayout"
                 app:layout_constraintStart_toStartOf="parent"

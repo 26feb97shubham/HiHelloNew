@@ -17,8 +17,8 @@
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="15sp"
-            android:fontFamily="@font/app_font_semibold"
+            android:textSize="13.5sp"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white_40"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -54,7 +54,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="17sp"/>
+                    android:textSize="16.5sp"/>
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_marginStart="@dimen/_8sdp"
@@ -64,7 +64,7 @@
                     android:text="Coins"
                     android:textColor="@color/white"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="15sp"                    android:visibility="visible"
+                    android:textSize="16sp"                    android:visibility="visible"
                     app:layout_constraintTop_toTopOf="@id/coin_image"
                     app:layout_constraintBottom_toBottomOf="@id/coin_image"
 
@@ -78,8 +78,8 @@
                     android:text="Today, 8.36pm"
                     android:id="@+id/timeView"
                     android:textColor="@color/white_DADADA"
-                    android:fontFamily="@font/app_font_light"
-                    android:textSize="9sp"/>
+                    android:fontFamily="@font/app_font_regular"
+                    android:textSize="13sp"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

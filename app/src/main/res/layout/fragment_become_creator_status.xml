@@ -32,11 +32,11 @@
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:text="Verification Status"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/backButton"
@@ -60,16 +60,16 @@
                 android:layout_marginTop="@dimen/_13sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="25sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:textSize="21sp"
+                android:fontFamily="@font/app_font_bold"
                 android:text="Your Profile is under review "
                 android:textColor="@color/white"/>
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_marginTop="@dimen/_22sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="18sp"
-                android:fontFamily="@font/app_font_medium"
+                android:textSize="16.5sp"
+                android:fontFamily="@font/app_font_regular"
                 android:text="Please wait for 24 hours"
                 android:textColor="@color/white"/>
         </LinearLayout>
@@ -89,8 +89,8 @@
                 android:layout_marginTop="@dimen/_13sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="24sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:textSize="21sp"
+                android:fontFamily="@font/app_font_bold"
                 android:text=" Your profile is verified"
                 android:textColor="@color/white"/>
 
@@ -98,8 +98,8 @@
         <com.google.android.material.button.MaterialButton
             android:backgroundTint="@color/theme"
             style="@style/MyButtonStyle"
-            android:fontFamily="@font/app_font_medium"
-            android:textSize="18sp"
+            android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp"
             android:id="@+id/exitButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

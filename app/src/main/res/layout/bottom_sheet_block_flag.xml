@@ -42,9 +42,9 @@
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="21sp"
                         android:text="Block" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -57,7 +57,7 @@
                     android:layout_marginHorizontal="@dimen/_15sdp"
                     android:fontFamily="@font/app_font_regular"
                     android:textColor="@color/white"
-                    android:textSize="18sp"
+                    android:textSize="16.5sp"
                     android:text="Please select a reason:" />
 
                 <androidx.recyclerview.widget.RecyclerView

@@ -39,7 +39,7 @@
                 android:maxLines="1"
                 android:textColor="#E4E4E7"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:includeFontPadding="false"/>
         </LinearLayout>
     </FrameLayout>

@@ -22,7 +22,7 @@
         android:fontFamily="@font/app_font_bold"
         android:text="Music"
         android:textColor="@color/white"
-        android:textSize="18sp" />
+        android:textSize="21sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -68,7 +68,8 @@
         android:textColorHint="#888888"
         android:textColor="@color/white"
         android:padding="@dimen/_9sdp"
-        android:textSize="14sp"
+        android:fontFamily="@font/app_font_regular"
+            android:textSize="16.5sp"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:maxLines="1" />

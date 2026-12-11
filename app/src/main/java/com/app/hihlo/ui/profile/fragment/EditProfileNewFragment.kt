@@ -578,7 +578,7 @@ class EditProfileNewFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "Change profile photo"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 21f
             typeface = resources.getFont(R.font.app_font_semibold)
             setPadding(dp(4), 0, 0, dp(6))
         })
@@ -597,7 +597,7 @@ class EditProfileNewFragment : Fragment() {
                 addView(TextView(ctx).apply {
                     text = label
                     setTextColor(Color.WHITE)
-                    textSize = 15f
+                    textSize = 16f
                     typeface = resources.getFont(R.font.app_font_medium)
                 }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
                 setOnClickListener {

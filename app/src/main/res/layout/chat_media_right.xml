@@ -15,8 +15,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
-            android:textSize="15sp"
-            android:fontFamily="@font/app_font_semibold"
+            android:textSize="13.5sp"
+            android:fontFamily="@font/app_font_regular"
             android:textColor="@color/white_40"
             android:visibility="gone"
             android:paddingVertical="@dimen/_8sdp"
@@ -87,9 +87,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="data"
-                android:textSize="9sp"
+                android:textSize="13sp"
                 android:textColor="#DADADA"
-                android:fontFamily="@font/app_font_light"
+                android:fontFamily="@font/app_font_regular"
                 android:layout_marginEnd="@dimen/_8sdp"
                 android:layout_marginBottom="@dimen/_4sdp"
                 app:layout_constraintEnd_toStartOf="@id/statusIcon"/>

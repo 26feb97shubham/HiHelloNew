@@ -137,8 +137,8 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textColor="@color/white"
-                            android:fontFamily="@font/app_font_bold"
-                            android:textSize="15.3sp"/>
+                            android:fontFamily="@font/app_font_medium"
+                            android:textSize="16sp"/>
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/verifiedNameTick"
@@ -158,8 +158,8 @@
                         android:textColor="#D4D4D8"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/nameRow"
-                        android:fontFamily="@font/app_font_medium"
-                        android:textSize="13.7sp"/>
+                        android:fontFamily="@font/app_font_regular"
+                        android:textSize="13.5sp"/>
 
                     <!-- Gender | City | Country | Topic, one row with dividers -->
                     <androidx.recyclerview.widget.RecyclerView
@@ -233,8 +233,8 @@
                                 android:layout_height="wrap_content"
                                 android:text="+ Link"
                                 android:textColor="#E0E0E0"
-                                android:fontFamily="@font/app_font_medium"
-                                android:textSize="13sp"/>
+                                android:fontFamily="@font/app_font_bold"
+                                android:textSize="12.5sp"/>
                         </LinearLayout>
 
                     </LinearLayout>
@@ -265,8 +265,8 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler"
                         app:layout_goneMarginEnd="@dimen/_12sdp"
-                        android:fontFamily="@font/app_font_medium"
-                        android:textSize="14sp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:textSize="16sp"
                         android:lineSpacingExtra="4dp"/>
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -395,12 +395,12 @@
                         android:layout_marginEnd="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/black_303030"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
                         android:paddingVertical="@dimen/_7sdp"
                         android:text="Follow"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="15.5sp"
                         app:layout_constraintEnd_toStartOf="@id/guidelineHalfTwo"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -412,12 +412,12 @@
                         android:layout_marginStart="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/theme"
-                        android:fontFamily="@font/app_font_semibold"
+                        android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
                         android:paddingVertical="@dimen/_7sdp"
                         android:text="Message"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="15.5sp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/guidelineHalfTwo"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -465,10 +465,10 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_bold"
                             android:text="Edit Profile"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="15.5sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -496,10 +496,10 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_bold"
                             android:text="Share"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="15.5sp" />
                     </LinearLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 

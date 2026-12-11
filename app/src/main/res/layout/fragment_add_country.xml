@@ -34,7 +34,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="@string/add_current_city"
             android:textColor="@color/white"
-            android:textSize="@dimen/dp_24"
+            android:textSize="21sp"
             app:layout_constraintStart_toStartOf="@id/guidelineStart"
             app:layout_constraintTop_toBottomOf="@id/iv_back" />
 
@@ -103,7 +103,7 @@
             android:fontFamily="@font/app_font_bold"
             android:text="@string/no_city_found"
             android:textColor="@color/white"
-            android:textSize="@dimen/dp_16"
+            android:textSize="15.5sp"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@+id/cl_next"
             app:layout_constraintEnd_toEndOf="parent"
@@ -124,10 +124,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/dp_16"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:text="@string/next"
                 android:textColor="@color/white"
-                android:textSize="@dimen/dp_18"
+                android:textSize="21sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />

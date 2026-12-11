@@ -106,7 +106,8 @@
                 android:layout_marginBottom="@dimen/_6sdp"
                 android:gravity="center"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:fontFamily="@font/app_font_regular"
+            android:textSize="16sp"
                 tools:text="00:00sec - 00:00sec" />
 
             <!-- Video Trimmer -->
@@ -131,7 +132,8 @@
                 android:text="Next"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textSize="16sp"
+                android:fontFamily="@font/app_font_bold"
+            android:textSize="15.5sp"
                 app:cornerRadius="@dimen/_23sdp"
                 app:strokeColor="@color/theme" />
 

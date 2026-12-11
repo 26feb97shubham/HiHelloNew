@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:text="Call"
             android:textColor="@color/theme"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:fontFamily="@font/app_font_bold"
             android:gravity="center"
             android:paddingBottom="@dimen/_9sdp" />
@@ -54,7 +54,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/app_font_regular"
-                        android:textSize="18sp"
+                        android:textSize="16.5sp"
                         android:textColor="@color/black" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -78,7 +78,7 @@
                         android:layout_height="wrap_content"
                         android:text="Audio call"
                         android:fontFamily="@font/app_font_regular"
-                        android:textSize="18sp"
+                        android:textSize="16.5sp"
                         android:textColor="@color/black" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -112,7 +112,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/app_font_regular"
-                        android:textSize="18sp"
+                        android:textSize="16.5sp"
                         android:textColor="@color/black" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -136,7 +136,7 @@
                         android:layout_height="wrap_content"
                         android:text="Video call"
                         android:fontFamily="@font/app_font_regular"
-                        android:textSize="18sp"
+                        android:textSize="16.5sp"
                         android:textColor="@color/black" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -161,8 +161,8 @@
                 android:id="@+id/item1"
                 android:text="Block"
                 app:layout_constraintTop_toTopOf="parent"
-                android:textSize="18sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:textSize="21sp"
+                android:fontFamily="@font/app_font_bold"
                 android:textColor="@color/blue_329AF0"
                 android:gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />
@@ -179,8 +179,8 @@
                 android:id="@+id/item2"
                 android:text="Block"
                 app:layout_constraintTop_toTopOf="parent"
-                android:textSize="18sp"
-                android:fontFamily="@font/app_font_semibold"
+                android:textSize="21sp"
+                android:fontFamily="@font/app_font_bold"
                 android:textColor="@color/blue_329AF0"
                 android:gravity="center_horizontal"
                 android:paddingVertical="@dimen/_8sdp" />

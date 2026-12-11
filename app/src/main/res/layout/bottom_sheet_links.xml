@@ -46,17 +46,17 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Links"
                 android:textColor="@color/white"
-                android:textSize="20sp" />
+                android:textSize="21sp" />
 
             <TextView
                 android:id="@+id/btnDoneLinks"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:padding="@dimen/_5sdp"
                 android:text="Done"
                 android:textColor="@color/theme"
-                android:textSize="15sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <ScrollView
@@ -114,13 +114,13 @@
                             android:layout_weight="1"
                             android:layout_marginStart="@dimen/_11sdp"
                             android:background="@null"
-                            android:fontFamily="@font/app_font_semibold"
+                            android:fontFamily="@font/app_font_regular"
                             android:hint="Add link (e.g., instagram.com)"
                             android:inputType="textUri"
                             android:maxLines="1"
                             android:textColor="@color/white"
                             android:textColorHint="#666666"
-                            android:textSize="15sp" />
+                            android:textSize="16.5sp" />
 
                         <ImageView
                             android:id="@+id/btnSaveInlineLink"
@@ -170,7 +170,7 @@
                     android:gravity="center"
                     android:text="No links added yet.\nTap 'Add link' to add a website or social link."
                     android:textColor="#777777"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:visibility="gone" />
 
                 <!-- Footer info text -->
@@ -183,7 +183,7 @@
                     android:lineSpacingExtra="2dp"
                     android:text="Your links are visible to everyone on your profile."
                     android:textColor="#777777"
-                    android:textSize="12sp" />
+                    android:textSize="13.5sp" />
 
             </LinearLayout>
         </ScrollView>

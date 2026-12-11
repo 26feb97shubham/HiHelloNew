@@ -29,10 +29,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_6sdp"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="21sp" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -72,10 +72,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_12sdp"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:text="Add link"
                     android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textSize="15.5sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -83,12 +83,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_2sdp"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:lineSpacingExtra="2dp"
                 android:paddingHorizontal="@dimen/_12sdp"
                 android:text="Your links are visible to everyone on and off Hihlo."
                 android:textColor="#9A9AA0"
-                android:textSize="14sp" />
+                android:textSize="13.5sp" />
 
             <LinearLayout
                 android:id="@+id/linksList"

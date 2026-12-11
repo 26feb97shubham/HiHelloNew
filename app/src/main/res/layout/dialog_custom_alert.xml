@@ -14,9 +14,9 @@
         android:layout_height="wrap_content"
         android:text="Set Coins For Audio Call"
         android:textColor="@color/white"
-        android:textSize="18sp"
+        android:textSize="21sp"
         android:letterSpacing="0"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_bold"
         android:gravity="center"
         android:paddingBottom="@dimen/_8sdp" />
     <LinearLayout
@@ -29,9 +29,9 @@
             android:layout_height="wrap_content"
             android:text="Audio Call"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="21sp"
             android:letterSpacing="0"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:paddingBottom="@dimen/_8sdp" />
         <androidx.appcompat.widget.SwitchCompat
             android:layout_weight="1"
@@ -63,10 +63,10 @@
         android:textColor="@color/white"
         android:gravity="center"
         android:paddingVertical="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_regular"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
-        android:textSize="18sp" />
+        android:textSize="16.5sp" />
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvVideoCall"
         android:layout_width="match_parent"
@@ -74,9 +74,9 @@
         android:text="Set Coins For Video Call"
         android:textColor="@color/white"
         android:layout_marginTop="@dimen/_8sdp"
-        android:textSize="18sp"
+        android:textSize="21sp"
         android:letterSpacing="0"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_bold"
         android:gravity="center"
         android:paddingBottom="@dimen/_8sdp" />
     <LinearLayout
@@ -90,9 +90,9 @@
             android:layout_height="wrap_content"
             android:text="Video Call"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="21sp"
             android:letterSpacing="0"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:paddingBottom="@dimen/_8sdp" />
     <androidx.appcompat.widget.SwitchCompat
         android:layout_weight="1"
@@ -129,10 +129,10 @@
         android:textColor="@color/white"
         android:gravity="center"
         android:paddingVertical="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_semibold"
+        android:fontFamily="@font/app_font_regular"
         android:textColorHint="@color/white_40"
         android:hint="Enter Coins"
-        android:textSize="18sp" />
+        android:textSize="16.5sp" />
     <Button
         android:id="@+id/btnYes"
         android:layout_width="match_parent"
@@ -141,8 +141,8 @@
         android:textAllCaps="false"
         android:layout_marginTop="@dimen/_19sdp"
         android:text="Update"
-        android:fontFamily="@font/app_font_medium"
-        android:textSize="16sp"
+        android:fontFamily="@font/app_font_bold"
+        android:textSize="15.5sp"
         android:letterSpacing="0"
         android:background="@drawable/background_10dp_corner_round"
         android:backgroundTint="@color/theme"

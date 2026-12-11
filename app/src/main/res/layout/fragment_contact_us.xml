@@ -32,12 +32,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/contact_us"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 android:layout_marginEnd="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:textColor="@color/white"
                 android:layout_gravity="center"
-                android:fontFamily="@font/app_font_semibold"/>
+                android:fontFamily="@font/app_font_bold"/>
         </LinearLayout>
 
 
@@ -92,7 +92,7 @@
                                 android:padding="@dimen/_12sdp"
                                 android:inputType="textMultiLine"
                                 android:textColor="@color/white"
-                                android:textSize="15sp"
+                                android:textSize="16.5sp"
                                 android:fontFamily="@font/app_font_regular"
                                 android:hint="@string/enter_your_message_here"
                                 android:textColorHint="@color/textDescColor"
@@ -137,7 +137,7 @@
                                 android:padding="@dimen/_12sdp"
                                 android:inputType="number"
                                 android:maxLength="10"
-                                android:textSize="15sp"
+                                android:textSize="16.5sp"
                                 android:textColor="@color/white"
                                 android:fontFamily="@font/app_font_regular"
                                 android:hint="Enter Your Phone Number"
@@ -205,8 +205,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:text="Submit"
-                    android:fontFamily="@font/app_font_medium"
-                    android:textSize="18sp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="15.5sp"
                     android:paddingVertical="@dimen/_9sdp"
                     android:layout_marginTop="@dimen/_15sdp"
                     android:layout_marginBottom="@dimen/_12sdp"

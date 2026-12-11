@@ -37,12 +37,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Add your photos"
-                    android:textSize="22sp"
+                    android:textSize="21sp"
                     android:layout_marginEnd="@dimen/_38sdp"
                     android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"/>
+                    android:fontFamily="@font/app_font_bold"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -62,7 +62,7 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/textDescColor"
                     android:layout_marginTop="@dimen/_23sdp"
-                    android:textSize="16sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/app_font_regular"
                     android:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
                     app:layout_constraintTop_toTopOf="parent"
@@ -91,7 +91,7 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/textDescColor"
                     android:layout_marginTop="@dimen/_23sdp"
-                    android:textSize="16sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/app_font_regular"
                     android:text="Your uploaded image will only be visible to admin for verification purpose."
                     app:layout_constraintEnd_toEndOf="parent"
@@ -108,8 +108,8 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/disabled"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/app_font_medium"
-                        android:textSize="18sp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:textSize="15.5sp"
                         android:id="@+id/btnAddPhotos"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

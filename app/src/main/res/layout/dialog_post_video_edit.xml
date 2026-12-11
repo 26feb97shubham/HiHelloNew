@@ -66,22 +66,22 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center"
                 android:text="Trim"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="15.5sp" />
 
             <TextView
                 android:id="@+id/tabCover"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_semibold"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center"
                 android:text="Cover"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -99,15 +99,15 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Trim clip"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="15.5sp" />
 
             <TextView
                 android:id="@+id/tvVideoEditTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_regular"
                 android:textColor="#B0B0B6"
-                android:textSize="13sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <FrameLayout
@@ -140,11 +140,11 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:fontFamily="@font/app_font_medium"
+                android:fontFamily="@font/app_font_bold"
                 android:gravity="center_vertical|start"
                 android:text="Cancel"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="15.5sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -152,7 +152,7 @@
                 android:fontFamily="@font/app_font_bold"
                 android:text="Edit"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="15.5sp" />
 
             <TextView
                 android:id="@+id/btnVideoEditDone"
@@ -163,7 +163,7 @@
                 android:gravity="center_vertical|end"
                 android:text="Done"
                 android:textColor="@color/theme"
-                android:textSize="16sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

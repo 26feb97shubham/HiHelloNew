@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:textColor="@android:color/white"
             android:fontFamily="@font/app_font_regular"
-            android:textSize="10sp"
+            android:textSize="13sp"
             android:background="#80000000"
             android:padding="@dimen/_3sdp"
             android:layout_gravity="top|start" />
@@ -49,7 +49,7 @@
             android:layout_height="wrap_content"
             android:textColor="@android:color/white"
             android:fontFamily="@font/app_font_regular"
-            android:textSize="10sp"
+            android:textSize="13sp"
             android:background="#80000000"
             android:padding="@dimen/_3sdp"
             android:layout_gravity="bottom|end" />
@@ -65,7 +65,7 @@
             android:gravity="center"
             android:fontFamily="@font/app_font_bold"
             android:textColor="@color/white"
-            android:textSize="11sp"
+            android:textSize="14sp"
             android:visibility="gone" />
 
     </FrameLayout>

@@ -6,7 +6,7 @@
     <data />
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:paddingTop="26dp"
+        android:paddingTop="@dimen/_20sdp"
         android:background="@color/screen_background_black"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -16,9 +16,9 @@
         <LinearLayout
             android:visibility="gone"
             android:background="@color/theme"
-            android:paddingHorizontal="15dp"
-            android:paddingVertical="5dp"
-            android:layout_marginTop="20dp"
+            android:paddingHorizontal="@dimen/_12sdp"
+            android:paddingVertical="@dimen/_4sdp"
+            android:layout_marginTop="@dimen/_15sdp"
             android:id="@+id/callLayout"
             app:layout_constraintTop_toTopOf="parent"
             android:layout_width="match_parent"
@@ -28,10 +28,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/callerProfile"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="@dimen/_23sdp"
+                android:layout_height="@dimen/_23sdp"
                 android:scaleType="centerCrop"
-                android:layout_marginEnd="4dp" />
+                android:layout_marginEnd="@dimen/_3sdp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/callerName"
@@ -42,21 +42,21 @@
                 android:textColor="@android:color/white"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:layout_marginStart="4dp"
-                android:textSize="18sp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:textSize="@dimen/_14ssp"
                 android:textStyle="bold"/>
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/callTimer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="00:00"
-                android:textSize="18sp"
+                android:textSize="@dimen/_14ssp"
                 android:textColor="@android:color/white"
                 />
         </LinearLayout>
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="@dimen/_15sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toBottomOf="@id/callLayout">
@@ -65,7 +65,7 @@
                 android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:src="@drawable/back_button_pink"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -74,11 +74,11 @@
                 android:visibility="visible"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="@dimen/_15sdp"
                 android:text="Messages"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="@dimen/_17ssp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -89,15 +89,15 @@
             android:id="@+id/searchLayout"
             android:background="@drawable/background_search_edittext"
             android:backgroundTint="@color/gray_303030"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="15dp"
+            android:layout_marginHorizontal="@dimen/_15sdp"
+            android:layout_marginTop="@dimen/_12sdp"
             app:layout_constraintTop_toBottomOf="@id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/searchEdittext"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp"
+                android:paddingHorizontal="@dimen/_9sdp"
+                android:paddingVertical="@dimen/_6sdp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:layout_constraintTop_toTopOf="parent"
@@ -105,36 +105,36 @@
                 android:hint="Search"
                 android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"
-                android:textSize="13sp"
+                android:textSize="@dimen/_10ssp"
                 android:textColor="@color/white"
                 android:background="@null"
-                android:drawablePadding="8dp"
+                android:drawablePadding="@dimen/_6sdp"
                 android:drawableStart="@drawable/search_icon"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="gone"
                 android:id="@+id/crossButton"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="@dimen/_17sdp"
+                android:layout_height="@dimen/_17sdp"
                 android:src="@drawable/cross_button_white"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="17dp"/>
+                android:layout_marginEnd="@dimen/_13sdp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/switchTabLayout"
             android:layout_width="match_parent"
             android:layout_marginHorizontal="@dimen/_3sdp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             app:layout_constraintTop_toBottomOf="@+id/searchLayout">
 
             <!-- Switch Container -->
             <FrameLayout
                 android:id="@+id/switchContainer"
                 android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginHorizontal="15dp"
+                android:layout_height="@dimen/_23sdp"
+                android:layout_marginHorizontal="@dimen/_12sdp"
                 android:backgroundTint="@color/gray_303030"
                 android:background="@drawable/grey_outline_without_border"
                 app:layout_constraintTop_toTopOf="parent"
@@ -163,7 +163,7 @@
                     <androidx.appcompat.widget.AppCompatTextView
                         android:gravity="center"
                         android:id="@+id/inboxButton"
-                        android:layout_width="145dp"
+                        android:layout_width="@dimen/_112sdp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
@@ -171,14 +171,14 @@
                         android:letterSpacing="0"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/_10ssp"
                         android:fontFamily="@font/manrope_semibold" />
 
                     <androidx.appcompat.widget.AppCompatTextView
 
                         android:gravity="center"
                         android:id="@+id/requestButton"
-                        android:layout_width="145dp"
+                        android:layout_width="@dimen/_112sdp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
@@ -186,7 +186,7 @@
                         android:letterSpacing="0"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/_10ssp"
                         android:fontFamily="@font/manrope_semibold" />
                 </LinearLayout>
             </FrameLayout>
@@ -218,7 +218,7 @@
 <!--            android:id="@+id/chatListRecycler"-->
 <!--            android:layout_width="match_parent"-->
 <!--            android:layout_height="0dp"-->
-<!--            android:layout_marginTop="10dp"-->
+<!--            android:layout_marginTop="@dimen/_8sdp"-->
 <!--            android:orientation="vertical"-->
 <!--            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"-->
 <!--            app:layout_constraintTop_toBottomOf="@+id/switchTabLayout"-->
@@ -229,7 +229,7 @@
 <!--            android:id="@+id/requestUserRecycler"-->
 <!--            android:layout_width="match_parent"-->
 <!--            android:layout_height="0dp"-->
-<!--            android:layout_marginTop="10dp"-->
+<!--            android:layout_marginTop="@dimen/_8sdp"-->
 <!--            android:orientation="vertical"-->
 <!--            android:visibility="gone"-->
 <!--            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"-->

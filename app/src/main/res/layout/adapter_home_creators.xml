@@ -5,11 +5,11 @@
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="3dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginHorizontal="@dimen/_2sdp"
+        android:layout_marginBottom="@dimen/_5sdp"
         android:shadowColor="@color/white"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="3dp">
+        app:cardCornerRadius="@dimen/_8sdp"
+        app:cardElevation="@dimen/_2sdp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/mainLayout"
@@ -30,17 +30,17 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="6dp"
+                android:layout_margin="@dimen/_5sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="4dp"
+                android:paddingHorizontal="@dimen/_5sdp"
+                android:paddingVertical="@dimen/_3sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/interestImage"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -54,7 +54,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:text="Fitness"
                     android:textColor="@color/white"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/_8ssp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@id/interestImage"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -64,21 +64,21 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginVertical="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_5sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
                 android:orientation="horizontal"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="4dp"
+                android:paddingHorizontal="@dimen/_5sdp"
+                android:paddingVertical="@dimen/_3sdp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/onlineStatusImage"
-                    android:layout_width="9dp"
-                    android:layout_height="9dp"
+                    android:layout_width="@dimen/_7sdp"
+                    android:layout_height="@dimen/_7sdp"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="@dimen/_3sdp"
                     android:src="@drawable/online_status_green" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -88,7 +88,7 @@
                     android:fontFamily="@font/manrope_regular"
                     android:text="Online"
                     android:textColor="@color/white"
-                    android:textSize="10sp" />
+                    android:textSize="@dimen/_8ssp" />
 
             </LinearLayout>
 
@@ -96,20 +96,20 @@
                 android:id="@+id/userDetailsLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_marginBottom="3dp"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
                 android:background="@drawable/background_20dp_corner_no_stroke"
-                android:maxWidth="160dp"
-                android:paddingEnd="10dp"
+                android:maxWidth="@dimen/_123sdp"
+                android:paddingEnd="@dimen/_8sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent">
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/userImageCardView"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:layout_marginEnd="7dp"
-                    app:cardCornerRadius="50dp"
+                    android:layout_width="@dimen/_23sdp"
+                    android:layout_height="@dimen/_23sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
+                    app:cardCornerRadius="@dimen/_38sdp"
                     app:cardElevation="0dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -128,24 +128,24 @@
                     android:id="@+id/userName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="@dimen/_3sdp"
                     android:ellipsize="end"
                     android:fontFamily="@font/manrope_regular"
                     android:includeFontPadding="false"
-                    android:maxWidth="80dp"
+                    android:maxWidth="@dimen/_62sdp"
                     android:maxLines="1"
                     android:text="Isha_00dsadddddddddd"
                     android:textColor="@color/white"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/_8ssp"
                     app:layout_constraintBottom_toTopOf="@+id/userLocation"
                     app:layout_constraintStart_toEndOf="@+id/userImageCardView"
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_width="11dp"
-                    android:layout_height="11dp"
-                    android:layout_marginStart="2dp"
+                    android:layout_width="@dimen/_8sdp"
+                    android:layout_height="@dimen/_8sdp"
+                    android:layout_marginStart="@dimen/_2sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintBottom_toBottomOf="@id/userName"
                     app:layout_constraintStart_toEndOf="@+id/userName"
@@ -155,13 +155,13 @@
                     android:id="@+id/userLocation"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="@dimen/_3sdp"
                     android:ellipsize="end"
                     android:fontFamily="@font/manrope_regular"
                     android:maxLines="1"
                     android:text="Jaipur, India"
                     android:textColor="@color/white"
-                    android:textSize="6sp"
+                    android:textSize="@dimen/_5ssp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/userImageCardView"
                     app:layout_constraintTop_toBottomOf="@+id/userName" />

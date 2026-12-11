@@ -43,18 +43,18 @@
 
             <ProgressBar
                 android:id="@+id/videoLoader"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/_37sdp"
+                android:layout_height="@dimen/_37sdp"
                 android:layout_gravity="center"
                 android:indeterminate="true"
-                android:elevation="15dp"
+                android:elevation="@dimen/_12sdp"
                 android:visibility="gone" />
 
             <!-- Big red heart for double-tap to like animation -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/heartOverlay"
-                android:layout_width="120dp"
-                android:layout_height="120dp"
+                android:layout_width="@dimen/_92sdp"
+                android:layout_height="@dimen/_92sdp"
                 android:layout_gravity="center"
                 android:src="@drawable/btn_heart_fill"
                 android:scaleType="fitCenter"
@@ -75,10 +75,10 @@
             android:id="@+id/videoTouchArea"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginTop="85dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="6dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="@dimen/_65sdp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:layout_marginEnd="@dimen/_5sdp"
+            android:layout_marginBottom="@dimen/_6sdp"
             android:background="@android:color/transparent"
             android:clickable="true"
             android:focusable="true"
@@ -96,7 +96,7 @@
             android:id="@+id/pausedOverlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:elevation="8dp"
+            android:elevation="@dimen/_6sdp"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:visibility="gone"
@@ -107,31 +107,31 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/rotateButton"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_rotate"
-                android:padding="7dp"
+                android:padding="@dimen/_5sdp"
                 android:src="@drawable/ic_clip_rotate" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteUnmuteIcon"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_marginTop="9dp"
+                android:layout_width="@dimen/_43sdp"
+                android:layout_height="@dimen/_43sdp"
+                android:layout_marginTop="@dimen/_7sdp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_play"
-                android:padding="16dp"
+                android:padding="@dimen/_12sdp"
                 android:src="@drawable/ic_clip_play" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteVolumeButton"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginTop="9dp"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginTop="@dimen/_7sdp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_sound"
-                android:padding="8dp"
+                android:padding="@dimen/_6sdp"
                 android:src="@drawable/un_mute_icon"
                 app:tint="@color/white" />
         </LinearLayout>
@@ -144,8 +144,8 @@
             app:layout_constraintGuide_percent="0.5" />
 
         <!--        <androidx.constraintlayout.widget.ConstraintLayout-->
-        <!--            android:layout_marginBottom="90dp"-->
-        <!--            android:paddingVertical="20dp"-->
+        <!--            android:layout_marginBottom="@dimen/_69sdp"-->
+        <!--            android:paddingVertical="@dimen/_15sdp"-->
         <!--            android:background="@drawable/reel_side_options_background"-->
         <!--            android:layout_width="wrap_content"-->
         <!--            android:layout_height="0dp"-->
@@ -160,8 +160,8 @@
             android:id="@+id/sideOptionsRecycler"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="18dp"
+            android:layout_marginEnd="@dimen/_4sdp"
+            android:layout_marginBottom="@dimen/_14sdp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:nestedScrollingEnabled="false"
@@ -172,11 +172,11 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/shareReel"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:scaleType="fitCenter"
-            android:layout_marginTop="50dp"
-            android:layout_marginEnd="17dp"
+            android:layout_marginTop="@dimen/_38sdp"
+            android:layout_marginEnd="@dimen/_13sdp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_clip_share"
             android:visibility="visible"
@@ -189,7 +189,7 @@
             android:layout_height="0dp"
             android:background="@drawable/background_10dp_corner_round"
             android:backgroundTint="@color/black_20"
-            android:paddingTop="10dp"
+            android:paddingTop="@dimen/_8sdp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="@id/userDetailsLayout" />
@@ -198,23 +198,23 @@
             android:id="@+id/userDetailsLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
+            android:paddingStart="@dimen/_8sdp"
             android:paddingTop="0dp"
-            android:paddingEnd="10dp"
+            android:paddingEnd="@dimen/_8sdp"
             android:paddingBottom="0dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginBottom="@dimen/_3sdp"
             app:layout_constraintBottom_toTopOf="@+id/reelProgressBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="45dp"
-                android:layout_height="45dp"
-                android:layout_marginStart="4.5dp"
+                android:layout_width="@dimen/_35sdp"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_marginStart="@dimen/_3sdp"
                 android:background="@drawable/gredient_circle"
-                android:padding="4dp"
-                app:cardCornerRadius="80dp"
+                android:padding="@dimen/_3sdp"
+                app:cardCornerRadius="@dimen/_62sdp"
                 app:layout_constraintBottom_toTopOf="@+id/captionContainer"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintVertical_bias="0.0"
@@ -224,10 +224,10 @@
                 <com.google.android.material.card.MaterialCardView
 
                     android:id="@+id/inner_card"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="@dimen/_29sdp"
+                    android:layout_height="@dimen/_29sdp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="19dp"
+                    app:cardCornerRadius="@dimen/_15sdp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -247,10 +247,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/onlineStatusImage"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_marginEnd="2dp"
-                android:layout_marginBottom="6.5dp"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_5sdp"
                 android:src="@drawable/online_status_green"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
@@ -261,8 +261,8 @@
                 android:id="@+id/followButtonLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="42dp"
+                android:layout_marginStart="@dimen/_6sdp"
+                android:layout_marginEnd="@dimen/_32sdp"
                 android:visibility="visible"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -279,9 +279,9 @@
                 android:id="@+id/nameLayout"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
-                app:layout_goneMarginEnd="44dp"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_5sdp"
+                app:layout_goneMarginEnd="@dimen/_34sdp"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toStartOf="@+id/followButtonLayout"
                 app:layout_constraintStart_toEndOf="@+id/userImageCardView"
@@ -301,15 +301,15 @@
                     android:shadowRadius="4"
                     android:text="Isha_00"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintBottom_toBottomOf="@id/userName"
                     app:layout_constraintStart_toEndOf="@+id/userName"
@@ -319,7 +319,7 @@
                     android:id="@+id/locationTimeLayout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -328,8 +328,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/locationIcon"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
+                        android:layout_width="@dimen/_8sdp"
+                        android:layout_height="@dimen/_8sdp"
                         android:src="@drawable/ic_location_pin"
                         app:tint="#CCCCCC" />
 
@@ -337,7 +337,7 @@
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_semibold"
                         android:maxLines="1"
@@ -346,14 +346,14 @@
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/_8ssp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/timeIcon"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
-                        android:layout_marginStart="4dp"
+                        android:layout_width="@dimen/_8sdp"
+                        android:layout_height="@dimen/_8sdp"
+                        android:layout_marginStart="@dimen/_3sdp"
                         android:src="@drawable/ic_watch_time"
                         app:tint="#CCCCCC" />
 
@@ -361,7 +361,7 @@
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="3dp"
+                        android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_semibold"
                         android:maxLines="1"
@@ -370,7 +370,7 @@
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/_8ssp"
                         tools:text="19 hr" />
                 </LinearLayout>
 
@@ -380,9 +380,9 @@
                 android:id="@+id/captionContainer"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="4dp"
-                android:paddingBottom="2dp"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:paddingBottom="@dimen/_2sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -397,7 +397,7 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:maxLines="1"
                     android:textColor="@color/white_FEFEFF"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:visibility="visible"
                     app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                     app:layout_constraintStart_toStartOf="parent"
@@ -408,9 +408,9 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/moreLessText"
                     style="@style/CaptionMoreButton"
-                    android:layout_width="23dp"
-                    android:layout_height="17dp"
-                    android:layout_marginEnd="8.5dp"
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:layout_marginEnd="@dimen/_7sdp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="@id/captionCollapsed"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -424,7 +424,7 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:maxLines="15"
                     android:textColor="@color/white_FEFEFF"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -435,14 +435,14 @@
                     android:id="@+id/lessText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="@font/manrope_bold"
-                    android:paddingVertical="2dp"
+                    android:paddingVertical="@dimen/_2sdp"
                     android:text="Less"
                     android:textColor="@color/theme"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:visibility="gone"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/captionExpanded" />
@@ -456,9 +456,9 @@
              on top and keeps its taps. Centred on the Follow row: 45dp avatar, 24dp icon. -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/sideOptions"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginTop="10.5dp"
+            android:layout_width="@dimen/_18sdp"
+            android:layout_height="@dimen/_18sdp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:scaleType="fitCenter"
             android:clickable="true"
             android:focusable="true"
@@ -471,9 +471,9 @@
         <com.app.hihlo.ui.reels.view.ReelProgressBar
             android:id="@+id/reelProgressBar"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="@dimen/_29sdp"
             android:layout_marginBottom="0dp"
-            android:elevation="10dp"
+            android:elevation="@dimen/_8sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

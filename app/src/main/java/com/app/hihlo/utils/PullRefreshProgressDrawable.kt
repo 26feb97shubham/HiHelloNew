@@ -25,7 +25,7 @@ class PullRefreshProgressDrawable(
     }
 
     private var currentRotation = 0f
-    private val density = context.resources.displayMetrics.density
+    private val density = context.resources.displayMetrics.uiDensity
     private val intrinsicSize = (sizeDp * density).toInt()
 
     private val animator = ValueAnimator.ofFloat(0f, 360f).apply {

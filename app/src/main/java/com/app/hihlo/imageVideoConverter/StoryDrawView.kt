@@ -1,5 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -22,7 +23,7 @@ class StoryDrawView(context: Context) : View(context) {
 
     private val strokes = ArrayList<Stroke>()
     private var current: Stroke? = null
-    private val density = resources.displayMetrics.density
+    private val density = resources.displayMetrics.uiDensity
 
     var drawingEnabled = false
     var color: Int = Color.WHITE

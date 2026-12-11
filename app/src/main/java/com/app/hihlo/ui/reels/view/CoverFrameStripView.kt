@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -30,7 +31,7 @@ class CoverFrameStripView @JvmOverloads constructor(
 
     var onCoverChanged: ((Long) -> Unit)? = null
 
-    private val d = resources.displayMetrics.density
+    private val d = resources.displayMetrics.uiDensity
     private val frames = arrayOfNulls<Bitmap>(FRAME_COUNT)
     private var uri: Uri? = null
     private var rangeStartMs = 0L

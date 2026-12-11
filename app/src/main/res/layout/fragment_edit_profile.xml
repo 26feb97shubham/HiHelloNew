@@ -14,14 +14,14 @@
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="35dp"
+            android:layout_marginTop="@dimen/_27sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:src="@drawable/back_button_pink"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -32,10 +32,10 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/manrope_semibold"
                 android:gravity="center_horizontal"
-                android:paddingHorizontal="60dp"
+                android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Edit Profile"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="@dimen/_17ssp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -44,11 +44,11 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/profileCardView"
-            android:layout_width="86dp"
-            android:layout_height="86dp"
-            android:layout_marginStart="15dp"
-            android:layout_marginTop="18dp"
-            app:cardCornerRadius="100dp"
+            android:layout_width="@dimen/_66sdp"
+            android:layout_height="@dimen/_66sdp"
+            android:layout_marginStart="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_14sdp"
+            app:cardCornerRadius="@dimen/_77sdp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/headerLayout"
@@ -62,9 +62,9 @@
         </com.google.android.material.card.MaterialCardView>
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:elevation="2dp"
+            android:layout_width="@dimen/_22sdp"
+            android:layout_height="@dimen/_22sdp"
+            android:elevation="@dimen/_2sdp"
             android:src="@drawable/edit_profile"
             app:layout_constraintBottom_toBottomOf="@+id/profileCardView"
             app:layout_constraintEnd_toEndOf="@id/profileCardView" />
@@ -73,13 +73,13 @@
             android:id="@+id/changeProfilePicture"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/_5sdp"
             android:fontFamily="@font/manrope_medium"
             android:gravity="center_horizontal"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="@dimen/_15sdp"
             android:text="Change Profile Picture"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="@dimen/_14ssp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/profileCardView" />
@@ -88,7 +88,7 @@
             android:id="@+id/editProfileRecycler"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="@dimen/_2sdp"
             android:descendantFocusability="afterDescendants"
             android:focusableInTouchMode="true"
             android:orientation="vertical"
@@ -101,14 +101,14 @@
             style="@style/MyButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="15dp"
-            android:layout_marginTop="15dp"
-            android:layout_marginBottom="18dp"
+            android:layout_marginHorizontal="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_12sdp"
+            android:layout_marginBottom="@dimen/_14sdp"
             android:backgroundTint="@color/theme"
             android:fontFamily="@font/manrope_medium"
-            android:paddingVertical="18dp"
+            android:paddingVertical="@dimen/_14sdp"
             android:text="Update Profile"
-            android:textSize="18sp"
+            android:textSize="@dimen/_14ssp"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -398,7 +399,7 @@ class PostsAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return if (viewType == TYPE_LOADING) {
             // Same small spinner as pull-to-refresh (28dp), instead of the old 96dp ring in a 220dp row.
-            val density = parent.context.resources.displayMetrics.density
+            val density = parent.context.resources.displayMetrics.uiDensity
             val frame = android.widget.FrameLayout(parent.context).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -487,7 +488,7 @@ class PostsAdapter(
     }
 
     fun Int.toPx(context: Context): Int =
-        (this * context.resources.displayMetrics.density).toInt()
+        (this * context.resources.displayMetrics.uiDensity).toInt()
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         if (holder is PostViewHolder) holder.pauseVideo()

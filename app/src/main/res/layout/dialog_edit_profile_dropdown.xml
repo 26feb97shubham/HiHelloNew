@@ -5,32 +5,32 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_feed_menu_card"
-    android:elevation="16dp"
+    android:elevation="@dimen/_12sdp"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="@dimen/_6sdp">
 
     <androidx.appcompat.widget.AppCompatEditText
         android:id="@+id/etSearchCity"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="@dimen/_31sdp"
         android:background="@drawable/bg_feed_menu_tile"
         android:drawableStart="@drawable/search_icon"
-        android:drawablePadding="10dp"
+        android:drawablePadding="@dimen/_8sdp"
         android:fontFamily="@font/manrope_regular"
         android:hint="Search"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:maxLines="1"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="@dimen/_9sdp"
         android:textColor="@color/white"
         android:textColorHint="#8E8E96"
-        android:textSize="14sp" />
+        android:textSize="@dimen/_11ssp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCities"
         android:layout_width="match_parent"
-        android:layout_height="240dp"
-        android:layout_marginTop="6dp"
+        android:layout_height="@dimen/_185sdp"
+        android:layout_marginTop="@dimen/_5sdp"
         android:nestedScrollingEnabled="true"
         android:overScrollMode="never" />
 </LinearLayout>

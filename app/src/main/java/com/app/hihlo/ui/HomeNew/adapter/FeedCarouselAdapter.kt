@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.MotionEvent
@@ -483,11 +484,11 @@ class FeedCarouselAdapter(
         }
 
         val progressBar = ProgressBar(parent.context).apply {
-            val size = (38f * resources.displayMetrics.density).toInt()
+            val size = (38f * resources.displayMetrics.uiDensity).toInt()
             layoutParams = FrameLayout.LayoutParams(
                 size, size, Gravity.CENTER
             )
-            elevation = (6f * resources.displayMetrics.density)
+            elevation = (6f * resources.displayMetrics.uiDensity)
             isIndeterminate = true
             indeterminateDrawable = parent.context.createPinkProgressDrawable(36f)
             visibility = View.VISIBLE
@@ -503,7 +504,7 @@ class FeedCarouselAdapter(
 
      //   container.addView(progressBar)
 
-        val density = parent.resources.displayMetrics.density
+        val density = parent.resources.displayMetrics.uiDensity
         val playerView = androidx.media3.ui.PlayerView(parent.context).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,

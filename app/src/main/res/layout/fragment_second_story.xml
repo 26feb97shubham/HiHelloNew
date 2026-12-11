@@ -17,30 +17,30 @@
             android:scaleType="centerCrop"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_marginBottom="33dp"
-            android:layout_marginTop="35dp"
+            android:layout_marginBottom="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_27sdp"
             android:layout_width="match_parent"
             android:layout_height="0dp"/>
 
         <SeekBar
             android:elevation="1dp"
             app:layout_constraintTop_toTopOf="@id/storyImage"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:id="@+id/storySeekBar"
             android:layout_width="match_parent"
-            android:layout_height="2dp"
+            android:layout_height="@dimen/_2sdp"
             android:progress="0"
             android:max="100"
             android:thumb="@null"
-            android:layout_marginHorizontal="-15dp"
+            android:layout_marginHorizontal="@dimen/_minus12sdp"
             android:progressDrawable="@drawable/story_seekbar_progress_drawable" />
 
         <androidx.media3.ui.PlayerView
             android:id="@+id/playerView"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_marginBottom="33dp"
-            android:layout_marginTop="35dp"
+            android:layout_marginBottom="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_27sdp"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             app:use_controller="true"
@@ -53,27 +53,27 @@
 
         <ProgressBar
             android:id="@+id/videoLoader"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toTopOf="@id/bottomLayout"
-            android:layout_marginTop="44dp"
+            android:layout_marginTop="@dimen/_34sdp"
             android:layout_gravity="center"
             android:visibility="gone" />
         <!--        <VideoView-->
         <!--            android:id="@+id/videoView"-->
         <!--            app:layout_constraintTop_toTopOf="parent"-->
         <!--            app:layout_constraintBottom_toTopOf="@id/bottomLayout"-->
-        <!--            android:layout_marginTop="44dp"-->
+        <!--            android:layout_marginTop="@dimen/_34sdp"-->
         <!--            android:layout_width="match_parent"-->
         <!--            android:layout_height="0dp"/>-->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
-            android:layout_marginTop="60dp"
-            android:layout_marginStart="13dp"
-            android:layout_marginEnd="15dp"
+            android:layout_marginTop="@dimen/_46sdp"
+            android:layout_marginStart="@dimen/_10sdp"
+            android:layout_marginEnd="@dimen/_12sdp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:layout_constraintStart_toStartOf="parent"
@@ -83,11 +83,11 @@
             <androidx.cardview.widget.CardView
                 android:backgroundTint="@color/black"
                 android:id="@+id/userImageCardView"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:cardCornerRadius="50dp"
+                app:cardCornerRadius="@dimen/_38sdp"
                 app:cardElevation="0dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -119,18 +119,18 @@
                     android:id="@+id/userName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="11dp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="12sp"
+                    android:textSize="@dimen/_9ssp"
                     android:textColor="@color/white"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_marginStart="3dp"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
+                    android:layout_marginStart="@dimen/_2sdp"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintStart_toEndOf="@+id/userName"
                     app:layout_constraintTop_toTopOf="@+id/userName"
@@ -140,8 +140,8 @@
                     android:id="@+id/locationTimeLayout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="11dp"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginStart="@dimen/_8sdp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -150,8 +150,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/locationIcon"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
+                        android:layout_width="@dimen/_8sdp"
+                        android:layout_height="@dimen/_8sdp"
                         android:src="@drawable/ic_location_pin"
                         app:tint="#CCCCCC" />
 
@@ -159,20 +159,20 @@
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_bold"
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/_8ssp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/timeIcon"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
-                        android:layout_marginStart="4dp"
+                        android:layout_width="@dimen/_8sdp"
+                        android:layout_height="@dimen/_8sdp"
+                        android:layout_marginStart="@dimen/_3sdp"
                         android:src="@drawable/ic_watch_time"
                         app:tint="#CCCCCC" />
 
@@ -180,13 +180,13 @@
                         android:id="@+id/statusTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="@dimen/_2sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_bold"
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
+                        android:textSize="@dimen/_8ssp"
                         tools:text="19 hr" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -196,16 +196,16 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:layout_width="25dp"
+                android:layout_width="@dimen/_19sdp"
                 android:visibility="visible"
-                android:layout_height="20dp"
+                android:layout_height="@dimen/_15sdp"
                 android:src="@drawable/side_options_vertical"/>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <View
             android:id="@+id/leftClickArea"
-            android:layout_width="80dp"
+            android:layout_width="@dimen/_62sdp"
             android:layout_height="0dp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toBottomOf="@id/userDetailsLayout"
@@ -214,7 +214,7 @@
 
         <View
             android:id="@+id/rightClickArea"
-            android:layout_width="80dp"
+            android:layout_width="@dimen/_62sdp"
             android:layout_height="0dp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toBottomOf="@id/userDetailsLayout"
@@ -236,8 +236,8 @@
 
             <LinearLayout
                 android:id="@+id/seenLayout"
-                android:layout_marginStart="15dp"
-                android:layout_marginVertical="26dp"
+                android:layout_marginStart="@dimen/_12sdp"
+                android:layout_marginVertical="@dimen/_20sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -247,52 +247,52 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:layout_gravity="center_vertical"
                     android:src="@drawable/seen_views_eye"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"/>
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"/>
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/seenCount"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="@dimen/_4sdp"
                     android:text="65"
                     android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textSize="@dimen/_12ssp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/deleteButton"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="15dp"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
+                android:layout_marginEnd="@dimen/_12sdp"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 android:src="@drawable/delete_icon"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:focusable="true"
-                android:elevation="2dp"
+                android:elevation="@dimen/_2sdp"
                 android:id="@+id/sendButton"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="@dimen/_35sdp"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
                 app:layout_constraintEnd_toEndOf="parent"
                 android:background="@drawable/story_view_edittext_background"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:paddingEnd="-5dp"
+                android:paddingTop="@dimen/_8sdp"
+                android:paddingBottom="@dimen/_8sdp"
+                android:paddingEnd="@dimen/_minus4sdp"
                 android:src="@drawable/fluent_send_filled"/>
             <androidx.appcompat.widget.AppCompatEditText
                 android:maxLines="3"
                 app:layout_constraintTop_toTopOf="parent"
                 android:id="@+id/sendEditText"
-                android:layout_marginEnd="5dp"
-                android:layout_marginTop="13dp"
+                android:layout_marginEnd="@dimen/_4sdp"
+                android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginBottom="0dp"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:background="@drawable/story_view_edittext_background"
-                android:paddingHorizontal="13dp"
-                android:paddingVertical="14dp"
+                android:paddingHorizontal="@dimen/_10sdp"
+                android:paddingVertical="@dimen/_11sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/sendButton"
@@ -300,7 +300,7 @@
                 android:layout_height="wrap_content"
                 android:hint="Message"
                 android:fontFamily="@font/manrope_regular"
-                android:textSize="14sp"
+                android:textSize="@dimen/_11ssp"
                 android:textColorHint="@color/white"
                 android:textColor="@color/white"/>
 

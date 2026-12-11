@@ -5,9 +5,9 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_snapchat_dialog"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="26dp"
-    android:paddingBottom="22dp">
+    android:paddingHorizontal="@dimen/_18sdp"
+    android:paddingTop="@dimen/_20sdp"
+    android:paddingBottom="@dimen/_17sdp">
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvTitle"
@@ -16,31 +16,31 @@
         android:fontFamily="@font/manrope_bold"
         android:text="Block or Report"
         android:textColor="@color/theme"
-        android:textSize="18sp" />
+        android:textSize="@dimen/_14ssp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvDesc"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/_8sdp"
         android:fontFamily="@font/manrope_regular"
-        android:lineSpacingExtra="3dp"
+        android:lineSpacingExtra="@dimen/_2sdp"
         android:text="Do you think this is a suspicious account or fake account?"
         android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:textSize="@dimen/_12ssp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="@dimen/_18sdp"
         android:orientation="horizontal"
         android:weightSum="2">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBlock"
             android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_marginEnd="@dimen/_5sdp"
             android:layout_weight="1"
             android:backgroundTint="@color/theme"
             android:fontFamily="@font/manrope_bold"
@@ -48,14 +48,14 @@
             android:text="Block"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="15sp"
-            app:cornerRadius="24dp" />
+            android:textSize="@dimen/_12ssp"
+            app:cornerRadius="@dimen/_18sdp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnReport"
             android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_marginStart="@dimen/_5sdp"
             android:layout_weight="1"
             android:backgroundTint="@color/black_303030"
             android:fontFamily="@font/manrope_bold"
@@ -63,25 +63,25 @@
             android:text="Report"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="15sp"
-            app:cornerRadius="24dp" />
+            android:textSize="@dimen/_12ssp"
+            app:cornerRadius="@dimen/_18sdp" />
 
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCancel"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="@dimen/_34sdp"
+        android:layout_marginTop="@dimen/_8sdp"
         android:backgroundTint="@android:color/transparent"
         android:fontFamily="@font/manrope_semibold"
         android:letterSpacing="0"
         android:text="Cancel"
         android:textAllCaps="false"
         android:textColor="#A8A8A8"
-        android:textSize="14sp"
+        android:textSize="@dimen/_11ssp"
         app:strokeColor="#3E424B"
         app:strokeWidth="1dp"
-        app:cornerRadius="24dp" />
+        app:cornerRadius="@dimen/_18sdp" />
 
 </LinearLayout>

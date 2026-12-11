@@ -11,15 +11,15 @@
         android:id="@+id/notificationItemLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="10dp"
+        android:paddingHorizontal="@dimen/_12sdp"
+        android:paddingVertical="@dimen/_8sdp"
         android:background="?attr/selectableItemBackground">
 
         <!-- User Profile Avatar with Action Badge -->
         <FrameLayout
             android:id="@+id/avatarContainer"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
@@ -27,10 +27,10 @@
             <!-- Single Avatar View -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardSingleAvatar"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="@dimen/_34sdp"
+                android:layout_height="@dimen/_34sdp"
                 android:layout_gravity="center"
-                app:cardCornerRadius="22dp"
+                app:cardCornerRadius="@dimen/_17sdp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/transparent">
 
@@ -45,17 +45,17 @@
             <!-- Dual Overlapping Avatars View (when 2+ distinct users in club) -->
             <FrameLayout
                 android:id="@+id/layoutDualAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/_37sdp"
+                android:layout_height="@dimen/_37sdp"
                 android:visibility="gone">
 
                 <!-- Avatar 1 (First/Primary User, top-start) -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardDualAvatar1"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="@dimen/_25sdp"
+                    android:layout_height="@dimen/_25sdp"
                     android:layout_gravity="top|start"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="@dimen/_12sdp"
                     app:cardElevation="0dp"
                     app:cardBackgroundColor="@color/transparent">
 
@@ -70,11 +70,11 @@
                 <!-- Avatar 2 (Second User, bottom-end with dark ring separation) -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardDualAvatar2"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="@dimen/_25sdp"
+                    android:layout_height="@dimen/_25sdp"
                     android:layout_gravity="bottom|end"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
+                    app:cardCornerRadius="@dimen/_12sdp"
+                    app:cardElevation="@dimen/_2sdp"
                     app:cardBackgroundColor="@color/black">
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -94,7 +94,7 @@
                 android:layout_height="@dimen/dp_22"
                 android:layout_gravity="bottom|end"
                 android:background="@drawable/badge_icon_bg"
-                android:padding="3dp"
+                android:padding="@dimen/_2sdp"
                 android:src="@drawable/ic_notif_badge_like" />
         </FrameLayout>
 
@@ -103,13 +103,13 @@
             android:id="@+id/description"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:layout_marginEnd="@dimen/_6sdp"
             android:ellipsize="end"
             android:fontFamily="@font/manrope_regular"
-            android:lineSpacingExtra="2dp"
+            android:lineSpacingExtra="@dimen/_2sdp"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="@dimen/_10ssp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
             app:layout_constraintStart_toEndOf="@id/avatarContainer"
@@ -119,16 +119,16 @@
         <!-- Trailing Section (Follow Button OR Post/Reel Thumbnail) -->
         <FrameLayout
             android:id="@+id/trailingContainer"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnFollow"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="@dimen/_22sdp"
+                android:layout_height="@dimen/_22sdp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_follow_user"
                 android:scaleType="fitCenter"
@@ -136,9 +136,9 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardPostThumbnail"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                app:cardCornerRadius="6dp"
+                android:layout_width="@dimen/_34sdp"
+                android:layout_height="@dimen/_34sdp"
+                app:cardCornerRadius="@dimen/_5sdp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/transparent"
                 android:visibility="gone">

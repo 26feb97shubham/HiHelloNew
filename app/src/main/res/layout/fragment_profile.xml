@@ -31,7 +31,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:paddingBottom="50dp"
+                android:paddingBottom="@dimen/_38sdp"
                 tools:context=".ui.profile.fragment.ProfileFragment">
 
                 <!-- Cover: full width, starts small (150dp); tap opens it to its ratio (1:1 to 5:7),
@@ -39,7 +39,7 @@
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/coverPhoto"
                     android:layout_width="0dp"
-                    android:layout_height="150dp"
+                    android:layout_height="@dimen/_115sdp"
                     android:background="@color/black_1c1c1c"
                     android:scaleType="centerCrop"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -50,7 +50,7 @@
                 <View
                     android:id="@+id/coverPhotoOverlay"
                     android:layout_width="0dp"
-                    android:layout_height="72dp"
+                    android:layout_height="@dimen/_55sdp"
                     android:background="@drawable/bg_profile_cover_scrim"
                     app:layout_constraintEnd_toEndOf="@id/coverPhoto"
                     app:layout_constraintStart_toStartOf="@id/coverPhoto"
@@ -66,47 +66,47 @@
                     <Space
                         android:id="@+id/coverSpace"
                         android:layout_width="0dp"
-                        android:layout_height="150dp"
+                        android:layout_height="@dimen/_115sdp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/profileCardView"
-                        android:layout_width="116dp"
-                        android:layout_height="116dp"
-                        android:layout_marginStart="16dp"
+                        android:layout_width="@dimen/_89sdp"
+                        android:layout_height="@dimen/_89sdp"
+                        android:layout_marginStart="@dimen/_12sdp"
                         app:cardBackgroundColor="@color/black"
-                        app:cardCornerRadius="58dp"
+                        app:cardCornerRadius="@dimen/_45sdp"
                         app:cardElevation="0dp"
                         app:layout_constraintBottom_toBottomOf="@id/coverSpace"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/coverSpace"
                         app:strokeColor="@color/black"
-                        app:strokeWidth="4dp">
+                        app:strokeWidth="@dimen/_3sdp">
 
                         <View
                             android:id="@+id/myStoryGradient"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:layout_margin="4dp"
+                            android:layout_margin="@dimen/_3sdp"
                             android:visibility="gone" />
 
                         <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/profileImage"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:layout_margin="4dp"
+                            android:layout_margin="@dimen/_3sdp"
                             android:scaleType="centerCrop"
                             app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/onlineStatusImage"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginEnd="10dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
+                        android:layout_marginEnd="@dimen/_8sdp"
+                        android:layout_marginBottom="@dimen/_8sdp"
                         android:elevation="1dp"
                         android:src="@drawable/online_status_green"
                         app:layout_constraintBottom_toBottomOf="@+id/profileCardView"
@@ -118,9 +118,9 @@
                         android:id="@+id/nameRow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="16dp"
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginTop="@dimen/_8sdp"
+                        android:layout_marginEnd="@dimen/_12sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         app:layout_constrainedWidth="true"
@@ -138,13 +138,13 @@
                             android:fontFamily="@font/manrope_bold"
                             android:maxLines="1"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="@dimen/_12ssp" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/verifiedNameTick"
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_width="@dimen/_12sdp"
+                            android:layout_height="@dimen/_12sdp"
+                            android:layout_marginStart="@dimen/_5sdp"
                             android:src="@drawable/ic_verified_badge" />
                     </LinearLayout>
 
@@ -152,12 +152,12 @@
                         android:id="@+id/username"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginTop="@dimen/_2sdp"
                         android:fontFamily="@font/manrope_medium"
                         android:text=""
                         android:textColor="#D4D4D8"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/_10ssp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/nameRow" />
 
@@ -166,9 +166,9 @@
                         android:id="@+id/profileDetailsRecycler"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginTop="@dimen/_8sdp"
+                        android:layout_marginEnd="@dimen/_8sdp"
                         android:nestedScrollingEnabled="false"
                         android:orientation="horizontal"
                         android:overScrollMode="never"
@@ -185,9 +185,9 @@
                         android:id="@+id/socialLinksContainerLayout"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="12dp"
+                        android:layout_marginStart="@dimen/_9sdp"
+                        android:layout_marginTop="@dimen/_8sdp"
+                        android:layout_marginEnd="@dimen/_9sdp"
                         android:gravity="center_vertical|end"
                         android:orientation="horizontal"
                         android:visibility="visible"
@@ -209,21 +209,21 @@
                         <LinearLayout
                             android:id="@+id/addSocialLinkBtn"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_height="@dimen/_25sdp"
+                            android:layout_marginStart="@dimen/_5sdp"
                             android:background="@drawable/bg_profile_link_pill"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp"
+                            android:paddingHorizontal="@dimen/_9sdp"
                             android:visibility="gone">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/editSocialLinksBtn"
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:layout_marginEnd="6dp"
+                                android:layout_width="@dimen/_11sdp"
+                                android:layout_height="@dimen/_11sdp"
+                                android:layout_marginEnd="@dimen/_5sdp"
                                 android:src="@drawable/ic_social_link"
                                 app:tint="#E0E0E0" />
 
@@ -234,7 +234,7 @@
                                 android:fontFamily="@font/manrope_medium"
                                 android:text="+ Link"
                                 android:textColor="#E0E0E0"
-                                android:textSize="11sp" />
+                                android:textSize="@dimen/_8ssp" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -255,31 +255,31 @@
                         android:id="@+id/bioEditText"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginTop="@dimen/_8sdp"
+                        android:layout_marginEnd="@dimen/_6sdp"
                         android:ellipsize="end"
                         android:fontFamily="@font/manrope_medium"
-                        android:lineSpacingExtra="4dp"
+                        android:lineSpacingExtra="@dimen/_3sdp"
                         android:maxLines="3"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/_9ssp"
                         app:layout_constraintEnd_toStartOf="@id/bioMoreChevron"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler"
-                        app:layout_goneMarginEnd="16dp" />
+                        app:layout_goneMarginEnd="@dimen/_12sdp" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/bioMoreChevron"
-                        android:layout_width="26dp"
-                        android:layout_height="20dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginBottom="2dp"
+                        android:layout_width="@dimen/_20sdp"
+                        android:layout_height="@dimen/_15sdp"
+                        android:layout_marginEnd="@dimen/_12sdp"
+                        android:layout_marginBottom="@dimen/_2sdp"
                         android:background="@drawable/bg_story_caption_toggle"
                         android:clickable="true"
                         android:contentDescription="Show full bio"
                         android:focusable="true"
-                        android:padding="2dp"
+                        android:padding="@dimen/_2sdp"
                         android:src="@drawable/ic_story_caption_chevron"
                         android:visibility="gone"
                         app:layout_constraintBottom_toBottomOf="@id/bioEditText"
@@ -297,17 +297,17 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/headerLayout"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="@dimen/_31sdp"
+                    android:layout_marginTop="@dimen/_5sdp"
                     app:layout_constraintTop_toTopOf="parent">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/backButton"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="10dp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_28sdp"
+                        android:layout_marginStart="@dimen/_8sdp"
                         android:background="@drawable/bg_profile_glass_circle"
-                        android:padding="8dp"
+                        android:padding="@dimen/_6sdp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_story_back_arrow"
                         android:visibility="gone"
@@ -317,11 +317,11 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/sideOptions"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_28sdp"
+                        android:layout_marginEnd="@dimen/_8sdp"
                         android:background="@drawable/bg_profile_glass_circle"
-                        android:padding="8dp"
+                        android:padding="@dimen/_6sdp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/setting"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -331,26 +331,26 @@
                     <LinearLayout
                         android:id="@+id/walletButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_height="@dimen/_28sdp"
+                        android:layout_marginEnd="@dimen/_6sdp"
                         android:background="@drawable/bg_profile_header_pill"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="5dp"
+                        android:paddingHorizontal="@dimen/_4sdp"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toStartOf="@id/sideOptions"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_width="@dimen/_19sdp"
+                            android:layout_height="@dimen/_19sdp"
+                            android:layout_marginEnd="@dimen/_5sdp"
                             android:scaleType="centerCrop"
                             android:src="@drawable/coin_icon" />
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
+                            android:layout_width="@dimen/_19sdp"
+                            android:layout_height="@dimen/_19sdp"
                             android:scaleType="centerCrop"
                             android:src="@drawable/profile_add_media_icon" />
                     </LinearLayout>
@@ -360,12 +360,12 @@
                 <!-- Change cover (own profile only) -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/coverCameraButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_marginBottom="10dp"
+                    android:layout_width="@dimen/_28sdp"
+                    android:layout_height="@dimen/_28sdp"
+                    android:layout_marginEnd="@dimen/_8sdp"
+                    android:layout_marginBottom="@dimen/_8sdp"
                     android:background="@drawable/bg_profile_cover_camera"
-                    android:padding="8dp"
+                    android:padding="@dimen/_6sdp"
                     android:src="@drawable/ic_cover_camera"
                     app:tint="@color/white"
                     app:layout_constraintBottom_toBottomOf="@id/coverPhoto"
@@ -376,8 +376,8 @@
                     android:id="@+id/followMessageLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="16dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginHorizontal="@dimen/_12sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
                     android:visibility="visible"
                     app:layout_constraintTop_toBottomOf="@+id/profileDetailsLayout">
 
@@ -392,15 +392,15 @@
                         android:id="@+id/followUserButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/black_303030"
                         android:fontFamily="@font/manrope_semibold"
                         android:gravity="center"
-                        android:paddingVertical="9dp"
+                        android:paddingVertical="@dimen/_7sdp"
                         android:text="Follow"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         app:layout_constraintEnd_toStartOf="@id/guidelineHalfTwo"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -409,15 +409,15 @@
                         android:id="@+id/messageUserButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/theme"
                         android:fontFamily="@font/manrope_semibold"
                         android:gravity="center"
-                        android:paddingVertical="9dp"
+                        android:paddingVertical="@dimen/_7sdp"
                         android:text="Message"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/_12ssp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/guidelineHalfTwo"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -428,8 +428,8 @@
                     android:id="@+id/editShareLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="16dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginHorizontal="@dimen/_12sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
                     android:visibility="gone"
                     app:layout_constraintTop_toBottomOf="@+id/profileDetailsLayout">
 
@@ -444,22 +444,22 @@
                         android:id="@+id/editProfileButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/theme"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingVertical="9dp"
+                        android:paddingVertical="@dimen/_7sdp"
                         app:layout_constraintEnd_toStartOf="@id/guidelineHalf"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginEnd="8dp"
+                            android:layout_width="@dimen/_14sdp"
+                            android:layout_height="@dimen/_14sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
                             android:src="@drawable/ic_profile_edit_pencil" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -468,29 +468,29 @@
                             android:fontFamily="@font/manrope_semibold"
                             android:text="Edit Profile"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="@dimen/_12ssp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/shareButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/_5sdp"
                         android:background="@drawable/background_10dp_corner_round"
                         android:backgroundTint="@color/black_303030"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingVertical="9dp"
+                        android:paddingVertical="@dimen/_7sdp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/guidelineHalf"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginEnd="8dp"
+                            android:layout_width="@dimen/_14sdp"
+                            android:layout_height="@dimen/_14sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
                             android:src="@drawable/ic_profile_share" />
 
                         <androidx.appcompat.widget.AppCompatTextView
@@ -499,7 +499,7 @@
                             android:fontFamily="@font/manrope_semibold"
                             android:text="Share"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="@dimen/_12ssp" />
                     </LinearLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -508,8 +508,8 @@
                     android:id="@+id/followersNumberLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginHorizontal="@dimen/_6sdp"
+                    android:layout_marginTop="@dimen/_9sdp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@+id/followMessageLayout">
@@ -543,29 +543,29 @@
                     android:id="@+id/tabSelectorLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="@dimen/_5sdp"
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@id/followersNumberLayout">
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
                         android:gravity="center_horizontal|bottom"
                         android:orientation="vertical">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/gallery"
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_marginBottom="11dp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:layout_marginBottom="@dimen/_8sdp"
                             android:contentDescription="Posts"
                             android:src="@drawable/profile_gallery_icon" />
 
                         <View
                             android:id="@+id/galleryIndicator"
-                            android:layout_width="40dp"
-                            android:layout_height="3dp"
+                            android:layout_width="@dimen/_31sdp"
+                            android:layout_height="@dimen/_2sdp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -573,23 +573,23 @@
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
                         android:gravity="center_horizontal|bottom"
                         android:orientation="vertical">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/openReel"
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_marginBottom="11dp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:layout_marginBottom="@dimen/_8sdp"
                             android:contentDescription="Clips"
                             android:src="@drawable/profile_reel_icon" />
 
                         <View
                             android:id="@+id/reelIndicator"
-                            android:layout_width="40dp"
-                            android:layout_height="3dp"
+                            android:layout_width="@dimen/_31sdp"
+                            android:layout_height="@dimen/_2sdp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -597,23 +597,23 @@
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
                         android:gravity="center_horizontal|bottom"
                         android:orientation="vertical">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/repostTab"
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_marginBottom="11dp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:layout_marginBottom="@dimen/_8sdp"
                             android:contentDescription="Reposts"
                             android:src="@drawable/ic_profile_tab_repost" />
 
                         <View
                             android:id="@+id/repostIndicator"
-                            android:layout_width="40dp"
-                            android:layout_height="3dp"
+                            android:layout_width="@dimen/_31sdp"
+                            android:layout_height="@dimen/_2sdp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -621,23 +621,23 @@
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
                         android:gravity="center_horizontal|bottom"
                         android:orientation="vertical">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/savedTab"
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_marginBottom="11dp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:layout_marginBottom="@dimen/_8sdp"
                             android:contentDescription="Saved"
                             android:src="@drawable/ic_profile_tab_saved" />
 
                         <View
                             android:id="@+id/savedIndicator"
-                            android:layout_width="40dp"
-                            android:layout_height="3dp"
+                            android:layout_width="@dimen/_31sdp"
+                            android:layout_height="@dimen/_2sdp"
                             android:background="@drawable/background_10dp_corner_round"
                             android:backgroundTint="@color/theme"
                             android:visibility="invisible" />
@@ -655,8 +655,8 @@
                     android:id="@+id/viewPager"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="2dp"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginHorizontal="@dimen/_2sdp"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@id/tabDivider" />
 
@@ -669,11 +669,11 @@
         <!-- Pink + button; opens the upload menu and turns into an x while it is open -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/addReel"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="20dp"
-            android:elevation="6dp"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
+            android:layout_marginEnd="@dimen/_12sdp"
+            android:layout_marginBottom="@dimen/_15sdp"
+            android:elevation="@dimen/_5sdp"
             android:src="@drawable/ic_profile_fab_plus"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

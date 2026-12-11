@@ -144,7 +144,7 @@ object StoryCardLayout {
     fun growCaptionBox(box: android.view.View?, upload: android.view.View?, minDp: Int = 88, gapDp: Int = 10) {
         box ?: return
         upload ?: return
-        val d = box.resources.displayMetrics.density
+        val d = box.resources.displayMetrics.uiDensity
         val minPx = (minDp * d).toInt()
         val gapPx = (gapDp * d).toInt()
         fun fit() {

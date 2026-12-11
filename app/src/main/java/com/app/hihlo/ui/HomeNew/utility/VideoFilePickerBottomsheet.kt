@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew.utility
 
+import com.app.hihlo.utils.UiScale
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -224,11 +225,11 @@ class VideoFilePickerBottomsheet : BottomSheetDialogFragment() {
     }
 
     fun Float.toPx(context: android.content.Context): Float =
-        TypedValue.applyDimension(
+        (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             this,
             context.resources.displayMetrics
-        )
+        ) * UiScale.factor())
 
     // ─── Permissions ────────────────────────────────────────────────
     private fun checkPermission() {

@@ -1,5 +1,7 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.upload.VideoExportSpec
 import androidx.media3.effect.Presentation
@@ -336,7 +338,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private val storyFrameOutline = object : android.view.ViewOutlineProvider() {
         override fun getOutline(view: View, outline: android.graphics.Outline) {
-            outline.setRoundRect(0, 0, view.width, view.height, com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.density)
+            outline.setRoundRect(0, 0, view.width, view.height, com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.uiDensity)
         }
     }
 
@@ -364,7 +366,7 @@ class ImageVideoConverter : AppCompatActivity() {
         filterOverlay = findViewById(R.id.filterOverlay)
         rvFilters = findViewById(R.id.rvFilters)
         llTopTools = findViewById(R.id.llTopTools)
-        llTopTools.elevation = 35f * resources.displayMetrics.density
+        llTopTools.elevation = 35f * resources.displayMetrics.uiDensity
         btnText = findViewById(R.id.btnText)
         btnSticker = findViewById(R.id.btnSticker)
         btnMusic = findViewById(R.id.btnMusic)
@@ -383,7 +385,7 @@ class ImageVideoConverter : AppCompatActivity() {
         btnPlayPause = findViewById(R.id.btnPlayPause)
         btnMuteUnmute = findViewById(R.id.btnMuteUnmute)
         // Ensure back & next always appear above the image overlay (elevation 60dp > overlayContainer 25dp)
-        val chromElevation = 60f * resources.displayMetrics.density
+        val chromElevation = 60f * resources.displayMetrics.uiDensity
         ivBack.elevation = chromElevation
         btnNext.elevation = chromElevation
         btnNextVideo.elevation = chromElevation
@@ -400,7 +402,7 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun bringEditingControlsToFront() {
-        val controlElevation = 70f * resources.displayMetrics.density
+        val controlElevation = 70f * resources.displayMetrics.uiDensity
         listOf(ivBack, btnNext, btnNextVideo, btnNextEdit).forEach { control ->
             control.elevation = controlElevation
             control.translationZ = controlElevation
@@ -551,7 +553,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 btnDone.visibility = View.GONE
                 tvShare.visibility = View.GONE
                 btnOk.visibility = View.GONE
-                val pClose = (10 * resources.displayMetrics.density).toInt()
+                val pClose = (10 * resources.displayMetrics.uiDensity).toInt()
                 ivBack.setPadding(pClose, pClose, pClose, pClose)
                 ivBack.setImageResource(R.drawable.ic_close)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
@@ -590,7 +592,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 tvShare.visibility = View.GONE
                 btnOk.visibility = View.GONE
                 // Instagram: round back arrow at the top left of the card.
-                val pBack = (10 * resources.displayMetrics.density).toInt()
+                val pBack = (10 * resources.displayMetrics.uiDensity).toInt()
                 ivBack.setPadding(pBack, pBack, pBack, pBack)
                 ivBack.setImageResource(R.drawable.ic_story_back_arrow)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
@@ -1021,18 +1023,18 @@ class ImageVideoConverter : AppCompatActivity() {
                 private val borderPaint = android.graphics.Paint().apply {
                     color = android.graphics.Color.WHITE
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = 3f * resources.displayMetrics.density
+                    strokeWidth = 3f * resources.displayMetrics.uiDensity
                     isAntiAlias = true
                 }
                 private val cornerPaint = android.graphics.Paint().apply {
                     color = android.graphics.Color.WHITE
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = 5f * resources.displayMetrics.density
+                    strokeWidth = 5f * resources.displayMetrics.uiDensity
                     strokeCap = android.graphics.Paint.Cap.ROUND
                     isAntiAlias = true
                 }
                 private val frameR = android.graphics.RectF()
-                private val cornerLen = 28f * resources.displayMetrics.density
+                private val cornerLen = 28f * resources.displayMetrics.uiDensity
 
                 init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
 
@@ -1078,7 +1080,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
-                elevation = 4f * resources.displayMetrics.density
+                elevation = 4f * resources.displayMetrics.uiDensity
                 visibility = View.GONE  // shown in goToStep(TRIM)
                 setOnTouchListener(overlayTouchListener)
             }
@@ -1547,7 +1549,7 @@ class ImageVideoConverter : AppCompatActivity() {
     /** Shapes the editor card to [code] and saves it as the post's ratio. */
     private fun applyPostRatioFrame(code: Int, refit: Boolean) {
         com.app.hihlo.preferences.UserPreference.selectedCropRatio = code
-        val d = resources.displayMetrics.density
+        val d = resources.displayMetrics.uiDensity
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
             lp.dimensionRatio = com.app.hihlo.utils.PostRatio.ratioText(code)
             // The card sits between the top bar and the ratio chips.
@@ -1599,7 +1601,7 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun setupPostRatioChips() {
         val row = findViewById<LinearLayout>(R.id.postRatioRow) ?: return
         row.removeAllViews()
-        val d = resources.displayMetrics.density
+        val d = resources.displayMetrics.uiDensity
         fun px(v: Int) = (v * d).toInt()
         // Small box drawn in each chip, in dp (same sizes as fragment_add_reel.xml).
         val boxes = mapOf(
@@ -1631,7 +1633,7 @@ class ImageVideoConverter : AppCompatActivity() {
             chip.addView(TextView(this).apply {
                 text = com.app.hihlo.utils.PostRatio.ratioText(code)
                 setTextColor(Color.WHITE)
-                textSize = 11f
+                textSize = 11f * UiScale.factor()
                 includeFontPadding = false
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
             }, LinearLayout.LayoutParams(
@@ -1673,7 +1675,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val root = findViewById<View>(R.id.rootLayout) ?: return
         if (root.width <= 0 || root.height <= 0) return
         val f = com.app.hihlo.utils.StoryCardLayout.compute(
-            root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.density
+            root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.uiDensity
         )
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
             if (lp.width == f.width && lp.height == f.height && lp.topMargin == f.top &&
@@ -1698,7 +1700,7 @@ class ImageVideoConverter : AppCompatActivity() {
      * navigation bar, so it is on screen from the first open.
      */
     private fun placeTrimBar() {
-        val d = resources.displayMetrics.density
+        val d = resources.displayMetrics.uiDensity
         val unset = ConstraintLayout.LayoutParams.UNSET
         (videoTrimmerView.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
             lp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
@@ -1893,7 +1895,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 tag = "ai_label"
                 text = "✦ AI info"
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = 12f * UiScale.factor()
                 typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
                 setBackgroundResource(R.drawable.bg_ai_label_chip)
                 setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))
@@ -2867,7 +2869,7 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun dpToPx(dp: Int): Int {
-        return (dp * Resources.getSystem().displayMetrics.density).toInt()
+        return (dp * Resources.getSystem().displayMetrics.uiDensity).toInt()
     }
 
     private fun calculateExactTextWidth(tv: TextView, text: CharSequence, maxAvailableWidth: Int): Int {
@@ -2953,7 +2955,7 @@ class ImageVideoConverter : AppCompatActivity() {
             // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
             setTextColor(android.graphics.Color.WHITE)
             background = null
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, (64f) * UiScale.factor())
             includeFontPadding = false
             gravity = Gravity.CENTER
             setShadowLayer(dpToPx(6).toFloat(), 0f, dpToPx(3).toFloat(), 0x47000000)
@@ -3221,7 +3223,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val parentCenterY = parent.height / 2f
         val viewCenterX = view.left + view.width / 2f + translationX
         val viewCenterY = view.top + view.height / 2f + translationY
-        val edgeOverlap = resources.displayMetrics.density
+        val edgeOverlap = resources.displayMetrics.uiDensity
 
         val clampedCenterX = if (halfWidth * 2f < parent.width) {
             parentCenterX

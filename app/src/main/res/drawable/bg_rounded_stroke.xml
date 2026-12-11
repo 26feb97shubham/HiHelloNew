@@ -5,5 +5,5 @@
         android:width="0.5dp"
         android:color="#FFFFFF" /> <!-- use same border color as before -->
 
-    <corners android:radius="5dp"/>
+    <corners android:radius="@dimen/_4sdp"/>
 </shape>

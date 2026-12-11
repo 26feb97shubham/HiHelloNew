@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.view
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -18,7 +19,7 @@ class ReelProgressBar @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val density = context.resources.displayMetrics.density
+    private val density = context.resources.displayMetrics.uiDensity
 
     private val thinHeightPx = 2.5f * density
     private val thickHeightPx = 4.5f * density

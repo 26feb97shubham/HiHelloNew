@@ -1,4 +1,5 @@
 package com.app.hihlo.ui.reels.adapter
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.graphics.Outline
 import android.text.SpannableStringBuilder
@@ -302,7 +303,7 @@ class ReelAdapter(
                         padding
                     )
                     val sizeInDp = 42
-                    val scale = root.context.resources.displayMetrics.density
+                    val scale = root.context.resources.displayMetrics.uiDensity
                     val sizeInPx = (sizeInDp * scale).toInt()
                     val params = innerCard.layoutParams
                     params.width = sizeInPx
@@ -316,7 +317,7 @@ class ReelAdapter(
                 }else{
                     /*userImageCardView.setPadding(0, 0, 0, 0)
                     val sizeInDp = 55
-                    val scale = root.context.resources.displayMetrics.density
+                    val scale = root.context.resources.displayMetrics.uiDensity
                     val sizeInPx = (sizeInDp * scale).toInt()
                     val params = innerCard.layoutParams
                     params.width = sizeInPx
@@ -368,7 +369,7 @@ class ReelAdapter(
             timeIcon.setOnClickListener(null)
             userDetailsLayout.setOnClickListener { /* no-op */ }
 
-            val density = itemView.resources.displayMetrics.density
+            val density = itemView.resources.displayMetrics.uiDensity
             val dynamicTopMargin = if (systemStatusBarHeight > 0) {
                 systemStatusBarHeight + (10f * density).toInt()
             } else {

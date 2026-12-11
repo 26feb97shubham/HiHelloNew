@@ -6,29 +6,29 @@
         <shape android:shape="rectangle">
             <solid android:color="#16161F" />
             <corners
-                android:topLeftRadius="22dp"
-                android:topRightRadius="22dp" />
+                android:topLeftRadius="@dimen/_17sdp"
+                android:topRightRadius="@dimen/_17sdp" />
         </shape>
     </item>
-    <item android:bottom="160dp">
+    <item android:bottom="@dimen/_123sdp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
                 android:endColor="#0016161F"
                 android:startColor="#6B2A45" />
             <corners
-                android:topLeftRadius="22dp"
-                android:topRightRadius="22dp" />
+                android:topLeftRadius="@dimen/_17sdp"
+                android:topRightRadius="@dimen/_17sdp" />
         </shape>
     </item>
-    <item android:bottom="-2dp">
+    <item android:bottom="@dimen/_minus2sdp">
         <shape android:shape="rectangle">
             <stroke
                 android:width="1.5dp"
                 android:color="#F0489A" />
             <corners
-                android:topLeftRadius="22dp"
-                android:topRightRadius="22dp" />
+                android:topLeftRadius="@dimen/_17sdp"
+                android:topRightRadius="@dimen/_17sdp" />
         </shape>
     </item>
 </layer-list>

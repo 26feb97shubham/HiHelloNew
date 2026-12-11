@@ -7,23 +7,23 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_feed_user_options_sheet"
     android:orientation="vertical"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingTop="@dimen/_9sdp"
+    android:paddingBottom="@dimen/_9sdp">
 
     <View
-        android:layout_width="36dp"
-        android:layout_height="4dp"
+        android:layout_width="@dimen/_28sdp"
+        android:layout_height="@dimen/_3sdp"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_own_story_sheet_handle" />
 
     <androidx.cardview.widget.CardView
         android:id="@+id/cvOptionsUserPic"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="@dimen/_49sdp"
+        android:layout_height="@dimen/_49sdp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="@dimen/_14sdp"
         app:cardBackgroundColor="#2A2A35"
-        app:cardCornerRadius="32dp"
+        app:cardCornerRadius="@dimen/_25sdp"
         app:cardElevation="0dp">
 
         <ImageView
@@ -39,128 +39,128 @@
         android:id="@+id/tvOptionsUserName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="@dimen/_18sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginEnd="@dimen/_18sdp"
         android:ellipsize="end"
         android:fontFamily="@font/manrope_bold"
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="17sp" />
+        android:textSize="@dimen/_13ssp" />
 
     <TextView
         android:id="@+id/tvOptionsUserHandle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="2dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="@dimen/_18sdp"
+        android:layout_marginTop="@dimen/_2sdp"
+        android:layout_marginEnd="@dimen/_18sdp"
         android:ellipsize="end"
         android:fontFamily="@font/manrope_medium"
         android:gravity="center"
         android:maxLines="1"
         android:textColor="#A9A9B3"
-        android:textSize="13sp" />
+        android:textSize="@dimen/_10ssp" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="20dp"
+        android:layout_marginStart="@dimen/_15sdp"
+        android:layout_marginTop="@dimen/_12sdp"
+        android:layout_marginEnd="@dimen/_15sdp"
         android:background="#2EFFFFFF" />
 
     <LinearLayout
         android:id="@+id/rowAboutAccount"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/_43sdp"
         android:background="?android:attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+        android:paddingStart="@dimen/_18sdp"
+        android:paddingEnd="@dimen/_18sdp">
 
         <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_sheet_about_account" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
+            android:layout_marginStart="@dimen/_17sdp"
             android:fontFamily="@font/manrope_semibold"
             android:text="About this account"
             android:textColor="@color/white"
-            android:textSize="16sp" />
+            android:textSize="@dimen/_12ssp" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
+        android:layout_marginStart="@dimen/_15sdp"
+        android:layout_marginEnd="@dimen/_15sdp"
         android:background="#2EFFFFFF"
         android:id="@+id/dividerAboutAccount" />
 
     <LinearLayout
         android:id="@+id/rowBlock"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/_43sdp"
         android:background="?android:attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+        android:paddingStart="@dimen/_18sdp"
+        android:paddingEnd="@dimen/_18sdp">
 
         <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_sheet_block" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
+            android:layout_marginStart="@dimen/_17sdp"
             android:fontFamily="@font/manrope_semibold"
             android:text="Block"
             android:textColor="#FF3B5C"
-            android:textSize="16sp" />
+            android:textSize="@dimen/_12ssp" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
+        android:layout_marginStart="@dimen/_15sdp"
+        android:layout_marginEnd="@dimen/_15sdp"
         android:background="#2EFFFFFF" />
 
     <LinearLayout
         android:id="@+id/rowReport"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/_43sdp"
         android:background="?android:attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+        android:paddingStart="@dimen/_18sdp"
+        android:paddingEnd="@dimen/_18sdp">
 
         <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_sheet_report" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
+            android:layout_marginStart="@dimen/_17sdp"
             android:fontFamily="@font/manrope_semibold"
             android:text="Report"
             android:textColor="#FF3B5C"
-            android:textSize="16sp" />
+            android:textSize="@dimen/_12ssp" />
     </LinearLayout>
 </LinearLayout>

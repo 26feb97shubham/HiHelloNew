@@ -29,6 +29,7 @@ class HiHloApplication : Application(), LifecycleObserver {
     override fun onCreate() {
         super.onCreate()
         appContext = this
+        com.app.hihlo.utils.UiScale.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
 

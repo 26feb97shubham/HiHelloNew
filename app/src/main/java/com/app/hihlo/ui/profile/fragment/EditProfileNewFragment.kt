@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
@@ -422,7 +424,7 @@ class EditProfileNewFragment : Fragment() {
      */
     private inner class BelowFieldDropdown(val anchor: View, showSearch: Boolean = true) {
         private val content: View = layoutInflater.inflate(R.layout.dialog_edit_profile_dropdown, null)
-        private val d = resources.displayMetrics.density
+        private val d = resources.displayMetrics.uiDensity
 
         init {
             content.findViewById<View>(R.id.etSearchCity).visibility =
@@ -556,7 +558,7 @@ class EditProfileNewFragment : Fragment() {
     private fun openPhotoOptions() {
         val ctx = requireContext()
         val dm = resources.displayMetrics
-        fun dp(v: Int) = (v * dm.density).toInt()
+        fun dp(v: Int) = (v * dm.uiDensity).toInt()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
         val root = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -577,7 +579,7 @@ class EditProfileNewFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "Change profile photo"
             setTextColor(Color.WHITE)
-            textSize = 17f
+            textSize = 17f * UiScale.factor()
             typeface = resources.getFont(R.font.manrope_semibold)
             setPadding(dp(4), 0, 0, dp(6))
         })
@@ -596,7 +598,7 @@ class EditProfileNewFragment : Fragment() {
                 addView(TextView(ctx).apply {
                     text = label
                     setTextColor(Color.WHITE)
-                    textSize = 15f
+                    textSize = 15f * UiScale.factor()
                     typeface = resources.getFont(R.font.manrope_medium)
                 }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
                 setOnClickListener {
@@ -1334,7 +1336,7 @@ class EditProfileNewFragment : Fragment() {
         // The list opens under the Gender box, as wide as the box.
         binding.llGender.post {
             if (!isAdded) return@post
-            val d = resources.displayMetrics.density
+            val d = resources.displayMetrics.uiDensity
             binding.spinGender.dropDownWidth = binding.llGender.width
             // Spinner starts 2dp left of the box (14dp padding, -16dp margin).
             binding.spinGender.dropDownHorizontalOffset = (2 * d).toInt()
@@ -1363,7 +1365,7 @@ class EditProfileNewFragment : Fragment() {
     }
 
     fun Int.dpToPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     @SuppressLint("ClickableViewAccessibility")

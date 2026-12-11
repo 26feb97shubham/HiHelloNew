@@ -1,12 +1,12 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="64dp">
+    android:layout_height="@dimen/_49sdp">
 
     <!-- Profile Picture -->
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/ivProfile"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/_37sdp"
+        android:layout_height="@dimen/_37sdp"
         android:layout_alignParentStart="true"
         android:layout_centerVertical="true"
         android:scaleType="centerCrop"
@@ -20,7 +20,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_toEndOf="@id/ivProfile"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/_8sdp"
         android:layout_centerVertical="true"
         android:orientation="vertical">
 
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="John Doe"
-                android:textSize="16sp"
+                android:textSize="@dimen/_12ssp"
                 android:textStyle="bold"
                 android:textColor="@android:color/black" />
 
@@ -44,10 +44,10 @@
                 android:id="@+id/tvTimer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:text="00:00"
                 android:visibility="visible"
-                android:textSize="14sp"
+                android:textSize="@dimen/_11ssp"
                 android:textColor="@color/black" />
         </LinearLayout>
 
@@ -56,9 +56,9 @@
             android:id="@+id/tvDescription"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/_2sdp"
             android:text="Outgoing video call"
-            android:textSize="14sp"
+            android:textSize="@dimen/_11ssp"
             android:textColor="@android:color/darker_gray" />
     </LinearLayout>
 

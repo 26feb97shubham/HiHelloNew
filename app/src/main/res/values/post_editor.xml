@@ -2,17 +2,17 @@
 <resources>
     <style name="ShapeAppearance.PostEditorThumb" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">10dp</item>
+        <item name="cornerSize">@dimen/_8sdp</item>
     </style>
 
     <style name="ShapeAppearance.PickerTile" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">10dp</item>
+        <item name="cornerSize">@dimen/_8sdp</item>
     </style>
 
     <style name="ShapeAppearance.PickerCard" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">18dp</item>
+        <item name="cornerSize">@dimen/_14sdp</item>
     </style>
 
     <!-- Tag on a text/sticker view: which photo of the post it belongs to. -->

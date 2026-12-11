@@ -8,9 +8,9 @@
 
     <ImageView
         android:id="@+id/iv_spinner"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_margin="5dp"
+        android:layout_width="@dimen/_28sdp"
+        android:layout_height="@dimen/_28sdp"
+        android:layout_margin="@dimen/_4sdp"
         android:layout_gravity="center"
         android:src="@drawable/ic_pull_refresh_spinner"
         app:tint="#CCCCCC"

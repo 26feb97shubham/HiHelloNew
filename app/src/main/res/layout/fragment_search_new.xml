@@ -18,10 +18,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="0dp"
-            android:layout_marginTop="45dp"
+            android:layout_marginTop="@dimen/_35sdp"
             android:background="@android:color/transparent"
             android:backgroundTint="@color/gray_303030"
-            android:elevation="6dp"
+            android:elevation="@dimen/_5sdp"
             android:translationY="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -29,8 +29,8 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backBtn"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/_37sdp"
+                android:layout_height="@dimen/_37sdp"
                 android:scaleType="center"
                 android:src="@drawable/ic_back_grey_circle"
                 android:visibility="gone"
@@ -42,11 +42,11 @@
                 android:id="@+id/headerLayout3"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="8dp"
+                android:layout_marginStart="@dimen/_12sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:background="@drawable/background_search_edittext"
                 android:backgroundTint="@color/gray_303030"
-                android:elevation="6dp"
+                android:elevation="@dimen/_5sdp"
                 android:translationY="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/filterIconBtn"
@@ -57,23 +57,23 @@
                     android:id="@+id/searchEdittext"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="@dimen/_6sdp"
                     android:background="@null"
                     android:drawableStart="@drawable/search_icon"
-                    android:drawablePadding="8dp"
+                    android:drawablePadding="@dimen/_6sdp"
                     android:ellipsize="end"
                     android:fontFamily="@font/manrope_regular"
                     android:hint="Search"
                     android:inputType="text"
                     android:lines="1"
                     android:maxLines="1"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="8dp"
+                    android:paddingHorizontal="@dimen/_9sdp"
+                    android:paddingVertical="@dimen/_6sdp"
                     android:singleLine="true"
                     android:textColor="@color/white"
                     android:textColorHint="@color/white"
                     android:textCursorDrawable="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -81,9 +81,9 @@
                 <!-- Clear (cross) button -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/crossButton"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_marginEnd="17dp"
+                    android:layout_width="@dimen/_17sdp"
+                    android:layout_height="@dimen/_17sdp"
+                    android:layout_marginEnd="@dimen/_13sdp"
                     android:src="@drawable/cross_button_white"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -94,11 +94,11 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/filterIconBtn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="16dp"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_28sdp"
+                android:layout_marginEnd="@dimen/_12sdp"
                 android:background="@drawable/home_all_button"
-                android:padding="8dp"
+                android:padding="@dimen/_6sdp"
                 android:src="@drawable/ic_filter_sliders"
                 android:tint="@color/white"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -110,7 +110,7 @@
             android:id="@+id/swipeRefresh"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -140,7 +140,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingBottom="76dp">
+                        android:paddingBottom="@dimen/_58sdp">
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/searchRecycler"
@@ -148,7 +148,7 @@
                             android:layout_height="wrap_content"
                             android:nestedScrollingEnabled="false"
                             android:orientation="vertical"
-                            android:paddingTop="10dp"
+                            android:paddingTop="@dimen/_8sdp"
                             android:visibility="gone"
                             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                             tools:ignore="MissingConstraints"
@@ -156,10 +156,10 @@
 
                         <ProgressBar
                             android:id="@+id/searchBottomProgressBar"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
+                            android:layout_width="@dimen/_28sdp"
+                            android:layout_height="@dimen/_28sdp"
                             android:layout_gravity="center_horizontal"
-                            android:layout_marginVertical="16dp"
+                            android:layout_marginVertical="@dimen/_12sdp"
                             android:visibility="gone" />
 
                     </LinearLayout>
@@ -177,7 +177,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingBottom="76dp">
+                        android:paddingBottom="@dimen/_58sdp">
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/creatorsRecycler"
@@ -185,18 +185,18 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="0dp"
                             android:nestedScrollingEnabled="false"
-                            android:paddingHorizontal="8dp"
+                            android:paddingHorizontal="@dimen/_6sdp"
                             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                             app:spanCount="2"
                             tools:listitem="@layout/list_item_creator" />
 
                         <ProgressBar
                             android:id="@+id/bottomProgressBar"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
+                            android:layout_width="@dimen/_28sdp"
+                            android:layout_height="@dimen/_28sdp"
                             android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="16dp"
-                            android:layout_marginBottom="16dp"
+                            android:layout_marginTop="@dimen/_12sdp"
+                            android:layout_marginBottom="@dimen/_12sdp"
                             android:visibility="gone" />
 
                     </LinearLayout>

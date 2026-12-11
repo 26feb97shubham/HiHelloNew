@@ -20,10 +20,10 @@
         </shape>
     </item>
     <item
-        android:bottom="3dp"
-        android:left="3dp"
-        android:right="3dp"
-        android:top="3dp">
+        android:bottom="@dimen/_2sdp"
+        android:left="@dimen/_2sdp"
+        android:right="@dimen/_2sdp"
+        android:top="@dimen/_2sdp">
         <shape android:shape="oval">
             <solid android:color="@color/screen_background_black" />
         </shape>

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
@@ -274,7 +275,7 @@ class SecondStoryFragment : Fragment() {
         val root = binding.root
         val bottomLayout = binding.bottomLayout
         rootView = root  // store for removal in onDestroyView
-        val defaultMarginPx = (10 * resources.displayMetrics.density).toInt()
+        val defaultMarginPx = (10 * resources.displayMetrics.uiDensity).toInt()
         keyboardLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
             val rect = Rect()
             root.getWindowVisibleDisplayFrame(rect)

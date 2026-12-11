@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingTop="16dp"
+        android:paddingTop="@dimen/_12sdp"
         android:background="@color/screen_background_black">
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
@@ -28,16 +28,16 @@
                     android:id="@+id/ivBack"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginVertical="15dp"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginVertical="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_12sdp"
                     android:src="@drawable/back_button_pink"/>
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Add your photo"
-                    android:textSize="22sp"
-                    android:layout_marginEnd="50dp"
-                    android:layout_marginStart="12dp"
+                    android:textSize="@dimen/_17ssp"
+                    android:layout_marginEnd="@dimen/_38sdp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
                     android:fontFamily="@font/manrope_semibold"/>
@@ -52,7 +52,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp">
+                android:paddingHorizontal="@dimen/_15sdp">
 
                 <LinearLayout
                     android:id="@+id/llReview"
@@ -65,8 +65,8 @@
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent">
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="100dp"
-                        android:layout_height="100dp"
+                        android:layout_width="@dimen/_77sdp"
+                        android:layout_height="@dimen/_77sdp"
                         android:src="@drawable/image_review"/>
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -74,8 +74,8 @@
                         android:layout_height="wrap_content"
                         android:textColor="@color/white"
                         android:gravity="center"
-                        android:textSize="24sp"
-                        android:layout_marginTop="10dp"
+                        android:textSize="@dimen/_18ssp"
+                        android:layout_marginTop="@dimen/_8sdp"
                         android:fontFamily="@font/manrope_semibold"
                         android:text="Your Profile is under review "/>
 
@@ -84,8 +84,8 @@
                         android:layout_height="wrap_content"
                         android:textColor="@color/white"
                         android:gravity="center"
-                        android:textSize="16sp"
-                        android:layout_marginTop="10dp"
+                        android:textSize="@dimen/_12ssp"
+                        android:layout_marginTop="@dimen/_8sdp"
                         android:fontFamily="@font/manrope_regular"
                         android:text="Please wait for 24 hours"/>
 
@@ -94,8 +94,8 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginBottom="20dp"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:layout_marginBottom="@dimen/_15sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/llReview"
@@ -105,15 +105,15 @@
                         android:backgroundTint="@color/theme"
                         style="@style/MyButtonStyle"
                         android:fontFamily="@font/manrope_medium"
-                        android:textSize="18sp"
+                        android:textSize="@dimen/_14ssp"
                         android:id="@+id/captureButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Capture Video"
-                        android:layout_marginTop="15dp"
+                        android:layout_marginTop="@dimen/_12sdp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent"
-                        android:paddingVertical="18dp"/>
+                        android:paddingVertical="@dimen/_14sdp"/>
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 

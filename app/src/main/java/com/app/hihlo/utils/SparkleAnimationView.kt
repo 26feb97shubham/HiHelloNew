@@ -25,7 +25,7 @@ class SparkleAnimationView @JvmOverloads constructor(
 
     private var progress = 0f
     private var animator: ValueAnimator? = null
-    private val dp = context.resources.displayMetrics.density
+    private val dp = context.resources.displayMetrics.uiDensity
 
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE

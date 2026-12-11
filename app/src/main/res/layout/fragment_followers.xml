@@ -18,14 +18,14 @@
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="35dp"
+            android:layout_marginTop="@dimen/_27sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:src="@drawable/back_button_pink_small"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -39,8 +39,8 @@
                 android:gravity="start|center_vertical"
                 android:text="Followers"
                 android:textColor="@color/white"
-                android:textSize="22sp"
-                android:layout_marginStart="12dp"
+                android:textSize="@dimen/_17ssp"
+                android:layout_marginStart="@dimen/_9sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@+id/backButton"
@@ -54,10 +54,10 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/manrope_semibold"
             android:gravity="center_horizontal"
-            android:paddingHorizontal="60dp"
+            android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Data Found"
             android:textColor="@color/white"
-            android:textSize="22sp"
+            android:textSize="@dimen/_17ssp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/headerLayout" />
@@ -66,7 +66,7 @@
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:background="@color/screen_background_black"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/headerLayout">
@@ -79,7 +79,7 @@
                 android:id="@+id/followersRecycler"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:paddingBottom="15dp"
+                android:paddingBottom="@dimen/_12sdp"
                 android:orientation="vertical"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/adapter_followers" />

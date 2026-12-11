@@ -2,6 +2,6 @@
 <!-- Thought scroll line: track (faint white, rounded) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#33FFFFFF" />
-    <corners android:radius="2dp" />
-    <size android:width="3dp" />
+    <corners android:radius="@dimen/_2sdp" />
+    <size android:width="@dimen/_2sdp" />
 </shape>

@@ -52,7 +52,7 @@ object BlockReportUserDialog {
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             val displayMetrics = context.resources.displayMetrics
-            val density = displayMetrics.density
+            val density = displayMetrics.uiDensity
             val width = (displayMetrics.widthPixels * 0.88).toInt()
             setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
 

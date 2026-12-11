@@ -14,9 +14,9 @@
         tools:context=".ui.chat.fragment.ChatListFragment">
 
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:paddingBottom="10dp"
+            android:paddingBottom="@dimen/_8sdp"
             android:id="@+id/headerLayout"
-            android:layout_marginTop="60dp"
+            android:layout_marginTop="@dimen/_46sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
@@ -27,7 +27,7 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:src="@drawable/back_button_pink_small"/>
@@ -38,18 +38,18 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/backButton"
                 app:layout_constraintEnd_toStartOf="@id/settingsButton"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="@dimen/_9sdp"
                 android:text="Notifications"
                 android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
-                android:textSize="22sp"/>
+                android:textSize="@dimen/_17ssp"/>
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/settingsButton"
                 android:visibility="visible"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="18dp"
+                android:layout_marginEnd="@dimen/_14sdp"
                 android:layout_width="@dimen/dp_25"
                 android:layout_height="@dimen/dp_25"
                 android:src="@drawable/notification_drawable"/>
@@ -59,9 +59,9 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="18dp"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
+                android:layout_marginEnd="@dimen/_14sdp"
+                android:layout_width="@dimen/_19sdp"
+                android:layout_height="@dimen/_19sdp"
                 android:src="@drawable/delete_icon_pink"/>-->
         </androidx.constraintlayout.widget.ConstraintLayout>
         <androidx.appcompat.widget.AppCompatTextView
@@ -70,11 +70,11 @@
             android:gravity="center_horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="60dp"
+            android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Notifications Found"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white"
-            android:textSize="22sp"
+            android:textSize="@dimen/_17ssp"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"/>
         <com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -113,11 +113,11 @@
 
                 <com.app.hihlo.utils.PullRefreshSpinnerView
                     android:id="@+id/paginationProgressBar"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:layout_marginBottom="@dimen/_11sdp"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -127,7 +127,7 @@
         <!--        <TextView-->
         <!--            android:background="@color/white"-->
         <!--            android:gravity="center"-->
-        <!--            android:textSize="20sp"-->
+        <!--            android:textSize="@dimen/_15ssp"-->
         <!--            app:layout_constraintStart_toStartOf="parent"-->
         <!--            app:layout_constraintEnd_toEndOf="parent"-->
         <!--            app:layout_constraintTop_toTopOf="parent"-->

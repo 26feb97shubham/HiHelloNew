@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="@dimen/_9sdp"
     android:background="@drawable/background_10dp_corner_round"
     android:backgroundTint="#1E1E1E"
     android:clickable="true"
@@ -12,21 +12,21 @@
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="@dimen/_9sdp">
 
     <!-- Square rounded DP / Icon -->
     <androidx.cardview.widget.CardView
         android:id="@+id/iconCard"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        app:cardCornerRadius="10dp"
+        android:layout_width="@dimen/_34sdp"
+        android:layout_height="@dimen/_34sdp"
+        app:cardCornerRadius="@dimen/_8sdp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="#1976D2">
 
         <ImageView
             android:id="@+id/ivPlatformIcon"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:layout_gravity="center"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_social_web" />
@@ -43,7 +43,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
+        android:layout_marginStart="@dimen/_11sdp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -53,7 +53,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/manrope_bold"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             android:maxLines="1"
             android:ellipsize="end"
             tools:text="hihlo.com" />
@@ -62,10 +62,10 @@
             android:id="@+id/tvLinkUrl"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/_2sdp"
             android:fontFamily="@font/manrope_regular"
             android:textColor="#888888"
-            android:textSize="12sp"
+            android:textSize="@dimen/_9ssp"
             android:maxLines="1"
             android:ellipsize="end"
             tools:text="hihlo.com" />
@@ -76,18 +76,18 @@
         android:id="@+id/tvPrimaryBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
+        android:layout_marginEnd="@dimen/_5sdp"
         android:fontFamily="@font/manrope_regular"
         android:text="Primary"
         android:textColor="#AAAAAA"
-        android:textSize="12sp"
+        android:textSize="@dimen/_9ssp"
         android:visibility="gone"
         tools:visibility="visible" />
 
     <!-- Chevron arrow -->
     <ImageView
-        android:layout_width="16dp"
-        android:layout_height="16dp"
+        android:layout_width="@dimen/_12sdp"
+        android:layout_height="@dimen/_12sdp"
         android:src="@drawable/arrow_right"
         app:tint="#666666" />
 

@@ -5,9 +5,9 @@
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="20dp"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="20dp"
+        android:layout_marginHorizontal="@dimen/_15sdp"
+        app:cardCornerRadius="@dimen/_18sdp"
+        app:cardElevation="@dimen/_15sdp"
         app:cardBackgroundColor="#12131A">
 
         <LinearLayout
@@ -15,25 +15,25 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="28dp"
-            android:paddingBottom="24dp">
+            android:paddingHorizontal="@dimen/_18sdp"
+            android:paddingTop="@dimen/_22sdp"
+            android:paddingBottom="@dimen/_18sdp">
 
             <!-- Success Celebration Checkmark Illustration (Matching Image 2) -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivSuccessCheck"
-                android:layout_width="120dp"
-                android:layout_height="120dp"
+                android:layout_width="@dimen/_92sdp"
+                android:layout_height="@dimen/_92sdp"
                 android:src="@drawable/ic_withdraw_success_illustration" />
 
             <!-- Title -->
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/_12sdp"
                 android:text="Withdraw Successful!"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="@dimen/_17ssp"
                 android:fontFamily="@font/manrope_bold" />
 
             <!-- Coins Description -->
@@ -41,10 +41,10 @@
                 android:id="@+id/tvSuccessCoinsDescription"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:text="Your withdrawal request has been submitted successfully."
                 android:textColor="#8E93A6"
-                android:textSize="13sp"
+                android:textSize="@dimen/_10ssp"
                 android:gravity="center"
                 android:fontFamily="@font/manrope_medium" />
 
@@ -54,13 +54,13 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="12dp">
+                android:layout_marginTop="@dimen/_18sdp"
+                android:layout_marginBottom="@dimen/_9sdp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
                     android:src="@drawable/ic_statement_doc" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:text="Receive Statement via"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/_11ssp"
                     android:fontFamily="@font/manrope_semibold" />
 
             </LinearLayout>
@@ -77,26 +77,26 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEmailStatement"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="@dimen/_38sdp"
                 android:text="Email"
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="@dimen/_12ssp"
                 android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="@dimen/_11sdp" />
 
             <!-- Download Action Button (Matching Image 2) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDownloadStatement"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="10dp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginTop="@dimen/_8sdp"
                 android:text="Download"
                 android:textColor="@color/white"
-                android:textSize="15sp"
+                android:textSize="@dimen/_12ssp"
                 android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="@dimen/_11sdp" />
 
             <!-- Skip Statement Action (Matching Image 2) -->
             <LinearLayout
@@ -105,16 +105,16 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginTop="20dp"
-                android:padding="8dp"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:padding="@dimen/_6sdp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
                     android:src="@drawable/ic_statement_doc"
                     app:tint="#8E93A6" />
 
@@ -123,7 +123,7 @@
                     android:layout_height="wrap_content"
                     android:text="Skip Statement"
                     android:textColor="#8E93A6"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/_11ssp"
                     android:fontFamily="@font/manrope_semibold" />
 
             </LinearLayout>

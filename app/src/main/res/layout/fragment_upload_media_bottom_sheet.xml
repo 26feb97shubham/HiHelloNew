@@ -9,7 +9,7 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
+            android:layout_marginHorizontal="@dimen/_15sdp"
             android:backgroundTint="@color/gray_303030"
             android:background="@drawable/background_15dp_white_no_stroke">
             <androidx.recyclerview.widget.RecyclerView

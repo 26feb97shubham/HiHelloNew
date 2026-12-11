@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.ObjectAnimator
 import android.view.LayoutInflater
 import android.view.View
@@ -102,7 +103,7 @@ class SideOptionsAdapter(
             }
             image.setPadding(0, 0, 0, 0)
             image.background = null
-            val density = image.resources.displayMetrics.density
+            val density = image.resources.displayMetrics.uiDensity
             // Every rail icon is 28dp with the same 1.8/24 line, so all strokes match (reference).
             val iconSizeDp = 28f
             val sizePx = (iconSizeDp * density).toInt()

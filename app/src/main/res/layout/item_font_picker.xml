@@ -2,19 +2,19 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="match_parent"
-    android:layout_marginEnd="8dp">
+    android:layout_marginEnd="@dimen/_6sdp">
 
     <TextView
         android:id="@+id/tvFontName"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
+        android:layout_height="@dimen/_28sdp"
         android:layout_gravity="center"
         android:background="@drawable/bg_font_pill_unselected"
         android:gravity="center"
         android:includeFontPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="@dimen/_12sdp"
+        android:paddingEnd="@dimen/_12sdp"
         android:text="Classic"
         android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:textSize="@dimen/_12ssp" />
 </FrameLayout>

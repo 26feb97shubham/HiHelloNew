@@ -1,5 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.graphics.Color
 import android.media.MediaCodec
@@ -674,7 +675,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
 
         return (
                 dp *
-                        resources.displayMetrics.density
+                        resources.displayMetrics.uiDensity
                 ).toInt()
     }
 

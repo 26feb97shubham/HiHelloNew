@@ -10,7 +10,7 @@
         android:id="@+id/topLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp">
+        android:layout_marginTop="@dimen/_8sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/date"
@@ -22,7 +22,7 @@
             android:gravity="center_horizontal"
             android:text=""
             android:textColor="@color/white_40"
-            android:textSize="15sp"
+            android:textSize="@dimen/_12ssp"
             android:visibility="gone" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -30,37 +30,37 @@
             android:layout_width="@dimen/_180sdp"
             android:layout_height="wrap_content"
             android:layout_below="@id/date"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="10dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:layout_marginBottom="@dimen/_4sdp"
             android:background="@drawable/background_10dp_corner_round"
-            android:paddingEnd="10dp"
-            android:paddingBottom="5dp">
+            android:paddingEnd="@dimen/_8sdp"
+            android:paddingBottom="@dimen/_4sdp">
 
             <LinearLayout
                 android:id="@+id/audioLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/_9sdp"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="6dp"
+                android:paddingStart="@dimen/_9sdp"
+                android:paddingEnd="@dimen/_5sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/playIcon"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="@dimen/_19sdp"
+                    android:layout_height="@dimen/_19sdp"
                     android:background="@drawable/play_audio_chat"
-                    android:padding="10dp" />
+                    android:padding="@dimen/_8sdp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/pause"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="@dimen/_19sdp"
+                    android:layout_height="@dimen/_19sdp"
                     android:background="@drawable/pause_audio_chat"
-                    android:padding="10dp"
+                    android:padding="@dimen/_8sdp"
                     android:visibility="gone" />
 
                 <SeekBar
@@ -91,22 +91,22 @@
                 android:id="@+id/time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_regular"
                 android:includeFontPadding="false"
                 android:paddingHorizontal="@dimen/_6sdp"
                 android:text="09:34 PM"
                 android:textColor="@color/white"
-                android:textSize="9sp"
+                android:textSize="@dimen/_7ssp"
                 app:layout_constraintBottom_toBottomOf="@+id/statusIcon"
                 app:layout_constraintEnd_toStartOf="@+id/statusIcon"
                 app:layout_constraintTop_toTopOf="@+id/statusIcon" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/statusIcon"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:layout_marginStart="5dp"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_marginStart="@dimen/_4sdp"
                 android:src="@drawable/send"
                 android:visibility="visible"
                 app:layout_constraintBottom_toBottomOf="parent"

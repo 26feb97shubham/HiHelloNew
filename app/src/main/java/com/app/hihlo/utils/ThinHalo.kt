@@ -31,7 +31,7 @@ object ThinHalo {
         val w = view.width - view.paddingLeft - view.paddingRight
         val h = view.height - view.paddingTop - view.paddingBottom
         if (w <= 0 || h <= 0) return
-        val density = view.resources.displayMetrics.density
+        val density = view.resources.displayMetrics.uiDensity
         val radius = max(1f, 0.8f * density)
         val margin = ceil(radius * 2).toInt()
 

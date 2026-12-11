@@ -8,6 +8,7 @@ package com.app.hihlo.ui.reels.bottom_sheet
 //     notifyItemRangeInserted(start, newItems.size)
 // }
 // If not, add it to your adapter. Replace 'Comments' with the actual type if different.
+import com.app.hihlo.utils.uiDensity
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Dialog
@@ -188,7 +189,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     /** The keyboard has really been up since the last time it closed. */
     private var keyboardSeenOpen = false
     private fun keyboardOpenThresholdPx(): Int =
-        (80f * (_binding?.root?.resources ?: return 0).displayMetrics.density).toInt()
+        (80f * (_binding?.root?.resources ?: return 0).displayMetrics.uiDensity).toInt()
     private var savedStatusBarHeight = 0
     private var savedHalfSheetHeight = 0
     private var savedFullSheetHeight = 0
@@ -311,7 +312,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                     sbHeight
                 }
 
-            val safeStatusBarHeight = if (statusBarHeight > 0) statusBarHeight else (32f * resources.displayMetrics.density).toInt()
+            val safeStatusBarHeight = if (statusBarHeight > 0) statusBarHeight else (32f * resources.displayMetrics.uiDensity).toInt()
             val defaultRatio = 0.65f
             val halfSheetHeight = (screenHeight * defaultRatio).toInt()
             val fullSheetHeight = screenHeight - safeStatusBarHeight
@@ -422,13 +423,13 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             if (nav > 0) return nav
         }
 
-        val ctx = context ?: return (48f * resources.displayMetrics.density).toInt()
+        val ctx = context ?: return (48f * resources.displayMetrics.uiDensity).toInt()
         val resourceId = ctx.resources.getIdentifier("navigation_bar_height", "dimen", "android")
         if (resourceId > 0) {
             val h = ctx.resources.getDimensionPixelSize(resourceId)
             if (h > 0) return h
         }
-        return (48f * resources.displayMetrics.density).toInt()
+        return (48f * resources.displayMetrics.uiDensity).toInt()
     }
 
     fun updateBottomLayoutPosition(slideOffset: Float? = null) {
@@ -448,7 +449,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         }
         b.bottomLayout.visibility = View.VISIBLE
 
-        val density = resources.displayMetrics.density
+        val density = resources.displayMetrics.uiDensity
         val baseVerticalPadding = (6f * density).toInt()
 
         if (currentKeyboardInset > 0) {
@@ -776,7 +777,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                         // Pure tap on drag line without dragging -> dismiss!
                         dismissAllowingStateLoss()
                     } else {
-                        val dismissThreshold = 60f * resources.displayMetrics.density
+                        val dismissThreshold = 60f * resources.displayMetrics.uiDensity
                         if (deltaY > dismissThreshold || vY > 700f) {
                             // Dragged down or flung down -> Dismiss!
                             val targetY = (bs?.height?.toFloat() ?: (savedScreenHeight * 0.5f))
@@ -1434,10 +1435,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     }
 
     fun Context.dpToPx(dp: Int): Int =
-        (dp * resources.displayMetrics.density).toInt()
+        (dp * resources.displayMetrics.uiDensity).toInt()
 
     private fun Float.toPx(context: Context): Float {
-        return this * context.resources.displayMetrics.density
+        return this * context.resources.displayMetrics.uiDensity
     }
 
     private fun getUserId(user_name: String){

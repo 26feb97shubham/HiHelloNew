@@ -17,22 +17,22 @@
 
     <ImageButton
         android:id="@+id/btnClose"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_width="@dimen/_28sdp"
+        android:layout_height="@dimen/_28sdp"
+        android:layout_marginTop="@dimen/_12sdp"
+        android:layout_marginEnd="@dimen/_12sdp"
         android:background="@drawable/bg_close_circle"
         android:contentDescription="@string/cd_close"
-        android:padding="8dp"
+        android:padding="@dimen/_6sdp"
         android:src="@drawable/ic_close"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <com.app.hihlo.ui.test.widget.CountdownRingView
         android:id="@+id/countdownRing"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="16dp"
+        android:layout_width="@dimen/_37sdp"
+        android:layout_height="@dimen/_37sdp"
+        android:layout_marginTop="@dimen/_12sdp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -41,11 +41,11 @@
         android:id="@+id/tvGestureInstruction"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:layout_marginHorizontal="32dp"
+        android:layout_marginTop="@dimen/_9sdp"
+        android:layout_marginHorizontal="@dimen/_25sdp"
         android:gravity="center"
         android:textColor="@color/verify_white"
-        android:textSize="16sp"
+        android:textSize="@dimen/_12ssp"
         android:textStyle="bold"
         android:shadowColor="#CC000000"
         android:shadowRadius="6"
@@ -59,10 +59,10 @@
     <!-- PIP loop of the sample gesture, bottom-right, so the user can mimic it live -->
     <FrameLayout
         android:id="@+id/pipFrame"
-        android:layout_width="96dp"
-        android:layout_height="128dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="24dp"
+        android:layout_width="@dimen/_74sdp"
+        android:layout_height="@dimen/_98sdp"
+        android:layout_marginEnd="@dimen/_12sdp"
+        android:layout_marginBottom="@dimen/_18sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 

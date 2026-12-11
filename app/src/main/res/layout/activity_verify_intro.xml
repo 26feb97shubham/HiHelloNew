@@ -38,7 +38,7 @@
                     android:layout_centerVertical="true"
                     android:text="Verification Instructions"
                     android:textSize="@dimen/_15ssp"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/_9sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
                     android:fontFamily="@font/manrope_semibold"/>
@@ -50,8 +50,8 @@
                 android:id="@+id/ivVerificationGif"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_350sdp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginTop="@dimen/_12sdp"
+                android:layout_marginBottom="@dimen/_9sdp"
                 android:adjustViewBounds="true"
                 android:contentDescription="@string/verification_instructions"
                 android:scaleType="fitCenter"/>
@@ -64,9 +64,9 @@
                 android:textColor="@color/white"
                 android:textSize="@dimen/_12ssp"
                 android:layout_marginStart="@dimen/_15sdp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/_9sdp"
                 android:layout_marginEnd="@dimen/_15sdp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="@dimen/_18sdp"
                 android:gravity="center"
                 android:text="Record a video of yourself turning your head slowly from left to right" />
 
@@ -130,11 +130,11 @@
 <!--        android:id="@+id/tvTitle"-->
 <!--        android:layout_width="0dp"-->
 <!--        android:layout_height="wrap_content"-->
-<!--        android:layout_marginTop="24dp"-->
+<!--        android:layout_marginTop="@dimen/_18sdp"-->
 <!--        android:gravity="center"-->
 <!--        android:text="@string/verify_intro_title"-->
 <!--        android:textColor="@color/verify_white"-->
-<!--        android:textSize="22sp"-->
+<!--        android:textSize="@dimen/_17ssp"-->
 <!--        android:textStyle="bold"-->
 <!--        app:layout_constraintEnd_toEndOf="parent"-->
 <!--        app:layout_constraintStart_toStartOf="parent"-->
@@ -142,13 +142,13 @@
 
 <!--    <ImageButton-->
 <!--        android:id="@+id/btnClose"-->
-<!--        android:layout_width="36dp"-->
-<!--        android:layout_height="36dp"-->
-<!--        android:layout_marginTop="16dp"-->
-<!--        android:layout_marginEnd="16dp"-->
+<!--        android:layout_width="@dimen/_28sdp"-->
+<!--        android:layout_height="@dimen/_28sdp"-->
+<!--        android:layout_marginTop="@dimen/_12sdp"-->
+<!--        android:layout_marginEnd="@dimen/_12sdp"-->
 <!--        android:background="@drawable/bg_close_circle"-->
 <!--        android:contentDescription="@string/cd_close"-->
-<!--        android:padding="8dp"-->
+<!--        android:padding="@dimen/_6sdp"-->
 <!--        android:src="@drawable/ic_close"-->
 <!--        app:layout_constraintEnd_toEndOf="parent"-->
 <!--        app:layout_constraintTop_toTopOf="parent" />-->
@@ -157,12 +157,12 @@
 <!--        android:id="@+id/tvDesc"-->
 <!--        android:layout_width="0dp"-->
 <!--        android:layout_height="wrap_content"-->
-<!--        android:layout_marginTop="16dp"-->
-<!--        android:layout_marginHorizontal="24dp"-->
+<!--        android:layout_marginTop="@dimen/_12sdp"-->
+<!--        android:layout_marginHorizontal="@dimen/_18sdp"-->
 <!--        android:gravity="center"-->
 <!--        android:text="@string/verify_intro_desc"-->
 <!--        android:textColor="@color/verify_white_70"-->
-<!--        android:textSize="15sp"-->
+<!--        android:textSize="@dimen/_12ssp"-->
 <!--        app:layout_constraintEnd_toEndOf="parent"-->
 <!--        app:layout_constraintStart_toStartOf="parent"-->
 <!--        app:layout_constraintTop_toBottomOf="@id/tvTitle" />-->
@@ -172,9 +172,9 @@
 <!--    <Button-->
 <!--        android:id="@+id/btnStart"-->
 <!--        android:layout_width="0dp"-->
-<!--        android:layout_height="52dp"-->
-<!--        android:layout_marginHorizontal="24dp"-->
-<!--        android:layout_marginBottom="12dp"-->
+<!--        android:layout_height="@dimen/_40sdp"-->
+<!--        android:layout_marginHorizontal="@dimen/_18sdp"-->
+<!--        android:layout_marginBottom="@dimen/_9sdp"-->
 <!--        android:background="@drawable/bg_button_filled"-->
 <!--        android:text="@string/verify_intro_cta_start"-->
 <!--        android:textAllCaps="false"-->
@@ -187,9 +187,9 @@
 <!--    <Button-->
 <!--        android:id="@+id/btnLearnMore"-->
 <!--        android:layout_width="0dp"-->
-<!--        android:layout_height="52dp"-->
-<!--        android:layout_marginHorizontal="24dp"-->
-<!--        android:layout_marginBottom="24dp"-->
+<!--        android:layout_height="@dimen/_40sdp"-->
+<!--        android:layout_marginHorizontal="@dimen/_18sdp"-->
+<!--        android:layout_marginBottom="@dimen/_18sdp"-->
 <!--        android:background="@drawable/bg_button_outline"-->
 <!--        android:text="@string/verify_intro_cta_learn_more"-->
 <!--        android:textAllCaps="false"-->

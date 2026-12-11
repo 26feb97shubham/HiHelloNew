@@ -1,5 +1,7 @@
 package com.app.hihlo.imageVideoConverter
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
@@ -128,7 +130,7 @@ object StoryCaptionEditor {
 
     private fun showEmojiSheet(activity: Activity, et: EditText) {
         val sheet = BottomSheetDialog(activity)
-        val density = activity.resources.displayMetrics.density
+        val density = activity.resources.displayMetrics.uiDensity
         val pad = (10 * density).toInt()
         val grid = GridLayout(activity).apply {
             columnCount = 8
@@ -138,7 +140,7 @@ object StoryCaptionEditor {
         EMOJIS.forEach { emoji ->
             grid.addView(TextView(activity).apply {
                 text = emoji
-                textSize = 26f
+                textSize = 26f * UiScale.factor()
                 gravity = Gravity.CENTER
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { insertText(et, emoji) }

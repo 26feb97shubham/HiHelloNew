@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.util.Log
 import android.view.LayoutInflater
@@ -82,7 +83,7 @@ class AdapterHomeCreators(
     }
 
     fun Int.dpToPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     fun updateList(posts: MutableList<Post>) {

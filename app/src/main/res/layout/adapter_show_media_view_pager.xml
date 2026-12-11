@@ -5,7 +5,7 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:minHeight="20dp">
+        android:minHeight="@dimen/_15sdp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/showMediaRecycler"
@@ -21,7 +21,7 @@
             android:id="@+id/noPostsFoundPlaceholder"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="65dp"
+            android:layout_marginTop="@dimen/_50sdp"
             android:orientation="vertical"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="@id/showMediaRecycler"
@@ -36,15 +36,15 @@
                 android:gravity="center_horizontal"
                 android:text="der"
                 android:textColor="@color/white"
-                android:textSize="22sp"
+                android:textSize="@dimen/_17ssp"
                 app:layout_constraintBottom_toTopOf="@+id/placeholderImage"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/placeholderImage"
-                android:layout_width="23dp"
-                android:layout_height="23dp"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
                 android:layout_gravity="center_vertical"
                 android:src="@drawable/play_audio"
                 app:layout_constraintBottom_toBottomOf="parent"

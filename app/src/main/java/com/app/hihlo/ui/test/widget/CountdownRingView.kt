@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.test.widget
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -42,7 +43,7 @@ class CountdownRingView @JvmOverloads constructor(
 
     private val oval = RectF()
 
-    private fun dp(v: Float) = v * resources.displayMetrics.density
+    private fun dp(v: Float) = v * resources.displayMetrics.uiDensity
     private fun sp(v: Float) = v * resources.displayMetrics.scaledDensity
 
     /** Call with the countdown's total duration before starting, e.g. from [android.os.CountDownTimer]. */

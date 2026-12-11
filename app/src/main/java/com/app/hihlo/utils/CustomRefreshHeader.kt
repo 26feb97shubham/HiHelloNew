@@ -49,10 +49,10 @@ class CustomRefreshHeader @JvmOverloads constructor(
     override fun onInitialized(kernel: RefreshKernel, height: Int, maxDragHeight: Int) {}
 
     override fun onMoving(isDragging: Boolean, percent: Float, offset: Int, height: Int, maxDragHeight: Int) {
-        val minOffset = (15 * context.resources.displayMetrics.density).toInt()
+        val minOffset = (15 * context.resources.displayMetrics.uiDensity).toInt()
         if (offset > minOffset) {
             spinnerImage.visibility = View.VISIBLE
-            spinnerImage.alpha = ((offset - minOffset).toFloat() / (25 * context.resources.displayMetrics.density)).coerceIn(0f, 1f)
+            spinnerImage.alpha = ((offset - minOffset).toFloat() / (25 * context.resources.displayMetrics.uiDensity)).coerceIn(0f, 1f)
             spinnerImage.rotation = percent * 360f
         } else {
             spinnerImage.alpha = 0f

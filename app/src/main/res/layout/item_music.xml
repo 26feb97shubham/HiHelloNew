@@ -3,13 +3,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="16dp"
+    android:padding="@dimen/_12sdp"
     android:gravity="center_vertical">
 
     <ImageView
         android:id="@+id/ivAlbumArt"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/_37sdp"
+        android:layout_height="@dimen/_37sdp"
         android:background="#33FFFFFF"
         android:src="@android:drawable/ic_media_play" />
 
@@ -18,7 +18,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:layout_marginStart="16dp">
+        android:layout_marginStart="@dimen/_12sdp">
 
         <TextView
             android:id="@+id/tvSongName"
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:text="Song Name"
             android:textColor="@color/white"
-            android:textSize="16sp"
+            android:textSize="@dimen/_12ssp"
             android:textStyle="bold" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:text="Artist Name"
             android:textColor="#AAAAAA"
-            android:textSize="14sp" />
+            android:textSize="@dimen/_11ssp" />
     </LinearLayout>
 
 </LinearLayout>

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Paint
@@ -412,7 +413,7 @@ class AdapterUserPostList(
                                 padding
                             )
                             val sizeInDp = 27
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx
@@ -426,7 +427,7 @@ class AdapterUserPostList(
                         }else{
                             /*userImageCardView.setPadding(0, 0, 0, 0)
                             val sizeInDp = 39
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx
@@ -583,7 +584,7 @@ class AdapterUserPostList(
     }
 
     fun Int.toPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     private val my_storiesList: MutableList<MyStory> = mutableListOf()

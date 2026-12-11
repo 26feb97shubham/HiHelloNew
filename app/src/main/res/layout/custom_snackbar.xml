@@ -5,22 +5,22 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="15dp"
-    android:paddingVertical="10dp"
+    android:paddingHorizontal="@dimen/_12sdp"
+    android:paddingVertical="@dimen/_8sdp"
     android:background="@drawable/bg_custom_snackbar">
 
     <androidx.appcompat.widget.AppCompatImageView
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="@dimen/_14sdp"
+        android:layout_height="@dimen/_14sdp"
         android:src="@drawable/splash_logo"/>
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/txtMessage"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/_8sdp"
         android:textColor="@color/white"
-        android:textSize="14sp"
+        android:textSize="@dimen/_11ssp"
         android:singleLine="true"
         android:fontFamily="@font/manrope_medium"
         android:text="" />

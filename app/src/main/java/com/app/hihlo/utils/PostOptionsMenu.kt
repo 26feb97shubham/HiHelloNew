@@ -93,7 +93,7 @@ object PostOptionsMenu {
     fun showRows(anchor: View, rows: List<Row>, onClosed: () -> Unit = {}): PopupWindow {
         val ctx = anchor.context
         val dm = ctx.resources.displayMetrics
-        fun dp(v: Float) = (v * dm.density).toInt()
+        fun dp(v: Float) = (v * dm.uiDensity).toInt()
         // Wide enough for "Turn off commenting" + chevron.
         val menuWidthDp = if (rows.any { it.label.length > 15 }) 236f else 214f
 
@@ -143,7 +143,7 @@ object PostOptionsMenu {
                 text = label
                 typeface = font ?: Typeface.DEFAULT_BOLD
                 setTextColor(color)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (15f) * UiScale.factor())
                 includeFontPadding = false
                 maxLines = 1
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -188,7 +188,7 @@ object PostOptionsMenu {
     fun snackbar(activity: Activity, message: String, onUndo: (() -> Unit)? = null) {
         val root = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
         val dm = activity.resources.displayMetrics
-        fun dp(v: Float) = (v * dm.density).toInt()
+        fun dp(v: Float) = (v * dm.uiDensity).toInt()
         root.findViewWithTag<View>("post_options_snackbar")?.let { root.removeView(it) }
         handler.removeCallbacksAndMessages(null)
 
@@ -211,7 +211,7 @@ object PostOptionsMenu {
         bar.addView(TextView(activity).apply {
             text = message
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, (14f) * UiScale.factor())
             typeface = ResourcesCompat.getFont(activity, R.font.manrope_medium) ?: Typeface.DEFAULT
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(14f); marginEnd = dp(12f)
@@ -225,7 +225,7 @@ object PostOptionsMenu {
             bar.addView(TextView(activity).apply {
                 text = "Undo"
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (14f) * UiScale.factor())
                 typeface = ResourcesCompat.getFont(activity, R.font.manrope_semibold) ?: Typeface.DEFAULT_BOLD
                 setPadding(dp(6f), dp(6f), dp(2f), dp(6f))
                 setOnClickListener { hide(); onUndo() }

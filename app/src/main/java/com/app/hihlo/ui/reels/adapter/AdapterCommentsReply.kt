@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -293,7 +294,7 @@ class AdapterCommentsReply(
 
     private fun setRichComment(context: Context, textView: TextView, reply: Replies) {
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val density = context.resources.displayMetrics.density
+        val density = context.resources.displayMetrics.uiDensity
         val dpValue = 13.5f * (scaledDensity / density)
         val context = textView.context
         val mentionTypeface: Typeface? = ResourcesCompat.getFont(context, R.font.manrope_semibold)

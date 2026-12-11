@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.search.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.util.Log
 import android.view.LayoutInflater
@@ -30,7 +31,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
     }
 
     fun Int.toPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     override fun onBindViewHolder(
@@ -60,7 +61,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             if (users[position].username==user){
                 /*holder.binding.myStoryGradient.setPadding(0, 0, 0, 0)
                 val sizeInDp = 55
-                val scale = root.context.resources.displayMetrics.density
+                val scale = root.context.resources.displayMetrics.uiDensity
                 val sizeInPx = (sizeInDp * scale).toInt()
                 val params = holder.binding.innerCard.layoutParams
                 params.width = sizeInPx
@@ -77,7 +78,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
                         padding
                     )
                     val sizeInDp = 42
-                    val scale = root.context.resources.displayMetrics.density
+                    val scale = root.context.resources.displayMetrics.uiDensity
                     val sizeInPx = (sizeInDp * scale).toInt()
                     val params = holder.binding.innerCard.layoutParams
                     params.width = sizeInPx
@@ -94,7 +95,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
                 }else{
                     /*holder.binding.myStoryGradient.setPadding(0, 0, 0, 0)
                     val sizeInDp = 55
-                    val scale = root.context.resources.displayMetrics.density
+                    val scale = root.context.resources.displayMetrics.uiDensity
                     val sizeInPx = (sizeInDp * scale).toInt()
                     val params = holder.binding.innerCard.layoutParams
                     params.width = sizeInPx

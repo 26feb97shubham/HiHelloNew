@@ -49,7 +49,7 @@ class UploadMenuPopup(
 
     fun show() {
         val dm = context.resources.displayMetrics
-        fun dp(v: Float) = (v * dm.density).toInt()
+        fun dp(v: Float) = (v * dm.uiDensity).toInt()
 
         val content = LayoutInflater.from(context).inflate(R.layout.popup_upload_menu, null, false)
         val card = content.findViewById<View>(R.id.uploadMenuCard)

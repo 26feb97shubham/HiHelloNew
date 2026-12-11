@@ -4,7 +4,7 @@
     <!-- Gradient border -->
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="8dp" />
+            <corners android:radius="@dimen/_6sdp" />
             <gradient
                 android:startColor="#3D6BFF"
                 android:endColor="@color/theme"
@@ -14,13 +14,13 @@
 
     <!-- Inner background -->
     <item
-        android:left="2dp"
-        android:top="2dp"
-        android:right="2dp"
-        android:bottom="2dp">
+        android:left="@dimen/_2sdp"
+        android:top="@dimen/_2sdp"
+        android:right="@dimen/_2sdp"
+        android:bottom="@dimen/_2sdp">
 
         <shape android:shape="rectangle">
-            <corners android:radius="6dp" />
+            <corners android:radius="@dimen/_5sdp" />
             <solid android:color="@color/screen_background_black" />
         </shape>
     </item>

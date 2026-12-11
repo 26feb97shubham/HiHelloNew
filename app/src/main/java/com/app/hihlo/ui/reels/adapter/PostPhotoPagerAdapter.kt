@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -80,7 +81,7 @@ class PostPhotoPagerAdapter(
         container.addView(image)
         // Video pages show the first frame (cropped like a photo) with a play
         // badge; the clip itself is rendered with the same crop on upload.
-        val density = parent.resources.displayMetrics.density
+        val density = parent.resources.displayMetrics.uiDensity
         val badgeSize = (48 * density).toInt()
         val badge = android.widget.ImageView(parent.context).apply {
             layoutParams = FrameLayout.LayoutParams(badgeSize, badgeSize, android.view.Gravity.CENTER)

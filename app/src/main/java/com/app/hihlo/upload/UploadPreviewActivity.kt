@@ -1,5 +1,7 @@
 package com.app.hihlo.upload
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -177,8 +179,8 @@ class UploadPreviewActivity : AppCompatActivity() {
                 val dx = e2.x - (e1?.x ?: e2.x)
                 val dy = e2.y - (e1?.y ?: e2.y)
                 if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
-                    if (dx < -60 * resources.displayMetrics.density) openOldStories()
-                } else if (dy > 80 * resources.displayMetrics.density) {
+                    if (dx < -60 * resources.displayMetrics.uiDensity) openOldStories()
+                } else if (dy > 80 * resources.displayMetrics.uiDensity) {
                     finish()
                 }
                 return true
@@ -308,7 +310,7 @@ class UploadPreviewActivity : AppCompatActivity() {
      */
     private fun renderSteps(active: Int, percent: Int?) {
         val labels = stepLabels()
-        val d = resources.displayMetrics.density
+        val d = resources.displayMetrics.uiDensity
         fun dp(v: Int) = (v * d).toInt()
         val font = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.manrope_medium)
         stepsList.removeAllViews()
@@ -332,7 +334,7 @@ class UploadPreviewActivity : AppCompatActivity() {
             }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)))
             row.addView(TextView(this).apply {
                 text = label
-                textSize = 15f
+                textSize = 15f * UiScale.factor()
                 typeface = font
                 setTextColor(if (done || isActive) Color.WHITE else Color.parseColor("#D9D9E3"))
                 maxLines = 1
@@ -345,7 +347,7 @@ class UploadPreviewActivity : AppCompatActivity() {
                 }, android.widget.LinearLayout.LayoutParams(dp(20), dp(20)))
                 isActive && percent != null && i in 1..2 -> row.addView(TextView(this).apply {
                     text = formatPercent(percent.toFloat())
-                    textSize = 15f
+                    textSize = 15f * UiScale.factor()
                     typeface = font
                     setTextColor(Color.parseColor("#F013B8"))
                 })

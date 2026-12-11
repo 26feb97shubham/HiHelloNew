@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.content.Context
 import android.os.Bundle
 import android.text.InputType
@@ -75,7 +77,7 @@ class SocialLinksBottomSheet : BottomSheetDialogFragment() {
         val container = view.findViewById<LinearLayout>(R.id.socialLinksContainer)
         val savedLinks = SocialLinkPrefs.load(ctx, targetUserId)
 
-        val dp = ctx.resources.displayMetrics.density
+        val dp = ctx.resources.displayMetrics.uiDensity
 
         platforms.forEach { platform ->
             // Row wrapper
@@ -120,7 +122,7 @@ class SocialLinksBottomSheet : BottomSheetDialogFragment() {
                 hint = "Add ${platform.name} link"
                 setHintTextColor(0xFF888888.toInt())
                 setTextColor(0xFFFFFFFF.toInt())
-                textSize = 13f
+                textSize = 13f * UiScale.factor()
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 background = null
                 maxLines = 1

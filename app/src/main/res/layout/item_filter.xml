@@ -5,16 +5,16 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="6dp">
+    android:padding="@dimen/_5sdp">
 
     <FrameLayout
-        android:layout_width="56dp"
-        android:layout_height="56dp">
+        android:layout_width="@dimen/_43sdp"
+        android:layout_height="@dimen/_43sdp">
 
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:cardCornerRadius="28dp"
+            app:cardCornerRadius="@dimen/_22sdp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@android:color/transparent">
 
@@ -39,9 +39,9 @@
         android:id="@+id/tvFilterName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/_3sdp"
         android:textColor="@color/white"
-        android:textSize="11sp"
+        android:textSize="@dimen/_8ssp"
         android:fontFamily="@font/manrope_medium"
         android:text="Normal" />
 </LinearLayout>

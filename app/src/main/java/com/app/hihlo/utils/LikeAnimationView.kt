@@ -38,7 +38,7 @@ class LikeAnimationView @JvmOverloads constructor(
 
     // ── resources ──────────────────────────────────────────────────────────────
     private val heartDrawable = ContextCompat.getDrawable(context, R.drawable.ic_heart_filled_pink)?.mutate()
-    private val dp = context.resources.displayMetrics.density
+    private val dp = context.resources.displayMetrics.uiDensity
 
     // ── paints ─────────────────────────────────────────────────────────────────
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

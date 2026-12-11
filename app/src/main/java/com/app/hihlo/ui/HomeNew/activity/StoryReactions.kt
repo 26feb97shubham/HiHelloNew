@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.HomeNew.activity
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
@@ -108,7 +110,7 @@ object StoryReactions {
      */
     fun showSheet(activity: Activity, onPick: (String) -> Unit, onDismiss: () -> Unit) {
         val dm = activity.resources.displayMetrics
-        fun dp(v: Float) = (v * dm.density).toInt()
+        fun dp(v: Float) = (v * dm.uiDensity).toInt()
         val pink = ContextCompat.getColor(activity, R.color.theme)
 
         val sheetHeight = min(dm.widthPixels * 1000 / 1080, (dm.heightPixels * 0.7f).toInt())
@@ -128,7 +130,7 @@ object StoryReactions {
         root.addView(TextView(activity).apply {
             text = "Reactions"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, (15f) * UiScale.factor())
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -173,7 +175,7 @@ object StoryReactions {
             val header = TextView(activity).apply {
                 text = cat.name
                 setTextColor(Color.parseColor("#AAAAAA"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f) * UiScale.factor())
                 setPadding(dp(4f), dp(12f), 0, dp(4f))
             }
             content.addView(header)
@@ -204,7 +206,7 @@ object StoryReactions {
             val icon = TextView(activity).apply {
                 text = cat.icon
                 setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (19f) * UiScale.factor())
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 setPadding(0, dp(8f), 0, dp(7f))
@@ -257,9 +259,9 @@ object StoryReactions {
         val startPt = centerOf(source) ?: floatArrayOf(root.width / 2f, root.height * 0.45f)
         val endPt = centerOf(target) ?: floatArrayOf(root.width * 0.1f, root.height * 0.08f)
         val targetSize = (target?.width ?: 0).toFloat().takeIf { it > 0f }
-            ?: (36 * dm.density)
+            ?: (36 * dm.uiDensity)
 
-        val baseTextPx = 30 * dm.density
+        val baseTextPx = 30 * dm.uiDensity
         val tv = TextView(root.context).apply {
             text = emoji
             setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
@@ -267,7 +269,7 @@ object StoryReactions {
             includeFontPadding = false
             gravity = Gravity.CENTER
             alpha = 0f
-            elevation = 40 * dm.density
+            elevation = 40 * dm.uiDensity
         }
         root.addView(tv, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))

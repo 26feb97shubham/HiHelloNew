@@ -10,7 +10,7 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="10dp">
+        android:layout_marginTop="@dimen/_8sdp">
         <!-- Chat Recycler -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/nestedScrollView"
@@ -35,11 +35,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
-            android:paddingHorizontal="60dp"
+            android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Chat"
             android:fontFamily="@font/manrope_semibold"
             android:textColor="@color/white"
-            android:textSize="22sp"
+            android:textSize="@dimen/_17ssp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />

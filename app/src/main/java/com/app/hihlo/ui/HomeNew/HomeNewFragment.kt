@@ -1,6 +1,7 @@
 package com.app.hihlo.ui.HomeNew
 
 //import com.app.hihlo.model.reel.response.Payload
+import com.app.hihlo.utils.uiDensity
 import CommentPrefs
 import android.app.Activity.RESULT_OK
 import android.content.Context
@@ -266,7 +267,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     fun dpToPx(dp: Int): Int {
-        return (dp * resources.displayMetrics.density).toInt()
+        return (dp * resources.displayMetrics.uiDensity).toInt()
     }
 
     fun scrollToRecyclerPosition(position: Int) {
@@ -302,19 +303,19 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val fromInsets = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
         if (fromInsets > 0) return fromInsets
 
-        val ctx = context ?: return (24f * resources.displayMetrics.density).toInt()
+        val ctx = context ?: return (24f * resources.displayMetrics.uiDensity).toInt()
         val resourceId = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
         if (resourceId > 0) {
             val h = ctx.resources.getDimensionPixelSize(resourceId)
             if (h > 0) return h
         }
-        return (24f * resources.displayMetrics.density).toInt()
+        return (24f * resources.displayMetrics.uiDensity).toInt()
     }
 
     private fun updateHeaderAndListPadding(statusBarHeightOverride: Int? = null) {
         val b = _binding ?: return
         val statusBarHeight = statusBarHeightOverride ?: getSystemStatusBarHeight()
-        val density = resources.displayMetrics.density
+        val density = resources.displayMetrics.uiDensity
         val topPadding =
             if (statusBarHeight > 0) statusBarHeight + (4f * density).toInt() else (36f * density).toInt()
         b.clHeader.setPadding(0, topPadding, 0, (6f * density).toInt())
@@ -333,7 +334,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     private fun padFeedUnderHeader() {
         val safeBinding = _binding ?: return
-        val density = resources.displayMetrics.density
+        val density = resources.displayMetrics.uiDensity
         // The header (glass, black 70%) sits over the feed: the first item starts just under
         // it, the rest scroll behind it; the pull-to-refresh header starts below it.
         val headerH = safeBinding.appBar.height
@@ -376,7 +377,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun padFeedForBottomBar() {
         val b = _binding ?: return
         val barH = (activity as? HomeActivity)?.bottomBarHeight() ?: 0
-        val base = (24 * resources.displayMetrics.density).toInt()
+        val base = (24 * resources.displayMetrics.uiDensity).toInt()
         val want = base + barH
         if (b.rvPost.paddingBottom != want) {
             b.rvPost.setPadding(b.rvPost.paddingLeft, b.rvPost.paddingTop, b.rvPost.paddingRight, want)

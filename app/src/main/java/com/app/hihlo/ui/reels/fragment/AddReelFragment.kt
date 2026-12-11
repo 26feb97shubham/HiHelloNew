@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.reels.fragment
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.res.Resources
@@ -473,7 +475,7 @@ class AddReelFragment : Fragment() {
         globalLayoutListener = null
     }
 
-    private fun dpToPx(dp: Int): Int = (dp * Resources.getSystem().displayMetrics.density).toInt()
+    private fun dpToPx(dp: Int): Int = (dp * Resources.getSystem().displayMetrics.uiDensity).toInt()
 
     private fun setObserver() {
         viewModel.getAddReelLiveData().observe(viewLifecycleOwner) {
@@ -1845,7 +1847,7 @@ class AddReelFragment : Fragment() {
                 setPadding(dpToPx(18), 0, dpToPx(18), 0)
                 text = "Done"
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, (14f) * UiScale.factor())
                 setOnClickListener { stopPostDrawing() }
             }
             bar.addView(done, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(44)))
@@ -2347,7 +2349,7 @@ class AddReelFragment : Fragment() {
             // Emoji take their alpha from the text colour: the theme's default grey
             // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
             setTextColor(android.graphics.Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, (64f) * UiScale.factor())
             gravity = Gravity.CENTER
             includeFontPadding = false
             background = null
@@ -2877,10 +2879,10 @@ class AddReelFragment : Fragment() {
                             val totalHeight = displayMetrics.heightPixels
                             val headerHeight = headerLayout.height
                             val availableHeight =
-                                totalHeight - headerHeight - (40f * displayMetrics.density).toInt()
+                                totalHeight - headerHeight - (40f * displayMetrics.uiDensity).toInt()
                             val lp = pagerContainer.layoutParams
                             lp.height =
-                                availableHeight.coerceAtLeast((520f * displayMetrics.density).toInt())
+                                availableHeight.coerceAtLeast((520f * displayMetrics.uiDensity).toInt())
                             pagerContainer.layoutParams = lp
                         }
                     }
@@ -3583,7 +3585,7 @@ class AddReelFragment : Fragment() {
      */
     private fun showPostRatioSheet() {
         val ctx = requireContext()
-        val dp = resources.displayMetrics.density
+        val dp = resources.displayMetrics.uiDensity
         fun px(v: Int) = (v * dp).toInt()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
         val startCode = selectedRatioIndex
@@ -3626,7 +3628,7 @@ class AddReelFragment : Fragment() {
             cell.addView(TextView(ctx).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                textSize = 13f
+                textSize = 13f * UiScale.factor()
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(10) })
             row.addView(cell, LinearLayout.LayoutParams(px(110), -2).apply {
@@ -3641,20 +3643,20 @@ class AddReelFragment : Fragment() {
         footer.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setPadding(px(4), px(12), px(4), px(12))
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         footer.addView(TextView(ctx).apply {
             text = "Ratio"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = 16f * UiScale.factor()
             typeface = Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         footer.addView(TextView(ctx).apply {
             text = "Done"
             setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             typeface = Typeface.DEFAULT_BOLD
             setPadding(px(4), px(12), px(4), px(12))
             setOnClickListener {
@@ -3831,7 +3833,7 @@ class AddReelFragment : Fragment() {
      */
     private fun showPostAudioClipSheet(name: String) {
         val ctx = requireContext()
-        val dp = resources.displayMetrics.density
+        val dp = resources.displayMetrics.uiDensity
         fun px(v: Int) = (v * dp).toInt()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
         var done = false
@@ -3845,19 +3847,19 @@ class AddReelFragment : Fragment() {
         header.addView(TextView(ctx).apply {
             text = "Cancel"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         header.addView(TextView(ctx).apply {
             text = "Audio"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = 16f * UiScale.factor()
             typeface = Typeface.DEFAULT_BOLD
         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         header.addView(TextView(ctx).apply {
             text = "Done"
             setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.theme))
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             typeface = Typeface.DEFAULT_BOLD
             setOnClickListener {
                 done = true
@@ -3879,14 +3881,14 @@ class AddReelFragment : Fragment() {
         card.addView(TextView(ctx).apply {
             text = name
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 15f * UiScale.factor()
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12); marginEnd = px(12) })
         card.addView(TextView(ctx).apply {
             text = "30"
             setTextColor(Color.WHITE)
-            textSize = 13f
+            textSize = 13f * UiScale.factor()
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_post_music_pill)
@@ -3934,7 +3936,7 @@ class AddReelFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "Drag to choose which part plays"
             setTextColor(Color.parseColor("#80FFFFFF"))
-            textSize = 12f
+            textSize = 12f * UiScale.factor()
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
 

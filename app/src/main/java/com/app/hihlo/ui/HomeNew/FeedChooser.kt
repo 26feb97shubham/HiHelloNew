@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew
 
+import com.app.hihlo.utils.uiDensity
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -92,8 +93,8 @@ object FeedChooser {
                 rows.addView(View(ctx).apply {
                     setBackgroundColor(0xFF2C2C34.toInt())
                     layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (0.8f * dm.density).toInt())
-                    ).apply { marginStart = (48 * dm.density).toInt(); marginEnd = (6 * dm.density).toInt() }
+                        ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (0.8f * dm.uiDensity).toInt())
+                    ).apply { marginStart = (48 * dm.uiDensity).toInt(); marginEnd = (6 * dm.uiDensity).toInt() }
                 })
             }
             val row = LayoutInflater.from(ctx).inflate(R.layout.item_choose_feed, rows, false)
@@ -116,14 +117,14 @@ object FeedChooser {
 
         // Width from the screen (device independent). Ajay 2026-12-09: 20% smaller than
         // before (was 68% of the screen, min 280dp).
-        val minW = (224 * dm.density).toInt()
-        val width = maxOf((dm.widthPixels * 0.544f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.density).toInt())
+        val minW = (224 * dm.uiDensity).toInt()
+        val width = maxOf((dm.widthPixels * 0.544f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.uiDensity).toInt())
         (card.layoutParams as FrameLayout.LayoutParams).apply {
             this.width = width
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             val loc = IntArray(2)
             anchor.getLocationOnScreen(loc)
-            topMargin = loc[1] + anchor.height + (4 * dm.density).toInt()
+            topMargin = loc[1] + anchor.height + (4 * dm.uiDensity).toInt()
             card.layoutParams = this
         }
         root.setOnClickListener { popup.dismiss() }

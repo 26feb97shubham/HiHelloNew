@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.bottom_sheet
 
+import com.app.hihlo.utils.uiDensity
 import android.app.Dialog
 import android.content.DialogInterface
 import android.graphics.Color
@@ -110,7 +111,7 @@ class LikedUsersBottomSheet : BottomSheetDialogFragment() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val d = resources.displayMetrics.density
+            val d = resources.displayMetrics.uiDensity
             binding.rvLikedUsers.setPadding(0, (8 * d).toInt(), 0, nav + (24 * d).toInt())
             insets
         }
@@ -315,10 +316,10 @@ class LikedUsersBottomSheet : BottomSheetDialogFragment() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val basePadding = (24 * resources.displayMetrics.density).toInt()
+            val basePadding = (24 * resources.displayMetrics.uiDensity).toInt()
             binding.rvLikedUsers.setPadding(
                 0,
-                (8 * resources.displayMetrics.density).toInt(),
+                (8 * resources.displayMetrics.uiDensity).toInt(),
                 0,
                 navBarInset + basePadding
             )

@@ -14,7 +14,7 @@
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/image"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="@dimen/_108sdp"
             android:background="#1C1C1E"
             android:scaleType="centerCrop"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -30,12 +30,12 @@
             android:fontFamily="@font/manrope_semibold"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:lineSpacingExtra="2dp"
-            android:paddingHorizontal="8dp"
-            android:paddingTop="32dp"
-            android:paddingBottom="28dp"
+            android:lineSpacingExtra="@dimen/_2sdp"
+            android:paddingHorizontal="@dimen/_6sdp"
+            android:paddingTop="@dimen/_25sdp"
+            android:paddingBottom="@dimen/_22sdp"
             android:textColor="@color/white"
-            android:textSize="12sp"
+            android:textSize="@dimen/_9ssp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/image"
             app:layout_constraintEnd_toEndOf="@id/image"
@@ -45,13 +45,13 @@
         <!-- Photo / video / thought badge: grey circle, top-left (same as the picker) -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivMediaType"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp"
+            android:layout_marginStart="@dimen/_4sdp"
+            android:layout_marginTop="@dimen/_4sdp"
             android:background="@drawable/bg_picker_type_circle"
             android:importantForAccessibility="no"
-            android:padding="4dp"
+            android:padding="@dimen/_3sdp"
             android:src="@drawable/ic_picker_type_image"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -59,8 +59,8 @@
         <!-- Old play badge, no longer shown (the top-left circle replaces it) -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/isVideoIcon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
             android:src="@drawable/ic_reel_video_play_badge"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
@@ -70,13 +70,13 @@
              photo / video badge on the left (Ajay, 2026-12-09). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/multiImageIcon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:layout_marginEnd="@dimen/_4sdp"
             android:background="@drawable/bg_picker_type_circle"
             android:importantForAccessibility="no"
-            android:padding="4dp"
+            android:padding="@dimen/_3sdp"
             android:src="@drawable/ic_multi_image"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
@@ -87,23 +87,23 @@
             android:id="@+id/viewCountContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginStart="@dimen/_4sdp"
+            android:layout_marginBottom="@dimen/_4sdp"
             android:background="@drawable/background_15dp_corner_no_stroke"
-            android:elevation="2dp"
+            android:elevation="@dimen/_2sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="3dp"
+            android:paddingHorizontal="@dimen/_5sdp"
+            android:paddingVertical="@dimen/_2sdp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/viewEyeIcon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="@dimen/_9sdp"
+                android:layout_height="@dimen/_9sdp"
+                android:layout_marginEnd="@dimen/_3sdp"
                 android:src="@drawable/seen_views_eye"
                 app:tint="@color/white" />
 
@@ -114,7 +114,7 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:includeFontPadding="false"
                 android:textColor="@color/white"
-                android:textSize="10sp" />
+                android:textSize="@dimen/_8ssp" />
 
         </LinearLayout>
 
@@ -123,15 +123,15 @@
             android:id="@+id/tvDuration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginEnd="@dimen/_4sdp"
+            android:layout_marginBottom="@dimen/_4sdp"
             android:background="@drawable/bg_picker_duration_pill"
             android:fontFamily="@font/manrope_semibold"
             android:includeFontPadding="false"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="3dp"
+            android:paddingHorizontal="@dimen/_5sdp"
+            android:paddingVertical="@dimen/_2sdp"
             android:textColor="@color/white"
-            android:textSize="11sp"
+            android:textSize="@dimen/_8ssp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

@@ -5,7 +5,7 @@
     <solid android:color="#70000000"/>
 
     <size
-        android:width="100dp"
-        android:height="100dp"/>
+        android:width="@dimen/_77sdp"
+        android:height="@dimen/_77sdp"/>
 
 </shape>

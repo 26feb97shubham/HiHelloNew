@@ -10,12 +10,12 @@
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardRoundDp"
-        android:layout_width="300dp"
-        android:layout_height="300dp"
+        android:layout_width="@dimen/_231sdp"
+        android:layout_height="@dimen/_231sdp"
         android:layout_gravity="center"
-        app:cardCornerRadius="150dp"
-        app:cardElevation="16dp"
-        app:strokeWidth="2dp"
+        app:cardCornerRadius="@dimen/_115sdp"
+        app:cardElevation="@dimen/_12sdp"
+        app:strokeWidth="@dimen/_2sdp"
         app:strokeColor="#40FFFFFF"
         app:cardBackgroundColor="@color/black">
 

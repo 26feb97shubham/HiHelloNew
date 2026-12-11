@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
@@ -47,10 +48,10 @@ class AdapterRechargeCoins(
             val card = root as MaterialCardView
             if (position == selectedPosition) {
                 card.strokeColor = ContextCompat.getColor(root.context, R.color.theme)
-                card.strokeWidth = (2f * root.resources.displayMetrics.density).toInt()
+                card.strokeWidth = (2f * root.resources.displayMetrics.uiDensity).toInt()
             } else {
                 card.strokeColor = ContextCompat.getColor(root.context, R.color.white_40)
-                card.strokeWidth = (1f * root.resources.displayMetrics.density).toInt()
+                card.strokeWidth = (1f * root.resources.displayMetrics.uiDensity).toInt()
             }
             card.setCardBackgroundColor(ContextCompat.getColor(root.context, R.color.black_1c1c1c))
 

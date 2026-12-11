@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.util.Log
 import android.view.LayoutInflater
@@ -33,7 +34,7 @@ class AdapterFollowers(
     var from = ""
 
     fun Int.toPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.density).toInt()
+        return (this * context.resources.displayMetrics.uiDensity).toInt()
     }
 
     inner class ViewHolder(var binding: AdapterFollowersBinding) :
@@ -113,7 +114,7 @@ class AdapterFollowers(
                                 padding
                             )
                             val sizeInDp = 42
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx
@@ -127,7 +128,7 @@ class AdapterFollowers(
                         }else{
                             /*userImageCardView.setPadding(0, 0, 0, 0)
                             val sizeInDp = 55
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx
@@ -148,7 +149,7 @@ class AdapterFollowers(
                                 padding
                             )
                             val sizeInDp = 42
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx
@@ -162,7 +163,7 @@ class AdapterFollowers(
                         }else{
                             /*userImageCardView.setPadding(0, 0, 0, 0)
                             val sizeInDp = 55
-                            val scale = root.context.resources.displayMetrics.density
+                            val scale = root.context.resources.displayMetrics.uiDensity
                             val sizeInPx = (sizeInDp * scale).toInt()
                             val params = innerCard.layoutParams
                             params.width = sizeInPx

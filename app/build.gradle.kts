@@ -141,6 +141,9 @@ android {
 }
 
 dependencies {
+    // Screen-size based dimensions: @dimen/_Nsdp (sizes) and @dimen/_Nssp (text)
+    implementation(libs.intuit.sdp)
+    implementation(libs.intuit.ssp)
     
     
     implementation("androidx.palette:palette-ktx:1.0.0")

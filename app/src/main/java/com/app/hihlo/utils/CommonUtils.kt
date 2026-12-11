@@ -124,7 +124,7 @@ object CommonUtils {
     }
 
     fun dpToPx(context: Context, dp: Int): Int {
-        return (dp * context.resources.displayMetrics.density).toInt()
+        return (dp * context.resources.displayMetrics.uiDensity).toInt()
     }
     fun <A : Activity> Context.launchActivityWithBundle(activity: Class<A>, bundle: Bundle) {
         val intent = Intent(this, activity).apply {
@@ -158,11 +158,11 @@ object CommonUtils {
         }
     }*/
     fun dpToPx(dp: Int): Int {
-        return TypedValue.applyDimension(
+        return (TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             dp.toFloat(),
             Resources.getSystem().displayMetrics
-        ).toInt()
+        ) * UiScale.factor()).toInt()
     }
 
     fun isValidEmail(email: String?): Boolean {
@@ -320,7 +320,7 @@ object CommonUtils {
         }
     }
     fun Float.toPx(context: Context): Float {
-        return this * context.resources.displayMetrics.density
+        return this * context.resources.displayMetrics.uiDensity
     }
     fun openKeyboard(editText: EditText) {
         editText.requestFocus()

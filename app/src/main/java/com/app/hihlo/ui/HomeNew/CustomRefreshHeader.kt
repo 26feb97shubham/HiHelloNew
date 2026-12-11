@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.HomeNew
 
+import com.app.hihlo.utils.uiDensity
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
@@ -23,7 +24,7 @@ class CustomRefreshHeader @JvmOverloads constructor(
 
     private val imageView: ImageView = ImageView(context)
     private var rotationAnimator: ObjectAnimator? = null
-    private val density = context.resources.displayMetrics.density
+    private val density = context.resources.displayMetrics.uiDensity
     private var topInsetPx = 0
 
     init {

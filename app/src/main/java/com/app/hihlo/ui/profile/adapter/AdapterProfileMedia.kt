@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.uiDensity
+import com.app.hihlo.utils.UiScale
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -29,7 +31,7 @@ class AdapterProfileMedia(
     private fun cellWidth(view: android.view.View): Int {
         if (cellW > 0) return cellW
         val dm = view.resources.displayMetrics
-        return ((dm.widthPixels - 4 * dm.density) / 3f - dm.density).toInt()
+        return ((dm.widthPixels - 4 * dm.uiDensity) / 3f - dm.uiDensity).toInt()
     }
 
     class ViewHolder(val binding: AdapterShowProfileMediaBinding): RecyclerView.ViewHolder(binding.root)
@@ -37,7 +39,7 @@ class AdapterProfileMedia(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         if (parent.width > 0) {
             val dm = parent.resources.displayMetrics
-            cellW = ((parent.width - parent.paddingLeft - parent.paddingRight) / 3f - dm.density).toInt()
+            cellW = ((parent.width - parent.paddingLeft - parent.paddingRight) / 3f - dm.uiDensity).toInt()
         }
         return ViewHolder(AdapterShowProfileMediaBinding.inflate(LayoutInflater.from(parent.context), parent, false))
     }
@@ -80,11 +82,11 @@ class AdapterProfileMedia(
         holder.binding.apply {
             /*if (posts.data[position].asset_type == "V") {
                 image.updateLayoutParams {
-                    height = (200 * holder.binding.root.resources.displayMetrics.density).toInt()
+                    height = (200 * holder.binding.root.resources.displayMetrics.uiDensity).toInt()
                 }
             } else {
                 image.updateLayoutParams {
-                    height = (140 * holder.binding.root.resources.displayMetrics.density).toInt()
+                    height = (140 * holder.binding.root.resources.displayMetrics.uiDensity).toInt()
                 }
             }
 
@@ -148,7 +150,7 @@ class AdapterProfileMedia(
                 full.length <= 180 -> 11f to true
                 else -> 9f to false
             }
-            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, (sp) * UiScale.factor())
             thoughtTileText.gravity = if (centred) android.view.Gravity.CENTER
                 else android.view.Gravity.TOP or android.view.Gravity.START
             thoughtTileText.ellipsize = android.text.TextUtils.TruncateAt.END

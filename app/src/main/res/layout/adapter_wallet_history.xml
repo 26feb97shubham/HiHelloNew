@@ -7,8 +7,8 @@
     </data>
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginHorizontal="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/_11sdp"
         android:background="@drawable/background_theme_20dp_no_stroke"
         android:backgroundTint="@color/white"
         android:layout_width="match_parent"
@@ -16,23 +16,23 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
-            android:layout_marginTop="5dp"
-            android:layout_marginStart="5dp"
-            android:layout_marginEnd="13dp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:layout_marginStart="@dimen/_4sdp"
+            android:layout_marginEnd="@dimen/_10sdp"
 
-            android:paddingBottom="5dp"
+            android:paddingBottom="@dimen/_4sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent">
 
             <com.google.android.material.card.MaterialCardView
-                android:padding="2dp"
+                android:padding="@dimen/_2sdp"
                 android:id="@+id/userImageCardView"
-                android:layout_width="57dp"
-                android:layout_height="57dp"
+                android:layout_width="@dimen/_44sdp"
+                android:layout_height="@dimen/_44sdp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:cardCornerRadius="50dp"
+                app:cardCornerRadius="@dimen/_38sdp"
                 app:cardElevation="0dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -46,7 +46,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/nameLayout"
                 android:layout_width="0dp"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="@dimen/_8sdp"
                 android:layout_height="wrap_content"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -60,11 +60,11 @@
                     android:id="@+id/name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="22dp"
+                    android:layout_marginStart="@dimen/_17sdp"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:textColor="@color/black"
                     android:text="Label"
                     />
@@ -77,11 +77,11 @@
                     android:id="@+id/userName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="22dp"
+                    android:layout_marginStart="@dimen/_17sdp"
                     app:layout_constraintTop_toBottomOf="@+id/name"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:textColor="@color/black"
                     android:text="Label"
                     app:layout_constraintEnd_toEndOf="parent"/>
@@ -89,9 +89,9 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:visibility="gone"
                     android:id="@+id/verifiedNameTick"
-                    android:layout_marginStart="2dp"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
+                    android:layout_marginStart="@dimen/_2sdp"
+                    android:layout_width="@dimen/_8sdp"
+                    android:layout_height="@dimen/_8sdp"
                     android:src="@drawable/verified_tick"
                     app:layout_constraintStart_toEndOf="@+id/name"
                     app:layout_constraintTop_toTopOf="@+id/name"
@@ -103,18 +103,18 @@
                     android:id="@+id/time"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="22dp"
+                    android:layout_marginStart="@dimen/_17sdp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/userName"
                     app:layout_constraintStart_toStartOf="parent"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="12sp"
+                    android:textSize="@dimen/_9ssp"
                     android:textColor="@color/black"
                     android:text="Label" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
-                android:paddingEnd="10dp"
+                android:paddingEnd="@dimen/_8sdp"
                 android:id="@+id/transactionStatusLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
@@ -122,8 +122,8 @@
                 app:layout_constraintEnd_toEndOf="parent">
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/transactionStatusIcon"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="@dimen/_19sdp"
+                    android:layout_height="@dimen/_19sdp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"/>
                 <androidx.appcompat.widget.AppCompatTextView
@@ -131,15 +131,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/manrope_regular"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/_10ssp"
                     android:textColor="@color/theme"
                     app:layout_constraintTop_toBottomOf="@id/transactionStatusIcon"
                     app:layout_constraintEnd_toEndOf="parent"
-                    android:layout_marginTop="10dp"/>
+                    android:layout_marginTop="@dimen/_8sdp"/>
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/minusPlusIcon"
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
                     app:layout_constraintEnd_toStartOf="@id/noOfCoins"
                     app:layout_constraintTop_toTopOf="@id/noOfCoins"
                     app:layout_constraintBottom_toBottomOf="@id/noOfCoins"/>

@@ -6,21 +6,21 @@
     android:layout_marginVertical="1.5dp"
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="42dp"
+    android:minHeight="@dimen/_32sdp"
     android:orientation="horizontal"
-    android:paddingHorizontal="6dp"
-    android:paddingVertical="4dp">
+    android:paddingHorizontal="@dimen/_5sdp"
+    android:paddingVertical="@dimen/_3sdp">
 
     <FrameLayout
         android:id="@+id/feedIconTile"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/_25sdp"
+        android:layout_height="@dimen/_25sdp"
         android:background="@drawable/bg_feed_menu_tile">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivFeedIcon"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
             android:layout_gravity="center"
             android:importantForAccessibility="no" />
     </FrameLayout>
@@ -28,7 +28,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/_8sdp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -39,24 +39,24 @@
             android:fontFamily="@font/manrope_semibold"
             android:includeFontPadding="false"
             android:textColor="@color/white"
-            android:textSize="9.5sp" />
+            android:textSize="@dimen/_7ssp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvFeedSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2.5dp"
+            android:layout_marginTop="@dimen/_2sdp"
             android:fontFamily="@font/manrope_regular"
             android:includeFontPadding="false"
             android:textColor="#C4C4CA"
-            android:textSize="9.5sp" />
+            android:textSize="@dimen/_7ssp" />
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/ivFeedCheck"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginStart="8dp"
+        android:layout_width="@dimen/_12sdp"
+        android:layout_height="@dimen/_12sdp"
+        android:layout_marginStart="@dimen/_6sdp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_feed_check"
         android:visibility="invisible" />

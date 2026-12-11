@@ -222,6 +222,9 @@ object CommonUtils {
 
 
 
+    /** Set by the gift sheet after its own confirm popup: the next yes/no popup says yes by itself. */
+    @JvmStatic var autoConfirmNext = false
+
     fun showCustomDialogWithBinding(
         context: Context,
         title: String,
@@ -233,6 +236,12 @@ object CommonUtils {
         btnYes: String? = "Yes",
         btnNo: String? = "No"
     ) {
+        // The new gift popup already asked (SendCoinsBottomSheetFragment): don't ask twice.
+        if (autoConfirmNext) {
+            autoConfirmNext = false
+            onYes?.invoke()
+            return
+        }
         val binding = PopupYesNoBinding.inflate(LayoutInflater.from(context))
         val dialog = AlertDialog.Builder(context)
             .setView(binding.root)

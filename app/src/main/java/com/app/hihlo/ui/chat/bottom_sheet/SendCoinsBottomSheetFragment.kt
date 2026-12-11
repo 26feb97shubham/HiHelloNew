@@ -168,12 +168,15 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         }
         chip.addView(ImageView(ctx).apply { setImageResource(R.drawable.coin_icon) }, LinearLayout.LayoutParams(dp(14f), dp(14f)))
         chip.addView(text("${totalAvailableCoins ?: 0}", 13f, bold = true).apply { setPadding(dp(4f), 0, dp(6f), 0) })
-        chip.addView(text("+ Add", 12.5f, bold = true).apply {
-            background = round(RED, 10f); setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+        // Round 20dp red "+" button inside the chip (Ajay 2026-12-12): opens coin purchase.
+        chip.addView(FrameLayout(ctx).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(RED) }
+            addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_add_plus_white) },
+                FrameLayout.LayoutParams(dp(10f), dp(10f), Gravity.CENTER))
             setOnClickListener {
                 try { startActivity(Intent(ctx, com.app.hihlo.ui.profile.activity.RechargeCoinsActivity::class.java)) } catch (_: Exception) {}
             }
-        })
+        }, LinearLayout.LayoutParams(dp(20f), dp(20f)))
         row.addView(chip)
         root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
 
@@ -216,20 +219,106 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         footer.addView(stepper)
         btnSend = text("", 14.5f, bold = true).apply {
             gravity = Gravity.CENTER; background = round(RED, 22f); maxLines = 1
-            setOnClickListener {
-                val total = gifts[selected].price * qty
-                val payload = RechargePackageListResponse.Payload(
-                    base_price = "0", coins = total, final_price = "0", gst_rate = "0", id = total, is_most_popular = 0
-                )
-                dismiss()
-                onCoinsSelected?.invoke(payload)
-            }
+            setOnClickListener { showConfirm() }
         }
         footer.addView(btnSend, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(10f) })
         root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
 
         refresh()
         return root
+    }
+
+    /** Gift confirm popup (Ajay design 2026-12-12). Send Gift -> same send path as before. */
+    private fun showConfirm() {
+        val ctx = requireContext()
+        val g = gifts[selected]
+        val total = g.price * qty
+        val balance = totalAvailableCoins ?: 0
+        val YELLOW = Color.parseColor("#FFC845")
+        val dialog = android.app.Dialog(ctx)
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            background = round(Color.parseColor("#232227"), 18f)
+            setPadding(dp(14f), dp(18f), dp(14f), dp(14f))
+        }
+        box.addView(text(g.emoji, 24f).apply {
+            gravity = Gravity.CENTER; includeFontPadding = false
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.argb(64, 255, 51, 88)) }
+        }, LinearLayout.LayoutParams(dp(50f), dp(50f)))
+        box.addView(text("Send a ${g.name}?", 15.5f, bold = true).apply { setPadding(0, dp(10f), 0, 0) })
+        box.addView(text("Appreciate their work and support their creative journey", 12f, Color.parseColor("#B4B4BA")).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(4f), 0, 0)
+        })
+        // Creator card
+        val cc = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = round(Color.parseColor("#2B2A30"), 12f); setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+        }
+        val ring = FrameLayout(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(RED, Color.parseColor("#3B5BFF"))).apply { shape = GradientDrawable.OVAL }
+            setPadding(dp(1.5f), dp(1.5f), dp(1.5f), dp(1.5f))
+        }
+        val av = ImageView(ctx); ring.addView(av, FrameLayout.LayoutParams(-1, -1))
+        Glide.with(this).load(creatorImage).placeholder(R.drawable.profile_placeholder)
+            .error(R.drawable.profile_placeholder).circleCrop().into(av)
+        cc.addView(ring, LinearLayout.LayoutParams(dp(30f), dp(30f)))
+        val cw = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val nr = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        nr.addView(text(creatorName.ifBlank { "Creator" }, 12.5f, bold = true).apply { maxLines = 1 })
+        if (creatorVerified) nr.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_verified_badge) },
+            LinearLayout.LayoutParams(dp(12f), dp(12f)).apply { marginStart = dp(3f) })
+        cw.addView(nr)
+        if (creatorLocation.isNotBlank()) {
+            val lr = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            lr.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(GREY) },
+                LinearLayout.LayoutParams(dp(10f), dp(10f)))
+            lr.addView(text(creatorLocation, 10.5f, GREY).apply { setPadding(dp(3f), 0, 0, 0) })
+            cw.addView(lr)
+        }
+        cc.addView(cw, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8f) })
+        box.addView(cc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12f) })
+        // Summary
+        val sum = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = round(Color.parseColor("#2B2A30"), 12f); setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+        }
+        fun row(label: String, value: String, color: Int = Color.WHITE) {
+            val r = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2f), 0, dp(2f)) }
+            r.addView(text(label, 12f, Color.parseColor("#B4B4BA")), LinearLayout.LayoutParams(0, -2, 1f))
+            r.addView(text(value, 12f, color, bold = true))
+            sum.addView(r)
+        }
+        row("Gift", "${g.emoji} ${g.name}")
+        row("Amount", "\u2B50 ${coinsLabel(total)}", YELLOW)
+        row("Balance after", "\u2B50 ${coinsLabel((balance - total).coerceAtLeast(0))}")
+        box.addView(sum, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
+        // Buttons
+        val btns = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        btns.addView(text("Cancel", 13.5f, bold = true).apply {
+            gravity = Gravity.CENTER; background = round(Color.parseColor("#2E2F33"), 10f)
+            setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams(0, dp(38f), 1f))
+        btns.addView(text("Send Gift", 13.5f, bold = true).apply {
+            gravity = Gravity.CENTER; background = round(RED, 10f)
+            setOnClickListener {
+                dialog.dismiss()
+                val payload = RechargePackageListResponse.Payload(
+                    base_price = "0", coins = total, final_price = "0", gst_rate = "0", id = total, is_most_popular = 0
+                )
+                com.app.hihlo.utils.CommonUtils.autoConfirmNext = true
+                onCoinsSelected?.invoke(payload)
+                com.app.hihlo.utils.CommonUtils.autoConfirmNext = false
+                if (isAdded) dismissAllowingStateLoss()
+            }
+        }, LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginStart = dp(8f) })
+        box.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
+
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dialog.setContentView(box)
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(dp(262f), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.show()
     }
 
     private fun refresh() {

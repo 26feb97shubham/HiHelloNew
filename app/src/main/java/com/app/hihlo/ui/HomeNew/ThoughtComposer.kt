@@ -86,7 +86,9 @@ object ThoughtComposer {
             setWindowAnimations(R.style.ThoughtComposerAnimation)
             setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                    // VISIBLE, not ALWAYS_VISIBLE: shown once on open; after the user hides it,
+                    // it must not pop back up by itself.
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
             )
         }
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
@@ -213,6 +215,33 @@ object ThoughtComposer {
         view.findViewById<View>(R.id.btnThoughtClose).setOnClickListener {
             hideKeyboard()
             dialog.dismiss()
+        }
+
+        // Scrolling the text must not open the keyboard (Ajay 2026-12-11). An EditText
+        // shows the keyboard on every ACTION_UP that reaches it, and a drag that starts on
+        // the text can end with an UP there. So once the finger has moved past the touch
+        // slop, the UP is turned into a CANCEL: a drag only scrolls, a tap still opens it.
+        val slop = android.view.ViewConfiguration.get(activity).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var dragged = false
+        et.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; dragged = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (Math.abs(e.rawY - downY) > slop || Math.abs(e.rawX - downX) > slop) dragged = true
+                }
+                android.view.MotionEvent.ACTION_UP -> if (dragged) {
+                    val cancel = android.view.MotionEvent.obtain(e)
+                    cancel.action = android.view.MotionEvent.ACTION_CANCEL
+                    v.onTouchEvent(cancel)
+                    cancel.recycle()
+                    return@setOnTouchListener true
+                }
+            }
+            false
         }
 
         // The cursor line stays in view by itself: the EditText asks the NestedScrollView

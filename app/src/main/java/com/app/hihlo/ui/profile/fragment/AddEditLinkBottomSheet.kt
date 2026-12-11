@@ -254,7 +254,7 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
                     (20f * resources.displayMetrics.density).toInt(),
                     (14f * resources.displayMetrics.density).toInt()
                 )
-                tv.typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.golos_text_semibold)
+                tv.typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
                 return view
             }
         }
@@ -263,7 +263,7 @@ class AddEditLinkBottomSheet : BottomSheetDialogFragment() {
             text = "Select Link Icon / Image"
             setTextColor(android.graphics.Color.WHITE)
             textSize = 17f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.golos_text_bold)
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
             setPadding(
                 (20f * resources.displayMetrics.density).toInt(),
                 (20f * resources.displayMetrics.density).toInt(),

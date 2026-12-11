@@ -1633,7 +1633,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 setTextColor(Color.WHITE)
                 textSize = 11f
                 includeFontPadding = false
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.golos_text_semibold)
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
             }, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = px(2) })
@@ -1894,7 +1894,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 text = "✦ AI info"
                 setTextColor(Color.WHITE)
                 textSize = 12f
-                typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.golos_text_semibold)
+                typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
                 setBackgroundResource(R.drawable.bg_ai_label_chip)
                 setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))
             }
@@ -2259,7 +2259,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
         // Setup Rich Font Preview Carousel
         val fontItems = listOf(
-            FontItem("Classic", ResourcesCompat.getFont(this, R.font.golos_text_bold) ?: Typeface.DEFAULT_BOLD),
+            FontItem("Classic", ResourcesCompat.getFont(this, R.font.manrope_bold) ?: Typeface.DEFAULT_BOLD),
             FontItem("Signature", Typeface.create("cursive", Typeface.NORMAL)),
             FontItem("Editor", Typeface.MONOSPACE),
             FontItem("Poster", Typeface.create("serif", Typeface.BOLD)),
@@ -2270,7 +2270,7 @@ class ImageVideoConverter : AppCompatActivity() {
             FontItem("Heavy", Typeface.create("sans-serif-black", Typeface.BOLD)),
             FontItem("Tech", Typeface.create("monospace", Typeface.BOLD)),
             FontItem("Script", Typeface.create("casual", Typeface.ITALIC)),
-            FontItem("Light", ResourcesCompat.getFont(this, R.font.golos_text_regular) ?: Typeface.create("sans-serif-light", Typeface.NORMAL))
+            FontItem("Light", ResourcesCompat.getFont(this, R.font.manrope_light) ?: Typeface.create("sans-serif-light", Typeface.NORMAL))
         )
 
         fun updateEditTextWidth(text: CharSequence = etText.text) {

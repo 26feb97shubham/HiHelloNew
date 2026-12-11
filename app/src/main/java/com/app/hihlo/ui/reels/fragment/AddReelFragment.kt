@@ -1840,7 +1840,7 @@ class AddReelFragment : Fragment() {
             bar.addView(colors, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             val done = TextView(requireContext()).apply {
                 setBackgroundResource(R.drawable.bg_story_share_pill)
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.golos_text_bold)
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.manrope_bold)
                 gravity = Gravity.CENTER
                 setPadding(dpToPx(18), 0, dpToPx(18), 0)
                 text = "Done"
@@ -2047,7 +2047,7 @@ class AddReelFragment : Fragment() {
         val fontItems = listOf(
             FontItem(
                 "Classic",
-                ResourcesCompat.getFont(requireContext(), R.font.golos_text_bold)
+                ResourcesCompat.getFont(requireContext(), R.font.manrope_bold)
                     ?: Typeface.DEFAULT_BOLD
             ),
             FontItem("Signature", Typeface.create("cursive", Typeface.NORMAL)),
@@ -2062,7 +2062,7 @@ class AddReelFragment : Fragment() {
             FontItem("Script", Typeface.create("casual", Typeface.ITALIC)),
             FontItem(
                 "Light",
-                ResourcesCompat.getFont(requireContext(), R.font.golos_text_regular)
+                ResourcesCompat.getFont(requireContext(), R.font.manrope_light)
                     ?: Typeface.create("sans-serif-light", Typeface.NORMAL)
             )
         )

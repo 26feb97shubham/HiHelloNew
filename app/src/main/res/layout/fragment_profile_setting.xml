@@ -29,7 +29,7 @@
                 app:layout_constraintEnd_toStartOf="@+id/backButton"
                 android:layout_marginStart="16dp"
                 android:text="Settings"
-                android:fontFamily="@font/golos_text_semibold"
+                android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/white"
                 android:textSize="22sp"/>
 
@@ -103,7 +103,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Name"
-                        android:fontFamily="@font/golos_text_medium"
+                        android:fontFamily="@font/manrope_medium"
                         android:textColor="@color/white"
                         android:textSize="18sp"/>
                     <androidx.appcompat.widget.AppCompatTextView
@@ -114,7 +114,7 @@
                         android:text="userN_name"
                         android:textSize="13sp"
                         android:textColor="@color/white_DADADA"
-                        android:fontFamily="@font/golos_text_regular"/>
+                        android:fontFamily="@font/manrope_regular"/>
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvLocation"
                         android:layout_width="wrap_content"
@@ -123,7 +123,7 @@
                         android:text="Location"
                         android:textSize="11sp"
                         android:textColor="@color/white_DADADA"
-                        android:fontFamily="@font/golos_text_semibold"/>
+                        android:fontFamily="@font/manrope_semibold"/>
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/clOnline"
@@ -175,7 +175,7 @@
                                 app:autoSizeMinTextSize="10sp"
                                 app:autoSizeMaxTextSize="13sp"
                                 app:autoSizeStepGranularity="0.5sp"
-                                android:fontFamily="@font/golos_text_medium"
+                                android:fontFamily="@font/manrope_medium"
                                 android:textColor="@color/white"/>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
@@ -210,7 +210,7 @@
                                 android:text="--"
                                 android:layout_marginStart="4dp"
                                 android:textSize="14sp"
-                                android:fontFamily="@font/golos_text_medium"
+                                android:fontFamily="@font/manrope_medium"
                                 android:textColor="@color/white"/>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
@@ -251,7 +251,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivVerification"
                             app:layout_constraintBottom_toBottomOf="@id/ivVerification"
                             app:layout_constraintTop_toTopOf="@id/ivVerification"/>
@@ -303,7 +303,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivWallet"
                             app:layout_constraintBottom_toBottomOf="@id/ivWallet"
                             app:layout_constraintTop_toTopOf="@id/ivWallet"/>
@@ -356,7 +356,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivInfo"
                             app:layout_constraintBottom_toBottomOf="@id/ivInfo"
                             app:layout_constraintTop_toTopOf="@id/ivInfo"/>
@@ -408,7 +408,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivShareUs"
                             app:layout_constraintBottom_toBottomOf="@id/ivShareUs"
                             app:layout_constraintTop_toTopOf="@id/ivShareUs"/>
@@ -460,7 +460,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivRateUs"
                             app:layout_constraintBottom_toBottomOf="@id/ivRateUs"
                             app:layout_constraintTop_toTopOf="@id/ivRateUs"/>
@@ -515,7 +515,7 @@
                             android:layout_marginStart="15dp"
                             android:layout_marginBottom="5dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivBlocked"
                             app:layout_constraintBottom_toBottomOf="@id/ivBlocked"
                             app:layout_constraintTop_toTopOf="@id/ivBlocked"/>
@@ -574,7 +574,7 @@
                                 android:textSize="16sp"
                                 android:layout_marginStart="15dp"
                                 android:gravity="center_vertical"
-                                android:fontFamily="@font/golos_text_regular"
+                                android:fontFamily="@font/manrope_regular"
                                 app:layout_constraintStart_toEndOf="@id/ivCallCharge"
                                 app:layout_constraintBottom_toBottomOf="@id/ivCallCharge"
                                 app:layout_constraintTop_toTopOf="@id/ivCallCharge"/>
@@ -622,7 +622,7 @@
                             android:layout_marginEnd="@dimen/_50sdp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintEnd_toStartOf="@+id/tvUpdate"
                             app:layout_constraintStart_toEndOf="@id/ivAudioTen"
                             app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
@@ -637,7 +637,7 @@
                             app:layout_constraintEnd_toEndOf="parent"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/tvAudioTen"
                             app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
                             app:layout_constraintTop_toTopOf="@id/ivAudioTen"/>
@@ -673,7 +673,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivVideoCall"
                             app:layout_constraintBottom_toBottomOf="@id/ivVideoCall"
                             app:layout_constraintTop_toTopOf="@id/ivVideoCall"/>
@@ -718,7 +718,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivNotification"
                             app:layout_constraintBottom_toBottomOf="@id/ivNotification"
                             app:layout_constraintTop_toTopOf="@id/ivNotification"/>
@@ -770,7 +770,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivPassword"
                             app:layout_constraintBottom_toBottomOf="@id/ivPassword"
                             app:layout_constraintTop_toTopOf="@id/ivPassword"/>
@@ -822,7 +822,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivDelete"
                             app:layout_constraintBottom_toBottomOf="@id/ivDelete"
                             app:layout_constraintTop_toTopOf="@id/ivDelete"/>
@@ -874,7 +874,7 @@
                             android:textSize="16sp"
                             android:layout_marginStart="15dp"
                             android:gravity="center_vertical"
-                            android:fontFamily="@font/golos_text_regular"
+                            android:fontFamily="@font/manrope_regular"
                             app:layout_constraintStart_toEndOf="@id/ivLogout"
                             app:layout_constraintBottom_toBottomOf="@id/ivLogout"
                             app:layout_constraintTop_toTopOf="@id/ivLogout"/>

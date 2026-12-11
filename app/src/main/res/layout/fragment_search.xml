@@ -28,7 +28,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:layout_constraintTop_toTopOf="parent"
-                android:fontFamily="@font/golos_text_regular"
+                android:fontFamily="@font/manrope_regular"
                 android:hint="Search"
                 android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"

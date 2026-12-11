@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:textSize="15sp"
         android:textColor="@color/black"
-        android:fontFamily="@font/golos_text_regular"
+        android:fontFamily="@font/manrope_regular"
         android:text="How are you?">
 
     </androidx.appcompat.widget.AppCompatTextView>

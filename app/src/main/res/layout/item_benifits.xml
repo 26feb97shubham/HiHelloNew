@@ -18,7 +18,7 @@
             android:text="1. Earn Coins for Every Call"
             android:textColor="@color/white"
             android:textSize="18sp"
-            android:fontFamily="@font/golos_text_regular"
+            android:fontFamily="@font/manrope_regular"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"/>
 

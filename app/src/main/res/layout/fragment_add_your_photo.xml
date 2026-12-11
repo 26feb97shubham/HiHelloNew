@@ -42,7 +42,7 @@
                     android:layout_marginStart="12dp"
                     android:textColor="@color/white"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/golos_text_semibold"/>
+                    android:fontFamily="@font/manrope_semibold"/>
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -63,7 +63,7 @@
                     android:textColor="@color/textDescColor"
                     android:layout_marginTop="30dp"
                     android:textSize="16sp"
-                    android:fontFamily="@font/golos_text_regular"
+                    android:fontFamily="@font/manrope_regular"
                     android:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -92,7 +92,7 @@
                     android:textColor="@color/textDescColor"
                     android:layout_marginTop="30dp"
                     android:textSize="16sp"
-                    android:fontFamily="@font/golos_text_regular"
+                    android:fontFamily="@font/manrope_regular"
                     android:text="Your uploaded image will only be visible to admin for verification purpose."
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -108,7 +108,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:backgroundTint="@color/disabled"
                         style="@style/MyButtonStyle"
-                        android:fontFamily="@font/golos_text_medium"
+                        android:fontFamily="@font/manrope_medium"
                         android:textSize="18sp"
                         android:id="@+id/btnAddPhotos"
                         android:layout_width="match_parent"

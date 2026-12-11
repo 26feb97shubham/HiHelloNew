@@ -16,7 +16,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/dp_12"
-            android:fontFamily="@font/golos_text_regular"
+            android:fontFamily="@font/manrope_regular"
             android:textColor="@color/white"
             android:textSize="@dimen/dp_16"
             app:layout_constraintBottom_toBottomOf="parent"

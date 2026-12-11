@@ -122,7 +122,7 @@
                     android:layout_marginStart="11dp"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    android:fontFamily="@font/golos_text_regular"
+                    android:fontFamily="@font/manrope_regular"
                     android:textSize="12sp"
                     android:textColor="@color/white"/>
 
@@ -161,7 +161,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/golos_text_bold"
+                        android:fontFamily="@font/manrope_bold"
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
@@ -182,7 +182,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:ellipsize="end"
-                        android:fontFamily="@font/golos_text_bold"
+                        android:fontFamily="@font/manrope_bold"
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
@@ -299,7 +299,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:hint="Message"
-                android:fontFamily="@font/golos_text_regular"
+                android:fontFamily="@font/manrope_regular"
                 android:textSize="14sp"
                 android:textColorHint="@color/white"
                 android:textColor="@color/white"/>

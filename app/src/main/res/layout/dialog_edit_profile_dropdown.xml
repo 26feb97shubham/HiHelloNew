@@ -16,7 +16,7 @@
         android:background="@drawable/bg_feed_menu_tile"
         android:drawableStart="@drawable/search_icon"
         android:drawablePadding="10dp"
-        android:fontFamily="@font/golos_text_regular"
+        android:fontFamily="@font/manrope_regular"
         android:hint="Search"
         android:imeOptions="actionSearch"
         android:inputType="text"

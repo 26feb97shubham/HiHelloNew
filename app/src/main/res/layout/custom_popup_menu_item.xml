@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/white"
-        android:textSize="@dimen/_10ssp"
+        android:textSize="13sp"
         android:text="Logout"
         android:paddingVertical="@dimen/_6sdp"
         android:paddingHorizontal="@dimen/_15sdp"

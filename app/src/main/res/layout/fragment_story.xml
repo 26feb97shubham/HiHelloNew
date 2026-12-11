@@ -136,7 +136,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_9ssp"
+                    android:textSize="12sp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
@@ -179,7 +179,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_8ssp"
+                        android:textSize="10sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -200,7 +200,7 @@
                         android:textStyle="bold"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_8ssp"
+                        android:textSize="10sp"
                         tools:text="19 hr" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -254,7 +254,7 @@
                     android:layout_marginStart="@dimen/_4sdp"
                     android:text="65"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_12ssp" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 

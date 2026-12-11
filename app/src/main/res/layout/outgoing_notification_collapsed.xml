@@ -23,14 +23,14 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:layout_marginStart="@dimen/_3sdp"
-        android:textSize="@dimen/_11ssp"
+        android:textSize="14sp"
         android:textStyle="bold"/>
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="00:00"
-        android:textSize="@dimen/_11ssp"
+        android:textSize="14sp"
         android:textColor="@android:color/black"
          />
 </LinearLayout>

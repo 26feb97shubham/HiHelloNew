@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:text="Song Name"
             android:textColor="@color/white"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:text="Artist Name"
             android:textColor="#AAAAAA"
-            android:textSize="@dimen/_11ssp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
 </LinearLayout>

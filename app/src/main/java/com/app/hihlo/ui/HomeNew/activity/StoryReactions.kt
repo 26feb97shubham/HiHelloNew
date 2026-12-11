@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.HomeNew.activity
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
@@ -130,7 +129,7 @@ object StoryReactions {
         root.addView(TextView(activity).apply {
             text = "Reactions"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, (15f) * UiScale.factor())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -175,7 +174,7 @@ object StoryReactions {
             val header = TextView(activity).apply {
                 text = cat.name
                 setTextColor(Color.parseColor("#AAAAAA"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f) * UiScale.factor())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(dp(4f), dp(12f), 0, dp(4f))
             }
             content.addView(header)
@@ -206,7 +205,7 @@ object StoryReactions {
             val icon = TextView(activity).apply {
                 text = cat.icon
                 setTextColor(Color.WHITE) // opaque, so the emoji is not dimmed
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, (19f) * UiScale.factor())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 setPadding(0, dp(8f), 0, dp(7f))

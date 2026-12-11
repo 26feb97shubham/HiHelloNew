@@ -18,7 +18,7 @@
         <item name="android:maxLines">1</item>
         <item name="android:text">@string/follow_pill_follow</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">@dimen/_8ssp</item>
+        <item name="android:textSize">10sp</item>
     </style>
 
     <!-- 24 x 17dp outlined box with a thin down chevron, at the end of a one-line caption. -->

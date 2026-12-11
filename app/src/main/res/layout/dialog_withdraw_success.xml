@@ -33,7 +33,7 @@
                 android:layout_marginTop="@dimen/_12sdp"
                 android:text="Withdraw Successful!"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"
+                android:textSize="22sp"
                 android:fontFamily="@font/manrope_bold" />
 
             <!-- Coins Description -->
@@ -44,7 +44,7 @@
                 android:layout_marginTop="@dimen/_6sdp"
                 android:text="Your withdrawal request has been submitted successfully."
                 android:textColor="#8E93A6"
-                android:textSize="@dimen/_10ssp"
+                android:textSize="13sp"
                 android:gravity="center"
                 android:fontFamily="@font/manrope_medium" />
 
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:text="Receive Statement via"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_11ssp"
+                    android:textSize="14sp"
                     android:fontFamily="@font/manrope_semibold" />
 
             </LinearLayout>
@@ -80,7 +80,7 @@
                 android:layout_height="@dimen/_38sdp"
                 android:text="Email"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_12ssp"
+                android:textSize="15sp"
                 android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_11sdp" />
@@ -93,7 +93,7 @@
                 android:layout_marginTop="@dimen/_8sdp"
                 android:text="Download"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_12ssp"
+                android:textSize="15sp"
                 android:fontFamily="@font/manrope_bold"
                 android:backgroundTint="@color/theme"
                 app:cornerRadius="@dimen/_11sdp" />
@@ -123,7 +123,7 @@
                     android:layout_height="wrap_content"
                     android:text="Skip Statement"
                     android:textColor="#8E93A6"
-                    android:textSize="@dimen/_11ssp"
+                    android:textSize="14sp"
                     android:fontFamily="@font/manrope_semibold" />
 
             </LinearLayout>

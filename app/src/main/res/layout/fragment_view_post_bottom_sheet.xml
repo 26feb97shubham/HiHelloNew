@@ -38,7 +38,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:textColor="@android:color/white"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="16sp"
             android:padding="@dimen/_12sdp"
             android:gravity="center_horizontal"
             android:background="@android:color/transparent"

@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.HomeNew.activity
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -529,7 +528,7 @@ class PlayStatusActivity : AppCompatActivity() {
                 // No label: an invisible one keeps the same height, so circles line up.
                 visibility = if (label == null) View.INVISIBLE else View.VISIBLE
                 setTextColor(Color.WHITE)
-                textSize = 13f * UiScale.factor()
+                textSize = 13f
                 maxLines = 1
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_semibold)
                 // On the photo now: a soft shadow keeps it readable on bright stories.
@@ -573,7 +572,7 @@ class PlayStatusActivity : AppCompatActivity() {
         content.addView(TextView(this).apply {
             text = "Activity"
             setTextColor(Color.WHITE)
-            textSize = 17f * UiScale.factor()
+            textSize = 17f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.manrope_bold)
         })
         val row = LinearLayout(this).apply {
@@ -588,7 +587,7 @@ class PlayStatusActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = if (count == 1) "1 view" else "$count views"
             setTextColor(Color.WHITE)
-            textSize = 15f * UiScale.factor()
+            textSize = 15f
             setPadding(dpToPx(10), 0, 0, 0)
         })
         content.addView(row)

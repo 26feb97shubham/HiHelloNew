@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.content.Context
 import android.os.Bundle
 import android.text.InputType
@@ -122,7 +121,7 @@ class SocialLinksBottomSheet : BottomSheetDialogFragment() {
                 hint = "Add ${platform.name} link"
                 setHintTextColor(0xFF888888.toInt())
                 setTextColor(0xFFFFFFFF.toInt())
-                textSize = 13f * UiScale.factor()
+                textSize = 13f
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 background = null
                 maxLines = 1

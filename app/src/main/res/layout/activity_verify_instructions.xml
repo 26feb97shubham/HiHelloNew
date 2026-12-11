@@ -72,7 +72,7 @@
         android:gravity="center"
         android:text="@string/verify_instructions_title"
         android:textColor="@color/verify_white"
-        android:textSize="@dimen/_15ssp"
+        android:textSize="20sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@id/tvDesc"
         app:layout_constraintEnd_toEndOf="parent"
@@ -87,7 +87,7 @@
         android:gravity="center"
         android:text="@string/verify_instructions_desc"
         android:textColor="@color/verify_white_70"
-        android:textSize="@dimen/_11ssp"
+        android:textSize="14sp"
         app:layout_constraintBottom_toTopOf="@id/btnStartCamera"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

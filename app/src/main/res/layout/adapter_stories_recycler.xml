@@ -117,7 +117,7 @@
             android:shadowColor="#99000000"
             android:shadowRadius="4"
             android:textColor="@color/white"
-            android:textSize="@dimen/_13ssp"
+            android:textSize="17sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/myStoryGradient"
             app:layout_constraintEnd_toEndOf="@id/myStoryGradient"
@@ -164,7 +164,7 @@
             android:paddingBottom="@dimen/_2sdp"
             android:text="My Story"
             android:textColor="@color/white"
-            android:textSize="@dimen/_9ssp"
+            android:textSize="12sp"
             android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -195,7 +195,7 @@
                 android:fontFamily="@font/manrope_semibold"
                 android:text="Upload"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_9ssp" />
+                android:textSize="12sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivUploadIcon"

@@ -38,7 +38,7 @@
                 android:textColor="@color/white"
                 android:fontFamily="@font/manrope_medium"
                 android:maxLines="1"
-                android:textSize="@dimen/_10ssp"
+                android:textSize="13sp"
                 android:text="25 coins" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

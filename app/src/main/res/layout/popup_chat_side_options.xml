@@ -28,7 +28,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="@dimen/_14ssp"
+                    android:textSize="18sp"
                     android:textColor="@color/white" />
 
                 <View
@@ -44,7 +44,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="@dimen/_14ssp"
+                    android:textSize="18sp"
                     android:textColor="@color/white" />
             </LinearLayout>
 

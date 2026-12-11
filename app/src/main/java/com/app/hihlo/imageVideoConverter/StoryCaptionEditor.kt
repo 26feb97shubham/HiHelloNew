@@ -1,7 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
@@ -140,7 +139,7 @@ object StoryCaptionEditor {
         EMOJIS.forEach { emoji ->
             grid.addView(TextView(activity).apply {
                 text = emoji
-                textSize = 26f * UiScale.factor()
+                textSize = 26f
                 gravity = Gravity.CENTER
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { insertText(et, emoji) }

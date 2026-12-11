@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
@@ -579,7 +578,7 @@ class EditProfileNewFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "Change profile photo"
             setTextColor(Color.WHITE)
-            textSize = 17f * UiScale.factor()
+            textSize = 17f
             typeface = resources.getFont(R.font.manrope_semibold)
             setPadding(dp(4), 0, 0, dp(6))
         })
@@ -598,7 +597,7 @@ class EditProfileNewFragment : Fragment() {
                 addView(TextView(ctx).apply {
                     text = label
                     setTextColor(Color.WHITE)
-                    textSize = 15f * UiScale.factor()
+                    textSize = 15f
                     typeface = resources.getFont(R.font.manrope_medium)
                 }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) })
                 setOnClickListener {

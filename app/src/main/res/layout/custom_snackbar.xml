@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/_8sdp"
         android:textColor="@color/white"
-        android:textSize="@dimen/_11ssp"
+        android:textSize="14sp"
         android:singleLine="true"
         android:fontFamily="@font/manrope_medium"
         android:text="" />

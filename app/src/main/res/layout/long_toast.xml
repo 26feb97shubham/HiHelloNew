@@ -22,7 +22,7 @@
             android:paddingVertical="@dimen/_9sdp"
             android:text="@string/app_name"
             android:textColor="@color/white"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="15sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 

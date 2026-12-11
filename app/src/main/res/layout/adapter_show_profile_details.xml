@@ -36,11 +36,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="@font/manrope_medium"
-                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E4E4E7"
-                android:textSize="@dimen/_9ssp" />
+                android:fontFamily="@font/manrope_medium"
+                android:textSize="13sp"
+                android:includeFontPadding="false"/>
         </LinearLayout>
     </FrameLayout>
 </layout>

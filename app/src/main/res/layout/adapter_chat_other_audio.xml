@@ -22,7 +22,7 @@
             android:gravity="center_horizontal"
             android:text=""
             android:textColor="@color/white_40"
-            android:textSize="@dimen/_12ssp"
+            android:textSize="15sp"
             android:visibility="gone" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -97,7 +97,7 @@
                 android:paddingHorizontal="@dimen/_6sdp"
                 android:text="09:34 PM"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_7ssp"
+                android:textSize="9sp"
                 app:layout_constraintBottom_toBottomOf="@+id/statusIcon"
                 app:layout_constraintEnd_toStartOf="@+id/statusIcon"
                 app:layout_constraintTop_toTopOf="@+id/statusIcon" />

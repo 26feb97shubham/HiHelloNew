@@ -47,7 +47,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="@dimen/_13ssp" />
+        android:textSize="17sp" />
 
     <TextView
         android:id="@+id/tvOptionsUserHandle"
@@ -61,7 +61,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="#A9A9B3"
-        android:textSize="@dimen/_10ssp" />
+        android:textSize="13sp" />
 
     <View
         android:layout_width="match_parent"
@@ -94,7 +94,7 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="About this account"
             android:textColor="@color/white"
-            android:textSize="@dimen/_12ssp" />
+            android:textSize="16sp" />
     </LinearLayout>
 
     <View
@@ -128,7 +128,7 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="Block"
             android:textColor="#FF3B5C"
-            android:textSize="@dimen/_12ssp" />
+            android:textSize="16sp" />
     </LinearLayout>
 
     <View
@@ -161,6 +161,6 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="Report"
             android:textColor="#FF3B5C"
-            android:textSize="@dimen/_12ssp" />
+            android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

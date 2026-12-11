@@ -32,7 +32,7 @@
             android:fontFamily="@font/manrope_semibold"
             android:text="Links"
             android:textColor="@color/white"
-            android:textSize="@dimen/_17ssp" />
+            android:textSize="22sp" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -75,7 +75,7 @@
                     android:fontFamily="@font/manrope_semibold"
                     android:text="Add link"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_12ssp" />
+                    android:textSize="16sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -84,11 +84,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_2sdp"
                 android:fontFamily="@font/manrope_medium"
-                android:lineSpacingExtra="@dimen/_2sdp"
+                android:lineSpacingExtra="2dp"
                 android:paddingHorizontal="@dimen/_12sdp"
                 android:text="Your links are visible to everyone on and off Hihlo."
                 android:textColor="#9A9AA0"
-                android:textSize="@dimen/_11ssp" />
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:id="@+id/linksList"

@@ -109,7 +109,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_10sdp"
+                        android:textSize="13dp"
                         tools:text="Isha_00" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -148,7 +148,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_7ssp"
+                        android:textSize="9sp"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -170,7 +170,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_7ssp"
+                        android:textSize="9sp"
                         tools:text="19 hr" />
 
                 </LinearLayout>
@@ -232,7 +232,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="@dimen/_10sdp"
+                android:textSize="13dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                 app:layout_goneMarginEnd="0dp"
@@ -255,7 +255,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/manrope_regular"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="@dimen/_10sdp"
+                android:textSize="13dp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -302,7 +302,7 @@
                 android:paddingVertical="@dimen/_2sdp"
                 android:text="1/1"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_9ssp"
+                android:textSize="12sp"
                 android:visibility="gone" />
 
             <!-- Dot indicators overlay (bottom center) -->
@@ -390,7 +390,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="@dimen/_10ssp"
+                    android:textSize="13sp"
                     android:text="0"
                     android:textColor="@color/white" />
 
@@ -417,7 +417,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:fontFamily="@font/manrope_semibold"
-                    android:textSize="@dimen/_10ssp"
+                    android:textSize="13sp"
                     android:text="0"
                     android:textColor="@color/white" />
 

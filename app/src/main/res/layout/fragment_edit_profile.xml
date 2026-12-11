@@ -35,7 +35,7 @@
                 android:paddingHorizontal="@dimen/_46sdp"
                 android:text="Edit Profile"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"
+                android:textSize="22sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -79,7 +79,7 @@
             android:paddingHorizontal="@dimen/_15sdp"
             android:text="Change Profile Picture"
             android:textColor="@color/white"
-            android:textSize="@dimen/_14ssp"
+            android:textSize="18sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/profileCardView" />
@@ -108,7 +108,7 @@
             android:fontFamily="@font/manrope_medium"
             android:paddingVertical="@dimen/_14sdp"
             android:text="Update Profile"
-            android:textSize="@dimen/_14ssp"
+            android:textSize="18sp"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

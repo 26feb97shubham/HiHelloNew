@@ -86,7 +86,7 @@
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/_10ssp" />
+                    android:textSize="13sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
@@ -121,7 +121,7 @@
                 android:maxLines="1"
                 android:text="Abhay_06"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_8ssp"
+                android:textSize="11sp"
                 app:layout_constraintStart_toEndOf="@id/myStoryGradient"
                 app:layout_constraintTop_toBottomOf="@id/verifiedLayout"/>
 
@@ -141,7 +141,7 @@
                 android:layout_marginStart="@dimen/_8sdp"
                 android:fontFamily="@font/manrope_medium"
                 android:textColor="@color/white_DADADA"
-                android:textSize="@dimen/_8ssp"
+                android:textSize="10sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/verifiedLayout" />
 
@@ -156,7 +156,7 @@
                 android:maxLines="1"
                 android:text="Abhaysharma"
                 android:textColor="#D5D9DA"
-                android:textSize="@dimen/_7ssp"
+                android:textSize="9sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/myStoryGradient"

@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:text="Call"
             android:textColor="@color/theme"
-            android:textSize="@dimen/_15ssp"
+            android:textSize="20sp"
             android:fontFamily="@font/manrope_bold"
             android:gravity="center"
             android:paddingBottom="@dimen/_9sdp" />

@@ -31,7 +31,7 @@
         android:fontFamily="@font/manrope_bold"
         android:text="New Thought"
         android:textColor="@color/white"
-        android:textSize="@dimen/_13ssp"
+        android:textSize="17sp"
         app:layout_constraintBottom_toBottomOf="@id/btnThoughtClose"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -80,7 +80,7 @@
         android:fontFamily="@font/manrope_bold"
         android:maxLines="1"
         android:textColor="@color/white"
-        android:textSize="@dimen/_12ssp"
+        android:textSize="15sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/ivThoughtAvatar"
         app:layout_constraintTop_toTopOf="@id/ivThoughtAvatar" />
@@ -114,7 +114,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="Everyone &#x25BE;"
             android:textColor="#D4D4D8"
-            android:textSize="@dimen/_9ssp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- Text: full width, starting at the same 16dp edge as the avatar. The EditText
@@ -144,7 +144,7 @@
             android:gravity="top|start"
             android:hint="What&#x2019;s on your mind?"
             android:inputType="textMultiLine|textCapSentences"
-            android:lineSpacingExtra="@dimen/_3sdp"
+            android:lineSpacingExtra="4dp"
             android:paddingStart="@dimen/_12sdp"
             android:paddingTop="@dimen/_3sdp"
             android:paddingEnd="@dimen/_12sdp"
@@ -152,7 +152,7 @@
             android:textColor="@color/white"
             android:textColorHint="#5F5F68"
             android:textCursorDrawable="@null"
-            android:textSize="@dimen/_15ssp" />
+            android:textSize="20sp" />
     </androidx.core.widget.NestedScrollView>
 
     <!-- Counter + ring, just above Upload -->
@@ -175,7 +175,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="0/2000"
             android:textColor="#8B8B94"
-            android:textSize="@dimen/_10ssp" />
+            android:textSize="13sp" />
 
         <FrameLayout
             android:id="@+id/thoughtRingHolder"
@@ -199,7 +199,7 @@
         android:insetBottom="0dp"
         android:text="Upload"
         android:textColor="@color/white"
-        android:textSize="@dimen/_12ssp"
+        android:textSize="16sp"
         app:backgroundTint="@null"
         app:icon="@drawable/ic_story_caption_upload"
         app:iconGravity="textStart"

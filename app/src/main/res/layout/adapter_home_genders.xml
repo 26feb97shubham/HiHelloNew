@@ -21,7 +21,7 @@
             android:maxLines="1"
             android:layout_height="wrap_content"
             android:text="Male"
-            android:textSize="@dimen/_10ssp"
+            android:textSize="13sp"
             android:textColor="@color/white"
             android:fontFamily="@font/manrope_light"
             android:paddingEnd="@dimen/_12sdp"

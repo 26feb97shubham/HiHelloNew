@@ -1,7 +1,6 @@
 package com.app.hihlo.ui.home.bottom_sheet
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import android.app.Dialog
 import android.content.DialogInterface
 import android.graphics.Color
@@ -160,7 +159,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         val titleView = TextView(ctx).apply {
             text = titleText
             setTextColor(Color.WHITE)
-            textSize = 18f * UiScale.factor()
+            textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 0, 0, dp(12))
         }
@@ -201,7 +200,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
 
         emptyView = TextView(ctx).apply {
             setTextColor(Color.parseColor(COLOR_MUTED))
-            textSize = 15f * UiScale.factor()
+            textSize = 15f
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(16), dp(16), dp(16))
             isVisible = false
@@ -229,7 +228,7 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         val loadMoreBtn = TextView(ctx).apply {
             text = "Load more"
             setTextColor(Color.parseColor(COLOR_ACCENT))
-            textSize = 15f * UiScale.factor()
+            textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
@@ -343,14 +342,14 @@ class ActorRowAdapter(
         }
         val name = TextView(ctx).apply {
             setTextColor(Color.WHITE)
-            textSize = 15f * UiScale.factor()
+            textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val username = TextView(ctx).apply {
             setTextColor(Color.parseColor("#8E8E93"))
-            textSize = 13f * UiScale.factor()
+            textSize = 13f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(ctx, 2), 0, 0)

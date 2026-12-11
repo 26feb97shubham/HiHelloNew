@@ -1,7 +1,6 @@
 package com.app.hihlo.imageVideoConverter
 
 import com.app.hihlo.utils.uiDensity
-import com.app.hihlo.utils.UiScale
 import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.upload.VideoExportSpec
 import androidx.media3.effect.Presentation
@@ -1633,7 +1632,7 @@ class ImageVideoConverter : AppCompatActivity() {
             chip.addView(TextView(this).apply {
                 text = com.app.hihlo.utils.PostRatio.ratioText(code)
                 setTextColor(Color.WHITE)
-                textSize = 11f * UiScale.factor()
+                textSize = 11f
                 includeFontPadding = false
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
             }, LinearLayout.LayoutParams(
@@ -1895,7 +1894,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 tag = "ai_label"
                 text = "✦ AI info"
                 setTextColor(Color.WHITE)
-                textSize = 12f * UiScale.factor()
+                textSize = 12f
                 typeface = ResourcesCompat.getFont(this@ImageVideoConverter, R.font.manrope_semibold)
                 setBackgroundResource(R.drawable.bg_ai_label_chip)
                 setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))
@@ -2955,7 +2954,7 @@ class ImageVideoConverter : AppCompatActivity() {
             // text colour made them look dimmed, like an overlay. Opaque = normal emoji.
             setTextColor(android.graphics.Color.WHITE)
             background = null
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, (64f) * UiScale.factor())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
             includeFontPadding = false
             gravity = Gravity.CENTER
             setShadowLayer(dpToPx(6).toFloat(), 0f, dpToPx(3).toFloat(), 0x47000000)

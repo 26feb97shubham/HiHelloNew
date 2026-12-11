@@ -39,7 +39,7 @@
                 android:gravity="start|center_vertical"
                 android:text="Followers"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_17ssp"
+                android:textSize="22sp"
                 android:layout_marginStart="@dimen/_9sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -57,7 +57,7 @@
             android:paddingHorizontal="@dimen/_46sdp"
             android:text="No Data Found"
             android:textColor="@color/white"
-            android:textSize="@dimen/_17ssp"
+            android:textSize="22sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/headerLayout" />

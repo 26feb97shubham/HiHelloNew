@@ -2,106 +2,253 @@ package com.app.hihlo.ui.chat.bottom_sheet
 
 import android.app.Dialog
 import android.content.DialogInterface
-import android.content.res.ColorStateList
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.core.content.ContextCompat
+import android.widget.GridLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.app.hihlo.R
-import com.app.hihlo.databinding.FragmentSendCoinsBottomSheetBinding
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
-import com.app.hihlo.ui.chat.adapter.AdapterSendCoinsBottomSheet
-import com.app.hihlo.utils.CommonUtils.toPx
+import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.shape.CornerFamily
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
 
+/**
+ * Gift sheet (Ajay design 2026-12-12): creator header, info box, coin balance + Add,
+ * 4-column gift grid, quantity stepper and "Send {gift} · {total} coins".
+ * Built in code. Creator details come from [setCreator] (optional).
+ * [onCoinsSelected] gets the total coins (price x quantity), same as before.
+ */
 class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetDialogFragment() {
-    private var screen: String = ""
-    private var userId: String = ""
-    private var _binding: FragmentSendCoinsBottomSheetBinding? = null
-    private val binding get() = _binding!!
-    var onCoinsSelected: ((RechargePackageListResponse.Payload) -> Unit)? = null
 
+    var onCoinsSelected: ((RechargePackageListResponse.Payload) -> Unit)? = null
     var onBottomSheetDismissed: (() -> Unit)? = null
 
-    private val coinOptions = listOf(1, 5, 10, 20, 50, 100, 200, 500, 1000).map { coinsCount ->
-        RechargePackageListResponse.Payload(
-            base_price = "0",
-            coins = coinsCount,
-            final_price = "0",
-            gst_rate = "0",
-            id = coinsCount,
-            is_most_popular = 0
-        )
+    private var creatorName: String = ""
+    private var creatorImage: String? = null
+    private var creatorVerified = false
+    private var creatorLocation: String = ""
+
+    fun setCreator(name: String?, image: String?, verified: Boolean, city: String?, country: String?) {
+        creatorName = name.orEmpty()
+        creatorImage = image
+        creatorVerified = verified
+        creatorLocation = listOf(city, country).filter { !it.isNullOrBlank() }.joinToString(", ")
     }
 
-    override fun getTheme(): Int = R.style.BottomSheetDialogTheme
+    private data class Gift(val emoji: String, val name: String, val price: Int)
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentSendCoinsBottomSheetBinding.inflate(inflater, container, false)
-        return binding.root
+    private val gifts = listOf(
+        Gift("🌹", "Rose", 1), Gift("❤️", "Heart", 5),
+        Gift("🍫", "Chocolate", 10), Gift("☕", "Coffee", 20),
+        Gift("🧸", "Teddy", 50), Gift("💐", "Bouquet", 100),
+        Gift("🎂", "Cake", 200), Gift("💎", "Diamond", 500),
+        Gift("👑", "Crown", 1000), Gift("🚀", "Rocket", 2000),
+        Gift("🏰", "Castle", 5000), Gift("🌟", "Superstar", 10000)
+    )
+
+    private var selected = 0
+    private var qty = 1
+    private val cards = mutableListOf<LinearLayout>()
+    private val circles = mutableListOf<View>()
+    private lateinit var tvQty: TextView
+    private lateinit var btnSend: TextView
+
+    private val RED = Color.parseColor("#FF3358")
+    private val GREY = Color.parseColor("#9A9AA3")
+
+    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+    private fun round(color: Int, r: Float, stroke: Int = 0, strokeColor: Int = 0) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(r).toFloat()
+        if (stroke > 0) setStroke(stroke, strokeColor)
+    }
+    private fun text(t: String, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(requireContext()).apply {
+        text = t; setTextColor(color); textSize = sp
+        typeface = resources.getFont(if (bold) R.font.app_font_bold else R.font.app_font_regular)
+    }
+
+    private fun coinsLabel(n: Int): String {
+        val num = when {
+            n >= 1000 && n % 1000 == 0 -> "${n / 1000}K"
+            n >= 1000 -> String.format("%.1fK", n / 1000f)
+            else -> n.toString()
+        }
+        return if (n == 1) "1 coin" else "$num coins"
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
-
         dialog.setOnShowListener {
-            val bottomSheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
-            bottomSheet?.let {
-                val behavior = BottomSheetBehavior.from(it)
-
-                val cornerRadius = 25f.toPx(requireContext())
-                val shapeDrawable = MaterialShapeDrawable(
-                    ShapeAppearanceModel.Builder()
-                        .setTopLeftCorner(CornerFamily.ROUNDED, cornerRadius)
-                        .setTopRightCorner(CornerFamily.ROUNDED, cornerRadius)
-                        .build()
-                )
-                shapeDrawable.fillColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.bottom_sheet_color))
-                it.background = shapeDrawable
+            dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)?.let {
+                it.setBackgroundColor(Color.TRANSPARENT)
+                BottomSheetBehavior.from(it).apply { state = BottomSheetBehavior.STATE_EXPANDED; skipCollapsed = true }
             }
         }
-
         return dialog
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        onClick()
-        binding.totalCoins.text = "${totalAvailableCoins ?: 0}"
-        screen = arguments?.getString("screen") ?: ""
-        userId = arguments?.getString("userId") ?: ""
-
-        binding.coinsTypeRecycler.adapter = AdapterSendCoinsBottomSheet(coinOptions, ::getSelectedCoins)
-    }
-
-    private fun onClick() {
-        binding.closePredefined.setOnClickListener {
-            dismiss()
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val ctx = requireContext()
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1A1A1E"))
+                val r = dp(22f).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
         }
+
+        // Header
+        val header = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val ring = FrameLayout(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#FF3358"), Color.parseColor("#3B5BFF"))).apply { shape = GradientDrawable.OVAL }
+            setPadding(dp(2f), dp(2f), dp(2f), dp(2f))
+        }
+        val avatar = ImageView(ctx)
+        ring.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        Glide.with(this).load(creatorImage).placeholder(R.drawable.profile_placeholder)
+            .error(R.drawable.profile_placeholder).circleCrop().into(avatar)
+        header.addView(ring, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+
+        val who = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val nameRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        nameRow.addView(text(creatorName.ifBlank { "Creator" }, 15.5f, bold = true).apply { maxLines = 1 })
+        if (creatorVerified) nameRow.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_verified_badge) },
+            LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginStart = dp(4f) })
+        who.addView(nameRow)
+        if (creatorLocation.isNotBlank()) {
+            val loc = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            loc.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(GREY) },
+                LinearLayout.LayoutParams(dp(12f), dp(12f)))
+            loc.addView(text(creatorLocation, 12f, GREY).apply { setPadding(dp(3f), 0, 0, 0) })
+            who.addView(loc)
+        }
+        who.addView(text("Send a gift to support this creator", 12.5f, GREY))
+        header.addView(who, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10f) })
+        header.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_close); setColorFilter(Color.WHITE)
+            background = round(Color.parseColor("#2A2A30"), 16f)
+            setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
+            setOnClickListener { dismiss() }
+        }, LinearLayout.LayoutParams(dp(30f), dp(30f)))
+        root.addView(header)
+
+        // Info box
+        val info = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = round(Color.parseColor("#232328"), 14f)
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+        }
+        val nm = creatorName.ifBlank { "this creator" }
+        info.addView(text("Show some love to $nm", 14f, bold = true))
+        info.addView(text("Loved their content? Send a gift to appreciate their work and support their creative journey.", 12.5f, GREY))
+        info.addView(text("Your gift goes to $nm and helps them keep creating content you love.", 12.5f, GREY).apply { setPadding(0, dp(4f), 0, 0) })
+        root.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
+
+        // Choose a gift + balance
+        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(text("Choose a gift", 15f, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+        val chip = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = round(Color.parseColor("#232328"), 14f)
+            setPadding(dp(8f), dp(4f), dp(4f), dp(4f))
+        }
+        chip.addView(ImageView(ctx).apply { setImageResource(R.drawable.coin_icon) }, LinearLayout.LayoutParams(dp(14f), dp(14f)))
+        chip.addView(text("${totalAvailableCoins ?: 0}", 13f, bold = true).apply { setPadding(dp(4f), 0, dp(6f), 0) })
+        chip.addView(text("+ Add", 12.5f, bold = true).apply {
+            background = round(RED, 10f); setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+            setOnClickListener {
+                try { startActivity(Intent(ctx, com.app.hihlo.ui.profile.activity.RechargeCoinsActivity::class.java)) } catch (_: Exception) {}
+            }
+        })
+        row.addView(chip)
+        root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
+
+        // Grid
+        val grid = GridLayout(ctx).apply { columnCount = 4 }
+        gifts.forEachIndexed { i, g ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(4f), dp(10f), dp(4f), dp(10f))
+                setOnClickListener { selected = i; refresh() }
+            }
+            val circle = FrameLayout(ctx)
+            circle.addView(text(g.emoji, 20f).apply { gravity = Gravity.CENTER; includeFontPadding = false },
+                FrameLayout.LayoutParams(-1, -1))
+            card.addView(circle, LinearLayout.LayoutParams(dp(38f), dp(38f)))
+            card.addView(text(g.name, 12.5f).apply { setPadding(0, dp(6f), 0, 0); maxLines = 1 })
+            val price = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            price.addView(ImageView(ctx).apply { setImageResource(R.drawable.coin_icon) }, LinearLayout.LayoutParams(dp(12f), dp(12f)))
+            price.addView(text(coinsLabel(g.price), 11.5f, GREY).apply { setPadding(dp(3f), 0, 0, 0) })
+            card.addView(price)
+            cards += card; circles += circle
+            grid.addView(card, GridLayout.LayoutParams(GridLayout.spec(i / 4), GridLayout.spec(i % 4, 1f)).apply {
+                width = 0; setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+            })
+        }
+        root.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })
+
+        // Footer
+        val footer = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val stepper = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = round(Color.parseColor("#232328"), 22f)
+        }
+        val minus = text("−", 18f, bold = true).apply { gravity = Gravity.CENTER; setOnClickListener { if (qty > 1) { qty--; refresh() } } }
+        tvQty = text("1", 15f, bold = true).apply { gravity = Gravity.CENTER }
+        val plus = text("+", 18f, bold = true).apply { gravity = Gravity.CENTER; setOnClickListener { if (qty < 99) { qty++; refresh() } } }
+        stepper.addView(minus, LinearLayout.LayoutParams(dp(36f), dp(44f)))
+        stepper.addView(tvQty, LinearLayout.LayoutParams(dp(26f), dp(44f)))
+        stepper.addView(plus, LinearLayout.LayoutParams(dp(36f), dp(44f)))
+        footer.addView(stepper)
+        btnSend = text("", 14.5f, bold = true).apply {
+            gravity = Gravity.CENTER; background = round(RED, 22f); maxLines = 1
+            setOnClickListener {
+                val total = gifts[selected].price * qty
+                val payload = RechargePackageListResponse.Payload(
+                    base_price = "0", coins = total, final_price = "0", gst_rate = "0", id = total, is_most_popular = 0
+                )
+                dismiss()
+                onCoinsSelected?.invoke(payload)
+            }
+        }
+        footer.addView(btnSend, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(10f) })
+        root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
+
+        refresh()
+        return root
     }
 
-    fun getSelectedCoins(data: RechargePackageListResponse.Payload) {
-        dismiss()
-        onCoinsSelected?.invoke(data)
+    private fun refresh() {
+        cards.forEachIndexed { i, c ->
+            val sel = i == selected
+            c.background = if (sel) round(Color.argb(26, 255, 51, 88), 14f, dp(1.5f), RED)
+            else round(Color.parseColor("#232328"), 14f)
+            circles[i].background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (sel) Color.argb(64, 255, 51, 88) else Color.parseColor("#2E2E35"))
+            }
+        }
+        tvQty.text = qty.toString()
+        val g = gifts[selected]
+        btnSend.text = "Send ${g.name} · ${coinsLabel(g.price * qty)}"
     }
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         onBottomSheetDismissed?.invoke()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

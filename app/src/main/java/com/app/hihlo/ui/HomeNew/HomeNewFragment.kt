@@ -709,7 +709,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                 openCoinsBottomSheet(
                                     postId,
                                     creatorId,
-                                    creatorName
+                                    creatorName,
+                                    post.creatorDetail
                                 )
                             }
 
@@ -825,8 +826,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         )
     }
 
-    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String) {
+    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String, creator: com.app.hihlo.model.home.response.CreatorDetail? = null) {
+        val c = creator ?: commentPost?.takeIf { it.id == postId }?.creatorDetail
         val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            setCreator(name, c?.profile_image, c?.is_creator == 1, c?.city, c?.country)
             onCoinsSelected = { data ->
                 openSendCoinsDialog(data, postId, creatorId, name)
                 dismiss()

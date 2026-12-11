@@ -678,10 +678,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val myId = myUserIdForCover()
         val own = isMyProfile == "1" || (userId.isNotEmpty() && userId == myId)
         val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myId) else null
-        val remote = details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
+        // Server cover: a cover_image field if the backend ever adds one, otherwise the photo
+        // of the post marked is_cover (set-cover-photo, same as the old app; Ajay 2026-12-11).
+        val remote = (details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
+            ?: serverCoverPostUrl?.takeIf { serverCoverPostUserId == profileIdForCover() })
             ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
         // Ajay (2026-12-11): others must see your cover, so your phone cover is sent to the
-        // server (CoverSync; skipped when this exact file was already accepted).
+        // server as a hidden cover post (CoverSync; once per cover file).
         if (own && local != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, local)
         // Root cause #2 (2026-12-09): applyCover runs again on EVERY profile / posts response
         // (setProfileMediaViewPager -> applyCover), and it used to collapse + reload the cover
@@ -700,7 +703,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 loadCoverImage(local.file, width)
             }
             remote != null -> {
-                val ratio = details.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
+                val ratio = details?.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
                     ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
                 coverNaturalRatio = ratio
                 coverFullHeight = (width * ratio).toInt()
@@ -868,7 +871,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     /**
      * The cropped cover becomes your cover. It is never a post; the file goes to media storage
-     * and its URL to update-cover-photo (CoverSync, called from applyCover) so others see it.
+     * goes to the server as a hidden cover post (CoverSync, called from applyCover) so others see it.
      */
     private fun saveCover(cropped: File) {
         val ctx = context ?: return
@@ -1273,7 +1276,36 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
 
+    /** Photo of the post the server marks as this profile's cover (is_cover), and whose it is. */
+    private var serverCoverPostUrl: String? = null
+    private var serverCoverPostUserId: String? = null
+
+    private fun profileIdForCover(): String =
+        if (isMyProfile == "1" || userId.isEmpty()) myUserIdForCover() else userId
+
+    /**
+     * Ajay (2026-12-11): the cover is a post marked is_cover on the server, but it must never
+     * look like a post. Remember its photo for the cover and take it out of the grid.
+     */
+    private fun takeCoverPostOut(posts: Posts) {
+        val coverPosts = posts.data.filter { com.app.hihlo.utils.CoverPost.isCover(it.is_cover) }
+        if (coverPosts.isEmpty()) return
+        val cover = coverPosts.maxByOrNull { it.id ?: 0 }
+        val url = cover?.media?.firstOrNull()?.let { m -> m.original_url ?: m.thumbnail_url }
+            ?: cover?.asset_url?.split(",")?.firstOrNull()?.trim()
+        if (!url.isNullOrBlank()) {
+            serverCoverPostUrl = url
+            serverCoverPostUserId = profileIdForCover()
+        }
+        posts.data.removeAll { com.app.hihlo.utils.CoverPost.isCover(it.is_cover) }
+    }
+
     private fun setProfileMediaViewPager(reels: Posts, posts: Posts, forceRefresh: Boolean = false) {
+        if (serverCoverPostUserId != profileIdForCover()) {
+            serverCoverPostUrl = null
+            serverCoverPostUserId = null
+        }
+        takeCoverPostOut(posts)
 
         Log.d(
             "PROFILE_REFRESH_DEBUG",

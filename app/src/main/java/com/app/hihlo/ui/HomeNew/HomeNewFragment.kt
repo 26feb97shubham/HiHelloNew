@@ -1349,9 +1349,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             }
                             /*_________________________________________________________________________*/
 
-                            val newPosts = it.data.payload.posts ?: emptyList()
+                            val rawPosts = it.data.payload.posts ?: emptyList()
                             viewModel.hasNextPage =
-                                it.data.payload.pagination?.hasNextPage ?: newPosts.isNotEmpty()
+                                it.data.payload.pagination?.hasNextPage ?: rawPosts.isNotEmpty()
+                            // Profile cover posts (is_cover) are never shown in the feed (Ajay, 2026-12-11).
+                            val newPosts = rawPosts.filterNot { p -> com.app.hihlo.utils.CoverPost.isCover(p.is_cover) }
 
                             if (viewModel.currentPage == 1) {
                                 viewModel.postsCache.clear()

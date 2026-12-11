@@ -1403,25 +1403,58 @@ class PostsAdapter(
             if (!scrollable) {
                 tv.movementMethod = null
                 tv.setOnTouchListener(null)
+                tv.setScroller(null)
                 return
             }
             tv.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
+            // ScrollingMovementMethod only follows the finger and stops dead on lift, so long
+            // thoughts scrolled in jerks (Ajay 2026-12-11). Add a real fling: TextView runs
+            // its own Scroller in computeScroll().
+            val ctx = tv.context
+            val flinger = android.widget.Scroller(ctx)
+            tv.setScroller(flinger)
+            val vc = android.view.ViewConfiguration.get(ctx)
+            var tracker: android.view.VelocityTracker? = null
             var lastY = 0f
             tv.setOnTouchListener { v, e ->
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
+                        flinger.forceFinished(true)
+                        tracker?.recycle()
+                        tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
                         lastY = e.y
                         v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     android.view.MotionEvent.ACTION_MOVE -> {
+                        tracker?.addMovement(e)
                         val dy = e.y - lastY
                         lastY = e.y
                         // Finger down = content goes back to the top (-1); up = towards the end.
                         val canGo = if (dy > 0) v.canScrollVertically(-1) else v.canScrollVertically(1)
                         v.parent?.requestDisallowInterceptTouchEvent(canGo || dy == 0f)
                     }
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                    android.view.MotionEvent.ACTION_UP -> {
+                        tracker?.let { t ->
+                            t.addMovement(e)
+                            t.computeCurrentVelocity(1000, vc.scaledMaximumFlingVelocity.toFloat())
+                            val vy = t.yVelocity
+                            val layout = tv.layout
+                            if (layout != null && kotlin.math.abs(vy) > vc.scaledMinimumFlingVelocity) {
+                                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                                val maxY = (layout.height - inner).coerceAtLeast(0)
+                                flinger.fling(0, tv.scrollY, 0, -vy.toInt(), 0, 0, 0, maxY)
+                                tv.postInvalidateOnAnimation()
+                            }
+                            t.recycle()
+                        }
+                        tracker = null
                         v.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        tracker?.recycle()
+                        tracker = null
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
                 }
                 false
             }

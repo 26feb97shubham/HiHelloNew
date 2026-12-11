@@ -340,10 +340,19 @@ object BackgroundUploadManager {
                 ex.localizedMessage
             }
             Log.e(TAG, "Job failed (${job.uploadType}): $detail", ex)
-            if (!failedWhileConverting && bodyFullySent && isUnclearAnswer(ex)) {
+            // A Thought is only text, so a 5xx is a real refusal, not a slow save of a big
+            // file: show what the server said (e.g. a caption length limit) instead of
+            // "it may still appear".
+            val serverSays = if (ex is retrofit2.HttpException) serverMessage(detail) else null
+            if (job.uploadType == TYPE_THOUGHT && ex is retrofit2.HttpException) {
+                Outcome(
+                    false,
+                    serverSays ?: "Couldn't post your Thought (HTTP ${ex.code()}). Please try again."
+                )
+            } else if (!failedWhileConverting && bodyFullySent && isUnclearAnswer(ex)) {
                 unclearOutcome(appContext, job, preview, storiesBefore, ex)
             } else {
-                Outcome(false, userMessage(ex, failedWhileConverting))
+                Outcome(false, userMessage(ex, failedWhileConverting) ?: serverSays)
             }
         }
     }
@@ -390,6 +399,19 @@ object BackgroundUploadManager {
                     "It may still appear in a minute; if not, please upload it again.",
             maybeSaved = true
         )
+    }
+
+    /** The "message" (or "error") of a JSON error body, if there is a readable one. */
+    private fun serverMessage(body: String?): String? {
+        if (body.isNullOrBlank()) return null
+        return try {
+            val json = org.json.JSONObject(body)
+            listOf("message", "error", "msg").firstNotNullOfOrNull { key ->
+                json.optString(key).takeIf { it.isNotBlank() && it != "null" && it != "true" && it != "false" }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun describe(ex: Exception): String =

@@ -137,6 +137,9 @@ class PostPhotoPagerAdapter(
                 // Not clickable: touches go on to the crop view below (pan / pinch / tap).
                 tv.isClickable = false
                 tv.isFocusable = false
+                // Hidden until it has the crop's matrix: before that TextureView stretches
+                // the clip to the frame for a moment.
+                tv.alpha = 0f
                 holder.container.addView(tv, 1) // above the cover frame, below the badge
                 // New size (ratio change): map the video again.
                 tv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -172,6 +175,7 @@ class PostPhotoPagerAdapter(
             t.setScale(iw / w, ih / h)
             t.postConcat(m)
             texture.setTransform(t)
+            texture.alpha = 1f
         }
         holder.image.onDrawMatrixChanged = { m, iw, ih -> follow(m, iw, ih) }
         holder.image.state = holder.image.state // apply once now

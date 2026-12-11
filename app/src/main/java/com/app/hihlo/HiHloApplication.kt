@@ -54,7 +54,15 @@ class HiHloApplication : Application(), LifecycleObserver {
             private fun applyBlackSystemBars(activity: Activity) {
                 try {
                     activity.window.statusBarColor = android.graphics.Color.BLACK
-                    activity.window.navigationBarColor = android.graphics.Color.BLACK
+                    // Phone navigation buttons: same 70% black glass as the app's bottom nav on
+                    // every screen (Ajay 2026-12-12). Before, this forced solid BLACK on every
+                    // activity start/resume and wiped out HomeActivity's transparent glass bar.
+                    if (activity is com.app.hihlo.ui.home.activity.HomeActivity) {
+                        activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    } else {
+                        activity.window.navigationBarColor =
+                            androidx.core.content.ContextCompat.getColor(activity, com.app.hihlo.R.color.nav_bar_glass)
+                    }
                     androidx.core.view.WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
                         isAppearanceLightStatusBars = false
                         isAppearanceLightNavigationBars = false

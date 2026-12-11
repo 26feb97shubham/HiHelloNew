@@ -267,7 +267,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 window.setDimAmount(0f)
             }
             window.statusBarColor = android.graphics.Color.BLACK
-            window.navigationBarColor = android.graphics.Color.BLACK
+            window.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.nav_bar_glass)
             androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
                 isAppearanceLightStatusBars = false
                 isAppearanceLightNavigationBars = false
@@ -526,7 +526,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 window.setDimAmount(0f)
             }
             window.statusBarColor = android.graphics.Color.BLACK
-            window.navigationBarColor = android.graphics.Color.BLACK
+            window.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.nav_bar_glass)
             androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
                 isAppearanceLightStatusBars = false
                 isAppearanceLightNavigationBars = false

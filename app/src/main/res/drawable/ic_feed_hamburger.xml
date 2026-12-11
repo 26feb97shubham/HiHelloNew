@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home feed / opened-post options icon (Ajay 2026-12-11): plain hamburger, three EQUAL
-     lines with round caps. The Clip screen still uses ic_three_lines_filter. -->
+<!-- Home feed / opened-post options icon (Ajay 2026-12-11): traced from Ajay's PNG.
+     Three white rounded bars, each shorter than the one above, centered (funnel shape).
+     Coordinates match the 1024x1024 source. Clip screen still uses ic_three_lines_filter. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
     <path
-        android:pathData="M3.5,5.5L20.5,5.5M3.5,12L20.5,12M3.5,18.5L20.5,18.5"
-        android:strokeWidth="2.1"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M128,128H896A43,43 0,0 1,896,214H128A43,43 0,0 1,128,128Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M214,469H811A43,43 0,0 1,811,555H214A43,43 0,0 1,214,469Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M299,810H725A43,43 0,0 1,725,896H299A43,43 0,0 1,299,810Z" />
 </vector>

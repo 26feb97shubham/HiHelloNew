@@ -235,7 +235,10 @@ class PostCaptionPage private constructor(
      * cut by centerCrop), so the card follows the real picture / video and nothing is cut.
      */
     private val singleRatio: Float by lazy {
-        items.singleOrNull()?.let { mediaRatio(it) }?.takeIf { it > 0f } ?: (if (ratio > 0f) ratio else 1f)
+        // A video here is still the picked (uncropped) clip; its post shape is the ratio
+        // chosen in the editor (Ajay 2026-12-12: video must look exactly like photos).
+        items.singleOrNull()?.let { if (it.isVideo && ratio > 0f) ratio else mediaRatio(it) }
+            ?.takeIf { it > 0f } ?: (if (ratio > 0f) ratio else 1f)
     }
 
     private fun mediaRatio(item: Item): Float? = try {
@@ -330,7 +333,7 @@ class PostCaptionPage private constructor(
             }
             // One item: the card already has the picture's ratio; fitCenter makes sure no
             // edge is ever cut. Several items keep the filled (centerCrop) cards.
-            if (items.size == 1) {
+            if (items.size == 1 && !item.isVideo) {
                 holder.image.scaleType = ImageView.ScaleType.FIT_CENTER
                 Glide.with(activity).load(item.uri).fitCenter().into(holder.image)
             } else {

@@ -2655,7 +2655,6 @@ class AddReelFragment : Fragment() {
                 title.text = "Add Clip"
                 ratioScrollView.isVisible = false
                 ratioContainerRow.isVisible = false
-                ratioTopDivider.isVisible = false
                 belowPhotoToolsRow.isVisible = false
                 bgFillImage.isVisible = false
                 ratioFrameBorder.isVisible = false
@@ -2663,7 +2662,6 @@ class AddReelFragment : Fragment() {
                 title.text = "New Post"
                 ratioScrollView.isVisible = true
                 ratioContainerRow.isVisible = true
-                ratioTopDivider.isVisible = true
                 belowPhotoToolsRow.isVisible = true
             }
 
@@ -2849,17 +2847,14 @@ class AddReelFragment : Fragment() {
                     if (isReel) {
                         belowPhotoToolsRow.isVisible = false
                         ratioContainerRow.isVisible = false
-                        ratioTopDivider.isVisible = false
                         ratioFrameBorder.isVisible = false
                         bgFillImage.isVisible = false
                     } else {
                         // Post video
                         belowPhotoToolsRow.isVisible = true
                         ratioContainerRow.isVisible = true
-                        ratioTopDivider.isVisible = true
                         ratioFrameBorder.isVisible = true
                         bgFillImage.isVisible = false
-                        applyRoundedPostFrame()
                     }
 
                     videoPlayerView.onRotationChanged = { degrees ->
@@ -3493,13 +3488,12 @@ class AddReelFragment : Fragment() {
         b.videoPlayerView.isVisible = false
         b.cropOverlayView.isVisible = false
         b.bgFillImage.isVisible = false
-        // Instagram-style frame: rounded corners + thin visible border (Ajay 2026-12-12).
+        // Thin border on all four sides of the frame (Ajay 2026-12-12).
         b.ratioFrameBorder.isVisible = true
         b.tvImageCounter.isVisible = false
         b.belowPhotoToolsRow.isVisible = false
         b.selectedMusicBadge.isVisible = false
         b.ratioContainerRow.isVisible = true
-        b.ratioTopDivider.isVisible = true
         b.ratioScrollView.isVisible = true
         // Same rail as the story editor: no Edit tool (Ajay, 2026-12-07).
         b.toolEdit.isVisible = false
@@ -3509,9 +3503,8 @@ class AddReelFragment : Fragment() {
         b.rvThumbnailStrip.isVisible = true
         b.btnNextPost.isVisible = true
 
-        // Ajay (2026-12-12): rounded corners like Instagram's crop frame. Only the on-screen
-        // preview is clipped; the exported photo is still cropped exactly to the ratio.
-        applyRoundedPostFrame()
+        // Square corners (Ajay 2026-12-12): thin border on all four sides, no curve.
+        b.pagerContainer.clipToOutline = false
 
         val appCtx = requireContext().applicationContext
         val adapter = PostPhotoPagerAdapter(photos) { PostPhotoPagerAdapter.isVideoUri(appCtx, it) }
@@ -3574,18 +3567,6 @@ class AddReelFragment : Fragment() {
             binding.pagerContainer.invalidateOutline()
             if (resetCrops) photoAdapter?.resetCrops()
         }
-    }
-
-    /** Clips the post media frame to Instagram-like rounded corners (matches bg_frame_ratio_border). */
-    private fun applyRoundedPostFrame() {
-        val radius = resources.getDimension(R.dimen.post_frame_corner_radius)
-        binding.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, radius)
-            }
-        }
-        binding.pagerContainer.clipToOutline = true
-        binding.pagerContainer.invalidateOutline()
     }
 
     /** Picks a frame ratio from a chip or the Ratio sheet. */
@@ -4172,7 +4153,6 @@ class AddReelFragment : Fragment() {
         statusMediaPlayer?.pause()
         photoAdapter?.pausePreview()
         b.ratioContainerRow.isVisible = false
-        b.ratioTopDivider.isVisible = false
         b.llTopTools.isVisible = false
         b.rvFilters.isVisible = false
         b.editPanel.isVisible = false
@@ -4246,7 +4226,6 @@ class AddReelFragment : Fragment() {
         inCaptionStep = false
 
         b.ratioContainerRow.isVisible = true
-        b.ratioTopDivider.isVisible = true
         b.llTopTools.isVisible = true
         b.photoBottomBar.isVisible = true
         b.musicPill.isVisible = true

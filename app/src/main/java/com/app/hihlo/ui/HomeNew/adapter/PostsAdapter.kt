@@ -1405,23 +1405,21 @@ class PostsAdapter(
             tv.setScroller(flinger)
             val vc = android.view.ViewConfiguration.get(ctx)
             var tracker: android.view.VelocityTracker? = null
-            var lastY = 0f
             tv.setOnTouchListener { v, e ->
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         flinger.forceFinished(true)
                         tracker?.recycle()
                         tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
-                        lastY = e.y
                         v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     android.view.MotionEvent.ACTION_MOVE -> {
                         tracker?.addMovement(e)
-                        val dy = e.y - lastY
-                        lastY = e.y
-                        // Finger down = content goes back to the top (-1); up = towards the end.
-                        val canGo = if (dy > 0) v.canScrollVertically(-1) else v.canScrollVertically(1)
-                        v.parent?.requestDisallowInterceptTouchEvent(canGo || dy == 0f)
+                        // Ajay 2026-12-12: the inner scroll must never move the feed. A drag that
+                        // starts on a scrollable Thought scrolls only the Thought, also once it hits
+                        // its top / bottom (before, the feed took over at the edge and jumped).
+                        // To scroll the feed, drag anywhere outside the Thought text.
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     android.view.MotionEvent.ACTION_UP -> {
                         tracker?.let { t ->

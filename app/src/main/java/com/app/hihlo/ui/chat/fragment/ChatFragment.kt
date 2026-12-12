@@ -340,12 +340,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             Glide.with(requireContext()).load(otherUserDetails?.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
             userId.text = otherUserDetails?.username
             name.text = otherUserDetails?.name
-            userLocation.text = otherUserDetails?.city+", "+otherUserDetails?.country
+            userLocation.text = com.app.hihlo.utils.PlaceName.pretty(otherUserDetails?.city+", "+otherUserDetails?.country)
 
             Glide.with(requireContext()).load(otherUserDetails?.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImageInner)
             userIdInner.text = otherUserDetails?.username
             nameInner.text = otherUserDetails?.name
-            userLocationInner.text = otherUserDetails?.city+", "+otherUserDetails?.country
+            userLocationInner.text = com.app.hihlo.utils.PlaceName.pretty(otherUserDetails?.city+", "+otherUserDetails?.country)
             if (otherUserDetails?.isCreator ==1){
                 verifiedNameTick.isVisible=true
                 verifiedNameTickInner.isVisible=true

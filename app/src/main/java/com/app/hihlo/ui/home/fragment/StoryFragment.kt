@@ -238,7 +238,7 @@ class StoryFragment : BaseFragment<FragmentStoryBinding>() {
             if (locStr.isNotEmpty() && locStr != "null, null" && locStr != "null") {
                 locationIcon.visibility = android.view.View.VISIBLE
                 userLocation.visibility = android.view.View.VISIBLE
-                userLocation.text = locStr
+                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(locStr)
             } else {
                 locationIcon.visibility = android.view.View.GONE
                 userLocation.visibility = android.view.View.GONE

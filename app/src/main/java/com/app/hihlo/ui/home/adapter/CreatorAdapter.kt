@@ -111,7 +111,7 @@ class CreatorAdapter(
 
                 tvCreatorName.text = creatorDetail.name
                 verifiedNameTick.isVisible = creatorDetail.is_creator == 1
-                tvCreatorLocation.text = creatorDetail.city + ", " + creatorDetail.country
+                tvCreatorLocation.text = com.app.hihlo.utils.PlaceName.pretty(creatorDetail.city + ", " + creatorDetail.country)
             }
 
             cvCreator.setOnClickListener {

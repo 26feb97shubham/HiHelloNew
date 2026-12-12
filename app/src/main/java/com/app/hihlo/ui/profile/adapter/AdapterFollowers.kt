@@ -43,7 +43,7 @@ class AdapterFollowers(
             binding.apply {
                 name.text = data.userDetails.name
                 userName.text = data.userDetails.username
-                userLocation.text = data.userDetails.city+", "+data.userDetails.country
+                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(data.userDetails.city+", "+data.userDetails.country)
                 Glide.with(itemView.context).load(data.userDetails.profile_image).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
                 when(data.userDetails.user_live_status){
                     "1"->{

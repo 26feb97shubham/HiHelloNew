@@ -244,7 +244,7 @@ class ReelAdapter(
                 if (locStr.isNotEmpty()) {
                     locationIcon.visibility = android.view.View.VISIBLE
                     userLocation.visibility = android.view.View.VISIBLE
-                    userLocation.text = locStr
+                    userLocation.text = com.app.hihlo.utils.PlaceName.pretty(locStr)
                 } else {
                     locationIcon.visibility = android.view.View.GONE
                     userLocation.visibility = android.view.View.GONE
@@ -272,7 +272,7 @@ class ReelAdapter(
                 if (locStr2.isNotEmpty()) {
                     locationIcon.visibility = android.view.View.VISIBLE
                     userLocation.visibility = android.view.View.VISIBLE
-                    userLocation.text = locStr2
+                    userLocation.text = com.app.hihlo.utils.PlaceName.pretty(locStr2)
                 } else {
                     locationIcon.visibility = android.view.View.GONE
                     userLocation.visibility = android.view.View.GONE

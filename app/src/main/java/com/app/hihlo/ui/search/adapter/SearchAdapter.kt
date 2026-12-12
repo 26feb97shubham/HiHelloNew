@@ -55,7 +55,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             verifiedNameTick.isVisible = users[position].is_creator || users[position].role.equals("Creator", ignoreCase = true)
             name.text = users[position].name
             userId.text = users[position].username
-            userLocation.text = users[position].city+", "+users[position].country
+            userLocation.text = com.app.hihlo.utils.PlaceName.pretty(users[position].city+", "+users[position].country)
             Glide.with(root.context).load(users[position].profile_image).into(userImage)
             var user = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
             if (users[position].username==user){

@@ -302,7 +302,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="15.5sp"
+                    android:textSize="@dimen/post_header_name_text"
                     android:includeFontPadding="false"/>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -346,7 +346,7 @@
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="13.5sp"
+                        android:textSize="@dimen/post_header_sub_text"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -370,7 +370,7 @@
                         android:shadowDy="0"
                         android:shadowRadius="4"
                         android:textColor="@color/white"
-                        android:textSize="13.5sp"
+                        android:textSize="@dimen/post_header_sub_text"
                         tools:text="19 hr" />
                 </LinearLayout>
 

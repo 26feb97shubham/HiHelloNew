@@ -929,7 +929,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         fun clean(v: String?) = v?.trim()?.takeUnless { it.isEmpty() || it.equals("null", true) }
         val chips = mutableListOf<com.app.hihlo.model.staticModel.ProfileDetailModel>()
         clean(u.gender)?.let { chips.add(com.app.hihlo.model.staticModel.ProfileDetailModel(0, it)) }
-        val place = listOfNotNull(clean(u.city), clean(u.country)).joinToString(", ")
+        val place = listOfNotNull(clean(u.city), clean(u.country)).joinToString(", ") { com.app.hihlo.utils.PlaceName.pretty(it) }
         if (place.isNotEmpty()) {
             chips.add(com.app.hihlo.model.staticModel.ProfileDetailModel(R.drawable.ic_location_pin, place))
         }

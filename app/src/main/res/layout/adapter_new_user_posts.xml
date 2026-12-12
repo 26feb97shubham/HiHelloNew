@@ -233,7 +233,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="15.5sp"
+                        android:textSize="@dimen/post_header_name_text"
                         tools:text="Isha_00" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -271,7 +271,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="13.5sp"
+                        android:textSize="@dimen/post_header_sub_text"
                         tools:text="Jaipur, India" />
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -292,7 +292,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/white"
-                        android:textSize="13.5sp"
+                        android:textSize="@dimen/post_header_sub_text"
                         tools:text="19 hr" />
 
                 </LinearLayout>

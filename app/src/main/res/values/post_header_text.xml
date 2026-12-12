@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Name + "city, country" + time row at the top of posts (Home feed, opened posts,
+        profile posts) and Clips. Ajay (2026-12-12): after the Roboto switch these looked
+        too big; bring them back to the size they had before (Instagram Sans 15.5sp / 13.5sp).
+        Roboto's small letters are ~10% taller than Instagram Sans, so the same look needs
+        a smaller sp. Change only these two values to tune every post and Clip at once.
+    -->
+    <dimen name="post_header_name_text">14sp</dimen>
+    <dimen name="post_header_sub_text">12.5sp</dimen>
+</resources>

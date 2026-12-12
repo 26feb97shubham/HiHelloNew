@@ -1090,7 +1090,7 @@ class PostsAdapter(
                     if (locStr.isNotEmpty() && locStr != "null, null" && locStr != "null") {
                         locationIcon.visibility = View.VISIBLE
                         userLocation.visibility = View.VISIBLE
-                        userLocation.text = locStr
+                        userLocation.text = com.app.hihlo.utils.PlaceName.pretty(locStr)
                     } else {
                         locationIcon.visibility = View.GONE
                         userLocation.visibility = View.GONE

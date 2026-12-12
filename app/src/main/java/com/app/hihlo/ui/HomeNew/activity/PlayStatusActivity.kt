@@ -1033,7 +1033,7 @@ class PlayStatusActivity : AppCompatActivity() {
         val location = listOf(user.userDetail.city, user.userDetail.country ?: "India")
             .mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }
             .joinToString(", ")
-        binding.tvUserLocation.text = location
+        binding.tvUserLocation.text = com.app.hihlo.utils.PlaceName.pretty(location)
         binding.llUserLocation.visibility = if (location.isEmpty()) View.GONE else View.VISIBLE
         Glide.with(this).load(user.userDetail.profile_image)
             .placeholder(R.drawable.profile_placeholder).into(binding.ivUserPic)

@@ -268,6 +268,9 @@ class PlayStatusActivity : AppCompatActivity() {
             override fun afterTextChanged(s: android.text.Editable?) {
                 val hasText = !s.isNullOrBlank()
                 if (hasText) closeReactionPill(resume = false)
+                // Text deleted and the box still active: the quick emojis come back, like
+                // when the box was first tapped (Ajay 2026-12-12). Gift comes back via setTyping.
+                else if (!clearingSentText && binding.sendEditText.hasFocus()) openReactionPill()
                 setTyping(hasText)
             }
         })
@@ -278,8 +281,11 @@ class PlayStatusActivity : AppCompatActivity() {
                 Toast.makeText(this, "Please enter something!", Toast.LENGTH_SHORT).show()
             } else {
                 sendMessage(getCurrentStory(), message)
-                binding.sendEditText.setText("")
+                // Clearing the sent text must not pop the emojis back up.
+                clearingSentText = true
                 binding.sendEditText.clearFocus()
+                binding.sendEditText.setText("")
+                clearingSentText = false
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(binding.sendEditText.windowToken, 0)
                 setTyping(false)
@@ -1845,6 +1851,8 @@ class PlayStatusActivity : AppCompatActivity() {
 
     /** Quick reactions pill or the Reactions sheet is on screen (the story stays paused). */
     private var reactionUiOpen = false
+    /** True while the box is emptied after Send, so the quick emojis stay closed. */
+    private var clearingSentText = false
     private var isTyping = false
 
     /**

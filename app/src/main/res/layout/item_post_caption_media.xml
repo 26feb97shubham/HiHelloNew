@@ -57,21 +57,6 @@
                 android:textSize="15.5sp"
                 android:visibility="gone" />
 
-            <!-- Ratio label in the middle of the card (Ajay design 2026-12-12) -->
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvRatioLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_story_duration_pill"
-                android:backgroundTint="@color/black"
-                android:fontFamily="@font/app_font_bold"
-                android:paddingHorizontal="@dimen/_8sdp"
-                android:paddingVertical="@dimen/_2sdp"
-                android:textColor="@color/white"
-                android:textSize="21sp"
-                android:visibility="gone" />
-
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnMediaPlayPause"
                 android:layout_width="@dimen/_45sdp"

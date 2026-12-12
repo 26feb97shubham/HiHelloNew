@@ -276,12 +276,6 @@ class PostCaptionPage private constructor(
         null
     }
 
-    /** Nearest post ratio name for the label on the card. */
-    private fun ratioName(r: Float): String {
-        val all = listOf("16:9" to 16f / 9f, "4:3" to 4f / 3f, "1:1" to 1f, "4:5" to 0.8f, "3:4" to 0.75f, "5:7" to 5f / 7f)
-        return all.minByOrNull { kotlin.math.abs(it.second - r) }!!.first
-    }
-
     /** Height of the preview area: a full-width 4:3 card, capped by the free space. */
     private fun singleZoneHeight(screenW: Int, freeH: Int): Int {
         val d = activity.resources.displayMetrics.uiDensity
@@ -338,10 +332,6 @@ class PostCaptionPage private constructor(
                 Glide.with(activity).load(item.uri).fitCenter().into(holder.image)
             } else {
                 Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
-            }
-            holder.itemView.findViewById<TextView>(R.id.tvRatioLabel)?.let { lbl ->
-                lbl.text = ratioName(if (items.size == 1) singleRatio else ratio)
-                lbl.visibility = if (item.isVideo) View.GONE else View.VISIBLE
             }
             holder.image.visibility = View.VISIBLE
             holder.playerView.visibility = View.GONE

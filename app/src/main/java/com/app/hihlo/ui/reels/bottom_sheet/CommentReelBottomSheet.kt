@@ -188,6 +188,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private var grewForKeyboard = false
     /** The keyboard has really been up since the last time it closed. */
     private var keyboardSeenOpen = false
+    /** The keyboard is sliding in/out right now (WindowInsetsAnimation running). */
+    private var imeAnimating = false
     private fun keyboardOpenThresholdPx(): Int =
         (80f * (_binding?.root?.resources ?: return 0).displayMetrics.uiDensity).toInt()
     private var savedStatusBarHeight = 0
@@ -441,45 +443,50 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             if (currentNavInset > 0) currentNavInset else getSystemNavigationBarHeight()
         }
 
+        // Smooth keyboard (Ajay 2026-12-12): this runs on every keyboard frame and on every
+        // layout of the sheet. It used to call requestLayout() each time, even with nothing to
+        // change, so the sheet's layout listener called it again: a full re-layout of the sheet
+        // on every frame while it was open, and many per frame while the keyboard moved. Now it
+        // only touches the layout when a value really changes; the bar follows the keyboard with
+        // translationY alone (no layout).
         if (isMoreMode) {
             b.bottomLayout.visibility = View.GONE
-            b.navBarSpacer.layoutParams.height = navOffset
-            b.navBarSpacer.minimumHeight = navOffset
-            b.navBarSpacer.visibility = if (navOffset > 0) View.VISIBLE else View.GONE
-            b.navBarSpacer.requestLayout()
+            setNavSpacer(b, navOffset)
             return
         }
-        b.bottomLayout.visibility = View.VISIBLE
+        if (b.bottomLayout.visibility != View.VISIBLE) b.bottomLayout.visibility = View.VISIBLE
 
         val density = resources.displayMetrics.uiDensity
         val baseVerticalPadding = (6f * density).toInt()
-
-        if (currentKeyboardInset > 0) {
-            b.bottomLayout.translationY = -currentKeyboardInset.toFloat()
+        if (b.bottomLayout.paddingTop != baseVerticalPadding || b.bottomLayout.paddingBottom != baseVerticalPadding) {
             b.bottomLayout.setPadding(
                 b.bottomLayout.paddingLeft,
                 baseVerticalPadding,
                 b.bottomLayout.paddingRight,
                 baseVerticalPadding
             )
-            b.navBarSpacer.layoutParams.height = 0
-            b.navBarSpacer.minimumHeight = 0
-            b.navBarSpacer.visibility = View.GONE
-            b.commentsRecycler.setPadding(0, 0, 0, currentKeyboardInset)
-        } else {
-            b.bottomLayout.translationY = 0f
-            b.bottomLayout.setPadding(
-                b.bottomLayout.paddingLeft,
-                baseVerticalPadding,
-                b.bottomLayout.paddingRight,
-                baseVerticalPadding
-            )
-            b.navBarSpacer.layoutParams.height = navOffset
-            b.navBarSpacer.minimumHeight = navOffset
-            b.navBarSpacer.visibility = if (navOffset > 0) View.VISIBLE else View.GONE
-            b.navBarSpacer.requestLayout()
-            b.commentsRecycler.setPadding(0, 0, 0, 0)
         }
+
+        val ty = -currentKeyboardInset.toFloat()
+        if (b.bottomLayout.translationY != ty) b.bottomLayout.translationY = ty
+        setNavSpacer(b, if (currentKeyboardInset > 0) 0 else navOffset)
+        // The list's bottom room for the keyboard is a layout change: set it once the keyboard
+        // has settled, not on each frame of its slide.
+        if (!imeAnimating) {
+            val listPad = if (currentKeyboardInset > 0) currentKeyboardInset else 0
+            if (b.commentsRecycler.paddingBottom != listPad) b.commentsRecycler.setPadding(0, 0, 0, listPad)
+        }
+    }
+
+    private fun setNavSpacer(b: BottomSheetLayoutBinding, height: Int) {
+        val spacer = b.navBarSpacer
+        val vis = if (height > 0) View.VISIBLE else View.GONE
+        val lp = spacer.layoutParams
+        if (lp.height == height && spacer.minimumHeight == height && spacer.visibility == vis) return
+        lp.height = height
+        spacer.minimumHeight = height
+        spacer.visibility = vis
+        spacer.layoutParams = lp
     }
 
     override fun onCreateView(
@@ -1156,31 +1163,89 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             binding.root
         )
 
+        // Smooth keyboard (Ajay 2026-12-12): before, five views each had an insets listener
+        // and a global-layout listener also measured the keyboard. Each one moved the bar and
+        // re-laid out the sheet, and at the start of the slide they all reported the keyboard's
+        // FINAL height, so the bar jumped up, then fell back and climbed with the animation
+        // (and the reverse on close). Now only the window's keyboard animation moves the bar,
+        // frame by frame; the other sources are ignored while it runs.
+        // The other views keep a pass-through listener so their inset handling stays as before.
+        val decorView = dialog?.window?.decorView
         for (targetView in targetViews) {
-            ViewCompat.setOnApplyWindowInsetsListener(targetView) { _, insets ->
-                val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-                val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-                applyKeyboardInsets(imeHeight, navHeight)
+            if (targetView === decorView) continue
+            ViewCompat.setOnApplyWindowInsetsListener(targetView) { _, insets -> insets }
+        }
+        decorView?.let { decor ->
+            ViewCompat.setOnApplyWindowInsetsListener(decor) { _, insets ->
+                if (!imeAnimating) {
+                    val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                    applyKeyboardInsets(imeHeight, navHeight)
+                }
                 insets
             }
 
             ViewCompat.setWindowInsetsAnimationCallback(
-                targetView,
+                decor,
                 object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+                    private fun isIme(a: WindowInsetsAnimationCompat) =
+                        (a.typeMask and WindowInsetsCompat.Type.ime()) != 0
+
+                    override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+                        if (isIme(animation)) imeAnimating = true
+                    }
+
+                    override fun onStart(
+                        animation: WindowInsetsAnimationCompat,
+                        bounds: WindowInsetsAnimationCompat.BoundsCompat
+                    ): WindowInsetsAnimationCompat.BoundsCompat {
+                        if (!isIme(animation) || _binding == null) return bounds
+                        // Grow / shrink the sheet together with the keyboard, not after it.
+                        if (imeVisibleNow()) {
+                            if (!isFullBox) {
+                                grewForKeyboard = true
+                                toggleSheetSize(true)
+                            }
+                        } else if (keyboardSeenOpen && !emojiSheetOpen && grewForKeyboard) {
+                            grewForKeyboard = false
+                            if (isFullBox) toggleSheetSize(false)
+                        }
+                        return bounds
+                    }
+
                     override fun onProgress(
                         insets: WindowInsetsCompat,
                         runningAnimations: MutableList<WindowInsetsAnimationCompat>
                     ): WindowInsetsCompat {
+                        if (runningAnimations.none { isIme(it) }) return insets
                         val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
                         val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
                         applyKeyboardInsets(imeHeight, navHeight)
                         return insets
                     }
+
+                    override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                        if (!isIme(animation)) return
+                        imeAnimating = false
+                        if (_binding == null) return
+                        val root = ViewCompat.getRootWindowInsets(decor)
+                        val imeHeight = root?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+                        val navHeight = root?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+                        if (imeHeight > keyboardOpenThresholdPx()) keyboardSeenOpen = true
+                        val wasOpen = keyboardSeenOpen
+                        applyKeyboardInsets(imeHeight, navHeight)
+                        // Closed: leave typing mode now (the 220 ms wait was for the old
+                        // multi-listener readings, not needed once the slide has ended).
+                        if (imeHeight == 0 && wasOpen && !emojiSheetOpen) confirmKeyboardClosed(0L)
+                    }
                 }
             )
         }
 
+        // Fallback for phones that give no keyboard animation: only when nothing is animating,
+        // and only when the reading really changed.
         binding.root.viewTreeObserver.addOnGlobalLayoutListener {
+            if (imeAnimating || _binding == null) return@addOnGlobalLayoutListener
             val r = android.graphics.Rect()
             binding.root.getWindowVisibleDisplayFrame(r)
             val screenHeight = binding.root.rootView.height
@@ -1213,7 +1278,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > keyboardOpenThresholdPx()
     }
 
-    private fun confirmKeyboardClosed() {
+    private fun confirmKeyboardClosed(delayMs: Long = 220L) {
         val root = _binding?.root ?: return
         closeCheck?.let { root.removeCallbacks(it) }
         val check = Runnable {
@@ -1229,7 +1294,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
         }
         closeCheck = check
-        root.postDelayed(check, 220)
+        root.postDelayed(check, delayMs)
     }
 
     private fun openFullEmojiSheet() {

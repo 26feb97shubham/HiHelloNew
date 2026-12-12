@@ -355,10 +355,9 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
 
-            <!-- Caption "more" chevron (Ajay 2026-12-11): the caption runs the FULL card width,
-                 justified. Collapsed: text keeps room for the chevron at the line end (end
-                 padding); open: the chevron sits under the last line (bottom padding).
-                 PostsAdapter.layoutCaptionChevron sets the paddings. -->
+            <!-- Caption (Ajay 2026-12-12): full card width, plain left aligned (not justified).
+                 The more / less chevron is drawn INLINE in captionCollapsed
+                 (MoreTextSheet.bindInlineCaption), so this old button stays hidden. -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/moreLessText"
                 style="@style/CaptionMoreButton"

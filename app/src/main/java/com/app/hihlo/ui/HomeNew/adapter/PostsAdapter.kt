@@ -109,8 +109,6 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
-        /** Thought posts show at most this many lines until "more" is tapped (Ajay 2026-12-12). */
-        const val THOUGHT_LINES = 3
         /** Thought posts show this many lines before "See more". */
 
         /**
@@ -1339,8 +1337,8 @@ class PostsAdapter(
         }
 
         /**
-         * Thought post (Thought Flow design): the text is the post. Up to 3 lines, then
-         * "..." + the "more" chevron (rest of the text opens inline); #hashtags in blue.
+         * Thought post (Thought Flow design): the text is the post. As much text as fits in
+         * a 1:1 square of its width, then "..."; no more icon; #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1361,16 +1359,12 @@ class PostsAdapter(
             }
             tv.visibility = View.VISIBLE
             more.visibility = View.GONE
-            // Ajay 2026-12-12 (replaces the PR 91 square box + inner scroll): max 3 lines.
-            // Longer = "..." + the more chevron right after it; tap = the same inline open
-            // as captions (whole text, up chevron after the last word). No inner scroll.
-            val key = "thought_" + post.id
-            com.app.hihlo.utils.MoreTextSheet.bindInlineThought(
-                tv, more, spannable, THOUGHT_LINES,
-                startExpanded = expandedCaptions.contains(key)
-            ) { open ->
-                if (open) expandedCaptions.add(key) else expandedCaptions.remove(key)
-            }
+            // Ajay 2026-12-12 (replaces PR 111's 3 lines + more): as much text as fits in a
+            // 1:1 square of the text width, then "...". No more icon, no inner scroll.
+            val ctx = tv.context
+            val boxWidth = (if (binding.root.width > 0) binding.root.width
+                else ctx.resources.displayMetrics.widthPixels) - 24.toPx(ctx)
+            com.app.hihlo.utils.MoreTextSheet.fitThoughtToSquare(tv, spannable, boxWidth)
         }
 
         fun showDoubleTapHeart(tapX: Float = -1f, tapY: Float = -1f) {

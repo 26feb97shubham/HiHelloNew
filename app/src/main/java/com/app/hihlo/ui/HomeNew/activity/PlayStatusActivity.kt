@@ -268,6 +268,9 @@ class PlayStatusActivity : AppCompatActivity() {
             override fun afterTextChanged(s: android.text.Editable?) {
                 val hasText = !s.isNullOrBlank()
                 if (hasText) closeReactionPill(resume = false)
+                // Text deleted and the box still active: the quick emojis come back, like
+                // when the box was first tapped (Ajay 2026-12-12). Gift comes back via setTyping.
+                else if (!clearingSentText && binding.sendEditText.hasFocus()) openReactionPill()
                 setTyping(hasText)
             }
         })
@@ -278,8 +281,11 @@ class PlayStatusActivity : AppCompatActivity() {
                 Toast.makeText(this, "Please enter something!", Toast.LENGTH_SHORT).show()
             } else {
                 sendMessage(getCurrentStory(), message)
-                binding.sendEditText.setText("")
+                // Clearing the sent text must not pop the emojis back up.
+                clearingSentText = true
                 binding.sendEditText.clearFocus()
+                binding.sendEditText.setText("")
+                clearingSentText = false
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(binding.sendEditText.windowToken, 0)
                 setTyping(false)
@@ -1068,10 +1074,6 @@ class PlayStatusActivity : AppCompatActivity() {
             // Send only while there is text; otherwise Gift (setTyping keeps them in step).
             binding.sendButton.visibility = if (isTyping) View.VISIBLE else View.INVISIBLE
             binding.storyEmojiButton.visibility = View.GONE
-            // Sticker + Gift only while the box is empty (setTyping animates the swap).
-            listOf(binding.storyStickerButton, binding.storyGiftButton).forEach {
-                it.visibility = if (isTyping) View.INVISIBLE else View.VISIBLE
-            }
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
             // The Message box is under the photo now, so no dark fade on the photo.
@@ -1817,12 +1819,6 @@ class PlayStatusActivity : AppCompatActivity() {
             closeReactionPill(resume = false)
             openStoryGift()
         }
-        // Sticker: the app's full Reactions / sticker sheet; a pick is sent to the owner.
-        binding.storyStickerButton.setOnClickListener {
-            closeReactionPill(resume = false)
-            hideReplyKeyboard()
-            showEmojiPicker()
-        }
         // Added first so the reactions callback (added after it) still wins while open.
         onBackPressedDispatcher.addCallback(this, storyBackCallback)
         onBackPressedDispatcher.addCallback(this, reactionBackCallback)
@@ -1855,6 +1851,8 @@ class PlayStatusActivity : AppCompatActivity() {
 
     /** Quick reactions pill or the Reactions sheet is on screen (the story stays paused). */
     private var reactionUiOpen = false
+    /** True while the box is emptied after Send, so the quick emojis stay closed. */
+    private var clearingSentText = false
     private var isTyping = false
 
     /**
@@ -1946,11 +1944,11 @@ class PlayStatusActivity : AppCompatActivity() {
             bar, android.transition.ChangeBounds().setDuration(280)
         )
         (binding.sendEditText.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.endToStart = if (typing) binding.sendButton.id else binding.storyStickerButton.id
+            lp.endToStart = if (typing) binding.sendButton.id else binding.storyGiftButton.id
             binding.sendEditText.layoutParams = lp
         }
-        // Typing hides Sticker + Gift and shows Send; empty box brings both back (Ajay 2026-12-12).
-        val icons = listOf(binding.storyStickerButton, binding.storyGiftButton)
+        // No smiley any more (Ajay 2026-12-09): Gift <-> Send only.
+        val icons = listOf(binding.storyGiftButton)
         val send = binding.sendButton
         icons.forEach { it.animate().cancel() }
         send.animate().cancel()

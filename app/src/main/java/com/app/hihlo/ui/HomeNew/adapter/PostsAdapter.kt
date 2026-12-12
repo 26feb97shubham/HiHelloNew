@@ -1390,61 +1390,132 @@ class PostsAdapter(
             // view edge (outsideOverlay), so it sits at the card edge (Ajay 2026-12-12: it was too
             // far inside). Text always keeps 8dp end padding = ends 12dp from the card edge.
             tv.setPadding(tv.paddingLeft, tv.paddingTop, 8.toPx(tv.context), tv.paddingBottom)
+            tv.setScroller(null)
+            (tv.getTag(R.id.thoughtText) as? android.widget.OverScroller)?.forceFinished(true)
             if (!scrollable) {
                 tv.movementMethod = null
                 tv.setOnTouchListener(null)
-                tv.setScroller(null)
                 return
             }
+            // Kept only so TextView never snaps its scroll back to the top on redraw; it gets
+            // no touches (attachThoughtScrollChain consumes them).
             tv.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
-            // ScrollingMovementMethod only follows the finger and stops dead on lift, so long
-            // thoughts scrolled in jerks (Ajay 2026-12-11). Add a real fling: TextView runs
-            // its own Scroller in computeScroll().
+            attachThoughtScrollChain(tv)
+        }
+
+        /**
+         * Thought inner scroll chained to the feed (Ajay 2026-12-12, replaces "inner never moves
+         * the feed"): a drag on a long Thought scrolls the Thought first; once its text hits the
+         * end (or the top), the REST of the same drag scrolls the whole feed, and a fling that
+         * runs out of text carries on as a feed fling. Same both ways (down and up).
+         * We drive both ourselves (no ScrollingMovementMethod), so there is no hand-off jump.
+         */
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        private fun attachThoughtScrollChain(tv: android.widget.TextView) {
             val ctx = tv.context
-            val flinger = android.widget.Scroller(ctx)
-            tv.setScroller(flinger)
             val vc = android.view.ViewConfiguration.get(ctx)
+            val slop = vc.scaledTouchSlop
+            val flinger = (tv.getTag(R.id.thoughtText) as? android.widget.OverScroller)
+                ?: android.widget.OverScroller(ctx).also { tv.setTag(R.id.thoughtText, it) }
             var tracker: android.view.VelocityTracker? = null
+            var downY = 0f
+            var lastY = 0f
+            var dragging = false
+
+            fun feed(): RecyclerView? {
+                var p = tv.parent
+                while (p != null && p !is RecyclerView) p = p.parent
+                return p as? RecyclerView
+            }
+            fun textMax(): Int {
+                val layout = tv.layout ?: return 0
+                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                return (layout.height - inner).coerceAtLeast(0)
+            }
+            /** Positive [d] = content moves towards the end (finger going up). */
+            fun scrollChain(d: Int) {
+                if (d == 0) return
+                val cur = tv.scrollY
+                val target = (cur + d).coerceIn(0, textMax())
+                if (target != cur) tv.scrollTo(0, target)
+                val rest = d - (target - cur)
+                if (rest != 0) feed()?.scrollBy(0, rest)
+            }
+            val flingStep = object : Runnable {
+                override fun run() {
+                    if (!flinger.computeScrollOffset()) return
+                    val y = flinger.currY
+                    val max = textMax()
+                    if (y in 0..max) {
+                        tv.scrollTo(0, y)
+                        tv.postOnAnimation(this)
+                    } else {
+                        // Text ran out mid-fling: park it at its edge and let the feed carry on.
+                        tv.scrollTo(0, y.coerceIn(0, max))
+                        val v = flinger.currVelocity.toInt()
+                        flinger.forceFinished(true)
+                        if (v > 0) feed()?.fling(0, if (y > max) v else -v)
+                    }
+                }
+            }
+
             tv.setOnTouchListener { v, e ->
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         flinger.forceFinished(true)
+                        tv.removeCallbacks(flingStep)
+                        feed()?.stopScroll()
                         tracker?.recycle()
                         tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
+                        downY = e.rawY
+                        lastY = e.rawY
+                        dragging = false
+                        // We move the feed ourselves for this whole drag.
                         v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     android.view.MotionEvent.ACTION_MOVE -> {
                         tracker?.addMovement(e)
-                        // Ajay 2026-12-12: the inner scroll must never move the feed. A drag that
-                        // starts on a scrollable Thought scrolls only the Thought, also once it hits
-                        // its top / bottom (before, the feed took over at the edge and jumped).
-                        // To scroll the feed, drag anywhere outside the Thought text.
-                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                        if (!dragging && kotlin.math.abs(e.rawY - downY) > slop) {
+                            dragging = true
+                            lastY = e.rawY
+                        }
+                        if (dragging) {
+                            val d = (lastY - e.rawY).toInt()
+                            if (d != 0) {
+                                lastY -= d   // keep the sub-pixel rest for the next move
+                                scrollChain(d)
+                            }
+                        }
                     }
                     android.view.MotionEvent.ACTION_UP -> {
                         tracker?.let { t ->
                             t.addMovement(e)
                             t.computeCurrentVelocity(1000, vc.scaledMaximumFlingVelocity.toFloat())
-                            val vy = t.yVelocity
-                            val layout = tv.layout
-                            if (layout != null && kotlin.math.abs(vy) > vc.scaledMinimumFlingVelocity) {
-                                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
-                                val maxY = (layout.height - inner).coerceAtLeast(0)
-                                flinger.fling(0, tv.scrollY, 0, -vy.toInt(), 0, 0, 0, maxY)
-                                tv.postInvalidateOnAnimation()
+                            val vy = -t.yVelocity.toInt()   // positive = towards the end
+                            if (dragging && kotlin.math.abs(vy) > vc.scaledMinimumFlingVelocity) {
+                                val max = textMax()
+                                val textCanGo = if (vy > 0) tv.scrollY < max else tv.scrollY > 0
+                                if (textCanGo) {
+                                    flinger.fling(0, tv.scrollY, 0, vy, 0, 0, Int.MIN_VALUE / 4, Int.MAX_VALUE / 4)
+                                    tv.postOnAnimation(flingStep)
+                                } else {
+                                    feed()?.fling(0, vy)
+                                }
                             }
                             t.recycle()
                         }
                         tracker = null
+                        dragging = false
                         v.parent?.requestDisallowInterceptTouchEvent(false)
                     }
                     android.view.MotionEvent.ACTION_CANCEL -> {
                         tracker?.recycle()
                         tracker = null
+                        dragging = false
                         v.parent?.requestDisallowInterceptTouchEvent(false)
                     }
                 }
-                false
+                true
             }
         }
 

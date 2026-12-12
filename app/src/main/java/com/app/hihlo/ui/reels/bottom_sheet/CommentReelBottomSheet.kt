@@ -945,18 +945,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 CommonUtils.openKeyboard(binding.commentReplyEdittext)
             },
             onProfileSelected = { user_id ->
-                dismiss()
-                if(RTVariable.bottom_page==0){
-                    findNavController().navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", user_id.toString()))
-                }else if(RTVariable.bottom_page==2){
-                    findNavController().navigate(R.id.profileFragment, android.os.Bundle().apply {
-                        putString("isMyProfile", "0")
-                        putString("userId", user_id.toString())
-                        putString("from", "reels")
-                    })
-                }else{
-                    findNavController().navigate(UserPostListFragmentDirections.actionUserPostListFragmentToProfileFragment("0", user_id.toString()))
-                }
+                openUserProfile(user_id)
             },
             onProfileImageSelected = { user_id, view ->
 //                val storyPosition = stories?.indexOfFirst { it.user_id == user_id }
@@ -1515,24 +1504,77 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         return this * context.resources.displayMetrics.uiDensity
     }
 
+    /**
+     * Opens a user's profile from the sheet, the same way on every screen (Home, Clips,
+     * profile/search post list). Used by name/avatar taps and by blue @mention taps.
+     */
+    private fun openUserProfile(userId: Int) {
+        if (userId <= 0) return
+        val nav = try { findNavController() } catch (e: Exception) {
+            Log.e("onMentionClick", "no NavController", e); return
+        }
+        dismiss()
+        try {
+            when (RTVariable.bottom_page) {
+                0 -> nav.navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", userId.toString()))
+                2 -> nav.navigate(R.id.profileFragment, android.os.Bundle().apply {
+                    putString("isMyProfile", "0")
+                    putString("userId", userId.toString())
+                    putString("from", "reels")
+                })
+                else -> nav.navigate(UserPostListFragmentDirections.actionUserPostListFragmentToProfileFragment("0", userId.toString()))
+            }
+        } catch (e: Exception) {
+            // The screen-specific action is not on the current destination: open the profile directly.
+            Log.e("onMentionClick", "action failed, fallback", e)
+            try {
+                nav.navigate(R.id.profileFragment, android.os.Bundle().apply {
+                    putString("isMyProfile", "0")
+                    putString("userId", userId.toString())
+                })
+            } catch (e2: Exception) {
+                Log.e("onMentionClick", "profile navigation failed", e2)
+            }
+        }
+    }
+
+    /** The id of a user already shown in this sheet (comment or reply author), by username. */
+    private fun findLoadedUserId(userName: String): Int? {
+        if (!::adapter.isInitialized) return null
+        for (c in adapter.comments) {
+            if (c.user?.username?.removePrefix("@").equals(userName, ignoreCase = true)) return c.user?.id
+            c.replies?.forEach { r ->
+                if (r.user?.username?.removePrefix("@").equals(userName, ignoreCase = true)) return r.user?.id
+            }
+        }
+        return null
+    }
+
+    // Blue @mention tap (reply mention or a typed @handle): open that user's profile.
+    // Before: always used the Home-only nav action (silently failed on Clips / profile posts)
+    // and swallowed every error, so the tap did nothing.
     private fun getUserId(user_name: String){
+        val name = user_name.trim().removePrefix("@")
+        if (name.isEmpty()) return
+        findLoadedUserId(name)?.let { openUserProfile(it); return }
+        val ctx = context ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val response = RetrofitBuilder.apiService.getUserIdByUserName(
                     token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
+                        ctx,
                         LOGIN_DATA
                     )?.payload?.authToken,
-                    user_name = user_name
+                    user_name = name
                 )
                 if (response.status == 1 && response.code == 200) {
-                    var user_id = response.payload.user_id
-                    dismiss()
-                    findNavController().navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", user_id.toString()))
+                    openUserProfile(response.payload.user_id)
                 } else {
-                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, response.message ?: "User not found", Toast.LENGTH_SHORT).show()
                 }
             }catch (e: Exception) {
+                Log.e("onMentionClick", "get-userid-by-username failed", e)
+                Toast.makeText(ctx, "Couldn't open profile", Toast.LENGTH_SHORT).show()
             }
         }
     }

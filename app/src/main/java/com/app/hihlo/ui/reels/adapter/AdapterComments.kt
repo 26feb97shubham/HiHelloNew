@@ -96,7 +96,12 @@ class AdapterComments(
             commentTime.text = com.app.hihlo.utils.TimeUtils.getRelativeTime(commentItem.created_at)
             commentTime.isVisible = commentTime.text.isNotEmpty()
             userId.isVisible = false
-            comment.text = commentItem.comment ?: ""
+            // Typed @mentions are blue and open that profile (same as reply mentions).
+            setCommentTextWithMentions(comment, commentItem.comment ?: "") { handle ->
+                UserDataManager.postCommentPosition(root.context, position)
+                UserDataManager.setCommentToScroll(root.context, true)
+                onMentionClick(handle)
+            }
             verifiedNameTick.isVisible = cUser?.isCreator?.toInt() == 2
 //            if(commentItem.user?.isCreator?.toInt() == 1){
 //                verifiedNameTick.isVisible = true

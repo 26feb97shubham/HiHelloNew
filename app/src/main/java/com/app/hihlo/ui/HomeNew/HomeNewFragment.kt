@@ -1842,13 +1842,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1) {
-                        showCustomDialogWithBinding(
-                            requireContext(), "Send Successfully!",
-                            onYes = {},
-                            onNo = {},
-                            showButtons = false,
-                            autoDismissInMillis = 1000
-                        )
+                        com.app.hihlo.utils.CoinsSentPopup.showAfterGift(requireContext(), it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
 //                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
                     } else {
                         //Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()

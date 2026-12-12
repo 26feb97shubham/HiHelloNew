@@ -306,6 +306,8 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
                 val payload = RechargePackageListResponse.Payload(
                     base_price = "0", coins = total, final_price = "0", gst_rate = "0", id = total, is_most_popular = 0
                 )
+                // Success popup (CoinsSentPopup) shows these once the send API succeeds.
+                com.app.hihlo.utils.CoinsSentPopup.arm(total, creatorName, creatorImage)
                 com.app.hihlo.utils.CommonUtils.autoConfirmNext = true
                 onCoinsSelected?.invoke(payload)
                 com.app.hihlo.utils.CommonUtils.autoConfirmNext = false

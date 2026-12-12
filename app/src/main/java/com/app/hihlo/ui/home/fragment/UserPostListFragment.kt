@@ -299,7 +299,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 openCoinsBottomSheet(
                     post.id ?: 0,
                     post.user_id ?: 0,
-                    post.creatorDetail?.name ?: post.creatorDetail?.username ?: ""
+                    post.creatorDetail?.name ?: post.creatorDetail?.username ?: "",
+                    post.creatorDetail?.profile_image
                 )
             }
             PostsAdapter.PostClickAction.TOWARDS_STORY -> {
@@ -794,13 +795,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1) {
-                        showCustomDialogWithBinding(
-                            requireContext(), "Send Successfully!",
-                            onYes = {},
-                            onNo = {},
-                            showButtons = false,
-                            autoDismissInMillis = 1000
-                        )
+                        com.app.hihlo.utils.CoinsSentPopup.showAfterGift(requireContext(), it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
                     } else {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
                             .show()
@@ -900,7 +895,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         this@UserPostListFragment.openCoinsBottomSheet(
                             p.id ?: 0,
                             p.user_id ?: 0,
-                            p.creatorDetail?.name ?: p.creatorDetail?.username ?: ""
+                            p.creatorDetail?.name ?: p.creatorDetail?.username ?: "",
+                            p.creatorDetail?.profile_image
                         )
                     }
                 }
@@ -1069,7 +1065,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             7 -> {
                 val creatorId = data.user_id ?: 0
                 val creatorName = data.creator_name ?: data.creator_username ?: ""
-                openCoinsBottomSheet(data.id ?: 0, creatorId, creatorName)
+                openCoinsBottomSheet(data.id ?: 0, creatorId, creatorName, data.creator_profile_image)
             }
 
             8 -> {
@@ -1354,8 +1350,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         )
     }
 
-    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String) {
+    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String, image: String? = null) {
         val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            setCreator(name, image, false, null, null)
             onCoinsSelected = { data ->
                 openSendCoinsDialog(data, postId, creatorId, name)
                 dismiss()

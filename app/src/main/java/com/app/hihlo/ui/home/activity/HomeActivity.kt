@@ -1161,6 +1161,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             RTVariable.ISHOMECLICKED = true
         }
         UserDataManager.postCommentIsShow(binding.root.context, false)
+        RTVariable.COMMENT_REOPEN_STILL = false
     }
 
 }

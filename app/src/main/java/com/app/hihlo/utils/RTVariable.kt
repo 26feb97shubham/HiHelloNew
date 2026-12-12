@@ -60,6 +60,10 @@ object RTVariable {
 
     //var SEARCH_CLICKED: Boolean = false
     var IS_FROM_RESUME: Boolean = false
+    /** Comment sheet closed only to open a profile: on Back it comes back still (no slide-up). */
+    var COMMENT_REOPEN_STILL: Boolean = false
+    /** ...and it was at full height (not just grown for the keyboard). */
+    var COMMENT_REOPEN_FULL: Boolean = false
     var IS_CHAT_CLICKED: Boolean = false
     var IS_CHAT_OTHER: Boolean = false
     var IS_CHAT_SELF_OTHER: Boolean = false

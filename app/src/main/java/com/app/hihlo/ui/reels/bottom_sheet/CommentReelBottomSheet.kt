@@ -503,6 +503,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             isLoading = false
         }
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        reopenStillAfterProfile(dialog)
         dialog.setCancelable(true)
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnKeyListener { _, keyCode, event ->
@@ -1513,6 +1514,17 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         val nav = try { findNavController() } catch (e: Exception) {
             Log.e("onMentionClick", "no NavController", e); return
         }
+        // Ajay 2026-12-12: after Back from the profile the sheet must be there, still, exactly
+        // as it was (no slide-up). The screen re-opens it on resume (postCommentIsShow); mark
+        // that re-open as "still" and keep the list position and the full/half size.
+        context?.let { ctx ->
+            UserDataManager.postCommentIsShow(ctx, true)
+            UserDataManager.setCommentToScroll(ctx, true)
+        }
+        RTVariable.COMMENT_REOPEN_STILL = true
+        RTVariable.COMMENT_REOPEN_FULL = isFullBox && !grewForKeyboard
+        // Leave without the slide-down too: the profile simply replaces the screen.
+        dialog?.window?.setWindowAnimations(R.style.Animation_NoAnimation)
         dismiss()
         try {
             when (RTVariable.bottom_page) {
@@ -1536,6 +1548,25 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 Log.e("onMentionClick", "profile navigation failed", e2)
             }
         }
+    }
+
+    /**
+     * Back from a profile opened from this sheet: show the sheet again with no enter slide, at
+     * the size it had (list position is restored by the CommentToScroll logic). The normal
+     * slide animation is put back right after, so closing the sheet still slides down.
+     */
+    private fun reopenStillAfterProfile(dialog: Dialog) {
+        if (!RTVariable.COMMENT_REOPEN_STILL) return
+        RTVariable.COMMENT_REOPEN_STILL = false
+        if (RTVariable.COMMENT_REOPEN_FULL) arguments?.putBoolean("start_expanded", true)
+        RTVariable.COMMENT_REOPEN_FULL = false
+        val window = dialog.window ?: return
+        window.setWindowAnimations(R.style.Animation_NoAnimation)
+        window.decorView.postDelayed({
+            if (dialog.isShowing) {
+                window.setWindowAnimations(com.google.android.material.R.style.Animation_MaterialComponents_BottomSheetDialog)
+            }
+        }, 600)
     }
 
     /** The id of a user already shown in this sheet (comment or reply author), by username. */

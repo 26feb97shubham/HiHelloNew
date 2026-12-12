@@ -28,6 +28,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
  * Gift sheet (Ajay design 2026-12-12): creator header, info box, coin balance + Add,
  * 4-column gift grid, quantity stepper and "Send {gift} · {total} coins".
  * Built in code. Creator details come from [setCreator] (optional).
+ * Opens fully expanded to its content height (no peek, no scroll); scrolls only on screens too short for it.
  * [onCoinsSelected] gets the total coins (price x quantity), same as before.
  */
 class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetDialogFragment() {
@@ -89,10 +90,23 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        // Ajay 2026-12-12: open fully, no half/peek state. The sheet is exactly as tall as its
+        // content (fitToContents), so there is nothing to drag up or scroll on a normal phone.
+        dialog.behavior.apply {
+            isFitToContents = true
+            skipCollapsed = true
+            state = BottomSheetBehavior.STATE_EXPANDED
+        }
         dialog.setOnShowListener {
-            dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)?.let {
-                it.setBackgroundColor(Color.TRANSPARENT)
-                BottomSheetBehavior.from(it).apply { state = BottomSheetBehavior.STATE_EXPANDED; skipCollapsed = true }
+            dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)?.let { sheet ->
+                sheet.setBackgroundColor(Color.TRANSPARENT)
+                BottomSheetBehavior.from(sheet).apply {
+                    isFitToContents = true
+                    skipCollapsed = true
+                    // Peek = full content height, so even a collapse lands on the full sheet.
+                    sheet.post { if (sheet.height > 0) peekHeight = sheet.height }
+                    state = BottomSheetBehavior.STATE_EXPANDED
+                }
             }
         }
         return dialog
@@ -100,7 +114,23 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val ctx = requireContext()
-        val root = LinearLayout(ctx).apply {
+        // Root = [body (scrolls only if needed)] + [footer, always visible].
+        // Normal phones: root wraps all content, no scroll. Only when the content is taller than
+        // the screen (very small phone, big font / display zoom) is it capped to the space below
+        // the status bar; then only the body scrolls and the stepper + Send button stay on screen.
+        val root = object : LinearLayout(ctx) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                val mode = View.MeasureSpec.getMode(heightMeasureSpec)
+                val size = View.MeasureSpec.getSize(heightMeasureSpec)
+                val top = androidx.core.view.ViewCompat.getRootWindowInsets(this)
+                    ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+                val avail = size - top - dp(8f)
+                if (mode != View.MeasureSpec.UNSPECIFIED && avail > 0 && measuredHeight > avail) {
+                    super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(avail, View.MeasureSpec.EXACTLY))
+                }
+            }
+        }.apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#1A1A1E"))
@@ -109,6 +139,14 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             }
             setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
         }
+        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = androidx.core.widget.NestedScrollView(ctx).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isFillViewport = false
+            addView(body, FrameLayout.LayoutParams(-1, -2))
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Header
         val header = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -144,7 +182,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setOnClickListener { dismiss() }
         }, LinearLayout.LayoutParams(dp(30f), dp(30f)))
-        root.addView(header)
+        body.addView(header)
 
         // Info box
         val info = LinearLayout(ctx).apply {
@@ -156,7 +194,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         info.addView(text("Show some love to $nm", 14f, bold = true))
         info.addView(text("Loved their content? Send a gift to appreciate their work and support their creative journey.", 12.5f, GREY))
         info.addView(text("Your gift goes to $nm and helps them keep creating content you love.", 12.5f, GREY).apply { setPadding(0, dp(4f), 0, 0) })
-        root.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
+        body.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
 
         // Choose a gift + balance
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -178,7 +216,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             }
         }, LinearLayout.LayoutParams(dp(20f), dp(20f)))
         row.addView(chip)
-        root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
+        body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
 
         // Grid
         val grid = GridLayout(ctx).apply { columnCount = 4 }
@@ -202,7 +240,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
                 width = 0; setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
             })
         }
-        root.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })
+        body.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })
 
         // Footer
         val footer = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

@@ -190,6 +190,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private var keyboardSeenOpen = false
     /** The keyboard is sliding in/out right now (WindowInsetsAnimation running). */
     private var imeAnimating = false
+    /** This phone gives keyboard animations: the global-layout fallback is then not needed. */
+    private var sawImeAnimation = false
     private fun keyboardOpenThresholdPx(): Int =
         (80f * (_binding?.root?.resources ?: return 0).displayMetrics.uiDensity).toInt()
     private var savedStatusBarHeight = 0
@@ -199,6 +201,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     fun animateToHeight(targetHeight: Int) {
         if (arguments?.getBoolean("is_more_mode", false) == true) return
+        settleSheetAnimation()
         val startHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: targetHeight
         if (startHeight == targetHeight) return
 
@@ -219,30 +222,105 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         animator.start()
     }
 
+    private var sheetAnimator: ValueAnimator? = null
+
+    private fun setSheetLayoutHeight(bs: FrameLayout, b: BottomSheetLayoutBinding, h: Int) {
+        if (bs.layoutParams.height == h && b.mainContain.layoutParams.height == h) return
+        bs.layoutParams.height = h
+        b.mainContain.layoutParams.height = h
+        bs.requestLayout()
+        b.mainContain.requestLayout()
+    }
+
+    /** Finish a running full / half move at once (e.g. the finger grabs the handle). */
+    private fun settleSheetAnimation() {
+        sheetAnimator?.end()
+        sheetAnimator = null
+    }
+
+    /**
+     * Full <-> half (tap on the handle, keyboard open / close).
+     * Smooth keyboard, Back press (Ajay 2026-12-12): this used to change the sheet's HEIGHT on
+     * every frame for 240 ms (a full re-layout of the sheet and its list per frame) while the
+     * keyboard slid at the same time, so closing the keyboard with Back stuttered. Now the
+     * sheet is laid out ONCE at full height and only slides with translationY (no layout per
+     * frame); going to half it is re-laid out once at the end, when it is already in place.
+     * Looks the same: same sizes, same 240 ms, same curve.
+     */
     fun toggleSheetSize(expandToFull: Boolean? = null) {
         if (arguments?.getBoolean("is_more_mode", false) == true) return
         val targetFull = expandToFull ?: !isFullBox
         if (targetFull == isFullBox) return
         isFullBox = targetFull
 
-        val startHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: (if (!targetFull) savedFullSheetHeight else savedHalfSheetHeight)
-        val targetHeight = if (targetFull) savedFullSheetHeight else savedHalfSheetHeight
-        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        val b = _binding ?: return
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet) ?: return
+        val full = savedFullSheetHeight
+        val half = savedHalfSheetHeight
+        if (full <= 0 || half <= 0) return
 
-        val animator = ValueAnimator.ofInt(startHeight, targetHeight).apply {
+        // What is on screen right now (laid-out height minus any slide in progress).
+        sheetAnimator?.cancel()
+        sheetAnimator = null
+        val laidOut = b.mainContain.height.takeIf { it > 0 } ?: (if (targetFull) half else full)
+        val visibleNow = (laidOut - bs.translationY).toInt().coerceIn(1, full)
+        val delta = (full - half).toFloat()
+
+        setSheetLayoutHeight(bs, b, full)
+        val from = (full - visibleNow).toFloat().coerceAtLeast(0f)
+        val to = if (targetFull) 0f else delta
+        bs.translationY = from
+        syncBarPosition()
+        if (from == to) {
+            if (!targetFull) {
+                setSheetLayoutHeight(bs, b, half)
+                bs.translationY = 0f
+                syncBarPosition()
+            }
+            return
+        }
+
+        var cancelled = false
+        sheetAnimator = ValueAnimator.ofFloat(from, to).apply {
             duration = 240
             interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
             addUpdateListener { anim ->
-                val h = anim.animatedValue as Int
-                bs?.layoutParams?.height = h
-                _binding?.mainContain?.layoutParams?.height = h
-                bs?.requestLayout()
-                _binding?.mainContain?.requestLayout()
-                val sheetTop = (savedScreenHeight - h).toFloat()
-                onSlideCallback?.invoke(0f, sheetTop, h.toFloat())
+                val t = anim.animatedValue as Float
+                bs.translationY = t
+                syncBarPosition()
+                val visible = full - t
+                onSlideCallback?.invoke(0f, savedScreenHeight - visible, visible)
             }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (cancelled) return
+                    val bb = _binding ?: return
+                    if (!isFullBox) {
+                        // Now in place: one layout at half height, slide reset in the same frame.
+                        setSheetLayoutHeight(bs, bb, half)
+                    }
+                    bs.translationY = 0f
+                    syncBarPosition()
+                }
+            })
         }
-        animator.start()
+        sheetAnimator?.start()
+    }
+
+    /**
+     * Comment bar = keyboard top, always: it follows the keyboard and cancels the sheet's own
+     * slide, so it never jumps while the sheet grows / shrinks. Cheap (translationY only).
+     */
+    private fun syncBarPosition() {
+        val b = _binding ?: return
+        if (arguments?.getBoolean("is_more_mode", false) == true) return
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        val ty = -currentKeyboardInset.toFloat() - (bs?.translationY ?: 0f)
+        if (b.bottomLayout.translationY != ty) b.bottomLayout.translationY = ty
     }
 
     private fun isGestureNavigation(): Boolean {
@@ -467,8 +545,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             )
         }
 
-        val ty = -currentKeyboardInset.toFloat()
-        if (b.bottomLayout.translationY != ty) b.bottomLayout.translationY = ty
+        syncBarPosition()
         setNavSpacer(b, if (currentKeyboardInset > 0) 0 else navOffset)
         // The list's bottom room for the keyboard is a layout change: set it once the keyboard
         // has settled, not on each frame of its slide.
@@ -654,6 +731,21 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             binding.titleTextView.visibility = View.VISIBLE
             binding.titleTextView.text = "Comments"
             binding.headerDivider.visibility = View.VISIBLE
+            // Instagram (Ajay 2026-12-12): the thin line under "Comments" shows only once the
+            // comments are scrolled up under the header; at the top of the list it is hidden.
+            // Alpha only, so no re-layout (keeps the keyboard smoothness of PR 119 / 120).
+            binding.headerDivider.alpha = 0f
+            binding.commentsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                private var shown = false
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    val show = recyclerView.canScrollVertically(-1)
+                    if (show == shown) return
+                    shown = show
+                    val line = _binding?.headerDivider ?: return
+                    line.animate().cancel()
+                    line.animate().alpha(if (show) 1f else 0f).setDuration(150).start()
+                }
+            })
             binding.commentsRecycler.visibility = View.VISIBLE
             binding.nsvCaptionScroll.isNestedScrollingEnabled = false
             binding.commentsRecycler.isNestedScrollingEnabled = false
@@ -671,6 +763,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         val headerTouchListener = View.OnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    settleSheetAnimation()
                     dragStartY = event.rawY
                     dragStartHeight = _binding?.mainContain?.height?.takeIf { it > 0 } ?: (if (isFullBox) savedFullSheetHeight else savedHalfSheetHeight)
                     isDragging = false
@@ -1192,7 +1285,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                         (a.typeMask and WindowInsetsCompat.Type.ime()) != 0
 
                     override fun onPrepare(animation: WindowInsetsAnimationCompat) {
-                        if (isIme(animation)) imeAnimating = true
+                        if (isIme(animation)) {
+                            imeAnimating = true
+                            sawImeAnimation = true
+                        }
                     }
 
                     override fun onStart(
@@ -1245,7 +1341,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         // Fallback for phones that give no keyboard animation: only when nothing is animating,
         // and only when the reading really changed.
         binding.root.viewTreeObserver.addOnGlobalLayoutListener {
-            if (imeAnimating || _binding == null) return@addOnGlobalLayoutListener
+            // Runs on every layout of the window; skip it on phones with keyboard animations
+            // (they report everything through the callback above).
+            if (imeAnimating || sawImeAnimation || _binding == null) return@addOnGlobalLayoutListener
             val r = android.graphics.Rect()
             binding.root.getWindowVisibleDisplayFrame(r)
             val screenHeight = binding.root.rootView.height
@@ -1504,6 +1602,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
+        sheetAnimator?.cancel()
+        sheetAnimator = null
+        _binding?.root?.let { r -> closeCheck?.let { r.removeCallbacks(it) } }
+        closeCheck = null
         super.onDestroyView()
         _binding = null
     }

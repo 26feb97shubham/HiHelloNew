@@ -21,7 +21,7 @@
             android:orientation="vertical"
             android:gravity="center_horizontal"
             android:paddingTop="@dimen/_11sdp"
-            android:paddingBottom="@dimen/_10sdp"
+            android:paddingBottom="@dimen/_6sdp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -47,11 +47,14 @@
                 android:textSize="15.5sp"/>
         </LinearLayout>
 
-        <!-- Thin separator line below the title -->
+        <!-- Thin separator line below the title. Ajay 2026-12-12 (Instagram): a bit higher
+             (header bottom padding 10sdp to 6sdp) and hidden (alpha 0) until the comments are
+             scrolled under it; CommentReelBottomSheet fades it in / out. -->
         <View
             android:id="@+id/headerDivider"
             android:layout_width="match_parent"
             android:layout_height="0.6dp"
+            android:alpha="0"
             android:background="#2E3036"
             app:layout_constraintTop_toBottomOf="@id/topHeaderContainer"
             app:layout_constraintStart_toStartOf="parent"

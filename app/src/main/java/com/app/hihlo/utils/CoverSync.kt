@@ -26,6 +26,11 @@ import java.util.Collections
  * The app hides is_cover posts everywhere (CoverPost.isCover: profile grid, Home feed), so the
  * cover still never LOOKS like a post (Ajay rule 2026-12-08).
  *
+ * 2026-12-12 (Ajay): the backend is adding a real cover API, update-cover-photo (multipart
+ * cover_image + cover_ratio "w:h"). It is tried FIRST; only when the server doesn't have it yet
+ * (HTTP 404) does the hidden cover post route above run. Once it works, the old hidden cover
+ * post (if any) is deleted.
+ *
  * Runs once per cover file. A failure is retried the next time your profile opens
  * (once per app run per file).
  */
@@ -58,6 +63,23 @@ object CoverSync {
         val repo = ApiRepository()
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val oldCoverPostId = prefs.getString("cover_post_id_$userId", null)
+
+        val viaApi = uploadWithCoverApi(repo, token, file)
+        if (viaApi == false) return // endpoint exists but refused: retried next app run
+        if (viaApi == true) {
+            prefs.edit()
+                .putString("cover_post_path_$userId", file.path)
+                .remove("cover_post_id_$userId")
+                .apply()
+            if (!oldCoverPostId.isNullOrBlank()) {
+                try {
+                    repo.deletePostApi(token, oldCoverPostId)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Deleting old cover post $oldCoverPostId failed", e)
+                }
+            }
+            return
+        }
 
         // Photo posts that exist before the upload, so the new one can be told apart.
         val before = photoPostIds(repo, token)
@@ -93,6 +115,42 @@ object CoverSync {
                 Log.e(TAG, "Deleting old cover post $oldCoverPostId failed", e)
             }
         }
+    }
+
+    /**
+     * update-cover-photo. true = saved on the server, false = the server refused it (retried
+     * next app run), null = the endpoint doesn't exist yet (404), so the caller falls back to
+     * the cover-post route.
+     */
+    private suspend fun uploadWithCoverApi(repo: ApiRepository, token: String, file: File): Boolean? {
+        return try {
+            val res = repo.updateCoverPhotoApi(token, file, ratioString(file))
+            if (res.status == 1) {
+                Log.d(TAG, "Cover saved with update-cover-photo: ${res.payload?.cover_image}")
+                true
+            } else {
+                Log.e(TAG, "update-cover-photo refused: ${res.message}")
+                false
+            }
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() == 404) {
+                Log.e(TAG, "update-cover-photo not on the server yet, using cover post route")
+                null
+            } else {
+                Log.e(TAG, "update-cover-photo HTTP ${e.code()}")
+                false
+            }
+        }
+    }
+
+    /** "w:h" of the cropped cover, snapped to the cropper's ratios 1:1, 3:4, 5:7. */
+    fun ratioString(file: File): String {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return "1:1"
+        val hw = o.outHeight.toFloat() / o.outWidth
+        return listOf("1:1" to 1f, "3:4" to 4f / 3f, "5:7" to 7f / 5f)
+            .minByOrNull { kotlin.math.abs(it.second - hw) }!!.first
     }
 
     /** Ids of your newest photo posts with no caption (first profile page). */

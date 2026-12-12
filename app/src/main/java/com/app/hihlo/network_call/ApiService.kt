@@ -101,6 +101,19 @@ interface ApiService {
         @Query("genderId") genderId: Int? = null,
     ): GetCreatorListResponse
 
+    /**
+     * Profile cover upload (spec given to backend, Ajay 2026-12-12). Multipart:
+     * cover_image = the cropped photo file, cover_ratio = "w:h" ("1:1", "3:4" or "5:7").
+     * Returns payload.cover_image (full URL) + payload.cover_ratio.
+     */
+    @Multipart
+    @POST("update-cover-photo")
+    suspend fun updateCoverPhoto(
+        @Header("Authorization") token: String,
+        @Part("cover_ratio") coverRatio: RequestBody,
+        @Part coverImage: MultipartBody.Part,
+    ): com.app.hihlo.model.home.response.UpdateCoverResponse
+
     @POST("set-cover-photo")
     suspend fun setRemoveCoverApi(
         @Header("Authorization") token: String,

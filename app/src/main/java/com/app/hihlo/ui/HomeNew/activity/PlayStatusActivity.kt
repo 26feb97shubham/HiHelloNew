@@ -1856,23 +1856,17 @@ class PlayStatusActivity : AppCompatActivity() {
     private var isTyping = false
 
     /**
-     * Phone back (Ajay, 2026-12-09): with several stories, back goes to the previous story
-     * (the one before a side tap moved on), also across people; it closes the viewer only
-     * on the very first story.
+     * Phone back / back gesture (Ajay, 2026-12-12): inside one person's stories, back steps
+     * to that person's previous story (restarted, progress bars reset like a left tap).
+     * On that person's FIRST story back closes the viewer, also when it is the 2nd or 3rd
+     * person in the row: back never jumps to the previous person's stories any more.
      */
     private val storyBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
-            if (isClosing || currentUserIndex !in userStoryList.indices) {
+            if (isClosing || currentUserIndex !in userStoryList.indices || currentStoryIndex <= 0) {
                 finish(); return
             }
-            when {
-                currentStoryIndex > 0 -> currentStoryIndex--
-                !isSinglePlayMode && currentUserIndex > 0 -> {
-                    currentUserIndex--
-                    currentStoryIndex = (getCurrentUser().stories.size - 1).coerceAtLeast(0)
-                }
-                else -> { finish(); return }
-            }
+            currentStoryIndex--
             playCurrentStory()
         }
     }

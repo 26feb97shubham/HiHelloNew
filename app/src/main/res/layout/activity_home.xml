@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:elevation="@dimen/_6sdp"
                 android:outlineProvider="none"
-                android:background="@color/nav_bar_glass"
+                android:background="@android:color/transparent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
@@ -52,11 +52,15 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
 
-                <!-- 5 Tabs Container (48dp - Instagram height) -->
+                <!-- 5 Tabs Container. Ajay 2026-12-12: the tabs sit right on top of the phone's
+                     buttons (no empty band): row 31sdp, icons pushed to its bottom (paddingTop).
+                     The glass is on this row; the strip under it is navGlassStrip. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_37sdp"
+                    android:layout_height="@dimen/_31sdp"
+                    android:paddingTop="@dimen/_4sdp"
+                    android:background="@color/nav_bar_glass"
                     app:layout_constraintTop_toBottomOf="@id/vBottomNavDivider"
                     app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
                     app:layout_constraintStart_toStartOf="parent"
@@ -254,6 +258,24 @@
                     app:layout_constraintEnd_toEndOf="parent" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- Ajay 2026-12-12: fixed glass strip behind the phone's own buttons (70% black,
+                 nav-bar height, set in HomeActivity.updateNavBarSpacer). It never moves: when the
+                 tabs hide on scroll they slide down behind it and fade out, so only this strip
+                 is left over the system buttons. Not clickable. -->
+            <View
+                android:id="@+id/navGlassStrip"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:background="@color/nav_bar_glass"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:elevation="@dimen/_7sdp"
+                android:outlineProvider="none"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

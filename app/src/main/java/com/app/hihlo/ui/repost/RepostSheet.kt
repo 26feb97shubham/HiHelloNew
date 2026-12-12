@@ -338,7 +338,7 @@ object RepostSheet {
                 text = originalCaption
                 setTextColor(Color.parseColor("#E6FFFFFF"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, if (target.isThought) 16f else 16f)
-                maxLines = if (target.isThought) 6 else 2
+                maxLines = if (target.isThought) 3 else 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(14f), dp(10f), dp(14f), dp(12f))
             })

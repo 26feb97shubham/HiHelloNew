@@ -488,7 +488,7 @@
                     android:src="@drawable/send_button_chat" />
             </LinearLayout>
 
-            <!-- Right of the pill (plain sheet): gift, swapped for a white round Send when focused -->
+            <!-- Right of the pill: gift; becomes a white round Send as soon as there is text (like the story reply bar) -->
             <FrameLayout
                 android:id="@+id/flRightAction"
                 android:layout_width="@dimen/_37sdp"

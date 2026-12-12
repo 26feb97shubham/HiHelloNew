@@ -1114,11 +1114,12 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) {
                 _binding?.sendButton?.alpha = if (s.isNullOrBlank()) 0.4f else 1f
-                // Typing always means the Send circle + emoji row (Ajay 2026-12-11).
-                if (!s.isNullOrEmpty() && !typingMode) {
-                    typingMode = true
-                    syncPlainBar()
-                }
+                // Like the story reply bar (Ajay 2026-12-12): text -> emojis hide and the gift
+                // becomes Send; text deleted -> emojis + gift come back. Only on a change, so
+                // typing more letters does not touch the views.
+                val hasText = !s.isNullOrBlank()
+                if (hasText && !typingMode) typingMode = true
+                if (hasText != barHasText) syncPlainBar()
             }
         })
         binding.commentsRecycler.isNestedScrollingEnabled = true
@@ -1355,6 +1356,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     /** The box is in typing mode: Send circle instead of gift, emoji row above. */
     private var typingMode = false
+    /** Last text state the bar was drawn for (gift vs Send, emojis on/off). */
+    private var barHasText = false
     /** The full emoji sheet is up (it hides the keyboard on purpose). */
     private var emojiSheetOpen = false
     private var closeCheck: Runnable? = null
@@ -1419,22 +1422,32 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             arguments?.getBoolean("is_more_mode", false) != true
 
     /**
-     * Plain sheet bar (Ajay reference 2026-12-11): gift on the right of the pill; while the box
-     * is focused the gift hides, a white round Send takes its place and the emoji row shows.
+     * Comment box, same three states as the story reply bar (Ajay 2026-12-12):
+     *  - idle (box not tapped): gift on the right of the pill, no emoji row;
+     *  - box tapped, still empty: emoji row above + gift still there;
+     *  - any text: emoji row hides and the gift becomes the white round Send.
+     * Deleting all the text goes back to the second state (emojis + gift).
      */
     private fun syncPlainBar() {
         val b = _binding ?: return
         if (arguments?.getBoolean("is_more_mode", false) == true) return
         // Same bar on posts and Clips (Ajay 2026-12-11).
-        val typing = typingMode || b.commentReplyEdittext.hasFocus() ||
-            !b.commentReplyEdittext.text.isNullOrEmpty()
+        val hasText = !b.commentReplyEdittext.text.isNullOrBlank()
+        barHasText = hasText
+        val active = typingMode || b.commentReplyEdittext.hasFocus() || hasText
         b.sendButton.visibility = View.GONE
         // No gift on your own post (same as the post card); the pill then runs to the edge.
         val ownPost = arguments?.getBoolean("is_my_reel", false) == true
-        b.flRightAction.visibility = if (typing || !ownPost) View.VISIBLE else View.GONE
-        b.ivCommentGift.visibility = if (typing) View.GONE else View.VISIBLE
-        b.ivCommentSend.visibility = if (typing) View.VISIBLE else View.GONE
-        b.llQuickEmojis.visibility = if (typing) View.VISIBLE else View.GONE
+        setVis(b.flRightAction, hasText || !ownPost)
+        setVis(b.ivCommentGift, !hasText && !ownPost)
+        setVis(b.ivCommentSend, hasText)
+        setVis(b.llQuickEmojis, active && !hasText)
+    }
+
+    /** Only touch a view when its visibility really changes (no extra layout passes). */
+    private fun setVis(v: View, show: Boolean) {
+        val want = if (show) View.VISIBLE else View.GONE
+        if (v.visibility != want) v.visibility = want
     }
 
     private fun sendTypedComment(button: View) {

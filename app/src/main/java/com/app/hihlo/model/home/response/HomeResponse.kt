@@ -13,6 +13,22 @@ data class SetRemoveCoverRequest(
     val is_cover: String,
 )
 
+/** update-cover-photo response (Ajay 2026-12-12 spec). */
+data class UpdateCoverResponse(
+    val code: Int? = null,
+    val error: Boolean? = null,
+    val message: String? = null,
+    val payload: UpdateCoverPayload? = null,
+    val status: Int? = null,
+)
+
+data class UpdateCoverPayload(
+    @com.google.gson.annotations.SerializedName("cover_image", alternate = ["coverImage"])
+    val cover_image: String? = null,
+    @com.google.gson.annotations.SerializedName("cover_ratio", alternate = ["coverRatio"])
+    val cover_ratio: String? = null,
+)
+
 data class SetRemoveCoverResponse(
     val code: Int,
     val error: Boolean,

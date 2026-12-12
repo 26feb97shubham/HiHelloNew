@@ -731,6 +731,21 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             binding.titleTextView.visibility = View.VISIBLE
             binding.titleTextView.text = "Comments"
             binding.headerDivider.visibility = View.VISIBLE
+            // Instagram (Ajay 2026-12-12): the thin line under "Comments" shows only once the
+            // comments are scrolled up under the header; at the top of the list it is hidden.
+            // Alpha only, so no re-layout (keeps the keyboard smoothness of PR 119 / 120).
+            binding.headerDivider.alpha = 0f
+            binding.commentsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                private var shown = false
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    val show = recyclerView.canScrollVertically(-1)
+                    if (show == shown) return
+                    shown = show
+                    val line = _binding?.headerDivider ?: return
+                    line.animate().cancel()
+                    line.animate().alpha(if (show) 1f else 0f).setDuration(150).start()
+                }
+            })
             binding.commentsRecycler.visibility = View.VISIBLE
             binding.nsvCaptionScroll.isNestedScrollingEnabled = false
             binding.commentsRecycler.isNestedScrollingEnabled = false

@@ -412,7 +412,8 @@
         <!-- Someone else's story, ON the bottom of the 9:16 photo (client reference,
              2026-12-08; the caption is under the card): Message box and gift, like chat
              (Ajay 2026-12-09): no smiley; tapping the box opens the quick reactions;
-             typing turns Gift into Send, empty turns it back (PlayStatusActivity.setTyping). -->
+             typing hides Sticker + Gift and shows Send, empty brings them back
+             (PlayStatusActivity.setTyping). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/replyBar"
             android:layout_width="0dp"
@@ -442,7 +443,7 @@
                 android:textColorHint="@color/white"
                 android:textSize="16.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
+                app:layout_constraintEnd_toStartOf="@id/storyStickerButton"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Captain" />
@@ -458,6 +459,23 @@
                 android:padding="@dimen/_2sdp"
                 android:src="@drawable/ic_story_react_smiley"
                 android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/sendEditText"
+                app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
+                app:layout_constraintTop_toTopOf="@id/sendEditText" />
+
+            <!-- Sticker (Ajay 2026-12-12): left of the gift; both hide while typing (Send
+                 takes their place) and come back when the box is empty again. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/storyStickerButton"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_28sdp"
+                android:layout_marginEnd="@dimen/_8sdp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Stickers"
+                android:elevation="@dimen/_2sdp"
+                android:padding="@dimen/_2sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_tool_sticker"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
                 app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
                 app:layout_constraintTop_toTopOf="@id/sendEditText" />

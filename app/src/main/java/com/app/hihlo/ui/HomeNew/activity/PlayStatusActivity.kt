@@ -1068,6 +1068,10 @@ class PlayStatusActivity : AppCompatActivity() {
             // Send only while there is text; otherwise Gift (setTyping keeps them in step).
             binding.sendButton.visibility = if (isTyping) View.VISIBLE else View.INVISIBLE
             binding.storyEmojiButton.visibility = View.GONE
+            // Sticker + Gift only while the box is empty (setTyping animates the swap).
+            listOf(binding.storyStickerButton, binding.storyGiftButton).forEach {
+                it.visibility = if (isTyping) View.INVISIBLE else View.VISIBLE
+            }
             binding.sendEditText.visibility = View.VISIBLE
             binding.replyBar.visibility = View.VISIBLE
             // The Message box is under the photo now, so no dark fade on the photo.
@@ -1813,6 +1817,12 @@ class PlayStatusActivity : AppCompatActivity() {
             closeReactionPill(resume = false)
             openStoryGift()
         }
+        // Sticker: the app's full Reactions / sticker sheet; a pick is sent to the owner.
+        binding.storyStickerButton.setOnClickListener {
+            closeReactionPill(resume = false)
+            hideReplyKeyboard()
+            showEmojiPicker()
+        }
         // Added first so the reactions callback (added after it) still wins while open.
         onBackPressedDispatcher.addCallback(this, storyBackCallback)
         onBackPressedDispatcher.addCallback(this, reactionBackCallback)
@@ -1936,11 +1946,11 @@ class PlayStatusActivity : AppCompatActivity() {
             bar, android.transition.ChangeBounds().setDuration(280)
         )
         (binding.sendEditText.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.endToStart = if (typing) binding.sendButton.id else binding.storyGiftButton.id
+            lp.endToStart = if (typing) binding.sendButton.id else binding.storyStickerButton.id
             binding.sendEditText.layoutParams = lp
         }
-        // No smiley any more (Ajay 2026-12-09): Gift <-> Send only.
-        val icons = listOf(binding.storyGiftButton)
+        // Typing hides Sticker + Gift and shows Send; empty box brings both back (Ajay 2026-12-12).
+        val icons = listOf(binding.storyStickerButton, binding.storyGiftButton)
         val send = binding.sendButton
         icons.forEach { it.animate().cancel() }
         send.animate().cancel()

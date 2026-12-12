@@ -715,12 +715,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 Status.SUCCESS -> {
                     Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
-                        showCustomDialogWithBinding(requireContext(), "Send Successfully!",
-                            onYes = {},
-                            onNo = {},
-                            showButtons = false,
-                            autoDismissInMillis = 1000
-                        )
+                        com.app.hihlo.utils.CoinsSentPopup.showAfterGift(requireContext(), it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
                         sendMessage(
                             (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
                             otherUserId.toString(),
@@ -1081,6 +1076,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
         binding.giftButton.setOnClickListener {
             val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins ?: 0).apply {
+                otherUserDetails?.let { u ->
+                    setCreator(u.name, u.profile_image ?: u.profileImage, u.isCreator == 1, u.city, u.country)
+                }
                 onCoinsSelected = { data ->
                     openSendCoinsDialog(data)
                     dismiss()

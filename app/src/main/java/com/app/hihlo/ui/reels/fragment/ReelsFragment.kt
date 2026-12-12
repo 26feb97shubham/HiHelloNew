@@ -937,7 +937,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     private fun openCoinsBottomSheet(reelId: Int, creatorId: Int, name: String) {
+        val c = currentReelsList.find { it.id == reelId }?.creator
         val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            setCreator(name, c?.profileImage, false, c?.city, c?.country)
             onCoinsSelected = { data ->
                 openSendCoinsDialog(data, reelId, creatorId, name)
                 dismiss()
@@ -1526,13 +1528,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "sent coins user success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1) {
-                        showCustomDialogWithBinding(
-                            requireContext(), "Send Successfully!",
-                            onYes = {},
-                            onNo = {},
-                            showButtons = false,
-                            autoDismissInMillis = 1000
-                        )
+                        com.app.hihlo.utils.CoinsSentPopup.showAfterGift(requireContext(), it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
 //                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)

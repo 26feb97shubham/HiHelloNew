@@ -1830,12 +1830,7 @@ class PlayStatusActivity : AppCompatActivity() {
                         val sent = pendingGiftCoins ?: it.data?.payload?.gift?.coins
                         pendingGiftCoins = null
                         if (!sent.isNullOrBlank() && userStoryList.isNotEmpty()) sendMessage(getCurrentStory(), sent, coins = true)
-                        CommonUtils.showCustomDialogWithBinding(
-                            this, "Send Successfully!",
-                            onYes = {}, onNo = {},
-                            showButtons = false,
-                            autoDismissInMillis = 1000
-                        )
+                        com.app.hihlo.utils.CoinsSentPopup.showAfterGift(this, it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
                         giftViewModel.hitCoinDetailsApi(authToken())
                     } else {
                         Toast.makeText(this, it.data?.message ?: "Couldn't send the gift", Toast.LENGTH_SHORT).show()
@@ -2028,6 +2023,8 @@ class PlayStatusActivity : AppCompatActivity() {
         val name = user.userDetail.name.ifBlank { user.userDetail.username }
         var confirming = false
         val sheet = com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment(availableCoins).apply {
+            setCreator(name, user.userDetail.profile_image, user.userDetail.is_verified == 1,
+                user.userDetail.city, user.userDetail.country)
             onCoinsSelected = { data ->
                 confirming = true
                 dismiss()

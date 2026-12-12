@@ -38,6 +38,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.WindowCompat
 import androidx.core.widget.TextViewCompat
 import com.app.hihlo.R
 import com.app.hihlo.preferences.LOGIN_DATA
@@ -313,13 +314,18 @@ object CoinsSentPopup {
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             setWindowAnimations(0)
+            // Cover the whole display (behind status + nav bars), so its centre is the screen centre.
+            addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+            WindowCompat.setDecorFitsSystemWindows(this, false)
+            attributes = attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
         try { dialog.show() } catch (_: Exception) { return }
 
         // ---- entrance ----------------------------------------------------------------------
+        // Hidden until it is placed in the exact screen centre (root.post below).
         stage.scaleX = 0.8f; stage.scaleY = 0.8f; stage.alpha = 0f
-        stage.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(250)
-            .setInterpolator(OvershootInterpolator(1.4f)).start()
 
         root.performHapticFeedback(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
@@ -364,13 +370,43 @@ object CoinsSentPopup {
         }
 
         root.post {
-            // The stage is centred and scales around its centre, so use layout positions.
-            val cardTop = root.height / 2f - stage.height / 2f + dp(GLOW + overhang)
-            confetti.start(root.width / 2f, cardTop, dp(CARD_W) / 2f + dp(70f)) { dp(it) }
+            // Put the popup's centre on the centre of the physical screen (Ajay 2026-12-12),
+            // whatever screen/scroll it comes from and even if the window doesn't cover the bars.
+            val screen = screenSize(activity)
+            val rootLoc = IntArray(2)
+            root.getLocationOnScreen(rootLoc)
+            val cardTopInStage = dp(GLOW + overhang)
+            // Visible block = avatars (half above the card) + card; centre that block.
+            val blockTopInStage = dp(GLOW)
+            val blockCyInStage = (blockTopInStage + cardTopInStage + card.height) / 2f
+            val cardCx = stage.left + dp(GLOW) + card.width / 2f
+            val blockCy = stage.top + blockCyInStage
+            stage.translationX = (screen.first / 2f - rootLoc[0]) - cardCx
+            stage.translationY = (screen.second / 2f - rootLoc[1]) - blockCy
+            stage.pivotX = dp(GLOW) + card.width / 2f
+            stage.pivotY = blockCyInStage
+            stage.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(250)
+                .setInterpolator(OvershootInterpolator(1.4f)).start()
+
+            val cardTop = stage.top + stage.translationY + cardTopInStage
+            confetti.start(cardCx + stage.translationX, cardTop, dp(CARD_W) / 2f + dp(70f)) { dp(it) }
         }
 
         root.postDelayed({ close(true) }, AUTO_DISMISS_MS)
         dialog.setOnDismissListener { confetti.stop() }
+    }
+
+    /** Full physical screen size in px (width, height), system bars included. */
+    private fun screenSize(activity: Activity): Pair<Int, Int> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val b = activity.windowManager.maximumWindowMetrics.bounds
+            Pair(b.width(), b.height())
+        } else {
+            val m = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            activity.windowManager.defaultDisplay.getRealMetrics(m)
+            Pair(m.widthPixels, m.heightPixels)
+        }
     }
 
     private fun avatar(ctx: Context, url: String?, dp: (Float) -> Float): FrameLayout {

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    App-wide font: Instagram Sans, the font the Instagram app draws its UI with.
+    App-wide font: Roboto (the Android system font, as in Ajay's WhatsApp reference).
+    Bundled so every phone (Samsung, Xiaomi, etc.) shows the same Roboto.
     Every layout, style and Kotlin typeface uses the app_font_* aliases, so the
-    family is changed only here. Instagram Sans has no SemiBold, so the
-    semibold alias uses Bold (Instagram's names/buttons measure closest to Bold).
+    family is changed only here.
 -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android">
     <font
-        android:font="@font/instagram_sans_light"
+        android:font="@font/roboto_light"
         android:fontStyle="normal"
         android:fontWeight="300" />
 </font-family>

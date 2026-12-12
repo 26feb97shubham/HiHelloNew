@@ -1,3 +1,9 @@
+> **2026-12-12: the app font is now Roboto** (Ajay's WhatsApp reference). The
+> `app_font_*` aliases point at bundled Roboto 3 (`roboto_light/regular/medium/semibold/bold.ttf`,
+> Apache 2.0); `app_font_semibold` is now a real SemiBold (600). Instagram Sans files were removed.
+> Text sizes below were kept as they are; only the family changed. Roboto's lowercase is ~10%
+> taller than Instagram Sans at the same sp, so text looks slightly bigger.
+
 # App font: Instagram Sans
 
 All text uses Instagram Sans through five aliases in `app/src/main/res/font/`

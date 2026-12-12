@@ -69,7 +69,7 @@ class ReelProgressBar @JvmOverloads constructor(
     private val timeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textSize = 12.5f * density
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = try { androidx.core.content.res.ResourcesCompat.getFont(context, com.app.hihlo.R.font.app_font_bold) } catch (e: Exception) { null } ?: Typeface.DEFAULT_BOLD
         setShadowLayer(4f * density, 0f, 1.5f * density, Color.argb(180, 0, 0, 0))
     }
 

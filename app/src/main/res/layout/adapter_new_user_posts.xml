@@ -381,16 +381,26 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Thought (text-only) post: the text is the post (PostsAdapter.bindThought). Max 3 lines,
-             then "..." + the more chevron inline; tap opens the whole text inline. No inner scroll. -->
+        <!-- Thought (text-only) post: the text is the post (PostsAdapter.bindThought). Natural height
+             up to a 1:1 square of the text width, then it scrolls inside. The view ends 4dp from the
+             card edge and the scroll line is drawn at that edge (outsideOverlay); 8dp end padding
+             keeps the text 12dp from the edge. -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/thoughtText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/dp_12"
+            android:layout_marginStart="@dimen/dp_12"
+            android:layout_marginEnd="4dp"
             android:layout_marginTop="@dimen/_6sdp"
+            android:paddingEnd="8dp"
             android:fontFamily="@font/app_font_regular"
             android:lineSpacingExtra="3dp"
+            android:scrollbars="vertical"
+            android:scrollbarSize="@dimen/_2sdp"
+            android:scrollbarStyle="outsideOverlay"
+            android:scrollbarThumbVertical="@drawable/thought_scroll_thumb"
+            android:scrollbarTrackVertical="@drawable/thought_scroll_track"
+            android:fadeScrollbars="false"
             android:textColor="@color/white_FEFEFF"
             android:textSize="16sp"
             android:visibility="gone"
@@ -398,7 +408,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/captionContainer" />
 
-        <!-- Old Thought "more" button: kept hidden; the chevron is now drawn inline in thoughtText. -->
+        <!-- Old Thought "more" button: kept hidden (Thoughts have no more icon). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/thoughtMore"
             style="@style/CaptionMoreButton"

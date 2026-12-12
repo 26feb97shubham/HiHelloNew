@@ -259,54 +259,6 @@ object MoreTextSheet {
         }
     }
 
-    /**
-     * Thought posts (Ajay 2026-12-12, replaces the 3-line "more" of PR 111): show as much of
-     * the text as fits, and the block is never taller than a 1:1 square of its own width.
-     * Short thoughts keep their natural height. Longer ones are cut at the last whole line
-     * inside the square, ending with "...". No more icon, no tap to open, no inner scroll.
-     * [fallbackWidth] = the expected text width in px, used before the view is measured.
-     */
-    fun fitThoughtToSquare(textView: TextView, fullText: CharSequence, fallbackWidth: Int) {
-        textView.isVerticalScrollBarEnabled = false
-        textView.movementMethod = null
-        textView.setOnTouchListener(null)
-        textView.setOnClickListener(null)
-        textView.isClickable = false
-        textView.scrollTo(0, 0)
-        textView.setPadding(0, 0, 0, 0)
-        textView.ellipsize = TextUtils.TruncateAt.END
-        textView.maxHeight = Int.MAX_VALUE
-        textView.text = fullText
-        fun linesFor(width: Int, layout: android.text.Layout?): Int {
-            val avail = width - textView.compoundPaddingTop - textView.compoundPaddingBottom
-            if (layout != null) {
-                var n = 0
-                while (n < layout.lineCount && layout.getLineBottom(n) <= avail) n++
-                return n.coerceAtLeast(1)
-            }
-            val lh = textView.lineHeight.takeIf { it > 0 } ?: return Int.MAX_VALUE
-            return (avail / lh).coerceAtLeast(1)
-        }
-        // First guess from line height (no jump in the list), then exact once laid out.
-        textView.maxLines = if (fallbackWidth > 0) linesFor(fallbackWidth, null) else Int.MAX_VALUE
-        textView.post {
-            val w = textView.width.takeIf { it > 0 } ?: fallbackWidth
-            if (w <= 0) return@post
-            // Measure the whole text at this width, then keep only the lines inside the square.
-            val inner = w - textView.compoundPaddingLeft - textView.compoundPaddingRight
-            val full = android.text.StaticLayout.Builder
-                .obtain(fullText, 0, fullText.length, textView.paint, inner.coerceAtLeast(1))
-                .setLineSpacing(textView.lineSpacingExtra, textView.lineSpacingMultiplier)
-                .setIncludePad(textView.includeFontPadding)
-                .setBreakStrategy(textView.breakStrategy)
-                .setHyphenationFrequency(textView.hyphenationFrequency)
-                .build()
-            val lines = linesFor(w, full)
-            val target = if (full.lineCount <= lines) Int.MAX_VALUE else lines
-            if (textView.maxLines != target) textView.maxLines = target
-        }
-    }
-
     /** Draws [drawable] turned upside down (the "less" chevron), centred on the text line. */
     private class UpChevronSpan(private val drawable: android.graphics.drawable.Drawable) :
         android.text.style.ReplacementSpan() {

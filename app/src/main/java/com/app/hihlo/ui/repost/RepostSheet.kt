@@ -337,21 +337,10 @@ object RepostSheet {
             card.addView(TextView(activity).apply {
                 text = originalCaption
                 setTextColor(Color.parseColor("#E6FFFFFF"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                maxLines = 2
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (target.isThought) 16f else 16f)
+                maxLines = if (target.isThought) 3 else 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(14f), dp(10f), dp(14f), dp(12f))
-                // Thought: as much as fits in a 1:1 square of the text width, then "...".
-                if (target.isThought) {
-                    val tv = this
-                    post {
-                        val w = tv.width - tv.paddingLeft - tv.paddingRight
-                        val avail = w - tv.paddingTop - tv.paddingBottom
-                        val lh = tv.lineHeight
-                        if (w > 0 && lh > 0) tv.maxLines = (avail / lh).coerceAtLeast(1)
-                    }
-                    maxLines = 6
-                }
             })
         }
         body.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

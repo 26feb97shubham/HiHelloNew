@@ -109,8 +109,6 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
-        /** Thought posts show at most this many lines until "more" is tapped (Ajay 2026-12-12). */
-        const val THOUGHT_LINES = 3
         /** Thought posts show this many lines before "See more". */
 
         /**
@@ -1339,8 +1337,8 @@ class PostsAdapter(
         }
 
         /**
-         * Thought post (Thought Flow design): the text is the post. Up to 3 lines, then
-         * "..." + the "more" chevron (rest of the text opens inline); #hashtags in blue.
+         * Thought post (Thought Flow design): the text is the post. Natural height up to a
+         * 1:1 square of its width, then inner scroll with the side line; #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1359,17 +1357,94 @@ class PostsAdapter(
                     m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
             }
+            tv.text = spannable
             tv.visibility = View.VISIBLE
             more.visibility = View.GONE
-            // Ajay 2026-12-12 (replaces the PR 91 square box + inner scroll): max 3 lines.
-            // Longer = "..." + the more chevron right after it; tap = the same inline open
-            // as captions (whole text, up chevron after the last word). No inner scroll.
-            val key = "thought_" + post.id
-            com.app.hihlo.utils.MoreTextSheet.bindInlineThought(
-                tv, more, spannable, THOUGHT_LINES,
-                startExpanded = expandedCaptions.contains(key)
-            ) { open ->
-                if (open) expandedCaptions.add(key) else expandedCaptions.remove(key)
+            // Ajay 2026-12-11, confirmed again 2026-12-12 (replaces PR 111 / PR 116): the whole
+            // thought shows, as tall as it is, no "more" icon. Once it would be taller than a 1:1
+            // square of the text width, the box stops at that square and the text scrolls inside
+            // it, with a thin line (scrollbar) at the card's right edge. Inner drags win over the
+            // feed until the text hits its top / bottom.
+            val ctx = tv.context
+            // Square = the text width (card width - 12dp start - 12dp end).
+            val boxWidth = (if (binding.root.width > 0) binding.root.width
+                else ctx.resources.displayMetrics.widthPixels) - 24.toPx(ctx)
+            tv.maxLines = Int.MAX_VALUE
+            tv.ellipsize = null
+            tv.maxHeight = boxWidth
+            tv.setOnClickListener(null)
+            tv.scrollTo(0, 0)
+            setThoughtScrollable(tv, false)
+            tv.post {
+                val layout = tv.layout ?: return@post
+                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                setThoughtScrollable(tv, layout.height > inner + 1)
+            }
+        }
+
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        private fun setThoughtScrollable(tv: android.widget.TextView, scrollable: Boolean) {
+            tv.isVerticalScrollBarEnabled = scrollable
+            tv.isScrollbarFadingEnabled = false
+            // The view runs to 4dp from the card's right edge and the scroll line is drawn at the
+            // view edge (outsideOverlay), so it sits at the card edge (Ajay 2026-12-12: it was too
+            // far inside). Text always keeps 8dp end padding = ends 12dp from the card edge.
+            tv.setPadding(tv.paddingLeft, tv.paddingTop, 8.toPx(tv.context), tv.paddingBottom)
+            if (!scrollable) {
+                tv.movementMethod = null
+                tv.setOnTouchListener(null)
+                tv.setScroller(null)
+                return
+            }
+            tv.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
+            // ScrollingMovementMethod only follows the finger and stops dead on lift, so long
+            // thoughts scrolled in jerks (Ajay 2026-12-11). Add a real fling: TextView runs
+            // its own Scroller in computeScroll().
+            val ctx = tv.context
+            val flinger = android.widget.Scroller(ctx)
+            tv.setScroller(flinger)
+            val vc = android.view.ViewConfiguration.get(ctx)
+            var tracker: android.view.VelocityTracker? = null
+            tv.setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        flinger.forceFinished(true)
+                        tracker?.recycle()
+                        tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        tracker?.addMovement(e)
+                        // Ajay 2026-12-12: the inner scroll must never move the feed. A drag that
+                        // starts on a scrollable Thought scrolls only the Thought, also once it hits
+                        // its top / bottom (before, the feed took over at the edge and jumped).
+                        // To scroll the feed, drag anywhere outside the Thought text.
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        tracker?.let { t ->
+                            t.addMovement(e)
+                            t.computeCurrentVelocity(1000, vc.scaledMaximumFlingVelocity.toFloat())
+                            val vy = t.yVelocity
+                            val layout = tv.layout
+                            if (layout != null && kotlin.math.abs(vy) > vc.scaledMinimumFlingVelocity) {
+                                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                                val maxY = (layout.height - inner).coerceAtLeast(0)
+                                flinger.fling(0, tv.scrollY, 0, -vy.toInt(), 0, 0, 0, maxY)
+                                tv.postInvalidateOnAnimation()
+                            }
+                            t.recycle()
+                        }
+                        tracker = null
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        tracker?.recycle()
+                        tracker = null
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                }
+                false
             }
         }
 

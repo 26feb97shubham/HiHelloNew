@@ -869,8 +869,12 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         scrollBarHidden = hidden
         val bar = binding.clBottomBar
         bar.animate().cancel()
+        // Ajay 2026-12-12: only the tabs slide away. The glass strip behind the phone's own
+        // buttons (navBarSpacer, nav-bar height, 70% black) stays, so the feed always shows
+        // through that strip darkened, exactly like his reference screenshot.
+        val keep = binding.navBarSpacer.height
         bar.animate()
-            .translationY(if (hidden) bar.height.toFloat() else 0f)
+            .translationY(if (hidden) (bar.height - keep).coerceAtLeast(0).toFloat() else 0f)
             .setDuration(200)
             .start()
     }

@@ -303,13 +303,17 @@ class AdapterCommentsReply(
             textView.text = ""
             return
         }
+        val openMention: (String) -> Unit = { handle ->
+            UserDataManager.postCommentIsShow(context, true)
+            onMentionClick(handle)
+        }
         if (!rawComment.contains(RTVariable.REPLY_COMBINED_IMAGE_DELEMETER)) {
-            textView.text = rawComment
+            setCommentTextWithMentions(textView, rawComment, openMention)
             return
         }
         val parts = rawComment.split(RTVariable.REPLY_COMBINED_IMAGE_DELEMETER)
         if (parts.size < 3) {
-            textView.text = rawComment
+            setCommentTextWithMentions(textView, rawComment, openMention)
             return
         }
         Log.e("REPLYLOG", "REPLYLOG>>> REPLY "+parts[1].trim())
@@ -334,6 +338,8 @@ class AdapterCommentsReply(
             }
         }
         spannable.setSpan(clickableSpan, 0, shown.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        // Any @handle typed inside the reply text opens that profile too.
+        addMentionSpans(spannable, shown.length + 1, openMention)
         textView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
         textView.highlightColor = Color.TRANSPARENT
         textView.text = spannable
@@ -342,3 +348,37 @@ class AdapterCommentsReply(
 
 /** Blue used for Reply and @mentions in the comment sheet (Ajay reference 2026-12-11). */
 const val COMMENT_LINK_BLUE = "#3B8EF0"
+
+private val COMMENT_MENTION_REGEX = Regex("(?<![A-Za-z0-9._])@([A-Za-z0-9._]+)")
+
+/** Makes every "@handle" from [from] on blue and tappable (opens that user's profile). */
+fun addMentionSpans(text: SpannableStringBuilder, from: Int, onMention: (String) -> Unit): Boolean {
+    var found = false
+    COMMENT_MENTION_REGEX.findAll(text, from.coerceIn(0, text.length)).forEach { m ->
+        val handle = m.groupValues[1].trimEnd('.')
+        if (handle.isEmpty()) return@forEach
+        found = true
+        text.setSpan(object : android.text.style.ClickableSpan() {
+            override fun onClick(widget: View) = onMention(handle)
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                super.updateDrawState(ds)
+                ds.isUnderlineText = false
+                ds.color = Color.parseColor(COMMENT_LINK_BLUE)
+            }
+        }, m.range.first, m.range.first + 1 + handle.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return found
+}
+
+/** Plain comment/reply text, with typed @mentions blue and tappable. */
+fun setCommentTextWithMentions(textView: TextView, raw: String, onMention: (String) -> Unit) {
+    val sb = SpannableStringBuilder(raw)
+    if (addMentionSpans(sb, 0, onMention)) {
+        textView.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        textView.highlightColor = Color.TRANSPARENT
+        textView.text = sb
+    } else {
+        textView.movementMethod = null
+        textView.text = raw
+    }
+}

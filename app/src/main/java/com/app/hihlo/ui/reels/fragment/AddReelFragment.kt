@@ -2859,6 +2859,7 @@ class AddReelFragment : Fragment() {
                         ratioTopDivider.isVisible = true
                         ratioFrameBorder.isVisible = true
                         bgFillImage.isVisible = false
+                        applyRoundedPostFrame()
                     }
 
                     videoPlayerView.onRotationChanged = { degrees ->
@@ -3492,7 +3493,8 @@ class AddReelFragment : Fragment() {
         b.videoPlayerView.isVisible = false
         b.cropOverlayView.isVisible = false
         b.bgFillImage.isVisible = false
-        b.ratioFrameBorder.isVisible = false
+        // Instagram-style frame: rounded corners + thin visible border (Ajay 2026-12-12).
+        b.ratioFrameBorder.isVisible = true
         b.tvImageCounter.isVisible = false
         b.belowPhotoToolsRow.isVisible = false
         b.selectedMusicBadge.isVisible = false
@@ -3507,8 +3509,9 @@ class AddReelFragment : Fragment() {
         b.rvThumbnailStrip.isVisible = true
         b.btnNextPost.isVisible = true
 
-        // Client rule (2026-12-06): square corners, so the photo is cropped exactly to the ratio.
-        b.pagerContainer.clipToOutline = false
+        // Ajay (2026-12-12): rounded corners like Instagram's crop frame. Only the on-screen
+        // preview is clipped; the exported photo is still cropped exactly to the ratio.
+        applyRoundedPostFrame()
 
         val appCtx = requireContext().applicationContext
         val adapter = PostPhotoPagerAdapter(photos) { PostPhotoPagerAdapter.isVideoUri(appCtx, it) }
@@ -3571,6 +3574,18 @@ class AddReelFragment : Fragment() {
             binding.pagerContainer.invalidateOutline()
             if (resetCrops) photoAdapter?.resetCrops()
         }
+    }
+
+    /** Clips the post media frame to Instagram-like rounded corners (matches bg_frame_ratio_border). */
+    private fun applyRoundedPostFrame() {
+        val radius = resources.getDimension(R.dimen.post_frame_corner_radius)
+        binding.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, radius)
+            }
+        }
+        binding.pagerContainer.clipToOutline = true
+        binding.pagerContainer.invalidateOutline()
     }
 
     /** Picks a frame ratio from a chip or the Ratio sheet. */

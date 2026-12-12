@@ -602,4 +602,6 @@
     <dimen name="dp_599">@dimen/_461sdp</dimen>
     <dimen name="dp_600">@dimen/_462sdp</dimen>
     <dimen name="dp_700">@dimen/_538sdp</dimen>
+    <!-- Post editor frame corners (Instagram-like rounded crop frame, Ajay 2026-12-12) -->
+    <dimen name="post_frame_corner_radius">@dimen/_11sdp</dimen>
 </resources>

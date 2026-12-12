@@ -193,7 +193,7 @@
                         android:layout_height="match_parent"
                         android:clipChildren="false" />
 
-                    <!-- Thin frame border overlay matching pink color scheme -->
+                    <!-- Instagram-style frame border: thin semi-opaque white line on rounded corners -->
                     <View
                         android:id="@+id/ratioFrameBorder"
                         android:layout_width="match_parent"
@@ -574,6 +574,16 @@
 
                 </LinearLayout>
 
+                <!-- Thin divider right under the photo / video (Ajay 2026-12-12). It follows the
+                     frame's bottom edge for every ratio; the rail has elevation so it stays on top. -->
+                <View
+                    android:id="@+id/ratioTopDivider"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="#2A2A30"
+                    app:layout_constraintTop_toBottomOf="@id/pagerContainer" />
+
                 <!-- Dot page indicator -->
                 <LinearLayout
                     android:id="@+id/dotIndicator"
@@ -585,7 +595,7 @@
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/pagerContainer" />
+                    app:layout_constraintTop_toBottomOf="@id/ratioTopDivider" />
 
                 <!-- Lowest of: photo frame, photo dots, tool rail. Rows below never cover the media or the rail. -->
                 <androidx.constraintlayout.widget.Barrier
@@ -594,16 +604,7 @@
                     android:layout_height="wrap_content"
                     app:barrierAllowsGoneWidgets="false"
                     app:barrierDirection="bottom"
-                    app:constraint_referenced_ids="pagerContainer,dotIndicator,llTopTools" />
-
-                <!-- Thin divider just above the ratio chips (Ajay 2026-12-12) -->
-                <View
-                    android:id="@+id/ratioTopDivider"
-                    android:layout_width="match_parent"
-                    android:layout_height="0.5dp"
-                    android:layout_marginTop="@dimen/_6sdp"
-                    android:background="#2A2A30"
-                    app:layout_constraintTop_toBottomOf="@id/railBottomBarrier" />
+                    app:constraint_referenced_ids="pagerContainer,ratioTopDivider,dotIndicator,llTopTools" />
 
                 <!-- Ratio chips -->
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -612,7 +613,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_6sdp"
                     android:paddingHorizontal="@dimen/_9sdp"
-                    app:layout_constraintTop_toBottomOf="@id/ratioTopDivider">
+                    app:layout_constraintTop_toBottomOf="@id/railBottomBarrier">
 
                     <LinearLayout
                         android:id="@+id/ratioScrollView"

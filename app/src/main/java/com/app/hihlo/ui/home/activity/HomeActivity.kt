@@ -438,6 +438,10 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.navBarSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight
         }
+        // Fixed glass strip behind the phone's buttons, same height as the spacer.
+        binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
+            height = spacerHeight
+        }
     }
 
     private fun getSystemNavBarHeight(): Int {
@@ -869,12 +873,14 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         scrollBarHidden = hidden
         val bar = binding.clBottomBar
         bar.animate().cancel()
-        // Ajay 2026-12-12: only the tabs slide away. The glass strip behind the phone's own
-        // buttons (navBarSpacer, nav-bar height, 70% black) stays, so the feed always shows
-        // through that strip darkened, exactly like his reference screenshot.
-        val keep = binding.navBarSpacer.height
+        // Ajay 2026-12-12 (fixes PR 113): the WHOLE bar slides down out of the screen and fades,
+        // so no tab icon is ever left on top of the phone's recents/home/back buttons (PR 113
+        // moved it by height - spacer, which parked the tabs exactly over the system buttons).
+        // The glass behind the system buttons is navGlassStrip, which never moves and sits
+        // above the bar, so the tabs slide away behind it.
         bar.animate()
-            .translationY(if (hidden) (bar.height - keep).coerceAtLeast(0).toFloat() else 0f)
+            .translationY(if (hidden) bar.height.toFloat() else 0f)
+            .alpha(if (hidden) 0f else 1f)
             .setDuration(200)
             .start()
     }
@@ -971,6 +977,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         scrollBarHidden = false
         binding.clBottomBar.animate().cancel()
         binding.clBottomBar.translationY = 0f
+        binding.clBottomBar.alpha = 1f
         binding.clBottomBar.isVisible = true
         binding.vBottomNavDivider.isVisible = false
         binding.clTabsContainer.isVisible = true
@@ -982,6 +989,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         scrollBarHidden = false
         binding.clBottomBar.animate().cancel()
         binding.clBottomBar.translationY = 0f
+        binding.clBottomBar.alpha = 1f
         binding.vBottomNavDivider.isVisible = false
         binding.clTabsContainer.isVisible = false
         binding.clBottomBar.isVisible = true

@@ -1571,6 +1571,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         setVis(b.flRightAction, hasText || !ownPost)
         setVis(b.ivCommentGift, !hasText && !ownPost)
         setVis(b.ivCommentSend, hasText)
+        // Ajay 2026-12-13 (his typing screenshot): with text the photo hides and the box runs
+        // from the left edge (goneMarginStart 11sdp); clearing the text brings the photo back.
+        setVis(b.userImageCardView, !hasText)
         setVis(b.llQuickEmojis, active && !hasText)
     }
 
@@ -1988,23 +1991,49 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    /** Hint always on ONE line (Ajay 2026-12-11): while the box is empty it does not wrap. */
+    /**
+     * Hint always on ONE line (Ajay 2026-12-11): while the box is empty it does not wrap.
+     * Ajay 2026-12-13: the box must keep its one-line height when tapped / focused / typed in,
+     * and grow only once the text really wraps to a 2nd line (Instagram). While the text is one
+     * line the EditText has a fixed height = the pill's one-line height, so nothing (focus,
+     * cursor, hint, an emoji's taller font) can make it taller. From 2 lines it wraps (max 4).
+     */
     private fun keepHintOneLine(et: android.widget.EditText) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            // An emoji must not make the line taller than plain text.
+            et.isFallbackLineSpacing = false
+        }
+        val pill = et.parent as? View
+        fun lockHeight() {
+            val oneLine = (pill?.minimumHeight ?: 0)
+            if (oneLine <= 0) return
+            val lines = if (et.layout != null) et.lineCount else 1
+            val want = if (et.text.isNullOrEmpty() || lines <= 1) oneLine else ViewGroup.LayoutParams.WRAP_CONTENT
+            val lp = et.layoutParams ?: return
+            if (lp.height != want) {
+                lp.height = want
+                et.layoutParams = lp
+            }
+        }
         fun apply() {
             val empty = et.text.isNullOrEmpty()
             et.setHorizontallyScrolling(empty)
             et.maxLines = if (empty) 1 else 4
         }
         apply()
+        lockHeight()
         et.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 val wasEmpty = et.maxLines == 1
-                if (wasEmpty == s.isNullOrEmpty()) return
-                apply()
+                if (wasEmpty != s.isNullOrEmpty()) apply()
+                lockHeight()
+                // Line count is final after the next layout (wrap on width).
+                et.post { lockHeight() }
             }
         })
+        et.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> lockHeight() }
     }
 
     /** Light blur of the screen behind the sheet (Ajay 2026-12-11). Android 12+ only. */

@@ -8,5 +8,6 @@
         a smaller sp. Change only these two values to tune every post and Clip at once.
     -->
     <dimen name="post_header_name_text">14sp</dimen>
-    <dimen name="post_header_sub_text">12.5sp</dimen>
+    <!-- Ajay 2026-12-13: city, country + time 9% smaller (12.5 to 11.4sp), pin/clock icons 9.5dp. -->
+    <dimen name="post_header_sub_text">11.4sp</dimen>
 </resources>

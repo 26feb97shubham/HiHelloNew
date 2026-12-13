@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One profile details chip (reference 2026-12-08): "Male", pin + "Delhi, India", "Art".
+     Ajay 2026-12-13: whole chip 15% smaller (text 16 to 13.5sp, height 25 to 21sdp, padding, icon).
      The icon is hidden when the item has none (image 0). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -11,22 +12,22 @@
     <FrameLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingEnd="@dimen/_6sdp">
+        android:paddingEnd="@dimen/_5sdp">
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/_25sdp"
+            android:layout_height="@dimen/_21sdp"
             android:background="@drawable/bg_profile_detail_chip"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/_11sdp"
-            android:paddingEnd="@dimen/_11sdp">
+            android:paddingStart="@dimen/_9sdp"
+            android:paddingEnd="@dimen/_9sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/image"
-                android:layout_width="@dimen/_11sdp"
-                android:layout_height="@dimen/_11sdp"
-                android:layout_marginEnd="@dimen/_5sdp"
+                android:layout_width="@dimen/_9sdp"
+                android:layout_height="@dimen/_9sdp"
+                android:layout_marginEnd="@dimen/_4sdp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_location_pin"
                 app:tint="#E4E4E7" />
@@ -39,7 +40,7 @@
                 android:maxLines="1"
                 android:textColor="#E4E4E7"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="16sp"
+                android:textSize="13.5sp"
                 android:includeFontPadding="false"/>
         </LinearLayout>
     </FrameLayout>

@@ -132,8 +132,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/locationIcon"
-                        android:layout_width="@dimen/_8sdp"
-                        android:layout_height="@dimen/_8sdp"
+                        android:layout_width="9.5dp"
+                        android:layout_height="9.5dp"
                         android:src="@drawable/ic_location_pin"
                         app:tint="#CCCCCC" />
 
@@ -141,7 +141,7 @@
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_2sdp"
+                        android:layout_marginStart="2.4dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
@@ -152,9 +152,9 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/timeIcon"
-                        android:layout_width="@dimen/_8sdp"
-                        android:layout_height="@dimen/_8sdp"
-                        android:layout_marginStart="@dimen/_3sdp"
+                        android:layout_width="9.5dp"
+                        android:layout_height="9.5dp"
+                        android:layout_marginStart="3.5dp"
                         android:src="@drawable/ic_watch_time"
                         app:tint="#CCCCCC" />
 
@@ -162,7 +162,7 @@
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_2sdp"
+                        android:layout_marginStart="2.4dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
@@ -229,7 +229,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="16sp"
+                android:textSize="14.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                 app:layout_goneMarginEnd="0dp"
@@ -252,7 +252,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/app_font_regular"
                 android:textColor="@color/white_FEFEFF"
-                android:textSize="16sp"
+                android:textSize="14.5sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -438,8 +438,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/giftImage"
-                    android:layout_width="@dimen/_20sdp"
-                    android:layout_height="@dimen/_20sdp"
+                    android:layout_width="@dimen/_24sdp"
+                    android:layout_height="@dimen/_24sdp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_clip_gift" />
             </LinearLayout>

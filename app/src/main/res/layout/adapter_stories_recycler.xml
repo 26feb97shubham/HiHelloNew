@@ -156,21 +156,23 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Name under the story: 12.5sp (Ajay 2026-12-13: 10% smaller so more of the name
+             fits before the "..."), 1sdp side margins; bottom padding +1sdp keeps the row height. -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_2sdp"
-            android:layout_marginEnd="@dimen/_2sdp"
+            android:layout_marginStart="@dimen/_1sdp"
+            android:layout_marginEnd="@dimen/_1sdp"
             android:ellipsize="end"
             android:fontFamily="@font/app_font_bold"
             android:gravity="center_horizontal"
             android:maxLines="1"
             android:paddingTop="@dimen/_6sdp"
-            android:paddingBottom="@dimen/_2sdp"
+            android:paddingBottom="@dimen/_3sdp"
             android:text="My Story"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="12.5sp"
             android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

@@ -2120,7 +2120,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         return Triple(topMargin, bottomMargin, horizMargin)
     }
 
-    private fun moveReelVideoUp(isMoreMode: Boolean = false) {
+    private fun moveReelVideoUp(isMoreMode: Boolean = false, instant: Boolean = false) {
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val density = displayMetrics.uiDensity
@@ -2172,15 +2172,17 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
         }
         animator.start()
+        if (instant) animator.end()
     }
 
-    private fun restoreReelVideo() {
+    private fun restoreReelVideo(instant: Boolean = false) {
+        if (_binding == null) return
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val density = displayMetrics.uiDensity
 
         val isMore = commentsBottomSheetFragment.arguments?.getBoolean("is_more_mode", false) ?: false
-        if (isMore) {
+        if (isMore || instant) {
             // Caption "more" (Ajay, 2026-12-09): the sheet only lies over the video, which
             // never moved or shrank. Closing it used to run the shrink-back animation from
             // margins of a 35% sheet, so the clip did a zoom-out. Now: no animation at all,
@@ -2398,11 +2400,19 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
         }
         commentsBottomSheetFragment.onDismissListener = {
-            restoreReelVideo()
+            // Sheet closed only to open a profile (Ajay 2026-12-13): no grow-back animation of
+            // the clip, it just goes behind the profile as it is.
+            if (RTVariable.COMMENT_LEAVING_FOR_PROFILE) {
+                RTVariable.COMMENT_LEAVING_FOR_PROFILE = false
+                restoreReelVideo(instant = true)
+            } else {
+                restoreReelVideo()
+            }
         }
 
         // Caption "more": no move-up, the sheet overlaps the video (Ajay, 2026-12-08).
-        if (!isMoreMode) moveReelVideoUp(isMoreMode)
+        // Back from a profile opened from the sheet: clip already small, no shrink animation.
+        if (!isMoreMode) moveReelVideoUp(isMoreMode, instant = RTVariable.COMMENT_REOPEN_STILL)
         if (::exoPlayer.isInitialized) {
             val isMuted = UserDataManager.isReelMute(requireContext())
             exoPlayer.volume = if (isMuted) 0f else 1f

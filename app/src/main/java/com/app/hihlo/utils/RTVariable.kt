@@ -64,6 +64,8 @@ object RTVariable {
     var COMMENT_REOPEN_STILL: Boolean = false
     /** ...and it was at full height (not just grown for the keyboard). */
     var COMMENT_REOPEN_FULL: Boolean = false
+    /** The sheet is going away only because a profile opens: screens skip their close animations. */
+    var COMMENT_LEAVING_FOR_PROFILE: Boolean = false
     var IS_CHAT_CLICKED: Boolean = false
     var IS_CHAT_OTHER: Boolean = false
     var IS_CHAT_SELF_OTHER: Boolean = false

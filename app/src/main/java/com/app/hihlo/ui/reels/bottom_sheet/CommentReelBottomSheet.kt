@@ -192,6 +192,16 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private var imeAnimating = false
     /** This phone gives keyboard animations: the global-layout fallback is then not needed. */
     private var sawImeAnimation = false
+    /** The keyboard is sliding DOWN right now (a close animation is running). */
+    private var closingIme = false
+    /** During that close the sheet's full -> half move follows the keyboard frame by frame. */
+    private var closeDrivesSheet = false
+    private var closeSheetFrom = 0f
+    /** Emoji row folding away with the keyboard: how far (px) it is folded now, and in total. */
+    private var emojiCollapsePx = 0f
+    private var emojiCollapseTotal = 0
+    /** Nav bar room under the comment bar (0 with gesture navigation). */
+    private var navOffsetPx = 0
     private fun keyboardOpenThresholdPx(): Int =
         (80f * (_binding?.root?.resources ?: return 0).displayMetrics.uiDensity).toInt()
     private var savedStatusBarHeight = 0
@@ -319,8 +329,27 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         val b = _binding ?: return
         if (arguments?.getBoolean("is_more_mode", false) == true) return
         val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
-        val ty = -currentKeyboardInset.toFloat() - (bs?.translationY ?: 0f)
+        // The nav-bar spacer under the bar now stays put (it used to vanish when the keyboard
+        // opened and come back on the very last frame of the close = a jump). The keyboard
+        // height already includes the nav bar, so only the part above it moves the bar.
+        val lift = (currentKeyboardInset - navOffsetPx).coerceAtLeast(0).toFloat()
+        val ty = -lift - (bs?.translationY ?: 0f) + emojiCollapsePx
         if (b.bottomLayout.translationY != ty) b.bottomLayout.translationY = ty
+        // Emoji row folding away on keyboard close: the bar's top (line + emojis) goes down by
+        // emojiCollapsePx while the photo / pill / gift row stays on the keyboard; the part that
+        // slides below the pill is clipped. Only translation, no layout per frame.
+        val pillTy = -emojiCollapsePx
+        if (b.llEditComment.translationY != pillTy) {
+            b.llEditComment.translationY = pillTy
+            b.userImageCardView.translationY = pillTy
+            b.flRightAction.translationY = pillTy
+        }
+        if (emojiCollapsePx > 0f && b.bottomLayout.width > 0) {
+            val keep = (b.bottomLayout.height - emojiCollapsePx.toInt()).coerceAtLeast(0)
+            b.bottomLayout.clipBounds = android.graphics.Rect(0, 0, b.bottomLayout.width, keep)
+        } else if (b.bottomLayout.clipBounds != null) {
+            b.bottomLayout.clipBounds = null
+        }
     }
 
     private fun isGestureNavigation(): Boolean {
@@ -545,12 +574,16 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             )
         }
 
+        navOffsetPx = navOffset
         syncBarPosition()
-        setNavSpacer(b, if (currentKeyboardInset > 0) 0 else navOffset)
-        // The list's bottom room for the keyboard is a layout change: set it once the keyboard
-        // has settled, not on each frame of its slide.
+        setNavSpacer(b, navOffset)
+        // The list runs on behind the comment bar (Ajay 2026-12-13), so the bar growing or
+        // shrinking (emoji row) never re-sizes the list; its bottom padding keeps the last
+        // comment above the bar and the keyboard. That padding is a layout change: set it once
+        // the keyboard has settled, not on each frame of its slide.
         if (!imeAnimating) {
-            val listPad = if (currentKeyboardInset > 0) currentKeyboardInset else 0
+            val lift = (currentKeyboardInset - navOffset).coerceAtLeast(0)
+            val listPad = b.bottomLayout.height + lift
             if (b.commentsRecycler.paddingBottom != listPad) b.commentsRecycler.setPadding(0, 0, 0, listPad)
         }
     }
@@ -1224,7 +1257,11 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             // The keyboard counts as open only once it is really up (not the first frames of
             // its slide-in, which report 0 and used to send the sheet straight back down).
             if (keyboardOffset > keyboardOpenThresholdPx()) keyboardSeenOpen = true
-            if (keyboardOffset > 0 && !isFullBox) {
+            // Only while the keyboard is coming UP. Ajay 2026-12-13 (laggy close): the close
+            // animation also reports keyboard > 0 on every frame until the end, and right after
+            // the sheet started going back to half this line grew it to full again; then at the
+            // end it went to half a second time. That up-down fight was the lag.
+            if (keyboardOffset > 0 && !isFullBox && !closingIme) {
                 grewForKeyboard = true
                 toggleSheetSize(true)
             } else if (keyboardOffset == 0 && keyboardSeenOpen && !emojiSheetOpen) {
@@ -1293,9 +1330,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                                 grewForKeyboard = true
                                 toggleSheetSize(true)
                             }
-                        } else if (keyboardSeenOpen && !emojiSheetOpen && grewForKeyboard) {
-                            grewForKeyboard = false
-                            if (isFullBox) toggleSheetSize(false)
+                        } else if (keyboardSeenOpen && !emojiSheetOpen) {
+                            beginKeyboardClose()
                         }
                         return bounds
                     }
@@ -1304,9 +1340,12 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                         insets: WindowInsetsCompat,
                         runningAnimations: MutableList<WindowInsetsAnimationCompat>
                     ): WindowInsetsCompat {
-                        if (runningAnimations.none { isIme(it) }) return insets
+                        val ime = runningAnimations.firstOrNull { isIme(it) } ?: return insets
                         val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
                         val navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                        // Close: sheet half move + emoji row fold use the keyboard's own
+                        // progress and curve, so everything moves as one piece.
+                        if (closingIme) stepKeyboardClose(ime.interpolatedFraction)
                         applyKeyboardInsets(imeHeight, navHeight)
                         return insets
                     }
@@ -1320,10 +1359,17 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                         val navHeight = root?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
                         if (imeHeight > keyboardOpenThresholdPx()) keyboardSeenOpen = true
                         val wasOpen = keyboardSeenOpen
+                        val wasClosing = closingIme
+                        closingIme = false
                         applyKeyboardInsets(imeHeight, navHeight)
-                        // Closed: leave typing mode now (the 220 ms wait was for the old
-                        // multi-listener readings, not needed once the slide has ended).
-                        if (imeHeight == 0 && wasOpen && !emojiSheetOpen) confirmKeyboardClosed(0L)
+                        val closed = imeHeight == 0 && !imeVisibleNow()
+                        if (wasClosing) {
+                            endKeyboardClose(closed && !emojiSheetOpen)
+                        } else if (closed && wasOpen && !emojiSheetOpen) {
+                            // Closed: leave typing mode now (the 220 ms wait was for the old
+                            // multi-listener readings, not needed once the slide has ended).
+                            confirmKeyboardClosed(0L)
+                        }
                     }
                 }
             )
@@ -1386,6 +1432,89 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         }
         closeCheck = check
         root.postDelayed(check, delayMs)
+    }
+
+    /**
+     * Keyboard starts sliding down (Ajay 2026-12-13: "lag karke band hota hai"). Before, the
+     * sheet's half move ran on its own 240 ms timer, was then undone by the next keyboard frame
+     * (see applyKeyboardInsets), and the emoji row, nav spacer and list padding all changed on
+     * the last frame or 1 message later. Now everything is set up here and then follows the
+     * keyboard's own progress in stepKeyboardClose(); layout changes wait for endKeyboardClose().
+     */
+    private fun beginKeyboardClose() {
+        val b = _binding ?: return
+        closingIme = true
+        closeCheck?.let { b.root.removeCallbacks(it) }
+        closeCheck = null
+        // Sheet back to half together with the keyboard (only if it grew for the keyboard).
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        closeDrivesSheet = false
+        if (grewForKeyboard && isFullBox && bs != null && savedFullSheetHeight > 0 && savedHalfSheetHeight > 0) {
+            sheetAnimator?.cancel()
+            sheetAnimator = null
+            setSheetLayoutHeight(bs, b, savedFullSheetHeight)
+            closeSheetFrom = bs.translationY
+            grewForKeyboard = false
+            isFullBox = false
+            closeDrivesSheet = true
+        }
+        // The emoji row goes away when the box is empty: fold it with the keyboard.
+        val row = b.llQuickEmojis
+        emojiCollapseTotal = if (row.visibility == View.VISIBLE && b.commentReplyEdittext.text.isNullOrBlank()) {
+            val lp = row.layoutParams as? ViewGroup.MarginLayoutParams
+            row.height + (lp?.topMargin ?: 0) + (lp?.bottomMargin ?: 0)
+        } else 0
+        emojiCollapsePx = 0f
+    }
+
+    private fun stepKeyboardClose(fraction: Float) {
+        val b = _binding ?: return
+        val f = fraction.coerceIn(0f, 1f)
+        if (closeDrivesSheet) {
+            val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            if (bs != null) {
+                val delta = (savedFullSheetHeight - savedHalfSheetHeight).toFloat()
+                val t = closeSheetFrom + (delta - closeSheetFrom) * f
+                bs.translationY = t
+                val visible = savedFullSheetHeight - t
+                onSlideCallback?.invoke(0f, savedScreenHeight - visible, visible)
+            }
+        }
+        if (emojiCollapseTotal > 0) {
+            emojiCollapsePx = emojiCollapseTotal * f
+            // Fade out in the first part of the slide so it is gone before it reaches the pill.
+            b.llQuickEmojis.alpha = (1f - f * 1.8f).coerceIn(0f, 1f)
+        }
+        syncBarPosition()
+    }
+
+    /** Keyboard slide over: one layout pass at the final state, in the same frame. */
+    private fun endKeyboardClose(closed: Boolean) {
+        val b = _binding ?: return
+        val bs = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        closeCheck?.let { b.root.removeCallbacks(it) }
+        closeCheck = null
+        emojiCollapsePx = 0f
+        emojiCollapseTotal = 0
+        b.llQuickEmojis.alpha = 1f
+        if (closed) {
+            keyboardSeenOpen = false
+            typingMode = false
+            b.commentReplyEdittext.clearFocus()
+            syncPlainBar()
+            if (closeDrivesSheet && bs != null) {
+                setSheetLayoutHeight(bs, b, savedHalfSheetHeight)
+                bs.translationY = 0f
+                onSlideCallback?.invoke(0f, (savedScreenHeight - savedHalfSheetHeight).toFloat(), savedHalfSheetHeight.toFloat())
+            }
+        } else if (closeDrivesSheet && bs != null) {
+            // The keyboard came back up before it finished closing: stay full.
+            bs.translationY = 0f
+            isFullBox = true
+            grewForKeyboard = true
+        }
+        closeDrivesSheet = false
+        updateBottomLayoutPosition()
     }
 
     private fun openFullEmojiSheet() {
@@ -1636,11 +1765,49 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             UserDataManager.postCommentIsShow(ctx, true)
             UserDataManager.setCommentToScroll(ctx, true)
         }
+        if (leavingForProfile) return
+        leavingForProfile = true
         RTVariable.COMMENT_REOPEN_STILL = true
         RTVariable.COMMENT_REOPEN_FULL = isFullBox && !grewForKeyboard
+        RTVariable.COMMENT_LEAVING_FOR_PROFILE = true
         // Leave without the slide-down too: the profile simply replaces the screen.
-        dialog?.window?.setWindowAnimations(R.style.Animation_NoAnimation)
-        dismiss()
+        //
+        // Ajay 2026-12-13, the sheet still slid down on a profile tap: setWindowAnimations()
+        // only reaches the window manager on the dialog's NEXT layout pass, but dismiss() removed
+        // the window right away (removeViewImmediate), so the system still played the old
+        // slide-down exit animation. Now: switch the animation off, wait until that layout pass
+        // has really run (pre-draw), and only then open the profile and remove the sheet.
+        val window = dialog?.window
+        window?.setWindowAnimations(R.style.Animation_NoAnimation)
+        val decor = window?.decorView
+        if (decor == null || !decor.isAttachedToWindow) {
+            navigateToProfile(nav, userId)
+            return
+        }
+        var done = false
+        val go = Runnable {
+            if (done) return@Runnable
+            done = true
+            navigateToProfile(nav, userId)
+        }
+        decor.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnPreDrawListener(this)
+                decor.post(go)
+                return true
+            }
+        })
+        decor.invalidate()
+        // Safety net if no frame comes (should not happen): never leave the tap doing nothing.
+        decor.postDelayed(go, 150)
+    }
+
+    /** Set once a profile is opening from this sheet, so a double tap opens it once. */
+    private var leavingForProfile = false
+
+    private fun navigateToProfile(nav: androidx.navigation.NavController, userId: Int) {
+        // Open the profile first and take the sheet away right after (the navigation's own
+        // fragment change runs first), so the sheet does not vanish before the profile is there.
         try {
             when (RTVariable.bottom_page) {
                 0 -> nav.navigate(HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", userId.toString()))
@@ -1663,6 +1830,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 Log.e("onMentionClick", "profile navigation failed", e2)
             }
         }
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (isAdded) dismissAllowingStateLoss()
+        }
     }
 
     /**
@@ -1671,6 +1841,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
      * slide animation is put back right after, so closing the sheet still slides down.
      */
     private fun reopenStillAfterProfile(dialog: Dialog) {
+        RTVariable.COMMENT_LEAVING_FOR_PROFILE = false
         if (!RTVariable.COMMENT_REOPEN_STILL) return
         RTVariable.COMMENT_REOPEN_STILL = false
         if (RTVariable.COMMENT_REOPEN_FULL) arguments?.putBoolean("start_expanded", true)

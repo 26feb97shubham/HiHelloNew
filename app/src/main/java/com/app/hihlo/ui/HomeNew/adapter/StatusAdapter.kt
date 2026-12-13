@@ -2,6 +2,7 @@ package com.app.hihlo.ui.HomeNew.adapter
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.widget.TextView
 import android.widget.ImageView
 import android.util.Log
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -46,19 +48,6 @@ class StatusAdapter(
         if (list.isNotEmpty()) notifyItemChanged(0, PAYLOAD_UPLOAD_PROGRESS)
     }
 
-    // "Uploading", "Uploading.", "Uploading..", "Uploading..." like the design.
-    private var dots = 0
-    private var dotsTarget: TextView? = null
-    private val dotsTick = object : Runnable {
-        override fun run() {
-            val state = uploadState ?: return
-            val label = dotsTarget ?: return
-            dots = (dots + 1) % 4
-            label.text = labelFor(state) + ".".repeat(dots)
-            mainHandler.postDelayed(this, 450)
-        }
-    }
-
     fun setUploadState(state: BackgroundUploadManager.State.Active?) {
         if (uploadState == state) return
         uploadState = state
@@ -83,15 +72,18 @@ class StatusAdapter(
         if (state.phase == BackgroundUploadManager.Phase.CONVERTING) "Converting" else "Uploading"
 
     /**
-     * Idle: photo, "+" and the "Upload" pill.
-     * Running: photo dimmed with a purple tint, percentage in the middle,
-     * gradient ring filling, "+" hidden, pill says "Uploading..." (animated).
+     * Idle: photo, "+" (only when there is no own story yet, like Instagram) and the
+     * normal "Upload" pill.
+     * Running: photo dimmed with a purple tint, percentage in the middle, gradient
+     * ring filling, "+" hidden. The pill keeps its exact idle width and shows
+     * "Uploading" / "Converting" with a small progress ring in place of the upload
+     * icon, so the stories row never shifts while the text changes.
      * Just finished: full glowing ring at 100% for a moment.
      */
     private fun bindUploadState(holder: ViewHolder) {
         val b = holder.binding
         val state = uploadState
-        mainHandler.removeCallbacks(dotsTick)
+        val hasOwnStory = list.firstOrNull()?.isStoriesUploaded == true
         when {
             state != null -> {
                 val percent = state.percent.coerceIn(0, 100)
@@ -101,11 +93,8 @@ class StatusAdapter(
                 b.myStoryUploadProgress.setProgress(percent)
                 b.tvMyStoryUploadPercent.isVisible = true
                 b.tvMyStoryUploadPercent.text = "$percent%"
-                b.tvUploadLabel.text = labelFor(state) + ".".repeat(dots)
-                b.ivUploadIcon.isVisible = false
+                showPillProgress(b, labelFor(state), percent, glowing = false)
                 setDpTinted(b.myStoryImageView, true)
-                dotsTarget = b.tvUploadLabel
-                mainHandler.postDelayed(dotsTick, 450)
             }
             completedFlash -> {
                 b.plusBottomRight.isVisible = false
@@ -114,22 +103,122 @@ class StatusAdapter(
                 b.myStoryUploadProgress.glowing = true
                 b.tvMyStoryUploadPercent.isVisible = true
                 b.tvMyStoryUploadPercent.text = "100%"
-                b.tvUploadLabel.text = "Uploaded"
-                b.ivUploadIcon.isVisible = false
+                showPillProgress(b, "Uploaded", 100, glowing = true)
                 setDpTinted(b.myStoryImageView, true)
             }
             else -> {
-                b.plusBottomRight.isVisible = true
+                b.plusBottomRight.isVisible = !hasOwnStory
                 b.myStoryUploadProgress.isVisible = false
                 b.myStoryUploadProgress.glowing = false
                 b.myStoryUploadProgress.setProgress(0, animate = false)
                 b.tvMyStoryUploadPercent.isVisible = false
-                b.tvUploadLabel.text = "Upload"
-                b.ivUploadIcon.isVisible = true
+                showPillIdle(b)
                 setDpTinted(b.myStoryImageView, false)
-                dots = 0
             }
         }
+    }
+
+    /** The normal "Upload" pill, exactly as designed (wrap_content, 14sp, upload icon). */
+    private fun showPillIdle(b: AdapterStoriesRecyclerBinding) {
+        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, PILL_TEXT_SP)
+        b.tvUploadLabel.text = "Upload"
+        b.ivUploadIcon.isVisible = true
+        b.uploadPillRing.isVisible = false
+        b.uploadPillRing.glowing = false
+        b.uploadPillRing.setProgress(0, animate = false)
+        val lp = b.uploadLayout.layoutParams
+        if (lp.width != ViewGroup.LayoutParams.WRAP_CONTENT ||
+            lp.height != ViewGroup.LayoutParams.WRAP_CONTENT
+        ) {
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            b.uploadLayout.layoutParams = lp
+        }
+    }
+
+    /**
+     * Status inside the pill without ever changing its size: the width is locked to
+     * the idle "Upload" pill's width, the ring takes the icon's place (same size) and
+     * the text size is picked once so the LONGEST word fits, so "Uploading" and
+     * "Converting" use the same size and nothing moves when the phase changes.
+     */
+    private fun showPillProgress(
+        b: AdapterStoriesRecyclerBinding,
+        label: String,
+        percent: Int,
+        glowing: Boolean
+    ) {
+        val pillWidth = idlePillWidth(b)
+        val lp = b.uploadLayout.layoutParams
+        if (lp.width != pillWidth || lp.height != cachedIdleHeight) {
+            // Lock BOTH sides: a smaller status text must not make the pill thinner.
+            lp.width = pillWidth
+            lp.height = cachedIdleHeight
+            b.uploadLayout.layoutParams = lp
+        }
+        val ringLp = b.uploadPillRing.layoutParams as ViewGroup.MarginLayoutParams
+        val labelLp = b.tvUploadLabel.layoutParams as ViewGroup.MarginLayoutParams
+        val available = pillWidth - b.uploadLayout.paddingStart - b.uploadLayout.paddingEnd -
+            labelLp.marginStart - labelLp.marginEnd -
+            ringLp.width - ringLp.marginStart - ringLp.marginEnd
+        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, fittingTextPx(b.tvUploadLabel, available))
+        b.tvUploadLabel.text = label
+        b.ivUploadIcon.isVisible = false
+        b.uploadPillRing.isVisible = true
+        if (!ringStyled) {
+            b.uploadPillRing.setStrokeWidthDp(RING_STROKE_DP)
+            ringStyled = true
+        }
+        b.uploadPillRing.glowing = glowing
+        b.uploadPillRing.setProgress(percent)
+    }
+
+    private var ringStyled = false
+    private var cachedIdleWidth = 0
+    private var cachedIdleHeight = ViewGroup.LayoutParams.WRAP_CONTENT
+
+    /** Width of the pill showing "Upload" + icon at 14sp (measured, never guessed). */
+    private fun idlePillWidth(b: AdapterStoriesRecyclerBinding): Int {
+        if (cachedIdleWidth > 0) return cachedIdleWidth
+        val oldText = b.tvUploadLabel.text
+        val oldSize = b.tvUploadLabel.textSize
+        val iconWasVisible = b.ivUploadIcon.isVisible
+        val ringWasVisible = b.uploadPillRing.isVisible
+        val lp = b.uploadLayout.layoutParams
+        val oldWidth = lp.width
+        val oldHeight = lp.height
+        lp.width = ViewGroup.LayoutParams.WRAP_CONTENT
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, PILL_TEXT_SP)
+        b.tvUploadLabel.text = "Upload"
+        b.ivUploadIcon.isVisible = true
+        b.uploadPillRing.isVisible = false
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        b.uploadLayout.measure(unspecified, unspecified)
+        cachedIdleWidth = b.uploadLayout.measuredWidth
+        cachedIdleHeight = b.uploadLayout.measuredHeight
+        lp.width = oldWidth
+        lp.height = oldHeight
+        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, oldSize)
+        b.tvUploadLabel.text = oldText
+        b.ivUploadIcon.isVisible = iconWasVisible
+        b.uploadPillRing.isVisible = ringWasVisible
+        return cachedIdleWidth
+    }
+
+    /** Largest text size (<= 14sp, >= 8sp) at which every status word fits [availablePx]. */
+    private fun fittingTextPx(label: TextView, availablePx: Int): Float {
+        val metrics = label.resources.displayMetrics
+        var px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, PILL_TEXT_SP, metrics)
+        val minPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 8f, metrics)
+        val paint = Paint(label.paint)
+        while (px > minPx) {
+            paint.textSize = px
+            val widest = STATUS_WORDS.maxOf { paint.measureText(it) }
+            if (widest <= availablePx) break
+            px -= 0.5f
+        }
+        return px.coerceAtLeast(minPx)
     }
 
     private fun setDpTinted(view: ImageView, tinted: Boolean) {
@@ -366,6 +455,13 @@ class StatusAdapter(
 
     companion object {
         private const val PAYLOAD_UPLOAD_PROGRESS = "upload_progress"
+
+        /** Idle "Upload" text size, same as android:textSize in the layout. */
+        private const val PILL_TEXT_SP = 14f
+        private const val RING_STROKE_DP = 2f
+
+        /** Every word the pill can show while busy; the text size fits the widest. */
+        private val STATUS_WORDS = listOf("Uploading", "Converting", "Uploaded")
 
         /** getSelectedTheStory type: open the "Adding to story" upload screen. */
         const val OPEN_UPLOAD_PREVIEW = 4

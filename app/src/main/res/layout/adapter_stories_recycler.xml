@@ -107,13 +107,17 @@
             app:layout_constraintStart_toStartOf="@id/myStoryGradient"
             app:layout_constraintTop_toTopOf="@id/myStoryGradient" />
 
-        <!-- Converting / uploading percentage in the middle of the blurred DP -->
+        <!-- Converting / uploading percentage, exactly centred on the DP: the view fills the
+             same box as the photo and centres the text in it (no font padding offset). -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvMyStoryUploadPercent"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:elevation="@dimen/_2sdp"
             android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:shadowColor="#99000000"
             android:shadowRadius="4"
             android:textColor="@color/white"
@@ -124,22 +128,24 @@
             app:layout_constraintStart_toStartOf="@id/myStoryGradient"
             app:layout_constraintTop_toTopOf="@id/myStoryGradient" />
 
+        <!-- Instagram-style "+" badge on the bottom-right corner of the My Story avatar.
+             Only shown while you have no active story and nothing is uploading. -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/plusBottomRight"
-            android:layout_width="@dimen/_19sdp"
-            android:layout_height="@dimen/_19sdp"
-            android:layout_marginBottom="@dimen/_16sdp"
-            android:background="@drawable/bg_story_plus_button"
+            android:layout_width="@dimen/_18sdp"
+            android:layout_height="@dimen/_18sdp"
+            android:layout_marginEnd="@dimen/_2sdp"
+            android:layout_marginBottom="@dimen/_2sdp"
+            android:background="@drawable/bg_story_plus_badge"
             android:elevation="@dimen/_2sdp"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
+            app:layout_constraintBottom_toBottomOf="@id/avatarSlot"
+            app:layout_constraintEnd_toEndOf="@id/avatarSlot">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivPlusIcon"
-                android:layout_width="@dimen/_12sdp"
-                android:layout_height="@dimen/_12sdp"
+                android:layout_width="@dimen/_13sdp"
+                android:layout_height="@dimen/_13sdp"
                 android:padding="0dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_plus_white_bold"
@@ -205,6 +211,15 @@
                 android:scaleType="centerInside"
                 android:src="@drawable/story_upload_icon"
                 app:tint="@color/white" />
+
+            <!-- Small progress ring that replaces the upload icon while converting /
+                 uploading. Same size as the icon, so the pill never changes height. -->
+            <com.app.hihlo.upload.GradientRingProgressView
+                android:id="@+id/uploadPillRing"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:visibility="gone" />
 
         </LinearLayout>
 

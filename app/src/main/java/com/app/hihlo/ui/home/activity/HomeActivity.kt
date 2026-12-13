@@ -868,7 +868,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      * keep the bar fixed (the video sits above it).
      */
     fun setHomeBottomBarHidden(hidden: Boolean) {
-        if (hidden && (overlayBar != true || !binding.clTabsContainer.isVisible)) return
+        // Ajay 2026-12-13: the bar never hides on scroll any more (Instagram keeps it still).
+        if (hidden) return
         if (scrollBarHidden == hidden) return
         scrollBarHidden = hidden
         val bar = binding.clBottomBar
@@ -886,13 +887,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     /** Scroll step from any page list: dy > 0 = content moving up (scrolling down). */
+    @Suppress("UNUSED_PARAMETER")
     fun onPageScrolled(scroller: View, dy: Int) {
-        val atTop = !scroller.canScrollVertically(-1)
-        when {
-            atTop -> setHomeBottomBarHidden(false)
-            dy > 6 -> setHomeBottomBarHidden(true)
-            dy < -6 -> setHomeBottomBarHidden(false)
-        }
+        // Ajay 2026-12-13 (replaces the 2026-12-11 hide-on-scroll): like Instagram, the floating
+        // bottom bar stays still while pages scroll. Only make sure it is showing.
+        setHomeBottomBarHidden(false)
     }
 
     /** Hooks a page's vertical list / scroll view once so its scrolling moves the bar. */

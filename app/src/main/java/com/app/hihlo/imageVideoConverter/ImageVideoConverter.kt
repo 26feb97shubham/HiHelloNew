@@ -2659,16 +2659,38 @@ class ImageVideoConverter : AppCompatActivity() {
                     border.viewTreeObserver.removeOnPreDrawListener(this)
                     // On this first pass the 0dp card fills all the free height.
                     val freeH = border.height.takeIf { it > 0 } ?: Int.MAX_VALUE
-                    val (w, h) = com.app.hihlo.utils.StoryCardLayout.captionPreviewSize(this@ImageVideoConverter, ratio, freeH)
+                    // Ajay 2026-12-13: Story and Clip caption pages = the Post caption page.
+                    // Same preview area as a single post (the height of a full-width 4:3 card,
+                    // capped by the free space); the card keeps its own ratio (9:16) at that
+                    // height, centred. Caption box like the post page: ~200dp, smaller only
+                    // when the phone has no room above Upload.
+                    val d = resources.displayMetrics.uiDensity
+                    val screenW = resources.displayMetrics.widthPixels
+                    val ring = 2 * (3 * d)
+                    val areaW = screenW - 2 * (12 * d)
+                    val zoneH = minOf(((areaW - ring) * 3f / 4f + ring).toInt(), freeH)
+                    var h = zoneH.toFloat()
+                    var w = (h - ring) * ratio + ring
+                    if (w > areaW) {
+                        w = areaW
+                        h = (w - ring) / ratio + ring
+                    }
                     (border.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
                         lp.dimensionRatio = null
-                        lp.width = w
-                        lp.height = h
+                        lp.width = w.toInt()
+                        lp.height = h.toInt()
                         border.layoutParams = lp
                     }
-                    // The caption box takes all the height left above Upload (never over it).
-                    com.app.hihlo.utils.StoryCardLayout.growCaptionBox(
-                        dialogView.findViewById(R.id.captionBox), dialogView.findViewById(R.id.btnUpload))
+                    val box = dialogView.findViewById<View>(R.id.captionBox)
+                    val up = dialogView.findViewById<View>(R.id.btnUpload)
+                    box?.post {
+                        if (up == null) return@post
+                        val a = IntArray(2); val b = IntArray(2)
+                        box.getLocationOnScreen(a); up.getLocationOnScreen(b)
+                        val room = b[1] - (16 * d).toInt() - a[1]
+                        val want = minOf((200 * d).toInt(), room).coerceAtLeast((88 * d).toInt())
+                        if (box.layoutParams.height != want) box.layoutParams = box.layoutParams.apply { height = want }
+                    }
                     return false
                 }
             })

@@ -25,7 +25,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 /**
- * Gift sheet (Ajay design 2026-12-12): creator header, info box, coin balance + Add,
+ * Gift sheet (Ajay design 2026-12-12; header + message box per screenshot 2026-12-13): creator header, message box, coin balance + Add,
  * 4-column gift grid, quantity stepper and "Send {gift} · {total} coins".
  * Built in code. Creator details come from [setCreator] (optional).
  * Opens fully expanded to its content height (no peek, no scroll); scrolls only on screens too short for it.
@@ -45,7 +45,8 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         creatorName = name.orEmpty()
         creatorImage = image
         creatorVerified = verified
-        creatorLocation = listOf(city, country).filter { !it.isNullOrBlank() }.joinToString(", ")
+        // "Abhayapuri, INDIA" -> "Abhayapuri, India" (Ajay rule, PR 127).
+        creatorLocation = com.app.hihlo.utils.PlaceName.cityCountry(city, country)
     }
 
     private data class Gift(val emoji: String, val name: String, val price: Int)
@@ -68,15 +69,21 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
 
     private val RED = Color.parseColor("#FF3358")
     private val GREY = Color.parseColor("#9A9AA3")
+    // Location + support line grey, measured on Ajay's gift sheet screenshot (2026-12-13).
+    private val LIGHT_GREY = Color.parseColor("#C4C3C8")
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
     private fun round(color: Int, r: Float, stroke: Int = 0, strokeColor: Int = 0) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(r).toFloat()
         if (stroke > 0) setStroke(stroke, strokeColor)
     }
-    private fun text(t: String, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(requireContext()).apply {
+    private fun text(t: String, sp: Float, color: Int = Color.WHITE, bold: Boolean = false, medium: Boolean = false) = TextView(requireContext()).apply {
         text = t; setTextColor(color); textSize = sp
-        typeface = resources.getFont(if (bold) R.font.app_font_bold else R.font.app_font_regular)
+        typeface = resources.getFont(when {
+            bold -> R.font.app_font_bold
+            medium -> R.font.app_font_medium
+            else -> R.font.app_font_regular
+        })
     }
 
     private fun coinsLabel(n: Int): String {
@@ -137,8 +144,11 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
                 val r = dp(22f).toFloat()
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             }
-            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
+            setPadding(dp(16f), dp(5f), dp(16f), dp(16f))
         }
+        // Drag handle (Ajay screenshot 2026-12-13): 20 x 3dp grey pill, 5dp below the sheet top.
+        root.addView(View(ctx).apply { background = round(Color.parseColor("#525157"), 1.5f) },
+            LinearLayout.LayoutParams(dp(20f), dp(3f)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val scroll = androidx.core.widget.NestedScrollView(ctx).apply {
             isVerticalScrollBarEnabled = false
@@ -146,55 +156,75 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             isFillViewport = false
             addView(body, FrameLayout.LayoutParams(-1, -2))
         }
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(13.5f) })
 
-        // Header
+        // Header (Ajay screenshot 2026-12-13): 40dp avatar with a thin pink -> purple ring and a
+        // dark gap, name + blue tick, pin + "City, Country", round 30dp X on the right.
         val header = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val ring = FrameLayout(ctx).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#FF3358"), Color.parseColor("#3B5BFF"))).apply { shape = GradientDrawable.OVAL }
+                intArrayOf(Color.parseColor("#C9468C"), Color.parseColor("#6A4FD0"))).apply { shape = GradientDrawable.OVAL }
             setPadding(dp(2f), dp(2f), dp(2f), dp(2f))
         }
+        val gap = FrameLayout(ctx).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#1A1A1E")) }
+            setPadding(dp(1f), dp(1f), dp(1f), dp(1f))
+        }
         val avatar = ImageView(ctx)
-        ring.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        gap.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        ring.addView(gap, FrameLayout.LayoutParams(-1, -1))
         Glide.with(this).load(creatorImage).placeholder(R.drawable.profile_placeholder)
             .error(R.drawable.profile_placeholder).circleCrop().into(avatar)
         header.addView(ring, LinearLayout.LayoutParams(dp(40f), dp(40f)))
 
         val who = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val nameRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        nameRow.addView(text(creatorName.ifBlank { "Creator" }, 15.5f, bold = true).apply { maxLines = 1 })
+        nameRow.addView(text(creatorName.ifBlank { "Creator" }, 15f, bold = true).apply {
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(-2, -2))
         if (creatorVerified) nameRow.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_verified_badge) },
-            LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginStart = dp(4f) })
+            LinearLayout.LayoutParams(dp(13.5f), dp(13.5f)).apply { marginStart = dp(4f) })
         who.addView(nameRow)
         if (creatorLocation.isNotBlank()) {
             val loc = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            loc.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(GREY) },
-                LinearLayout.LayoutParams(dp(12f), dp(12f)))
-            loc.addView(text(creatorLocation, 12f, GREY).apply { setPadding(dp(3f), 0, 0, 0) })
-            who.addView(loc)
+            loc.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(LIGHT_GREY) },
+                LinearLayout.LayoutParams(dp(10f), dp(10f)))
+            loc.addView(text(creatorLocation, 11f, LIGHT_GREY).apply {
+                setPadding(dp(4f), 0, 0, 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            who.addView(loc, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2f) })
         }
-        who.addView(text("Send a gift to support this creator", 12.5f, GREY))
-        header.addView(who, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10f) })
+        header.addView(who, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(11f); marginEnd = dp(8f) })
         header.addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic_close); setColorFilter(Color.WHITE)
-            background = round(Color.parseColor("#2A2A30"), 16f)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#2B2A30")) }
             setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setOnClickListener { dismiss() }
         }, LinearLayout.LayoutParams(dp(30f), dp(30f)))
         body.addView(header)
 
-        // Info box
+        // Message box (Ajay screenshot 2026-12-13): pink gift in a muted pink circle, bold title,
+        // grey line and a white "Thank you" line with a small pink heart. Texts exactly as shown.
         val info = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = round(Color.parseColor("#232328"), 14f)
-            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP
+            background = round(Color.parseColor("#242328"), 14f)
+            setPadding(dp(8f), dp(6f), dp(12f), dp(12f))
         }
-        val nm = creatorName.ifBlank { "this creator" }
-        info.addView(text("Show some love to $nm", 14f, bold = true))
-        info.addView(text("Loved their content? Send a gift to appreciate their work and support their creative journey.", 12.5f, GREY))
-        info.addView(text("Your gift goes to $nm and helps them keep creating content you love.", 12.5f, GREY).apply { setPadding(0, dp(4f), 0, 0) })
-        body.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
+        info.addView(FrameLayout(ctx).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#4A1E2D")) }
+            addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_gift_filled_pink) },
+                FrameLayout.LayoutParams(dp(14f), dp(14f), Gravity.CENTER))
+        }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { topMargin = dp(3f) })
+        val lines = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        lines.addView(text("Send a gift to support this creator", 11.5f, bold = true))
+        lines.addView(text("Your support helps them create better content.", 9f, LIGHT_GREY))
+        val thanks = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        thanks.addView(text("Thank you for your support!", 9f, medium = true))
+        thanks.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_heart_filled_pink) },
+            LinearLayout.LayoutParams(dp(7.5f), dp(7.5f)).apply { marginStart = dp(4.5f) })
+        lines.addView(thanks, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2f) })
+        info.addView(lines, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6f) })
+        body.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
 
         // Choose a gift + balance
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -216,7 +246,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             }
         }, LinearLayout.LayoutParams(dp(20f), dp(20f)))
         row.addView(chip)
-        body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16f) })
+        body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
 
         // Grid
         val grid = GridLayout(ctx).apply { columnCount = 4 }

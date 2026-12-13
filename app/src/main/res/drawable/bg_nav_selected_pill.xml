@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Selected bottom-nav tab (Ajay reference 2026-12-10): dark rounded pill, 56x34dp, fully
+<!-- Selected bottom-nav tab (Ajay reference 2026-12-10): dark rounded pill, ~44x29dp (scaled with the 50dp bar, 2026-12-13), fully
      round ends, a little darker than the glass bar under it. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#A3000000" />
     <stroke android:width="0.8dp" android:color="#12FFFFFF" />
-    <corners android:radius="@dimen/_13sdp" />
+    <corners android:radius="@dimen/_11sdp" />
 </shape>

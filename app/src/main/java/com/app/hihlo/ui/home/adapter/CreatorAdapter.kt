@@ -128,18 +128,18 @@ class CreatorAdapter(
 
     /** Cover image (url or file) and its height / width ratio, or null when there is none. */
     private fun coverFor(context: Context, creator: Creator): Pair<Any, Float>? {
-        val remote = creator.cover_image?.trim()?.takeIf { it.isNotEmpty() }
-        if (remote != null) {
-            val ratio = creator.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
-                ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
-            return remote to ratio.coerceIn(1f, 1.4f)
-        }
+        // Your own card: the phone copy first (a cover you just picked may not be on the server yet).
         val myId = com.app.hihlo.preferences.Preferences
             .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(context, com.app.hihlo.preferences.LOGIN_DATA)
             ?.payload?.userId?.toString()
-        if (myId.isNullOrBlank() || creator.creator_id?.toString() != myId) return null
-        val local = com.app.hihlo.utils.CoverStore.load(context, myId) ?: return null
-        return local.file to local.ratio.coerceIn(1f, 1.4f)
+        if (!myId.isNullOrBlank() && creator.creator_id?.toString() == myId) {
+            com.app.hihlo.utils.CoverStore.load(context, myId)?.let { return it.file to it.ratio.coerceIn(1f, 1.4f) }
+        }
+        val remote = creator.cover_image?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+            ?: return null
+        val ratio = com.app.hihlo.utils.CoverSync.parseRatio(creator.cover_ratio) ?: 1f
+        return remote to ratio.coerceIn(1f, 1.4f)
     }
 
     fun Int.dpToPx(context: Context): Int {

@@ -24,7 +24,7 @@ data class UserDetailsX(
     val blockStatus: BlockStatus?=null,
     val profile_image: String?=null,
     // Profile cover image, once the backend sends one (no cover API yet, 2026-12-08).
-    @SerializedName("cover_image", alternate = ["coverImage", "cover_image_url", "coverImageUrl", "cover_photo", "coverPhoto"])
+    @SerializedName("cover_image", alternate = ["coverImage", "cover_image_url", "coverImageUrl", "cover_photo", "coverPhoto", "cover_photo_url", "coverPhotoUrl"])
     val cover_image: String?=null,
     @SerializedName("cover_ratio", alternate = ["coverRatio"])
     val cover_ratio: String?=null,

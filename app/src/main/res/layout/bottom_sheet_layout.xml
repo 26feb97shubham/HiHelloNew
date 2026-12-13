@@ -504,7 +504,6 @@
                 android:layout_height="@dimen/_31sdp"
                 android:layout_marginStart="@dimen/_8sdp"
                 android:layout_marginEnd="@dimen/_11sdp"
-                android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/llEditComment">

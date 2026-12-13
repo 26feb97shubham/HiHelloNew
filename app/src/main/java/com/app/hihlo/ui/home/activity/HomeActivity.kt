@@ -488,7 +488,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     private fun updateProfileAvatar(isSelected: Boolean) {
         // Ajay reference 2026-12-10: the avatar stays 24dp; selected adds a separate white ring
-        // (navProfileRing, 35dp) on the dark pill, so the photo itself never carries a stroke.
+        // (navProfileRing, ~29dp) on the dark pill, so the photo itself never carries a stroke.
         binding.navProfileRing.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
         @Suppress("NAME_SHADOWING") val isSelected = false
         val cleanUrl = userImageUrl.trim().takeIf { it.isNotBlank() && it != "null" } ?: ""

@@ -28,8 +28,8 @@
     <!-- Bottom nav + phone navigation bar glass (Ajay reference 2026-12-10): black at 70%,
          content behind stays 30% visible. -->
     <color name="nav_bar_glass">#B3000000</color>
-    <!-- Instagram-style frosted bottom bar tint over the blurred page (Ajay 2026-12-13). -->
-    <color name="nav_bar_frost">#A6262626</color>
+    <!-- Instagram-style solid floating bottom bar (Ajay 2026-12-13): flat, opaque. -->
+    <color name="nav_bar_solid">#FF262626</color>
     <color name="gray_646464">#646464</color>
     <color name="blue_329AF0">#329AF0</color>
     <color name="red">#F20707</color>

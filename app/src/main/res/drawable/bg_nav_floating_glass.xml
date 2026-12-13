@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ajay 2026-12-13: Instagram-style FLOATING bottom bar shape. Full capsule (radius = half the
-     48sdp bar height) with a faint light rim, like Instagram's frosted tab bar. The fill is
-     transparent on purpose: the BlurView draws the blurred page + nav_bar_frost tint under it,
-     and this shape (outline) also clips the blur to the capsule. -->
+<!-- Ajay 2026-12-13: Instagram-style FLOATING bottom bar. One SOLID flat colour like Instagram's
+     bar (nav_bar_solid, opaque, no gradient, no blur), full capsule (radius = half the 48sdp
+     bar height) with a very faint light edge so it separates from dark pages. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@android:color/transparent" />
-    <stroke android:width="0.8dp" android:color="#2EFFFFFF" />
+    <solid android:color="@color/nav_bar_solid" />
+    <stroke android:width="0.8dp" android:color="#14FFFFFF" />
     <corners android:radius="@dimen/_24sdp" />
 </shape>

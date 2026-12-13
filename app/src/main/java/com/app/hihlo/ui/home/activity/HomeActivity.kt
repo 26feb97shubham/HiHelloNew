@@ -101,7 +101,6 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
         window.navigationBarColor = Color.TRANSPARENT
         setBottomBarPadding()
-        setupNavBlur()
         CallStateHolder.viewModel = vm
         UserDataManager.setGetBackToHome(this, false)
         UserDataManager.saveChatScrollPosition(binding.root.context, "inbox", 0)
@@ -456,29 +455,6 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     fun clearBottomBarPadding() {
         updateNavBarSpacer()
-    }
-
-    /**
-     * Ajay 2026-12-13: Instagram-style frosted floating bottom bar. The bar (clTabsContainer, a
-     * BlurView) shows the page behind it (blurTarget) blurred, with the nav_bar_frost tint on
-     * top, clipped to the capsule shape of its background. If blur can't run on a phone the
-     * tint alone still gives the dark glass look.
-     */
-    private fun setupNavBlur() {
-        val bar = binding.clTabsContainer
-        bar.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-        bar.clipToOutline = true
-        try {
-            bar.setupWith(binding.blurTarget)
-                .setFrameClearDrawable(
-                    android.graphics.drawable.ColorDrawable(
-                        ContextCompat.getColor(this, R.color.screen_background_black)
-                    )
-                )
-                .setBlurRadius(10f)
-        } catch (t: Throwable) {
-            android.util.Log.w("HomeActivity", "Nav bar blur not available", t)
-        }
     }
 
     fun setBottomBarPadding() {
@@ -869,9 +845,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (overlayBar == on) return
         overlayBar = on
         val host = findViewById<View>(R.id.nav_host_fragment) ?: return
-        // The pages live inside blurTarget (for the frosted bar), which carries the constraints.
-        val pageBox = binding.blurTarget
-        (pageBox.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+        (host.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             if (on) {
                 lp.bottomToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
@@ -879,7 +853,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp.bottomToTop = R.id.clBottomBar
             }
-            pageBox.layoutParams = lp
+            host.layoutParams = lp
         }
         host.viewTreeObserver.removeOnGlobalLayoutListener(overlayPadListener)
         if (on) host.viewTreeObserver.addOnGlobalLayoutListener(overlayPadListener)

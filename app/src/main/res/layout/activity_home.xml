@@ -52,15 +52,21 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
 
-                <!-- 5 Tabs Container. Ajay 2026-12-12: the tabs sit right on top of the phone's
-                     buttons (no empty band): row 31sdp, icons pushed to its bottom (paddingTop).
-                     The glass is on this row; the strip under it is navGlassStrip. -->
+                <!-- 5 Tabs Container. Ajay 2026-12-13: Instagram-style FLOATING capsule bar.
+                     Height 48sdp (62dp), 15sdp (20dp) from the left and right screen edges,
+                     floats 6sdp (8dp) above the phone's own buttons / gesture handle, fully
+                     round ends (radius 24sdp). Same glass as before; icon sizes unchanged.
+                     The strip behind the system buttons is still navGlassStrip. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/_31sdp"
-                    android:paddingTop="@dimen/_4sdp"
-                    android:background="@color/nav_bar_glass"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_48sdp"
+                    android:layout_marginStart="@dimen/_15sdp"
+                    android:layout_marginEnd="@dimen/_15sdp"
+                    android:layout_marginBottom="@dimen/_6sdp"
+                    android:paddingStart="@dimen/_3sdp"
+                    android:paddingEnd="@dimen/_3sdp"
+                    android:background="@drawable/bg_nav_floating_glass"
                     app:layout_constraintTop_toBottomOf="@id/vBottomNavDivider"
                     app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
                     app:layout_constraintStart_toStartOf="parent"

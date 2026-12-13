@@ -113,7 +113,15 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
                     // Peek = full content height, so even a collapse lands on the full sheet.
                     sheet.post { if (sheet.height > 0) peekHeight = sheet.height }
                     state = BottomSheetBehavior.STATE_EXPANDED
+                    // Re-check the nav bar gap once the sheet has settled (open or after a drag).
+                    addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+                        override fun onStateChanged(bottomSheet: View, newState: Int) {
+                            if (newState == BottomSheetBehavior.STATE_EXPANDED) bottomSheet.post { navFix?.invoke() }
+                        }
+                        override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+                    })
                 }
+                sheet.post { navFix?.invoke() }
             }
         }
         return dialog
@@ -132,6 +140,8 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
                 val size = View.MeasureSpec.getSize(heightMeasureSpec)
                 val top = androidx.core.view.ViewCompat.getRootWindowInsets(this)
                     ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+                // Nav bar space this sheet adds as bottom padding (see keepAboveNavBar) is already
+                // in paddingBottom, so the cap only needs the status bar.
                 val avail = size - top - dp(8f)
                 if (mode != View.MeasureSpec.UNSPECIFIED && avail > 0 && measuredHeight > avail) {
                     super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(avail, View.MeasureSpec.EXACTLY))
@@ -158,24 +168,13 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(13.5f) })
 
-        // Header (Ajay screenshot 2026-12-13): 40dp avatar with a thin pink -> purple ring and a
-        // dark gap, name + blue tick, pin + "City, Country", round 30dp X on the right.
+        // Header (Ajay screenshot 2026-12-13): 40dp round avatar (plain, no ring: Ajay 2026-12-13),
+        // name + blue tick, pin + "City, Country", round 30dp X on the right.
         val header = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val ring = FrameLayout(ctx).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#C9468C"), Color.parseColor("#6A4FD0"))).apply { shape = GradientDrawable.OVAL }
-            setPadding(dp(2f), dp(2f), dp(2f), dp(2f))
-        }
-        val gap = FrameLayout(ctx).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#1A1A1E")) }
-            setPadding(dp(1f), dp(1f), dp(1f), dp(1f))
-        }
         val avatar = ImageView(ctx)
-        gap.addView(avatar, FrameLayout.LayoutParams(-1, -1))
-        ring.addView(gap, FrameLayout.LayoutParams(-1, -1))
         Glide.with(this).load(creatorImage).placeholder(R.drawable.profile_placeholder)
             .error(R.drawable.profile_placeholder).circleCrop().into(avatar)
-        header.addView(ring, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        header.addView(avatar, LinearLayout.LayoutParams(dp(40f), dp(40f)))
 
         val who = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val nameRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -292,8 +291,38 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         footer.addView(btnSend, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(10f) })
         root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
 
+        keepAboveNavBar(root, dp(16f))
         refresh()
         return root
+    }
+
+    /** Re-runs the nav bar check from [keepAboveNavBar] (called when the sheet settles). */
+    private var navFix: (() -> Unit)? = null
+
+    /**
+     * Ajay 2026-12-13: the sheet must open fully ABOVE the phone's navigation bar (3-button or
+     * gesture). targetSdk 36 makes the dialog window edge-to-edge, so the sheet can be laid out
+     * behind the system buttons. After every layout, measure how far the sheet's bottom reaches
+     * into the nav bar area and add exactly that much bottom padding: the stepper + Send row then
+     * sits right above the buttons, and the sheet's own dark colour fills the strip behind them
+     * (Instagram style). Where the window already stops above the nav bar the overlap is 0 and
+     * nothing changes. Bottom-anchored, so the overlap does not change with the padding (no loop).
+     */
+    private fun keepAboveNavBar(root: View, basePadBottom: Int) {
+        val apply: () -> Unit = {
+            val nav = androidx.core.view.ViewCompat.getRootWindowInsets(root)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            val loc = IntArray(2)
+            root.getLocationInWindow(loc)
+            val windowH = root.rootView.height
+            val overlap = if (nav > 0 && windowH > 0) (loc[1] + root.height - (windowH - nav)).coerceIn(0, nav) else 0
+            val want = basePadBottom + overlap
+            if (root.paddingBottom != want) root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, want)
+        }
+        navFix = apply
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets -> root.post { apply() }; insets }
+        // Posted: never change padding in the middle of a layout pass.
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> root.post { apply() } }
     }
 
     /** Gift confirm popup (Ajay design 2026-12-12). Send Gift -> same send path as before. */

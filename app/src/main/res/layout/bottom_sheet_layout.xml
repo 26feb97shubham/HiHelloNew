@@ -60,7 +60,9 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <!-- Comments List Section (Primary scrolling child) -->
+        <!-- Comments List Section (Primary scrolling child). It runs on behind the comment bar
+             (bar is opaque and above it); its bottom padding is set in code to the bar height
+             (+ keyboard), so the emoji row showing / hiding never re-sizes the list. -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/commentsRecycler"
             android:layout_width="match_parent"
@@ -72,7 +74,7 @@
             android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintTop_toBottomOf="@id/headerDivider"
-            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
+            app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 

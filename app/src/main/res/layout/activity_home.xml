@@ -232,6 +232,7 @@
                             android:visibility="invisible" />
 
                         <FrameLayout
+                            android:id="@+id/navProfileFrame"
                             android:layout_width="@dimen/_21sdp"
                             android:layout_height="@dimen/_21sdp"
                             android:layout_gravity="center">

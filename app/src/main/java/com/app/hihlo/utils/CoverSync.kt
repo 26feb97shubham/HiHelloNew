@@ -17,130 +17,85 @@ import java.util.Collections
 /**
  * Sends your cover to the server so OTHER people see it on your profile (Ajay, 2026-12-11).
  *
- * The server has no "upload cover" API. Its only cover API is set-cover-photo (post_id +
- * is_cover), the same one the old app used: the cover is a photo post marked is_cover = TRUE,
- * and profiles show that post's photo as the cover. So:
- *   1. the cropped cover is posted as a photo post (add-post, no caption),
- *   2. the new post is found in GET profile and marked as cover (set-cover-photo TRUE),
- *   3. the previous cover post is deleted, so old covers never turn into normal posts.
- * The app hides is_cover posts everywhere (CoverPost.isCover: profile grid, Home feed), so the
- * cover still never LOOKS like a post (Ajay rule 2026-12-08).
+ * 2026-12-13 (Ajay): the backend API is live:
+ *   POST update-cover-photo, Authorization: Bearer <token>, multipart form-data
+ *     coverPhoto = the cropped photo file
+ *     coverRatio = "w:h" of the crop ("1:1", "3:4" or "5:7")
+ * The old workaround (cover posted as a hidden photo post + set-cover-photo) is gone, so the
+ * cover can never turn into a post. A hidden cover post left by that old route is deleted once
+ * the new API has saved the cover.
  *
- * 2026-12-12 (Ajay): the backend is adding a real cover API, update-cover-photo (multipart
- * cover_image + cover_ratio "w:h"). It is tried FIRST; only when the server doesn't have it yet
- * (HTTP 404) does the hidden cover post route above run. Once it works, the old hidden cover
- * post (if any) is deleted.
- *
- * Runs once per cover file. A failure is retried the next time your profile opens
- * (once per app run per file).
+ * Your own profile shows the phone copy (CoverStore) at once; this upload runs in the
+ * background, once per cover file. A failure is retried the next time your profile opens
+ * (at most once a minute).
  */
 object CoverSync {
     private const val TAG = "CoverSync"
     private const val PREFS = "profile_cover"
+    private const val RETRY_GAP_MS = 60_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    /** Cover files already tried in this app run (sent or failed), so we never loop. */
-    private val tried = Collections.synchronizedSet(HashSet<String>())
+    /** Cover files being uploaded right now, so one file is never sent twice at once. */
+    private val inFlight = Collections.synchronizedSet(HashSet<String>())
+    /** Last failed attempt per cover file, so a failing upload doesn't loop. */
+    private val lastFailure = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     fun syncIfNeeded(context: Context, userId: String, cover: CoverStore.Cover) {
         if (userId.isBlank()) return
         val ctx = context.applicationContext
         val path = cover.file.path
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getString("cover_post_path_$userId", null) == path) return
-        if (!tried.add(path)) return
+        if (prefs.getString(syncedKey(userId), null) == path) return
+        val failedAt = lastFailure[path]
+        if (failedAt != null && System.currentTimeMillis() - failedAt < RETRY_GAP_MS) return
         val token = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)
             ?.payload?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" } ?: return
+        if (!inFlight.add(path)) return
         scope.launch {
             try {
-                sync(ctx, userId, cover.file, token)
+                if (upload(ctx, userId, cover.file, token)) lastFailure.remove(path)
+                else lastFailure[path] = System.currentTimeMillis()
             } catch (e: Exception) {
-                Log.e(TAG, "Cover sync failed", e)
+                Log.e(TAG, "Cover upload failed", e)
+                lastFailure[path] = System.currentTimeMillis()
+            } finally {
+                inFlight.remove(path)
             }
         }
     }
 
-    private suspend fun sync(ctx: Context, userId: String, file: File, token: String) {
+    private fun syncedKey(userId: String) = "cover_post_path_$userId"
+
+    /** true = the server saved the cover. */
+    private suspend fun upload(ctx: Context, userId: String, file: File, token: String): Boolean {
+        if (!file.exists()) return false
         val repo = ApiRepository()
+        val res = try {
+            repo.updateCoverPhotoApi(token, file, ratioString(file))
+        } catch (e: retrofit2.HttpException) {
+            val body = try { e.response()?.errorBody()?.string() } catch (ignored: Exception) { null }
+            Log.e(TAG, "update-cover-photo HTTP ${e.code()}: $body")
+            return false
+        }
+        if (!res.isSuccess()) {
+            Log.e(TAG, "update-cover-photo refused: ${res.message}")
+            return false
+        }
+        Log.d(TAG, "Cover saved with update-cover-photo: ${res.payload?.cover_image} ${res.payload?.cover_ratio}")
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val oldCoverPostId = prefs.getString("cover_post_id_$userId", null)
-
-        val viaApi = uploadWithCoverApi(repo, token, file)
-        if (viaApi == false) return // endpoint exists but refused: retried next app run
-        if (viaApi == true) {
-            prefs.edit()
-                .putString("cover_post_path_$userId", file.path)
-                .remove("cover_post_id_$userId")
-                .apply()
-            if (!oldCoverPostId.isNullOrBlank()) {
-                try {
-                    repo.deletePostApi(token, oldCoverPostId)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Deleting old cover post $oldCoverPostId failed", e)
-                }
-            }
-            return
-        }
-
-        // Photo posts that exist before the upload, so the new one can be told apart.
-        val before = photoPostIds(repo, token)
-
-        val thumb = ImageThumbnailUtils.createImageThumbnail(ctx, file) ?: file
-        val added = repo.addPostApiMultiPart(token, "I", "", ratioCode(file), thumb, listOf(file))
-        if (added.status != 1) {
-            Log.e(TAG, "add-post for cover refused: ${added.message}")
-            return
-        }
-
-        val newId = photoPostIds(repo, token).filter { it !in before }.maxOrNull()
-        if (newId == null) {
-            Log.e(TAG, "Cover post not found after upload")
-            return
-        }
-        val set = repo.setRemoveCoverApi(token, newId.toString(), "TRUE")
-        if (set.status != 1) {
-            Log.e(TAG, "set-cover-photo refused: ${set.message}")
-            return
-        }
         prefs.edit()
-            .putString("cover_post_path_$userId", file.path)
-            .putString("cover_post_id_$userId", newId.toString())
+            .putString(syncedKey(userId), file.path)
+            .remove("cover_post_id_$userId")
             .apply()
-        Log.d(TAG, "Cover saved on server as hidden post $newId")
-
-        // The old cover post would otherwise show up as a normal post once it isn't the cover.
-        if (!oldCoverPostId.isNullOrBlank() && oldCoverPostId != newId.toString()) {
+        // Hidden cover post from the old route: no longer needed, and it must never show as a post.
+        if (!oldCoverPostId.isNullOrBlank()) {
             try {
                 repo.deletePostApi(token, oldCoverPostId)
             } catch (e: Exception) {
                 Log.e(TAG, "Deleting old cover post $oldCoverPostId failed", e)
             }
         }
-    }
-
-    /**
-     * update-cover-photo. true = saved on the server, false = the server refused it (retried
-     * next app run), null = the endpoint doesn't exist yet (404), so the caller falls back to
-     * the cover-post route.
-     */
-    private suspend fun uploadWithCoverApi(repo: ApiRepository, token: String, file: File): Boolean? {
-        return try {
-            val res = repo.updateCoverPhotoApi(token, file, ratioString(file))
-            if (res.status == 1) {
-                Log.d(TAG, "Cover saved with update-cover-photo: ${res.payload?.cover_image}")
-                true
-            } else {
-                Log.e(TAG, "update-cover-photo refused: ${res.message}")
-                false
-            }
-        } catch (e: retrofit2.HttpException) {
-            if (e.code() == 404) {
-                Log.e(TAG, "update-cover-photo not on the server yet, using cover post route")
-                null
-            } else {
-                Log.e(TAG, "update-cover-photo HTTP ${e.code()}")
-                false
-            }
-        }
+        return true
     }
 
     /** "w:h" of the cropped cover, snapped to the cropper's ratios 1:1, 3:4, 5:7. */
@@ -153,20 +108,18 @@ object CoverSync {
             .minByOrNull { kotlin.math.abs(it.second - hw) }!!.first
     }
 
-    /** Ids of your newest photo posts with no caption (first profile page). */
-    private suspend fun photoPostIds(repo: ApiRepository, token: String): Set<Int> {
-        val res = repo.getProfileApi(token, "1", "14")
-        return res.payload.posts.data
-            .filter { !it.asset_type.equals("V", true) && it.caption.isNullOrBlank() }
-            .mapNotNull { it.id }
-            .toSet()
-    }
-
-    private fun ratioCode(file: File): Int {
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, o)
-        return if (o.outWidth > 0 && o.outHeight > 0) PostRatio.closestTo(o.outWidth.toFloat() / o.outHeight)
-        else PostRatio.PORTRAIT_3_4
+    /**
+     * height / width from the server's coverRatio. Accepts "3:4", "3/4", "3x4" (width:height)
+     * or a plain number (width / height, e.g. "0.75"). null when missing or unreadable.
+     */
+    fun parseRatio(value: String?): Float? {
+        val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val parts = v.split(':', '/', 'x', 'X').mapNotNull { it.trim().toFloatOrNull() }
+        return when {
+            parts.size == 2 && parts[0] > 0f && parts[1] > 0f -> parts[1] / parts[0]
+            parts.size == 1 && parts[0] > 0f -> 1f / parts[0]
+            else -> null
+        }
     }
 }
 

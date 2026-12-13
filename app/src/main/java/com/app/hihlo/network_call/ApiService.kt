@@ -102,15 +102,15 @@ interface ApiService {
     ): GetCreatorListResponse
 
     /**
-     * Profile cover upload (spec given to backend, Ajay 2026-12-12). Multipart:
-     * cover_image = the cropped photo file, cover_ratio = "w:h" ("1:1", "3:4" or "5:7").
-     * Returns payload.cover_image (full URL) + payload.cover_ratio.
+     * Profile cover upload (live, Ajay 2026-12-13). Multipart form-data:
+     * coverPhoto = the cropped photo file, coverRatio = "w:h" ("1:1", "3:4" or "5:7").
+     * Token in the Authorization header, like every other call.
      */
     @Multipart
     @POST("update-cover-photo")
     suspend fun updateCoverPhoto(
         @Header("Authorization") token: String,
-        @Part("cover_ratio") coverRatio: RequestBody,
+        @Part("coverRatio") coverRatio: RequestBody,
         @Part coverImage: MultipartBody.Part,
     ): com.app.hihlo.model.home.response.UpdateCoverResponse
 

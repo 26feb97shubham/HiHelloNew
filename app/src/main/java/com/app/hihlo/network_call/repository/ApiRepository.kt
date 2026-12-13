@@ -94,12 +94,12 @@ class ApiRepository {
         limit: String? = null,
     ) = service.getReelComments(token = token, reelId, page, limit)
 
-    /** Profile cover upload: multipart cover_image (file) + cover_ratio ("w:h"). */
+    /** Profile cover upload: multipart coverPhoto (file) + coverRatio ("w:h"). */
     suspend fun updateCoverPhotoApi(token: String, file: File, coverRatio: String) =
         RetrofitBuilder.uploadApiService.updateCoverPhoto(
             token = token,
             coverRatio = MultipartUtils.text(coverRatio),
-            coverImage = MultipartUtils.mediaPart(file, "cover_image"),
+            coverImage = MultipartUtils.mediaPart(file, "coverPhoto"),
         )
 
     suspend fun addPostApiMultiPart(

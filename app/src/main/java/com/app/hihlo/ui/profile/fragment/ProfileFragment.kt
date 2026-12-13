@@ -691,8 +691,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val remote = (details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
             ?: serverCoverPostUrl?.takeIf { serverCoverPostUserId == profileIdForCover() })
             ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
-        // Ajay (2026-12-11): others must see your cover, so your phone cover is sent to the
-        // server as a hidden cover post (CoverSync; once per cover file).
+        // Ajay (2026-12-13): others must see your cover, so your phone cover is uploaded with
+        // update-cover-photo (CoverSync; once per cover file, retried on failure).
         if (own && local != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, local)
         // Root cause #2 (2026-12-09): applyCover runs again on EVERY profile / posts response
         // (setProfileMediaViewPager -> applyCover), and it used to collapse + reload the cover
@@ -711,8 +711,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 loadCoverImage(local.file, width)
             }
             remote != null -> {
-                val ratio = details?.cover_ratio?.split(":")?.mapNotNull { it.trim().toFloatOrNull() }
-                    ?.takeIf { it.size == 2 && it[0] > 0f }?.let { it[1] / it[0] } ?: 1f
+                val ratio = com.app.hihlo.utils.CoverSync.parseRatio(details?.cover_ratio) ?: 1f
                 coverNaturalRatio = ratio
                 coverFullHeight = (width * ratio).toInt()
                 loadCoverImage(remote, width)
@@ -878,8 +877,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /**
-     * The cropped cover becomes your cover. It is never a post; the file goes to media storage
-     * goes to the server as a hidden cover post (CoverSync, called from applyCover) so others see it.
+     * The cropped cover becomes your cover. It is never a post: it shows from the phone copy at
+     * once and is uploaded with update-cover-photo (CoverSync, called from applyCover) so others see it.
      */
     private fun saveCover(cropped: File) {
         val ctx = context ?: return

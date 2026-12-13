@@ -30,6 +30,11 @@
     <color name="nav_bar_glass">#B3000000</color>
     <!-- Instagram-style solid floating bottom bar (Ajay 2026-12-13): flat, opaque. -->
     <color name="nav_bar_solid">#FF262626</color>
+    <!-- Ajay 2026-12-13: floating bar is BLACK, 100% at the top -> 70% at the bottom,
+         and the selected tab pill is GRAY (the old bar grey). -->
+    <color name="nav_bar_top">#FF000000</color>
+    <color name="nav_bar_bottom">#B3000000</color>
+    <color name="nav_selected_pill">#FF262626</color>
     <color name="gray_646464">#646464</color>
     <color name="blue_329AF0">#329AF0</color>
     <color name="red">#F20707</color>

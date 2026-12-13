@@ -600,8 +600,46 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // Profile
         updateProfileAvatar(isProfile)
 
+        applyNavBarStyle(isReels)
+
         // No separator line: the bar is the same glass panel on every page (Ajay 2026-12-10).
         binding.vBottomNavDivider.visibility = View.GONE
+    }
+
+    /**
+     * Ajay 2026-12-13: the new bar look (black 100%->70% bar, gray pill, icons 19sdp) is used on
+     * every tab EXCEPT Clips (Reels). On the Clips page the bar keeps its look from before
+     * PR 140: solid #262626 bar, dark pill 34x22sdp, icons/avatar 16sdp, ring 22sdp, dot 5sdp.
+     */
+    private var navReelsStyleApplied: Boolean? = null
+
+    private fun applyNavBarStyle(reelsPage: Boolean) {
+        if (navReelsStyleApplied == reelsPage) return
+        navReelsStyleApplied = reelsPage
+        val res = resources
+        fun dim(id: Int) = res.getDimensionPixelSize(id)
+        val icon = dim(if (reelsPage) com.intuit.sdp.R.dimen._16sdp else com.intuit.sdp.R.dimen._19sdp)
+        val pillW = dim(if (reelsPage) com.intuit.sdp.R.dimen._34sdp else com.intuit.sdp.R.dimen._40sdp)
+        val pillH = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._25sdp)
+        val ring = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._23sdp)
+        val frame = dim(if (reelsPage) com.intuit.sdp.R.dimen._18sdp else com.intuit.sdp.R.dimen._21sdp)
+        val dot = dim(if (reelsPage) com.intuit.sdp.R.dimen._5sdp else com.intuit.sdp.R.dimen._6sdp)
+        binding.clTabsContainer.setBackgroundResource(
+            if (reelsPage) R.drawable.bg_nav_floating_solid_reels else R.drawable.bg_nav_floating_glass
+        )
+        val pillBg = if (reelsPage) R.drawable.bg_nav_selected_pill_reels else R.drawable.bg_nav_selected_pill
+        listOf(binding.navPillHome, binding.navPillChat, binding.navPillReels,
+            binding.navPillSearch, binding.navPillProfile).forEach { pill ->
+            pill.setBackgroundResource(pillBg)
+            pill.updateLayoutParams<ViewGroup.LayoutParams> { width = pillW; height = pillH }
+        }
+        listOf(binding.ivNavHome, binding.ivNavChat, binding.imgBtn, binding.ivNavSearch,
+            binding.ivNavProfile).forEach { iv ->
+            iv.updateLayoutParams<ViewGroup.LayoutParams> { width = icon; height = icon }
+        }
+        binding.navProfileRing.updateLayoutParams<ViewGroup.LayoutParams> { width = ring; height = ring }
+        binding.navProfileFrame.updateLayoutParams<ViewGroup.LayoutParams> { width = frame; height = frame }
+        binding.onlineStatusImage.updateLayoutParams<ViewGroup.LayoutParams> { width = dot; height = dot }
     }
 
     private fun navigationMenuClickListener() {

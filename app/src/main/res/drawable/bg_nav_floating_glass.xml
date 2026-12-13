@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ajay 2026-12-13: Instagram-style FLOATING bottom bar. One SOLID flat colour like Instagram's
-     bar (nav_bar_solid, opaque, no gradient, no blur), full capsule (radius = half the 38sdp
-     bar height) with a very faint light edge so it separates from dark pages. -->
+<!-- Ajay 2026-12-13: floating bottom bar background is BLACK, 100% visible at the top fading to
+     70% at the bottom (#FF000000 -> #B3000000), so the page under the bar shows through a little
+     at the bottom edge. Full capsule (radius = half the 38sdp bar height) with a very faint light
+     edge so it separates from dark pages. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/nav_bar_solid" />
+    <gradient
+        android:angle="270"
+        android:startColor="@color/nav_bar_top"
+        android:endColor="@color/nav_bar_bottom"
+        android:type="linear" />
     <stroke android:width="0.8dp" android:color="#14FFFFFF" />
     <corners android:radius="@dimen/_19sdp" />
 </shape>

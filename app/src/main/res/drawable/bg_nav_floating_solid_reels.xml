@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clips (Reels) page ONLY (Ajay 2026-12-13): the bottom nav keeps its look from before PR 140 there. -->
+<!-- Ajay 2026-12-13: Instagram-style FLOATING bottom bar. One SOLID flat colour like Instagram's
+     bar (nav_bar_solid, opaque, no gradient, no blur), full capsule (radius = half the 38sdp
+     bar height) with a very faint light edge so it separates from dark pages. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/nav_bar_solid" />
+    <stroke android:width="0.8dp" android:color="#14FFFFFF" />
+    <corners android:radius="@dimen/_19sdp" />
+</shape>

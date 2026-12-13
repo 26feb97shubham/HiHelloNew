@@ -256,8 +256,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/locationIcon"
-                        android:layout_width="@dimen/_8sdp"
-                        android:layout_height="@dimen/_8sdp"
+                        android:layout_width="9.5dp"
+                        android:layout_height="9.5dp"
                         android:src="@drawable/ic_location_pin"
                         app:tint="#CCCCCC" />
 
@@ -265,7 +265,7 @@
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_2sdp"
+                        android:layout_marginStart="2.4dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"
@@ -276,9 +276,9 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/timeIcon"
-                        android:layout_width="@dimen/_8sdp"
-                        android:layout_height="@dimen/_8sdp"
-                        android:layout_marginStart="@dimen/_3sdp"
+                        android:layout_width="9.5dp"
+                        android:layout_height="9.5dp"
+                        android:layout_marginStart="3.5dp"
                         android:src="@drawable/ic_watch_time"
                         app:tint="#CCCCCC" />
 
@@ -286,7 +286,7 @@
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_2sdp"
+                        android:layout_marginStart="2.4dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:includeFontPadding="false"

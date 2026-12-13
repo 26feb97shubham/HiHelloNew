@@ -15,15 +15,17 @@
         <!-- Header measured on Ajay's comment reference (2026-12-11): grey 36x3dp handle 14dp from
              the top, white "Comments" 16sp semibold, thin divider under it. Ajay 2026-12-13 (Instagram):
              title a little higher, gap handle to title 12sdp to 7sdp (about 6.5dp up); the divider
-             and list follow it, so the title to divider spacing is unchanged. -->
+             and list follow it, so the title to divider spacing is unchanged. Ajay 2026-12-13 (bug 7,
+             Instagram compact header): whole header block 9sdp (about 11.7dp) shorter: top padding
+             11sdp to 8sdp, handle to title 7sdp to 5sdp, title to divider 6sdp to 2sdp. -->
         <LinearLayout
             android:id="@+id/topHeaderContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingTop="@dimen/_11sdp"
-            android:paddingBottom="@dimen/_6sdp"
+            android:paddingTop="@dimen/_8sdp"
+            android:paddingBottom="@dimen/_2sdp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -40,7 +42,7 @@
                 android:id="@+id/titleTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_7sdp"
+                android:layout_marginTop="@dimen/_5sdp"
                 android:gravity="center_horizontal"
                 android:text="Comments"
                 android:textColor="@color/white"

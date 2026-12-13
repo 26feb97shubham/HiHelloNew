@@ -266,8 +266,8 @@
                         app:layout_constraintTop_toBottomOf="@id/profileDetailsRecycler"
                         app:layout_goneMarginEnd="@dimen/_12sdp"
                         android:fontFamily="@font/app_font_regular"
-                        android:textSize="16sp"
-                        android:lineSpacingExtra="4dp"/>
+                        android:textSize="14.5sp"
+                        android:lineSpacingExtra="3.5dp"/>
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/bioMoreChevron"

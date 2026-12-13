@@ -17,18 +17,29 @@
             android:clipToPadding="false"
             android:background="@color/screen_background_black">
 
-            <androidx.fragment.app.FragmentContainerView
-                android:id="@+id/nav_host_fragment"
-                android:name="androidx.navigation.fragment.NavHostFragment"
+            <!-- Ajay 2026-12-13: the pages are drawn inside this BlurTarget so the floating bottom
+                 bar (clTabsContainer, a BlurView) can show them blurred behind it, like
+                 Instagram's frosted glass bar. Constraints/elevation moved here from the host. -->
+            <eightbitlab.com.blurview.BlurTarget
+                android:id="@+id/blurTarget"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:elevation="@dimen/_3sdp"
-                app:defaultNavHost="true"
                 app:layout_constraintBottom_toTopOf="@id/clBottomBar"
-                app:layout_constraintTop_toTopOf="parent"
-                app:navGraph="@navigation/home_nav" />
+                app:layout_constraintTop_toTopOf="parent">
+
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/nav_host_fragment"
+                    android:name="androidx.navigation.fragment.NavHostFragment"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    app:defaultNavHost="true"
+                    app:navGraph="@navigation/home_nav" />
+            </eightbitlab.com.blurview.BlurTarget>
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/clBottomBar"
@@ -55,22 +66,31 @@
                 <!-- 5 Tabs Container. Ajay 2026-12-13: Instagram-style FLOATING capsule bar.
                      Height 48sdp (62dp), 15sdp (20dp) from the left and right screen edges,
                      floats 6sdp (8dp) above the phone's own buttons / gesture handle, fully
-                     round ends (radius 24sdp). Same glass as before; icon sizes unchanged.
-                     The strip behind the system buttons is still navGlassStrip. -->
-                <androidx.constraintlayout.widget.ConstraintLayout
+                     round ends (radius 24sdp). Background = Instagram frosted glass: the page
+                     behind is blurred (BlurView, set up in HomeActivity.setupNavBlur) with a
+                     dark grey tint (nav_bar_frost) and a faint light rim. It never hides on
+                     scroll. Icon sizes unchanged. The strip behind the system buttons is still
+                     navGlassStrip. -->
+                <eightbitlab.com.blurview.BlurView
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/_48sdp"
                     android:layout_marginStart="@dimen/_15sdp"
                     android:layout_marginEnd="@dimen/_15sdp"
                     android:layout_marginBottom="@dimen/_6sdp"
-                    android:paddingStart="@dimen/_3sdp"
-                    android:paddingEnd="@dimen/_3sdp"
                     android:background="@drawable/bg_nav_floating_glass"
+                    app:blurOverlayColor="@color/nav_bar_frost"
                     app:layout_constraintTop_toBottomOf="@id/vBottomNavDivider"
                     app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/clTabsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:paddingStart="@dimen/_3sdp"
+                    android:paddingEnd="@dimen/_3sdp">
 
                     <!-- Tab 1: Home -->
                     <FrameLayout
@@ -250,6 +270,7 @@
                     </FrameLayout>
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
+                </eightbitlab.com.blurview.BlurView>
 
                 <!-- Space under the tabs for the phone's own navigation bar (buttons or gesture
                      handle). Transparent: the bar's glass shows through, as in Ajay's reference. -->

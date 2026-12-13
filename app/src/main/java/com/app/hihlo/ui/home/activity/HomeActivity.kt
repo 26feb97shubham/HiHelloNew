@@ -101,6 +101,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
         window.navigationBarColor = Color.TRANSPARENT
         setBottomBarPadding()
+        setupNavBlur()
         CallStateHolder.viewModel = vm
         UserDataManager.setGetBackToHome(this, false)
         UserDataManager.saveChatScrollPosition(binding.root.context, "inbox", 0)
@@ -455,6 +456,29 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     fun clearBottomBarPadding() {
         updateNavBarSpacer()
+    }
+
+    /**
+     * Ajay 2026-12-13: Instagram-style frosted floating bottom bar. The bar (clTabsContainer, a
+     * BlurView) shows the page behind it (blurTarget) blurred, with the nav_bar_frost tint on
+     * top, clipped to the capsule shape of its background. If blur can't run on a phone the
+     * tint alone still gives the dark glass look.
+     */
+    private fun setupNavBlur() {
+        val bar = binding.clTabsContainer
+        bar.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        bar.clipToOutline = true
+        try {
+            bar.setupWith(binding.blurTarget)
+                .setFrameClearDrawable(
+                    android.graphics.drawable.ColorDrawable(
+                        ContextCompat.getColor(this, R.color.screen_background_black)
+                    )
+                )
+                .setBlurRadius(10f)
+        } catch (t: Throwable) {
+            android.util.Log.w("HomeActivity", "Nav bar blur not available", t)
+        }
     }
 
     fun setBottomBarPadding() {
@@ -845,7 +869,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (overlayBar == on) return
         overlayBar = on
         val host = findViewById<View>(R.id.nav_host_fragment) ?: return
-        (host.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+        // The pages live inside blurTarget (for the frosted bar), which carries the constraints.
+        val pageBox = binding.blurTarget
+        (pageBox.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             if (on) {
                 lp.bottomToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
@@ -853,7 +879,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp.bottomToTop = R.id.clBottomBar
             }
-            host.layoutParams = lp
+            pageBox.layoutParams = lp
         }
         host.viewTreeObserver.removeOnGlobalLayoutListener(overlayPadListener)
         if (on) host.viewTreeObserver.addOnGlobalLayoutListener(overlayPadListener)
@@ -868,7 +894,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      * keep the bar fixed (the video sits above it).
      */
     fun setHomeBottomBarHidden(hidden: Boolean) {
-        if (hidden && (overlayBar != true || !binding.clTabsContainer.isVisible)) return
+        // Ajay 2026-12-13: the bar never hides on scroll any more (Instagram keeps it still).
+        if (hidden) return
         if (scrollBarHidden == hidden) return
         scrollBarHidden = hidden
         val bar = binding.clBottomBar
@@ -886,13 +913,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     /** Scroll step from any page list: dy > 0 = content moving up (scrolling down). */
+    @Suppress("UNUSED_PARAMETER")
     fun onPageScrolled(scroller: View, dy: Int) {
-        val atTop = !scroller.canScrollVertically(-1)
-        when {
-            atTop -> setHomeBottomBarHidden(false)
-            dy > 6 -> setHomeBottomBarHidden(true)
-            dy < -6 -> setHomeBottomBarHidden(false)
-        }
+        // Ajay 2026-12-13 (replaces the 2026-12-11 hide-on-scroll): like Instagram, the floating
+        // bottom bar stays still while pages scroll. Only make sure it is showing.
+        setHomeBottomBarHidden(false)
     }
 
     /** Hooks a page's vertical list / scroll view once so its scrolling moves the bar. */

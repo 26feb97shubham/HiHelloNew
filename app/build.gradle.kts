@@ -239,6 +239,9 @@ dependencies {
     //Indicator
     implementation("ru.tinkoff.scrollingpagerindicator:scrollingpagerindicator:1.2.5")
 
+    // Frosted-glass (blurred) floating bottom nav, Instagram style (Ajay 2026-12-13). JitPack.
+    implementation("com.github.Dimezis:BlurView:version-4.0.0")
+
     //Otp View
     implementation(libs.otp)
 

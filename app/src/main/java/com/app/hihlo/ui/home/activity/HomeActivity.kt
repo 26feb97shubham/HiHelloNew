@@ -776,8 +776,23 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
     }
 
+    private var lastDestinationId: Int? = null
+    private val profileOriginIds = setOf(
+        R.id.homeNewFragment, R.id.reelsFragment, R.id.userPostListFragment,
+        R.id.searchNewFragment, R.id.chatListFragment, R.id.notificationFragment,
+        R.id.followersFragment
+    )
+
     private fun fragmentChangeCallback() {
         navController.addOnDestinationChangedListener { _, destination, arguments ->
+            // Bug #8 (Ajay 2026-12-13): Back from a profile opened by a username tap showed the
+            // profile ~200 ms with the bar already on Home while the page was rebuilt. The page
+            // is pictured as the profile opens and shown on Back until it is rebuilt.
+            val prevDest = lastDestinationId
+            lastDestinationId = destination.id
+            com.app.hihlo.utils.ProfileTapCover.onDestination(
+                this, prevDest, destination.id, R.id.profileFragment, profileOriginIds
+            )
             // Ajay 2026-12-10: leaving Home (anywhere) resets the Choose Feed filter to All.
             if (destination.id != R.id.homeNewFragment) {
                 androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.home.view_model.HomeViewModel::class.java]

@@ -45,6 +45,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.utils.ProfileTapCover
 import com.app.hihlo.databinding.BottomSheetLayoutBinding
 import com.app.hihlo.model.delete_comment.DeleteToCommentRequest
 import com.app.hihlo.model.get_reel_comments.response.Comment
@@ -1772,34 +1773,49 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         RTVariable.COMMENT_LEAVING_FOR_PROFILE = true
         // Leave without the slide-down too: the profile simply replaces the screen.
         //
-        // Ajay 2026-12-13, the sheet still slid down on a profile tap: setWindowAnimations()
-        // only reaches the window manager on the dialog's NEXT layout pass, but dismiss() removed
-        // the window right away (removeViewImmediate), so the system still played the old
-        // slide-down exit animation. Now: switch the animation off, wait until that layout pass
-        // has really run (pre-draw), and only then open the profile and remove the sheet.
-        val window = dialog?.window
-        window?.setWindowAnimations(R.style.Animation_NoAnimation)
-        val decor = window?.decorView
-        if (decor == null || !decor.isAttachedToWindow) {
-            navigateToProfile(nav, userId)
-            return
-        }
+        // Ajay 2026-12-13 (bug #8, screen recording): the sheet vanished first and the bare,
+        // dimmed page showed for ~170 ms while the profile was built (2nd time the sheet even
+        // slid away over the profile), and on Back the profile stayed ~200 ms with the bar on
+        // Home, then the bare page, then the sheet without blur. Now a still picture of the
+        // screen as it is covers every window change (utils/ProfileTapCover): picture up ->
+        // sheet window emptied (no dim / blur / animation) -> profile opens -> picture goes in
+        // the frame the profile is drawn. Back shows the same picture until the sheet is back.
+        val dlg = dialog
+        val act = activity
+        val originId = nav.currentDestination?.id ?: 0
         var done = false
         val go = Runnable {
             if (done) return@Runnable
             done = true
             navigateToProfile(nav, userId)
+            if (ProfileTapCover.hasPicture) ProfileTapCover.onProfileOpening(nav, originId)
         }
-        decor.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnPreDrawListener(this)
-                decor.post(go)
-                return true
+        val decor = dlg?.window?.decorView
+        if (act == null || dlg == null || decor == null || !decor.isAttachedToWindow) {
+            go.run()
+            return
+        }
+        ProfileTapCover.captureAndShow(act, dlg.window, arguments?.getBoolean("is_post", false) == true) { ok ->
+            if (done) {
+                // The safety net already opened the profile: drop the late picture.
+                ProfileTapCover.clearAll()
+            } else if (!ok) {
+                // No picture possible: old way (no window animation, wait one sheet frame, open).
+                dlg.window?.setWindowAnimations(R.style.Animation_NoAnimation)
+                decor.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnPreDrawListener(this)
+                        decor.post(go)
+                        return true
+                    }
+                })
+                decor.invalidate()
+            } else {
+                ProfileTapCover.emptySheetWindow(dlg, R.style.Animation_NoAnimation) { go.run() }
             }
-        })
-        decor.invalidate()
-        // Safety net if no frame comes (should not happen): never leave the tap doing nothing.
-        decor.postDelayed(go, 150)
+        }
+        // Safety net: never leave the tap doing nothing.
+        decor.postDelayed(go, 450)
     }
 
     /** Set once a profile is opening from this sheet, so a double tap opens it once. */
@@ -1848,6 +1864,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         RTVariable.COMMENT_REOPEN_FULL = false
         val window = dialog.window ?: return
         window.setWindowAnimations(R.style.Animation_NoAnimation)
+        // The still picture shown since Back goes away once this sheet is drawn (bug #8).
+        ProfileTapCover.releaseWhenSheetDrawn(dialog)
         window.decorView.postDelayed({
             if (dialog.isShowing) {
                 window.setWindowAnimations(com.google.android.material.R.style.Animation_MaterialComponents_BottomSheetDialog)

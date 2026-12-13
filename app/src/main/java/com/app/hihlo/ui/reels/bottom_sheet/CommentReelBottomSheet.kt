@@ -1164,7 +1164,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         setupPagination()
         binding.sendButton.setOnClickListener { sendTypedComment(it) }
         binding.ivCommentSend.setOnClickListener { sendTypedComment(it) }
-        binding.ivCommentGift.setOnClickListener { onGiftAction?.invoke() }
+        binding.ivCommentGift.setOnClickListener {
+            // You can't gift yourself: on your own post the gift stays visible but only says so.
+            if (arguments?.getBoolean("is_my_reel", false) == true) {
+                android.widget.Toast.makeText(requireContext(), "You can't send a gift to yourself", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                onGiftAction?.invoke()
+            }
+        }
         Log.i("TAG", "onViewCreated: PBS " + UserDataManager.get_CommentPosition(binding.root.context))
         if (UserDataManager.isCommentToScroll(binding.root.context)) {
             val position = UserDataManager.get_CommentPosition(binding.root.context)
@@ -1566,10 +1573,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         barHasText = hasText
         val active = typingMode || b.commentReplyEdittext.hasFocus() || hasText
         b.sendButton.visibility = View.GONE
-        // No gift on your own post (same as the post card); the pill then runs to the edge.
-        val ownPost = arguments?.getBoolean("is_my_reel", false) == true
-        setVis(b.flRightAction, hasText || !ownPost)
-        setVis(b.ivCommentGift, !hasText && !ownPost)
+        // Ajay 2026-12-13: gift always shows with an empty box on EVERY comment sheet (Thought,
+        // Clip, Post, own posts too); it only turns into Send while there is text.
+        setVis(b.flRightAction, true)
+        setVis(b.ivCommentGift, !hasText)
         setVis(b.ivCommentSend, hasText)
         // Ajay 2026-12-13 (his typing screenshot): with text the photo hides and the box runs
         // from the left edge (goneMarginStart 11sdp); clearing the text brings the photo back.

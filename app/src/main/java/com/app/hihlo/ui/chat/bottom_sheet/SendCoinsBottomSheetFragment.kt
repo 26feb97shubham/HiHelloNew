@@ -13,7 +13,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -247,9 +246,16 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         row.addView(chip)
         body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
 
-        // Grid
-        val grid = GridLayout(ctx).apply { columnCount = 4 }
+        // Grid: 4 equal tiles per row. Plain weighted LinearLayout rows instead of a GridLayout
+        // (Ajay 2026-12-13): GridLayout could leave a tile at its wrap width, so the name and coin
+        // row sat at the side. Each tile now fills its column and name + coin row are centred.
+        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        var gridRow: LinearLayout? = null
         gifts.forEachIndexed { i, g ->
+            if (i % 4 == 0) {
+                gridRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                grid.addView(gridRow, LinearLayout.LayoutParams(-1, -2))
+            }
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(4f), dp(10f), dp(4f), dp(10f))
@@ -258,15 +264,19 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             val circle = FrameLayout(ctx)
             circle.addView(text(g.emoji, 20f).apply { gravity = Gravity.CENTER; includeFontPadding = false },
                 FrameLayout.LayoutParams(-1, -1))
-            card.addView(circle, LinearLayout.LayoutParams(dp(38f), dp(38f)))
-            card.addView(text(g.name, 12.5f).apply { setPadding(0, dp(6f), 0, 0); maxLines = 1 })
-            val price = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            card.addView(circle, LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            card.addView(text(g.name, 12.5f).apply {
+                setPadding(0, dp(6f), 0, 0); maxLines = 1; isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER
+            }, LinearLayout.LayoutParams(-1, -2))
+            val price = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             price.addView(ImageView(ctx).apply { setImageResource(R.drawable.coin_icon) }, LinearLayout.LayoutParams(dp(12f), dp(12f)))
-            price.addView(text(coinsLabel(g.price), 11.5f, GREY).apply { setPadding(dp(3f), 0, 0, 0) })
-            card.addView(price)
+            price.addView(text(coinsLabel(g.price), 11.5f, GREY).apply { setPadding(dp(3f), 0, 0, 0); maxLines = 1 })
+            card.addView(price, LinearLayout.LayoutParams(-1, -2))
             cards += card; circles += circle
-            grid.addView(card, GridLayout.LayoutParams(GridLayout.spec(i / 4), GridLayout.spec(i % 4, 1f)).apply {
-                width = 0; setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+            gridRow!!.addView(card, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
             })
         }
         body.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })

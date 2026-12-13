@@ -1571,6 +1571,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         setVis(b.flRightAction, hasText || !ownPost)
         setVis(b.ivCommentGift, !hasText && !ownPost)
         setVis(b.ivCommentSend, hasText)
+        // Ajay 2026-12-13 (his typing screenshot): with text the photo hides and the box runs
+        // from the left edge (goneMarginStart 11sdp); clearing the text brings the photo back.
+        setVis(b.userImageCardView, !hasText)
         setVis(b.llQuickEmojis, active && !hasText)
     }
 

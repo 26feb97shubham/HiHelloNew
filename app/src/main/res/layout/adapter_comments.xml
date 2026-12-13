@@ -92,7 +92,7 @@
                     android:maxLines="1"
                     android:text="6m"
                     android:textColor="#9A9A9E"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView

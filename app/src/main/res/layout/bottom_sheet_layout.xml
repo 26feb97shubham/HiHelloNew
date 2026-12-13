@@ -458,6 +458,7 @@
                 android:paddingEnd="@dimen/_5sdp"
                 android:paddingVertical="0dp"
                 app:layout_goneMarginEnd="@dimen/_9sdp"
+                app:layout_goneMarginStart="@dimen/_11sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/flRightAction"
                 app:layout_constraintStart_toEndOf="@id/userImageCardView"

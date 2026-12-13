@@ -13,7 +13,9 @@
         android:background="@drawable/bottom_sheet_background">
 
         <!-- Header measured on Ajay's comment reference (2026-12-11): grey 36x3dp handle 14dp from
-             the top, white "Comments" 16sp semibold, thin divider under it. -->
+             the top, white "Comments" 16sp semibold, thin divider under it. Ajay 2026-12-13 (Instagram):
+             title a little higher, gap handle to title 12sdp to 7sdp (about 6.5dp up); the divider
+             and list follow it, so the title to divider spacing is unchanged. -->
         <LinearLayout
             android:id="@+id/topHeaderContainer"
             android:layout_width="match_parent"
@@ -38,7 +40,7 @@
                 android:id="@+id/titleTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_12sdp"
+                android:layout_marginTop="@dimen/_7sdp"
                 android:gravity="center_horizontal"
                 android:text="Comments"
                 android:textColor="@color/white"

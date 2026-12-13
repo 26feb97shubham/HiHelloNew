@@ -42,7 +42,7 @@
                 android:id="@+id/titleTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_marginTop="@dimen/_4sdp"
                 android:gravity="center_horizontal"
                 android:text="Comments"
                 android:textColor="@color/white"
@@ -433,8 +433,7 @@
                 app:cardCornerRadius="@dimen/_15sdp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@id/llEditComment">
+                app:layout_constraintStart_toStartOf="parent">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/userImage"
@@ -476,6 +475,9 @@
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
                     android:ellipsize="end"
+                    android:gravity="center_vertical|start"
+                    android:includeFontPadding="false"
+                    android:minLines="1"
                     android:paddingVertical="@dimen/_3sdp"
                     android:textColor="@color/white"
                     android:textColorHint="#9A9A9E"
@@ -498,14 +500,13 @@
             <FrameLayout
                 android:id="@+id/flRightAction"
                 android:layout_width="@dimen/_37sdp"
-                android:layout_height="@dimen/_37sdp"
+                android:layout_height="@dimen/_31sdp"
                 android:layout_marginStart="@dimen/_8sdp"
                 android:layout_marginEnd="@dimen/_11sdp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/llEditComment"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/llEditComment"
-                app:layout_constraintTop_toTopOf="@id/llEditComment">
+                app:layout_constraintStart_toEndOf="@id/llEditComment">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCommentGift"

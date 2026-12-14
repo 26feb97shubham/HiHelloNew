@@ -60,7 +60,7 @@ class AdapterProfileMedia(
         ) > 1
         holder.binding.ivMediaType.setImageResource(
             when {
-                thought -> com.app.hihlo.R.drawable.ic_feed_thoughts
+                thought -> com.app.hihlo.R.drawable.ic_upload_menu_thought
                 multi -> com.app.hihlo.R.drawable.ic_media_carousel
                 isVideo -> com.app.hihlo.R.drawable.ic_media_clip
                 else -> com.app.hihlo.R.drawable.ic_media_photo

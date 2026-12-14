@@ -121,6 +121,7 @@
         android:layout_height="0.5dp"
         android:layout_marginTop="@dimen/_8sdp"
         android:background="#2A2A30"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnThoughtAudience" />
@@ -128,10 +129,26 @@
     <!-- Text: full width, starting at the same 16dp edge as the avatar. The EditText
          grows with the text inside a NestedScrollView, so long thoughts scroll smoothly
          with fling (an EditText scrolling itself moves in jerks and has no fling). -->
+    <!-- Editor card: dark-blue Thought gradient with the cloud at the top right (Ajay 2026-12-14). -->
+    <View
+        android:id="@+id/thoughtCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="@dimen/_2sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_8sdp"
+        android:background="@drawable/bg_thought_composer_card"
+        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/thoughtDivider" />
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/thoughtScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginHorizontal="@dimen/_2sdp"
+        android:layout_marginBottom="@dimen/_8sdp"
         android:layout_marginTop="@dimen/_8sdp"
         android:fadeScrollbars="true"
         android:fillViewport="true"
@@ -153,15 +170,28 @@
             android:hint="What&#x2019;s on your mind?"
             android:inputType="textMultiLine|textCapSentences"
             android:lineSpacingExtra="4dp"
-            android:paddingStart="@dimen/_12sdp"
-            android:paddingTop="@dimen/_3sdp"
-            android:paddingEnd="@dimen/_12sdp"
+            android:paddingStart="@dimen/_10sdp"
+            android:paddingTop="@dimen/_14sdp"
+            android:paddingEnd="@dimen/_28sdp"
             android:paddingBottom="@dimen/_18sdp"
             android:textColor="@color/white"
-            android:textColorHint="#5F5F68"
+            android:textColorHint="#6B7185"
             android:textCursorDrawable="@null"
             android:textSize="16.5sp" />
     </androidx.core.widget.NestedScrollView>
+
+    <!-- Faint blue thought cloud, top right of the editor card -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/ivThoughtCloud"
+        android:layout_width="@dimen/_19sdp"
+        android:layout_height="@dimen/_17sdp"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:layout_marginEnd="@dimen/_17sdp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_thought_cloud"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/thoughtCard"
+        app:tint="#4677B2" />
 
     <!-- Counter + ring at the END of the audience (Everyone) row (Ajay 2026-12-11) -->
     <LinearLayout

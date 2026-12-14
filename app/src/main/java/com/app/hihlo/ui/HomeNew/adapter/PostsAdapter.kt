@@ -1346,8 +1346,12 @@ class PostsAdapter(
             if (!isThought) {
                 tv.visibility = View.GONE
                 more.visibility = View.GONE
+                binding.thoughtBg.visibility = View.GONE
+                binding.thoughtCloud.visibility = View.GONE
                 return
             }
+            binding.thoughtBg.visibility = View.VISIBLE
+            binding.thoughtCloud.visibility = View.VISIBLE
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
             val spannable = SpannableStringBuilder(text)
@@ -1376,10 +1380,53 @@ class PostsAdapter(
             tv.scrollTo(0, 0)
             setThoughtScrollable(tv, false)
             tv.post {
+                // First line stops before the cloud at the top right (Ajay 2026-12-14);
+                // later lines use the full width.
+                if (breakFirstLineBeforeCloud(tv, spannable)) {
+                    tv.post {
+                        val l = tv.layout ?: return@post
+                        val i = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
+                        setThoughtScrollable(tv, l.height > i + 1)
+                    }
+                    return@post
+                }
                 val layout = tv.layout ?: return@post
                 val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
                 setThoughtScrollable(tv, layout.height > inner + 1)
             }
+        }
+
+        /**
+         * Lays the Thought out with a right indent on line 1 only (the cloud's width); if line 1
+         * then ends earlier than it does now, shows a line break there. Returns true if changed.
+         */
+        private fun breakFirstLineBeforeCloud(tv: android.widget.TextView, text: CharSequence): Boolean {
+            val cloud = binding.thoughtCloud
+            val width = tv.width - tv.compoundPaddingLeft - tv.compoundPaddingRight
+            if (width <= 0 || text.isEmpty() || cloud.width <= 0) return false
+            val contentRight = tv.right - tv.compoundPaddingRight
+            val indent = (contentRight - cloud.left + 6.toPx(tv.context)).coerceAtLeast(0)
+            if (indent <= 0 || indent >= width) return false
+            val indented = android.text.StaticLayout.Builder
+                .obtain(text, 0, text.length, tv.paint, width)
+                .setLineSpacing(tv.lineSpacingExtra, tv.lineSpacingMultiplier)
+                .setIncludePad(tv.includeFontPadding)
+                .setBreakStrategy(tv.breakStrategy)
+                .setHyphenationFrequency(tv.hyphenationFrequency)
+                .setIndents(null, intArrayOf(indent, 0))
+                .build()
+            val current = tv.layout ?: return false
+            if (indented.lineCount == 0 || current.lineCount == 0) return false
+            var end = indented.getLineEnd(0)
+            if (end >= current.getLineEnd(0) || end >= text.length || end <= 0) return false
+            if (text[end - 1] == '\n') return false
+            val out = SpannableStringBuilder(text)
+            // Drop the space the break replaces so line 2 doesn't start with it.
+            while (end > 0 && out[end - 1] == ' ') { out.delete(end - 1, end); end-- }
+            if (end <= 0) return false
+            out.insert(end, "\n")
+            tv.text = out
+            return true
         }
 
         @android.annotation.SuppressLint("ClickableViewAccessibility")

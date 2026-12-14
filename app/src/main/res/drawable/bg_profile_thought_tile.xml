@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Profile grid Thought tile: dark card with a soft brand tint (no image). -->
+<!-- Profile grid Thought tile: same dark-blue Thought gradient as the feed body (Ajay 2026-12-14). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
-        android:angle="315"
-        android:endColor="#FF1C1C1E"
-        android:startColor="#FF3A1530"
+        android:angle="225"
+        android:centerColor="#FF080E1C"
+        android:endColor="#FF03060C"
+        android:startColor="#FF0B1D3E"
         android:type="linear" />
 </shape>

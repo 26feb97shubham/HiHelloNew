@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Amount box when the entered amount is not allowed (red border). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#19181E" />
+    <stroke android:width="1.2dp" android:color="#E5484D" />
+    <corners android:radius="@dimen/_6sdp" />
+</shape>

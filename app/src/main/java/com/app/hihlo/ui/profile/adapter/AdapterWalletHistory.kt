@@ -80,11 +80,18 @@ class AdapterWalletHistory(
             }
 
             name.text = resolvedUserName
-            time.text = CommonUtils.formatTime(
+            // Wallet reference (Ajay 2026-12-14): "Received  -  5:34 pm, 12 Dec 2026"
+            val label = when {
+                isWithdrawal -> "Withdrawal"
+                isCredit -> "Received"
+                else -> "Sent"
+            }
+            val formattedTime = CommonUtils.formatTime(
                 item.created_at.toString(),
                 "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
                 "h:mm a, dd MMM yyyy"
-            )
+            ).replace("AM", "am").replace("PM", "pm")
+            time.text = "$label  \u2022  $formattedTime"
 
             if (resolvedProfileImage != null) {
                 Glide.with(root.context)
@@ -98,44 +105,17 @@ class AdapterWalletHistory(
                 userImage.setImageResource(R.drawable.profile_placeholder)
             }
 
-            noOfCoins.text = (item.coins ?: 0).toString()
-
-            when (item.transaction_source) {
-                "WITHDRAWAL" -> {
-                    Glide.with(root.context).load(R.drawable.withdraw_icon).into(transactionStatusIcon)
-                    when (item.transaction_type) {
-                        "CREDIT" -> {
-                            Glide.with(root.context).load(R.drawable.plus_icon_green).into(minusPlusIcon)
-                        }
-                        "DEBIT" -> {
-                            Glide.with(root.context).load(R.drawable.minus_icon_orange).into(minusPlusIcon)
-                        }
-                    }
-                }
-                "GIFT" -> {
-                    Glide.with(root.context).load(R.drawable.ic_gift_thick_white).into(transactionStatusIcon)
-                    when (item.transaction_type) {
-                        "CREDIT" -> {
-                            Glide.with(root.context).load(R.drawable.plus_icon_green).into(minusPlusIcon)
-                        }
-                        "DEBIT" -> {
-                            Glide.with(root.context).load(R.drawable.minus_icon_orange).into(minusPlusIcon)
-                        }
-                    }
-                }
-                else -> {
-                    when (item.transaction_type) {
-                        "CREDIT" -> {
-                            Glide.with(root.context).load(R.drawable.credit_arrow_green).into(transactionStatusIcon)
-                            Glide.with(root.context).load(R.drawable.plus_icon_green).into(minusPlusIcon)
-                        }
-                        "DEBIT" -> {
-                            Glide.with(root.context).load(R.drawable.debit_arrow_orange).into(transactionStatusIcon)
-                            Glide.with(root.context).load(R.drawable.minus_icon_orange).into(minusPlusIcon)
-                        }
-                    }
-                }
-            }
+            // Small badge on the DP: green down arrow = coins in, red up arrow = coins out.
+            transactionStatusIcon.setImageResource(
+                if (isCredit) R.drawable.ic_wallet_badge_credit else R.drawable.ic_wallet_badge_debit
+            )
+            // Coin + signed amount on the right ("+1" green, "-5" red).
+            minusPlusIcon.setImageResource(R.drawable.star_amount)
+            val coins = item.coins ?: 0
+            noOfCoins.text = if (isCredit) "+$coins" else "-$coins"
+            noOfCoins.setTextColor(
+                android.graphics.Color.parseColor(if (isCredit) "#52C069" else "#EE5D62")
+            )
 
             // Target user ID for redirection
             val targetUserId = when {

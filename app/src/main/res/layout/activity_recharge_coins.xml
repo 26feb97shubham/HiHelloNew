@@ -7,6 +7,11 @@
         <!-- Add variables if needed -->
     </data>
 
+    <!--
+        Wallet screen, measured to Ajay's reference screenshot (2026-12-14): round ringed
+        Back / History buttons with a centred "Wallet" title, gradient Total balance card with
+        Withdraw pill, Purchase Coins grid (3 columns), gradient Buy button, Wallet History list.
+    -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -15,71 +20,60 @@
         <!-- HEADER -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
-            android:layout_marginTop="@dimen/_38sdp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_37sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:src="@drawable/back_button_pink"
-                app:layout_constraintTop_toTopOf="parent"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:padding="@dimen/_5sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_9sdp"
-                android:text="Wallet"
-                android:fontFamily="@font/app_font_bold"
-                android:textColor="@color/white"
-                android:textSize="21sp"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toEndOf="@id/backButton"
-                app:layout_constraintEnd_toStartOf="@id/coinNumberLayout"/>
-
-            <LinearLayout
-                android:id="@+id/coinNumberLayout"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="@dimen/_12sdp"
-                android:gravity="center_vertical"
-                app:layout_constraintTop_toTopOf="parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Wallet"
+                android:textColor="@color/white"
+                android:textSize="16.5sp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent">
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_gravity="center_vertical"
-                    android:layout_width="@dimen/_15sdp"
-                    android:layout_height="@dimen/_15sdp"
-                    android:src="@drawable/coin_icon" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/coinNumber"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_3sdp"
-                    android:textColor="@color/white"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/app_font_bold"
-                    android:textSize="21sp"
-                    android:text="" />
-            </LinearLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/historyButton"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginEnd="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:padding="@dimen/_5sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_settings_wallet_history"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.core.widget.NestedScrollView
-            android:layout_marginTop="@dimen/_12sdp"
+            android:id="@+id/walletScroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            app:layout_constraintTop_toBottomOf="@id/headerLayout"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
             app:layout_constraintBottom_toBottomOf="parent"
-            android:fillViewport="true">
+            app:layout_constraintTop_toBottomOf="@id/headerLayout">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -87,83 +81,203 @@
                 android:orientation="vertical"
                 android:paddingBottom="@dimen/_18sdp">
 
-                <LinearLayout
+                <!-- Total balance card -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/balanceCard"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_12sdp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_height="@dimen/_73sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:background="@drawable/bg_wallet_balance_card">
 
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvSelectPackage"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Purchase Coins"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textColor="@color/white"
-                        android:textSize="15.5sp" />
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/withdraw"
+                        android:id="@+id/tvTotalBalance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingHorizontal="@dimen/_8sdp"
-                        android:paddingVertical="@dimen/_4sdp"
-                        android:background="@drawable/background_theme_color_border"
-                        android:text="Withdraw"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textColor="@color/theme"
-                        android:textSize="14sp"
-                        android:visibility="gone" />
-                </LinearLayout>
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginTop="@dimen/_10sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="Total balance"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="10sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <LinearLayout
+                        android:id="@+id/coinNumberLayout"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_7sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        app:layout_constraintBottom_toTopOf="@id/tvCoinRate"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/tvTotalBalance">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_25sdp"
+                            android:layout_height="@dimen/_25sdp"
+                            android:src="@drawable/star_amount" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/coinNumber"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_3sdp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="0"
+                            android:textColor="@color/white"
+                            android:textSize="26.5sp" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvCoinRate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_12sdp"
+                        android:layout_marginBottom="@dimen/_9sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="1 coin = &#x20B9;1"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="8.5sp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintStart_toStartOf="parent" />
+
+                    <LinearLayout
+                        android:id="@+id/withdraw"
+                        android:layout_width="@dimen/_72sdp"
+                        android:layout_height="@dimen/_21sdp"
+                        android:layout_marginEnd="@dimen/_10sdp"
+                        android:background="@drawable/bg_wallet_withdraw_pill"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_9sdp"
+                            android:layout_height="@dimen/_9sdp"
+                            android:src="@drawable/ic_wallet_withdraw_arrow" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_6sdp"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:text="Withdraw"
+                            android:textColor="#9A2C96"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvSelectPackage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_12sdp"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Purchase Coins"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tvGstNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_12sdp"
-                    android:layout_marginTop="@dimen/_3sdp"
-                    android:text="The final amount includes taxes (18% GST)"
-                    android:textColor="@color/textDescColor"
+                    android:layout_marginTop="@dimen/_2sdp"
                     android:fontFamily="@font/app_font_regular"
-                    android:textSize="13.5sp" />
+                    android:includeFontPadding="false"
+                    android:text="Final amount includes taxes (18% GST)"
+                    android:textColor="#858489"
+                    android:textSize="9sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rechargeCoinsRecycler"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_9sdp"
-                    android:layout_marginHorizontal="@dimen/_8sdp"
+                    android:layout_marginHorizontal="@dimen/_7sdp"
+                    android:layout_marginTop="@dimen/_7sdp"
+                    android:clipChildren="false"
                     android:clipToPadding="false"
                     android:nestedScrollingEnabled="false"
+                    android:orientation="vertical"
                     app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                     app:spanCount="3"
-                    android:orientation="vertical"
-                    tools:itemCount="6"
+                    tools:itemCount="12"
                     tools:listitem="@layout/adapter_recharge_coins" />
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/tvWalletHistory"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_12sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:text="Wallet History"
-                    android:fontFamily="@font/app_font_bold"
+                    android:id="@+id/btnBuyCoins"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_29sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_wallet_buy_button"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="Buy 25 coins  &#xB7;  &#x20B9;25"
                     android:textColor="@color/white"
-                    android:textSize="15.5sp" />
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/walletHistoryHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_12sdp"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_11sdp"
+                        android:layout_height="@dimen/_11sdp"
+                        android:src="@drawable/ic_settings_wallet_history" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvWalletHistory"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_4sdp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/app_font_bold"
+                        android:includeFontPadding="false"
+                        android:text="Wallet History"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvSeeAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/app_font_medium"
+                        android:includeFontPadding="false"
+                        android:paddingVertical="@dimen/_4sdp"
+                        android:text="See all"
+                        android:textColor="#8DBEE9"
+                        android:textSize="9.5sp" />
+                </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rcvWalletPackage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="@dimen/_6sdp"
-                    tools:itemCount="3"
+                    android:layout_marginTop="@dimen/_7sdp"
                     android:nestedScrollingEnabled="false"
-                    android:layout_marginHorizontal="@dimen/_4sdp"
+                    android:orientation="vertical"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:itemCount="3"
                     tools:listitem="@layout/adapter_wallet_history" />
 
             </LinearLayout>

@@ -107,6 +107,32 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.backButton.setOnClickListener {
             onBackPressed()
         }
+        // Wallet reference (Ajay 2026-12-14): a tile tap only selects a pack; the gradient
+        // "Buy N coins" button starts the payment for the selected pack.
+        binding.btnBuyCoins.setOnClickListener {
+            if (selectedCoins.isNotBlank()) startPayment(this)
+        }
+        // History button and "See all" open the full Transaction History page.
+        val openHistory = View.OnClickListener {
+            startActivity(Intent(this, TransactionHistoryActivity::class.java))
+        }
+        binding.historyButton.setOnClickListener(openHistory)
+        binding.tvSeeAll.setOnClickListener(openHistory)
+    }
+
+    private fun setPackages(packages: List<RechargePackageListResponse.Payload>) {
+        val adapter = AdapterRechargeCoins(packages, ::getSelectedCoins)
+        val keep = packages.indexOfFirst { it.coins.toString() == selectedCoins }
+        adapter.selectedPosition = if (keep >= 0) keep else 0
+        binding.rechargeCoinsRecycler.adapter = adapter
+        packages.getOrNull(adapter.selectedPosition)?.let { updateBuyButton(it) }
+    }
+
+    private fun updateBuyButton(data: RechargePackageListResponse.Payload) {
+        selectedCoins = data.coins.toString()
+        val count = AdapterRechargeCoins.formatCount(data.coins)
+        // 1 Rupee per coin
+        binding.btnBuyCoins.text = "Buy $count coins  \u00B7  \u20B9$count"
     }
 
     fun startPayment(activity: Activity) {
@@ -234,7 +260,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                         defaultPackages
                     }
 
-                    binding.rechargeCoinsRecycler.adapter = AdapterRechargeCoins(packages, ::getSelectedCoins)
+                    setPackages(packages)
                     ProcessDialog.dismissDialog(true)
                 }
                 Status.LOADING -> {
@@ -242,7 +268,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                 }
                 Status.ERROR -> {
                     Log.e("TAG", "Recharge packages error: ${it.message}")
-                    binding.rechargeCoinsRecycler.adapter = AdapterRechargeCoins(defaultPackages, ::getSelectedCoins)
+                    setPackages(defaultPackages)
                     ProcessDialog.dismissDialog(true)
                 }
             }
@@ -275,8 +301,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
     }
 
     fun getSelectedCoins(data: RechargePackageListResponse.Payload){
-        selectedCoins = data.coins.toString()
-        startPayment(this)
+        updateBuyButton(data)
     }
 
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings drawer panel (Ajay reference 2026-12-14): black floating card, thin grey border, rounded corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/settings_panel_bg" />
+    <stroke
+        android:width="0.6dp"
+        android:color="@color/settings_panel_border" />
+    <corners android:radius="@dimen/_9sdp" />
+</shape>

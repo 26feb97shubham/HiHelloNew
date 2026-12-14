@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Complete KYC: number badge of the current step, cyan to pink. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:angle="0" android:startColor="#07B5FC" android:centerColor="#7372DF" android:endColor="#DE2CC0" android:type="linear" />
+</shape>

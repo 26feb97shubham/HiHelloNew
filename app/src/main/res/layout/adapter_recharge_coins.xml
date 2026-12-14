@@ -6,83 +6,105 @@
 
     </data>
 
-    <com.google.android.material.card.MaterialCardView
+    <!-- Coin pack tile (Ajay Wallet reference 2026-12-14). The POPULAR badge sits on the top edge.
+         Coin, count and "coins" sit just above the price strip; the coin grows with the pack size. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="@dimen/_12sdp"
-        app:cardElevation="0dp"
-        app:cardBackgroundColor="@color/black_1c1c1c"
-        app:strokeWidth="1dp"
-        app:strokeColor="#26FFFFFF"
-        android:layout_marginBottom="@dimen/_8sdp"
-        android:layout_marginHorizontal="@dimen/_3sdp">
+        android:layout_marginHorizontal="@dimen/_3sdp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/tileCard"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingBottom="@dimen/_9sdp">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/popularTag"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                android:background="@drawable/background_bottom_corners_round"
-                android:backgroundTint="@color/theme"
-                android:paddingHorizontal="@dimen/_6sdp"
-                android:paddingVertical="@dimen/_2sdp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white"
-                android:fontFamily="@font/app_font_bold"
-                android:textSize="12.5sp"
-                android:text="Popular" />
+            android:layout_height="@dimen/_70sdp"
+            android:layout_marginTop="@dimen/_3sdp"
+            android:layout_marginBottom="@dimen/_2sdp"
+            android:background="@drawable/bg_wallet_tile">
 
             <LinearLayout
-                android:orientation="vertical"
                 android:id="@+id/coinNumberLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_11sdp"
-                android:gravity="center"
-                app:layout_constraintTop_toBottomOf="@id/popularTag"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent">
+                android:layout_marginBottom="@dimen/_2sdp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                app:layout_constraintBottom_toTopOf="@id/additionalAmountTag"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCoinIcon"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_width="@dimen/_25sdp"
-                    android:layout_height="@dimen/_25sdp"
-                    android:src="@drawable/coin_icon" />
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_18sdp"
+                    android:src="@drawable/star_amount" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/coinNumber"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:textColor="@color/white"
+                    android:layout_marginTop="@dimen/_3sdp"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="21sp"
-                    android:text="100" />
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="100"
+                    android:textColor="@color/white"
+                    android:textSize="14.5sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCoinsLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="coins"
+                    android:textColor="#8E8D93"
+                    android:textSize="8sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/additionalAmountTag"
-                android:gravity="center"
-                android:layout_marginTop="@dimen/_6sdp"
-                android:paddingHorizontal="@dimen/_3sdp"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/theme"
+                android:layout_height="@dimen/_14sdp"
+                android:background="@drawable/bg_wallet_tile_price"
                 android:fontFamily="@font/app_font_bold"
-                android:textSize="15.5sp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="&#x20B9;100"
-                app:layout_constraintTop_toBottomOf="@id/coinNumberLayout"
-                app:layout_constraintStart_toStartOf="parent"
+                android:textColor="#A6D8FB"
+                android:textSize="10sp"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:layout_constraintStart_toStartOf="parent" />
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivSelectedCheck"
+                android:layout_width="@dimen/_9sdp"
+                android:layout_height="@dimen/_9sdp"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
+                android:src="@drawable/ic_wallet_tile_check"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
-    </com.google.android.material.card.MaterialCardView>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/popularTag"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_8sdp"
+            android:layout_gravity="top|center_horizontal"
+            android:background="@drawable/bg_wallet_popular"
+            android:elevation="1dp"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="@dimen/_4sdp"
+            android:text="POPULAR"
+            android:textColor="@color/white"
+            android:textSize="7sp"
+            android:visibility="gone" />
+    </FrameLayout>
 </layout>

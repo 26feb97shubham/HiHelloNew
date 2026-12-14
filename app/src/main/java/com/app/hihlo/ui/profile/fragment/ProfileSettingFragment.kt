@@ -67,12 +67,24 @@ class ProfileSettingFragment : Fragment() {
     ): View {
         binding = FragmentProfileSettingBinding.inflate(layoutInflater)
         initViews()
+        // Settings drawer (Ajay reference 2026-12-14): the panel is a floating card that starts
+        // under the status bar and ends on top of the phone's nav bar. When the same page is
+        // opened full screen (nav graph), keep the old room for the floating bottom nav.
+        val inDrawer = container?.id == R.id.settingsDrawerContainerStart ||
+            container?.id == R.id.settingsDrawerContainerEnd
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val extraBottomPadding = (60 * resources.displayMetrics.uiDensity).toInt()
-            val totalBottomSpace = maxOf(navInsets.bottom + extraBottomPadding, (80 * resources.displayMetrics.uiDensity).toInt())
-            binding.bottomSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
-                height = totalBottomSpace
+            val statusInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            binding.settingsPanel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = statusInsets.top
+                bottomMargin = if (inDrawer) navInsets.bottom else 0
+            }
+            if (!inDrawer) {
+                val extraBottomPadding = (60 * resources.displayMetrics.uiDensity).toInt()
+                val totalBottomSpace = maxOf(navInsets.bottom + extraBottomPadding, (80 * resources.displayMetrics.uiDensity).toInt())
+                binding.bottomSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
+                    height = totalBottomSpace
+                }
             }
             insets
         }
@@ -331,7 +343,10 @@ class ProfileSettingFragment : Fragment() {
                                     else -> ""
                                 }
                                 tvName.text = it.data.payload.userDetails.name
-                                tvLocation.text = it.data.payload.userDetails.city +" ,"+it.data.payload.userDetails?.country
+                                tvLocation.text = listOfNotNull(it.data.payload.userDetails.city, it.data.payload.userDetails?.country)
+                                    .map { part -> part.trim() }
+                                    .filter { part -> part.isNotEmpty() && !part.equals("null", ignoreCase = true) }
+                                    .joinToString(", ")
                                 Glide.with(requireActivity())
                                     .load(it.data.payload.userDetails.profile_image)
                                     .placeholder(R.drawable.profile_placeholder)

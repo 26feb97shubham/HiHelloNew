@@ -438,20 +438,30 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.navBarSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight
         }
-        // Fixed glass strip behind the phone's buttons, same height as the spacer.
-        // Ajay 2026-12-14: on tab pages other than Clips it is the dark base under the bar, so
-        // it also covers the small gap between the bar and the phone's buttons (it starts at
-        // the bar's bottom edge, fading black -> 30% black). Clips keep the flat strip.
+        // Fixed strip at the bottom of the screen, drawn just under the tab capsule.
+        // Ajay 2026-12-14: on Home / Chat / Search / Profile it is NOT a dark base: it starts at
+        // the TOP of the capsule (the free space on its left/right) fully clear and fades down to
+        // the bottom of the screen, where it is 30% black (page still 70% visible), so the
+        // phone's buttons get a light shade. The black capsule itself is not touched.
+        // On Clips the bottom is fully black (no transparency).
+        // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
         val tabsShown = binding.clTabsContainer.isVisible
-        val fadeBase = tabsShown && navReelsStyleApplied != true
-        val gap = if (fadeBase)
-            (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin else 0
+        val reelsPage = navReelsStyleApplied == true
+        val barPart = if (tabsShown)
+            binding.clTabsContainer.layoutParams.height +
+                (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        else 0
         binding.navGlassStrip.setBackgroundResource(
-            if (fadeBase) R.drawable.bg_nav_base_fade else R.color.nav_bar_glass
+            when {
+                !tabsShown -> R.color.nav_bar_glass
+                reelsPage -> R.color.black
+                else -> R.drawable.bg_nav_base_fade
+            }
         )
         binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = spacerHeight + gap
+            height = spacerHeight + barPart
         }
+    }
     }
 
     private fun getSystemNavBarHeight(): Int {
@@ -617,40 +627,16 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     /**
-     * Ajay 2026-12-13: the new bar look (black 100%->70% bar, gray pill, icons 19sdp) is used on
-     * every tab EXCEPT Clips (Reels). On the Clips page the bar keeps its look from before
-     * PR 140: solid #262626 bar, dark pill 34x22sdp, icons/avatar 16sdp, ring 22sdp, dot 5sdp.
+     * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
+     * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
+     * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
+     * bottom of the screen: fully black there instead of the light fade (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 
     private fun applyNavBarStyle(reelsPage: Boolean) {
         if (navReelsStyleApplied == reelsPage) return
         navReelsStyleApplied = reelsPage
-        val res = resources
-        fun dim(id: Int) = res.getDimensionPixelSize(id)
-        val icon = dim(if (reelsPage) com.intuit.sdp.R.dimen._16sdp else com.intuit.sdp.R.dimen._19sdp)
-        val pillW = dim(if (reelsPage) com.intuit.sdp.R.dimen._34sdp else com.intuit.sdp.R.dimen._40sdp)
-        val pillH = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._25sdp)
-        val ring = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._23sdp)
-        val frame = dim(if (reelsPage) com.intuit.sdp.R.dimen._18sdp else com.intuit.sdp.R.dimen._21sdp)
-        val dot = dim(if (reelsPage) com.intuit.sdp.R.dimen._5sdp else com.intuit.sdp.R.dimen._6sdp)
-        binding.clTabsContainer.setBackgroundResource(
-            if (reelsPage) R.drawable.bg_nav_floating_solid_reels else R.drawable.bg_nav_floating_glass
-        )
-        val pillBg = if (reelsPage) R.drawable.bg_nav_selected_pill_reels else R.drawable.bg_nav_selected_pill
-        listOf(binding.navPillHome, binding.navPillChat, binding.navPillReels,
-            binding.navPillSearch, binding.navPillProfile).forEach { pill ->
-            pill.setBackgroundResource(pillBg)
-            pill.updateLayoutParams<ViewGroup.LayoutParams> { width = pillW; height = pillH }
-        }
-        listOf(binding.ivNavHome, binding.ivNavChat, binding.imgBtn, binding.ivNavSearch,
-            binding.ivNavProfile).forEach { iv ->
-            iv.updateLayoutParams<ViewGroup.LayoutParams> { width = icon; height = icon }
-        }
-        binding.navProfileRing.updateLayoutParams<ViewGroup.LayoutParams> { width = ring; height = ring }
-        binding.navProfileFrame.updateLayoutParams<ViewGroup.LayoutParams> { width = frame; height = frame }
-        binding.onlineStatusImage.updateLayoutParams<ViewGroup.LayoutParams> { width = dot; height = dot }
-        // Dark fading base under the bar on every tab page; flat strip (fully dark page) on Clips.
         updateNavBarSpacer()
     }
 

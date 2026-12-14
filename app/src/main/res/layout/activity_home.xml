@@ -59,8 +59,9 @@
                      round ends. Background (Ajay 2026-12-14) = SOLID BLACK (bg_nav_floating_glass).
                      It never hides on scroll.
                      Same bar, buttons and sizes on every tab, Clips included.
-                     Around it and behind the phone's buttons the page shows through fully;
-                     on Clips navGlassStrip makes the whole bottom fully black. -->
+                     Around it the page shows through fully; behind the phone's buttons the usual
+                     70% glass strip (navGlassStrip). On Clips navGlassStrip makes the whole bottom
+                     fully black. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"

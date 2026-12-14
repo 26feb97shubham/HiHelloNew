@@ -440,21 +440,20 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
         // Fixed strip at the bottom of the screen, drawn just under the tab capsule.
         // Ajay 2026-12-14 (picked "bar solid black, as photo"): on Home / Chat / Search / Profile
-        // there is NO shade: the page shows through fully around the black capsule and behind
-        // the phone's buttons, exactly like his screenshots. On Clips everything from the top of
-        // the capsule down (incl. behind the phone's buttons) is fully black, no transparency.
+        // the page shows through fully around the black capsule, and behind the phone's buttons
+        // the usual flat 70% glass strip stays (nav-bar height only). On Clips everything from
+        // the top of the capsule down (incl. behind the phone's buttons) is fully black.
         // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
         val tabsShown = binding.clTabsContainer.isVisible
         val reelsPage = navReelsStyleApplied == true
-        val barPart = if (tabsShown)
+        val barPart = if (tabsShown && reelsPage)
             binding.clTabsContainer.layoutParams.height +
                 (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
         else 0
         binding.navGlassStrip.setBackgroundResource(
             when {
-                !tabsShown -> R.color.nav_bar_glass
-                reelsPage -> R.color.black
-                else -> android.R.color.transparent
+                tabsShown && reelsPage -> R.color.black
+                else -> R.color.nav_bar_glass
             }
         )
         binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {

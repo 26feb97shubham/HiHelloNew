@@ -627,13 +627,19 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
      * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
      * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
-     * bottom of the screen: fully black there instead of see-through (updateNavBarSpacer).
+     * bottom of the screen: one flat black area, no capsule shape (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 
     private fun applyNavBarStyle(reelsPage: Boolean) {
         if (navReelsStyleApplied == reelsPage) return
         navReelsStyleApplied = reelsPage
+        // Ajay 2026-12-14: on Clips the curved capsule must not show at all, not even its edge.
+        // The capsule has no background there; the whole bottom is the flat black strip
+        // (navGlassStrip) under it. Icons and the gray selected pill are unchanged.
+        binding.clTabsContainer.setBackgroundResource(
+            if (reelsPage) android.R.color.transparent else R.drawable.bg_nav_floating_glass
+        )
         updateNavBarSpacer()
     }
 

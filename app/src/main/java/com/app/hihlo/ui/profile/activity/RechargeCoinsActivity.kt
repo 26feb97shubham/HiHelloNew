@@ -112,11 +112,12 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.btnBuyCoins.setOnClickListener {
             if (selectedCoins.isNotBlank()) startPayment(this)
         }
-        val scrollToHistory = View.OnClickListener {
-            binding.walletScroll.smoothScrollTo(0, binding.walletHistoryHeader.top)
+        // History button and "See all" open the full Transaction History page.
+        val openHistory = View.OnClickListener {
+            startActivity(Intent(this, TransactionHistoryActivity::class.java))
         }
-        binding.historyButton.setOnClickListener(scrollToHistory)
-        binding.tvSeeAll.setOnClickListener(scrollToHistory)
+        binding.historyButton.setOnClickListener(openHistory)
+        binding.tvSeeAll.setOnClickListener(openHistory)
     }
 
     private fun setPackages(packages: List<RechargePackageListResponse.Payload>) {

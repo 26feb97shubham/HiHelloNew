@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First row of a date group: rounded top, no bottom line (next row continues the card). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:bottom="-2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#19181E" />
+            <stroke android:width="1dp" android:color="#2C2B31" />
+            <corners android:topLeftRadius="@dimen/_9sdp" android:topRightRadius="@dimen/_9sdp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>

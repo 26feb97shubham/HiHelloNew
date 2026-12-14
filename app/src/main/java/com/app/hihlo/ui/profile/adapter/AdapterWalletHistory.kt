@@ -105,16 +105,16 @@ class AdapterWalletHistory(
                 userImage.setImageResource(R.drawable.profile_placeholder)
             }
 
-            // Small badge on the DP: green down arrow = coins in, orange up arrow = coins out.
+            // Small badge on the DP: green down arrow = coins in, red up arrow = coins out.
             transactionStatusIcon.setImageResource(
                 if (isCredit) R.drawable.ic_wallet_badge_credit else R.drawable.ic_wallet_badge_debit
             )
-            // Coin + signed amount on the right ("+1" green, "-5" orange).
+            // Coin + signed amount on the right ("+1" green, "-5" red).
             minusPlusIcon.setImageResource(R.drawable.star_amount)
             val coins = item.coins ?: 0
             noOfCoins.text = if (isCredit) "+$coins" else "-$coins"
             noOfCoins.setTextColor(
-                android.graphics.Color.parseColor(if (isCredit) "#34C759" else "#FF8A1F")
+                android.graphics.Color.parseColor(if (isCredit) "#52C069" else "#EE5D62")
             )
 
             // Target user ID for redirection

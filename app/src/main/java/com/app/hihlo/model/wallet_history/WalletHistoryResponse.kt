@@ -38,7 +38,11 @@ data class WalletHistoryResponse(
             @SerializedName("wallet_id") val wallet_id: String? = null,
             @SerializedName("withdrawal_type") val withdrawal_type: String? = null,
             @SerializedName("transaction_source") val transaction_source: String? = null,
-            @SerializedName("transaction_type") val transaction_type: String? = null
+            @SerializedName("transaction_type") val transaction_type: String? = null,
+            // Optional extras for Transaction History subtitles ("Gift received - Heart",
+            // "Recharge - Rs 100"). Null when the backend does not send them.
+            @SerializedName(value = "gift_name", alternate = ["giftName", "gift_title"]) val gift_name: String? = null,
+            @SerializedName(value = "amount", alternate = ["price", "paid_amount"]) val amount: String? = null
         )
 
         data class Pagination(

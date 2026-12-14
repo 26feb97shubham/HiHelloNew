@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.app.hihlo.R
 import com.app.hihlo.base.BaseActivity
 import com.app.hihlo.databinding.ActivityTransactionHistoryBinding
@@ -70,6 +71,10 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                         history = it.data.payload?.history ?: emptyList()
                         showSummary()
                         render()
+                        // Rows that only carry the other person's id get their name + DP here.
+                        com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, history) {
+                            render()
+                        }
                     } else {
                         Toast.makeText(this, "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }

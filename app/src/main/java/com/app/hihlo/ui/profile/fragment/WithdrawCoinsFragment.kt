@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.app.hihlo.R
+import com.app.hihlo.databinding.DialogConfirmWithdrawalBinding
 import com.app.hihlo.databinding.DialogWithdrawSuccessBinding
 import com.app.hihlo.databinding.FragmentWithdrawCoinsBinding
 import com.app.hihlo.preferences.LOGIN_DATA
@@ -317,22 +318,32 @@ class WithdrawCoinsFragment : Fragment() {
                 autoDismissInMillis = 1500
             )
         } else {
-            showCustomDialogWithBinding(
-                requireContext(),
-                "Are you sure you want to withdraw coins to your Primary Bank Account?",
-                onYes = {
-                    viewModel.hitWithdrawCoinsDataApi(
-                        "Bearer " + loginResponse?.authToken,
-                        enteredCoins.toString()
-                    )
-                },
-                onNo = {},
-                showButtons = true,
-                btnYes = "Withdraw",
-                btnNo = "Cancel",
-                description = "🪙 $enteredCoins Coins"
+            showConfirmWithdrawalDialog(enteredCoins)
+        }
+    }
+
+    /** Confirm Withdrawal popup (Ajay screenshot 2026-12-14). Withdraw runs the same API call as before. */
+    private fun showConfirmWithdrawalDialog(coins: Int) {
+        val dialog = Dialog(requireContext())
+        val dialogBinding = DialogConfirmWithdrawalBinding.inflate(layoutInflater)
+        dialog.setContentView(dialogBinding.root)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        dialogBinding.tvCoins.text = fmt(coins)
+        // 1 coin = Rs 1 (same rate as the amount hint on this screen).
+        dialogBinding.tvReceive.text = "\u20B9${fmt(coins)}"
+        dialogBinding.btnCancel.setOnClickListener { dialog.dismiss() }
+        dialogBinding.btnWithdraw.setOnClickListener {
+            dialog.dismiss()
+            viewModel.hitWithdrawCoinsDataApi(
+                "Bearer " + loginResponse?.authToken,
+                coins.toString()
             )
         }
+        dialog.show()
     }
 
     private fun showSuccessDialog(coinsWithdrawn: String) {

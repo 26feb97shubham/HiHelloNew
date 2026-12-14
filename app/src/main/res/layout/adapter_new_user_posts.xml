@@ -461,6 +461,23 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/thoughtText" />
 
+        <!-- Double-tap like heart over a Thought (Ajay 2026-12-14): same burst as photo/video posts.
+             Covers the Thought body; at least 110sdp tall (centred on it) so the heart is never cut
+             on a short Thought. Never takes touches. -->
+        <com.app.hihlo.utils.LikeAnimationView
+            android:id="@+id/thoughtLikeAnim"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/thoughtBg"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHeight_min="@dimen/_110sdp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/thoughtBg" />
+
         <!-- Old Thought "more" button: kept hidden (Thoughts have no more icon). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/thoughtMore"

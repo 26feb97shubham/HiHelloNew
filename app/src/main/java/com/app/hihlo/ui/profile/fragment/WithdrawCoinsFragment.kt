@@ -154,7 +154,11 @@ class WithdrawCoinsFragment : Fragment() {
             }
 
             btnCompleteKyc.setOnClickListener {
-                Toast.makeText(requireContext(), "Complete your creator verification (KYC) from Settings to withdraw.", Toast.LENGTH_LONG).show()
+                // Opens the Complete KYC page (Ajay reference 2026-12-14) in the same container.
+                requireActivity().supportFragmentManager.beginTransaction()
+                    .replace(R.id.fragment_container, CompleteKycFragment())
+                    .addToBackStack(null)
+                    .commit()
             }
 
             withdrawCoins.addTextChangedListener(object : TextWatcher {

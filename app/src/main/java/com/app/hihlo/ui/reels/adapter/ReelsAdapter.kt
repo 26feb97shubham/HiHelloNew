@@ -958,8 +958,6 @@ class ReelAdapter(
             }
         }
 
-        private class RotatedBox(val width: Int, val height: Int, val shiftY: Float)
-
         /**
          * Size of the player box for the rotated clip (Ajay 2026-12-14: after rotating, the
          * WHOLE video must show, as big as possible).
@@ -982,19 +980,19 @@ class ReelAdapter(
          *     scale = min(392/1920, 756/1080) = 0.204 -> 392 wide x 220 tall, whole video.
          * Unknown video size (not loaded yet): falls back to the visible area, FIT inside it.
          */
-        private fun rotatedBox(w: Int, h: Int): RotatedBox {
+        private fun rotatedBox(w: Int, h: Int): ReelRotatedBox {
             val top = systemStatusBarHeight.coerceIn(0, h / 4)
             val visH = (h - top).coerceAtLeast(1)
             val vs = exoPlayer.videoSize
             val vw = vs.width * (if (vs.pixelWidthHeightRatio > 0f) vs.pixelWidthHeightRatio else 1f)
             val vh = vs.height.toFloat()
             val shiftY = top / 2f
-            if (vw <= 0f || vh <= 0f) return RotatedBox(visH, w, shiftY)
+            if (vw <= 0f || vh <= 0f) return ReelRotatedBox(visH, w, shiftY)
             // Turned 90 degrees, the video is vh wide and vw tall on screen.
             val scale = minOf(w / vh, visH / vw)
             val bw = (vw * scale).toInt().coerceAtLeast(1)
             val bh = (vh * scale).toInt().coerceAtLeast(1)
-            return RotatedBox(bw, bh, shiftY)
+            return ReelRotatedBox(bw, bh, shiftY)
         }
 
         fun attachPlayer() {
@@ -1488,5 +1486,5 @@ class ReelAdapter(
     override fun getItemCount(): Int = reels.size
 }
 
-
-
+/** Player box for a rotated clip (see ReelViewHolder.rotatedBox). Top level: an inner class can't hold a nested class. */
+internal class ReelRotatedBox(val width: Int, val height: Int, val shiftY: Float)

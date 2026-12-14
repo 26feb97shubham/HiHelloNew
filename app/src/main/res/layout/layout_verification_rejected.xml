@@ -14,7 +14,8 @@
         android:clickable="true"
         android:focusable="true"
         android:orientation="vertical"
-        android:paddingTop="@dimen/_12sdp">
+        android:paddingTop="@dimen/_6sdp">
+        <!-- + status bar height, added in BenifitsOfCreatersFragment (padForSystemBars). -->
 
         <!-- Header: back, title, help -->
         <LinearLayout

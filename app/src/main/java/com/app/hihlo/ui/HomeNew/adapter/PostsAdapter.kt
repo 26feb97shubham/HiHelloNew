@@ -696,8 +696,8 @@ class PostsAdapter(
                 RTVariable.COMMENT_FROM = false
                 actionListener?.onPostAction(post, PostClickAction.COMMENT, adapterPosition, binding.commentImage)
             }
-            // Repost (Ajay 2026-12-09): opens the Repost sheet (preview of the repost card,
-            // optional caption, Repost / Undo repost). No repost API yet: kept on the phone.
+            // Repost (Ajay 2026-12-11): confirm popup + spin. Since 2026-12-14 the confirm
+            // calls POST toggle-repost (targetType POST, Thoughts too), rolled back on failure.
             val repostClick = View.OnClickListener {
                 val pos = adapterPosition
                 val post = postsList.getOrNull(pos) ?: return@OnClickListener
@@ -723,7 +723,24 @@ class PostsAdapter(
                         isThought = isThought,
                         alreadyReposted = post.isReposted == 1
                     ),
-                    icon = binding.repostImage
+                    icon = binding.repostImage,
+                    onServer = { res ->
+                        // toggle-repost answered. Failure: back to the old state (reposted
+                        // = state before the tap), with the old count. Success: take the
+                        // server's state / count when it sends them.
+                        val now = res.reposted ?: (post.isReposted == 1)
+                        val was = post.isReposted == 1
+                        post.isReposted = if (now) 1 else 0
+                        when {
+                            res.ok && res.count != null -> post.repostsCount = res.count
+                            was != now -> post.repostsCount =
+                                ((post.repostsCount ?: 0) + if (now) 1 else -1).coerceAtLeast(0)
+                        }
+                        if (adapterPosition == pos && postsList.getOrNull(pos)?.id == post.id) {
+                            // Redraw the icon only when the state changed (a rollback).
+                            bindRepost(post, drawIcon = was != now)
+                        }
+                    }
                 ) { reposted ->
                     val was = post.isReposted == 1
                     post.isReposted = if (reposted) 1 else 0
@@ -1343,12 +1360,22 @@ class PostsAdapter(
                     .error(R.drawable.profile_placeholder)
                     .into(binding.repostUserImage)
             }
-            // Reposted on this phone (no API yet): pink + counted once, until the server says.
-            if (post.isReposted != 1 && com.app.hihlo.ui.repost.RepostSheet.isRepostedLocally(
-                    binding.root.context, com.app.hihlo.ui.repost.RepostSheet.KIND_POST, post.id)
-            ) {
-                post.isReposted = 1
-                post.repostsCount = (post.repostsCount ?: 0) + 1
+            // Reposted? This session's own tap, then the feed's isReposted, then what was
+            // reposted from this phone (feeds that don't send isReposted yet).
+            val postId = post.id
+            if (postId != null) {
+                val key = com.app.hihlo.ui.repost.RepostStore.key(com.app.hihlo.ui.repost.RepostSheet.KIND_POST, postId)
+                val cur = post.isReposted
+                val resolved = com.app.hihlo.ui.repost.RepostStore.resolve(binding.root.context, key, cur)
+                val count = post.repostsCount
+                if (cur == null) {
+                    // No count from the feed either: at least your own repost.
+                    if (resolved && count == null) post.repostsCount = 1
+                } else if ((cur == 1) != resolved && count != null) {
+                    // Item loaded before a repost / undo on another screen.
+                    post.repostsCount = (count + if (resolved) 1 else -1).coerceAtLeast(0)
+                }
+                post.isReposted = if (resolved) 1 else 0
             }
             binding.repostCount.text = RTVariable.formatCount(post.repostsCount ?: 0)
             val reposted = post.isReposted == 1

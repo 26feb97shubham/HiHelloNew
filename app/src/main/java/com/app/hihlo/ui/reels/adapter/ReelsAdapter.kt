@@ -630,7 +630,9 @@ class ReelAdapter(
             }
             sideOptionAdapter = SideOptionsAdapter(reelSideOptionsList, reel.id, adapterPosition, reels[position].isLiked, from, reels[position].creatorId, currentUserId, reels[position].likesCount, reels[position].commentsCount,
                 com.app.hihlo.ui.repost.RepostSheet.Target(
-                    kind = com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP,
+                    // A Home feed video opened here is a POST (like uses like-posts too).
+                    kind = if (from == "homeVideo") com.app.hihlo.ui.repost.RepostSheet.KIND_POST
+                        else com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP,
                     id = reel.id,
                     // Gson can leave these null despite the non-null types.
                     creatorName = (reel.creator?.name as String?)?.takeIf { it.isNotBlank() }
@@ -644,7 +646,8 @@ class ReelAdapter(
                     ).joinToString(", "),
                     // The Clip screen always shows the tick next to the creator's name.
                     creatorVerified = true
-                )
+                ),
+                reels[position]
             ) {
                 if (it == 0 && reels[position].isLiked != 1) {
                     likeAnimationView.playAt()

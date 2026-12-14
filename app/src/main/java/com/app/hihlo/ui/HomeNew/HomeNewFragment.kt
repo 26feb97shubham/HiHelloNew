@@ -822,7 +822,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             id = id ?: 0,
             likesCount = likesCount ?: 0,
             status = "",
-            updatedAt = ""
+            updatedAt = "",
+            // Repost on this screen is still the POST (toggle-repost targetType POST).
+            isReposted = isReposted,
+            repostsCount = repostsCount
         )
     }
 

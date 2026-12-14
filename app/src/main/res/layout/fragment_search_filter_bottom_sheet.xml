@@ -2,7 +2,7 @@
 <!--
     Search tab Filters sheet, measured to Ajay's "Filter screen" screenshot (2026-12-14):
     dark #121212 sheet, header (back arrow, centred "Filters", pink Reset pill), then cards:
-    Search creator by (All / Male / Female / Popular chips), Nearby, City, Category,
+    Search creator by (All / Male / Female / Other chips; Other replaced Popular 2026-12-14), Nearby, City, Category,
     Only verified profiles, Only online; magenta "Apply Filters" pill fixed at the bottom.
     Sizes: 1sdp = 2.43px in the 738px-wide screenshot; text sp at 2.02px per sp.
     Ajay 2026-12-14 (PR 148): every button/pill ~5% taller (chips 22, Reset 15/17, ON/OFF 14,
@@ -219,7 +219,7 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/chipPopular"
+                        android:id="@+id/chipOther"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
@@ -232,7 +232,7 @@
                         <ImageView
                             android:layout_width="@dimen/_9sdp"
                             android:layout_height="@dimen/_9sdp"
-                            android:src="@drawable/ic_sf_star"
+                            android:src="@drawable/ic_sf_other"
                             app:tint="@color/white" />
 
                         <TextView
@@ -242,7 +242,7 @@
                             android:fontFamily="@font/app_font_semibold"
                             android:includeFontPadding="false"
                             android:singleLine="true"
-                            android:text="Popular"
+                            android:text="Other"
                             android:textColor="@color/white"
                             android:textSize="11sp" />
                     </LinearLayout>

@@ -142,14 +142,15 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         }
     }
 
-    /** Currently selected "Search creator by" value: "All", "Male", "Female" or "Popular". */
+    /** Currently selected "Search creator by" value: "All", "Male", "Female" or "Other"
+     *  (Other replaced Popular, Ajay 2026-12-14; Search maps it to gender id 3). */
     private var selectedGender: String = "All"
 
     private fun genderChips(): List<Pair<View, String>> = listOf(
         binding.chipAll to "All",
         binding.chipMale to "Male",
         binding.chipFemale to "Female",
-        binding.chipPopular to "Popular"
+        binding.chipOther to "Other"
     )
 
     private fun selectGender(value: String) {
@@ -174,7 +175,7 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         val state = SearchFilterState
         selectGender(
             when (state.gender) {
-                "Male", "Female", "Popular" -> state.gender
+                "Male", "Female", "Other" -> state.gender
                 else -> "All"
             }
         )

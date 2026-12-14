@@ -2,14 +2,7 @@ package com.app.hihlo.ui.HomeNew
 
 import android.app.Dialog
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -45,22 +38,15 @@ import com.app.hihlo.utils.LikeAnimationView
  * - Tap outside the card, the close button or Back: closes and returns to the feed.
  * Header and action row mirror the feed row ([binding]); the action icons tap the feed row's own
  * views, so likes / comments / gifts / reposts work exactly as in the feed.
- * - Title (Ajay 2026-12-14): "Thought" in the Hihlo logo's script style (Damion, the closest open
- *   font to the logo lettering) with a blue gradient from the Thought card's colours, brightened so
- *   it reads on the dimmed feed; the cloud next to it carries the same gradient.
+ * - Title (Ajay 2026-12-14): white cloud + "Thought" in the Hihlo logo's script style (Damion, the
+ *   closest open font to the logo lettering) inside a pill like the Home logo pill, whose fill is
+ *   the Thought card gradient (bg_thought_title_pill). The text itself has no gradient.
  * - Double tap on the text = like (never unlikes), with the heart burst at the finger, like posts.
  */
 object ThoughtFullView {
 
     private const val CARD_BORDER = "#2E3B57"
     private const val LINE = "#3A4152"
-
-    /** Title gradient: deeper Thought blue at the left (cloud) to light blue at the end. */
-    private val TITLE_GRADIENT = intArrayOf(
-        Color.parseColor("#3D7BDB"),
-        Color.parseColor("#7AAFEF"),
-        Color.parseColor("#CFE5FF")
-    )
 
     /**
      * @param onDoubleTapLike likes the post in the feed row (never unlikes); the full view plays
@@ -90,30 +76,27 @@ object ThoughtFullView {
             ?.getInsets(WindowInsetsCompat.Type.systemBars())
         val topInset = bars?.top ?: 0
         val bottomInset = bars?.bottom ?: 0
-        // Title: cloud + "Thought" in the logo-style script, both with the blue gradient.
+        // Title: white cloud + "Thought" (logo-style script) inside a pill shaped like the Home
+        // Hihlo logo pill (31sdp tall, 11sdp / 8sdp side padding), filled with the Thought gradient.
         val title = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            background = ContextCompat.getDrawable(ctx, R.drawable.bg_thought_title_pill)
+            setPadding(sdp(com.intuit.sdp.R.dimen._11sdp), 0, sdp(com.intuit.sdp.R.dimen._8sdp), 0)
         }
-        val cloud = ImageView(ctx).apply {
+        title.addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic_thought_cloud)
-            setColorFilter(TITLE_GRADIENT[0])
-        }
-        title.addView(cloud, LinearLayout.LayoutParams(sdp(com.intuit.sdp.R.dimen._19sdp), sdp(com.intuit.sdp.R.dimen._16sdp)))
-        val label = text(ctx, "Thought", 25f, R.font.app_font_logo).apply {
+            setColorFilter(Color.WHITE)
+        }, LinearLayout.LayoutParams(sdp(com.intuit.sdp.R.dimen._17sdp), sdp(com.intuit.sdp.R.dimen._14sdp)))
+        title.addView(text(ctx, "Thought", 22f, R.font.app_font_logo).apply {
             // Script letters lean right and the "g" hangs low: room so nothing is cut.
-            setPadding(dp(2f), 0, dp(6f), dp(2f))
-        }
-        title.addView(label, LinearLayout.LayoutParams(-2, -2).apply {
+            setPadding(dp(2f), 0, dp(4f), dp(2f))
+        }, LinearLayout.LayoutParams(-2, -2).apply {
             marginStart = sdp(com.intuit.sdp.R.dimen._5sdp)
         })
-        title.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        title.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oR, ob ->
-            if (r - l != oR - ol || b - t != ob - ot) applyTitleGradient(title, cloud, label)
-        }
+        val titleH = sdp(com.intuit.sdp.R.dimen._31sdp)
 
-        val titleBlock = title.measuredHeight + sdp(com.intuit.sdp.R.dimen._12sdp)
+        val titleBlock = titleH + sdp(com.intuit.sdp.R.dimen._12sdp)
         val availH = screenH - topInset - bottomInset - titleBlock - dp(24f)
         val cardW = minOf(screenW - 2 * sdp(com.intuit.sdp.R.dimen._4sdp), availH * 5 / 7)
         val cardH = cardW * 7 / 5
@@ -130,7 +113,7 @@ object ThoughtFullView {
         }
         root.addView(column, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
 
-        column.addView(title, LinearLayout.LayoutParams(-2, -2))
+        column.addView(title, LinearLayout.LayoutParams(-2, titleH))
 
         // ── Card ──────────────────────────────────────────────────────────────────────────
         val radius = sdp(com.intuit.sdp.R.dimen._11sdp).toFloat()
@@ -347,40 +330,6 @@ object ThoughtFullView {
             }
         }
         dialog.show()
-    }
-
-    /** One left-to-right gradient across the cloud and the word, slightly rising like the card's. */
-    private fun applyTitleGradient(title: View, cloud: ImageView, label: TextView) {
-        val w = title.width.toFloat()
-        val h = title.height.toFloat()
-        if (w <= 0f || h <= 0f) return
-        fun gradient(dx: Float, dy: Float) =
-            LinearGradient(-dx, h - dy, w - dx, -dy, TITLE_GRADIENT, null, Shader.TileMode.CLAMP)
-
-        val tx = (label.left + label.totalPaddingLeft).toFloat()
-        val ty = (label.top + label.totalPaddingTop).toFloat()
-        label.paint.shader = gradient(tx, ty)
-        label.invalidate()
-
-        val cw = cloud.width
-        val ch = cloud.height
-        val icon = ContextCompat.getDrawable(cloud.context, R.drawable.ic_thought_cloud)?.mutate()
-        if (cw > 0 && ch > 0 && icon != null) {
-            val bmp = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            // Keep the cloud's aspect ratio, centred, like FIT_CENTER.
-            val scale = minOf(cw.toFloat() / icon.intrinsicWidth, ch.toFloat() / icon.intrinsicHeight)
-            val iw = (icon.intrinsicWidth * scale).toInt()
-            val ih = (icon.intrinsicHeight * scale).toInt()
-            icon.setBounds((cw - iw) / 2, (ch - ih) / 2, (cw + iw) / 2, (ch + ih) / 2)
-            icon.draw(canvas)
-            canvas.drawRect(0f, 0f, cw.toFloat(), ch.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = gradient(cloud.left.toFloat(), cloud.top.toFloat())
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            })
-            cloud.clearColorFilter()
-            cloud.setImageBitmap(bmp)
-        }
     }
 
     private fun text(ctx: Context, s: String, sp: Float, font: Int) = TextView(ctx).apply {

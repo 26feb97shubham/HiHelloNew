@@ -77,36 +77,18 @@ class AdapterFollowers(
                     followButtonLayout.isVisible=false
                     followButtonLayout2.isVisible=true
                 }
+                // Follow pill: tap swaps Follow <-> Following in place (Ajay 2026-12-14).
                 if (isMyProfile=="0"){
-                    Log.e("FOLLOW", "FOLLOW>>> "+data.isFollowing)
-                    var user = Preferences.getCustomModelPreference<LoginResponse>(binding.root.context, LOGIN_DATA)?.payload?.username
+                    val user = Preferences.getCustomModelPreference<LoginResponse>(binding.root.context, LOGIN_DATA)?.payload?.username
                     if (data.userDetails.username==user){
                         followButtonLayout.isVisible = false
                     }else{
-                        if (data.isFollowedByMe!=1){
-                            followButtonLayout.isVisible = true
-                            setFollowPill(followButtonImage, following = false)
-                        }else{
-                            setFollowPill(followButtonImage, following = true)
-                            followButtonLayout.isVisible = true
-                        }
+                        followButtonLayout.isVisible = true
+                        setFollowPill(followButtonImage, following = isFollowingNow(data))
                     }
                 }else{
-                    if(from=="followers"){
-                        if (data.isFollowing==1){
-                            //followButton.text = "Unfollow"
-                            setFollowPill(followButtonImage2, following = true)
-                            followButtonLayout2.isVisible = true
-                        }else{
-                            //followButton.text = "Follow Back"
-                            followButtonLayout2.isVisible = true
-                            setFollowPill(followButtonImage2, following = false)
-                        }
-                    }else{
-                        //followButton.text = "Unfollow"
-                        setFollowPill(followButtonImage2, following = true)
-                        followButtonLayout2.isVisible = true
-                    }
+                    followButtonLayout2.isVisible = true
+                    setFollowPill(followButtonImage2, following = isFollowingNow(data))
                 }
                 if(from=="followers"){
                     val story = storiesList?.find { story -> story.user_id == data.follower_id }
@@ -250,58 +232,60 @@ class AdapterFollowers(
                         getSelectedUser(data.following_id, -1, 0, followButton, data)
                     }
                 }
-                followButtonImage.setOnClickListener {
-                    Log.e("FOLLOW", "FOLLOW>>> "+data.isFollowing)
-                    //getSelectedUser(data.follower_id, data.isFollowing, 3)
-                    if(from=="followers"){
-                        if (data.isFollowedByMe!=1){
-                            getSelectedUser(data.follower_id, data.isFollowing, 2, followButtonImage, data)
-                        }else{
-                            getSelectedUser(data.follower_id, data.isFollowing, 3, followButtonImage, data)
-                        }
-                    }else{
-                        if (data.isFollowedByMe!=1){
-                            getSelectedUser(data.following_id, data.isFollowing, 2, followButtonImage, data)
-                        }else{
-                            getSelectedUser(data.following_id, data.isFollowing, 3, followButtonImage, data)
-                        }
-                    }
+                val pillClick = View.OnClickListener { pill ->
+                    val target = targetId(data)
+                    // 3 = unfollow (asks first), 2 = follow.
+                    getSelectedUser(target, if (isFollowingNow(data)) 1 else 0,
+                        if (isFollowingNow(data)) 3 else 2, pill, data)
                 }
-                followButtonImage2.setOnClickListener {
-                    Log.e("FOLLOW", "FOLLOW>>> "+data.isFollowing)
-                    //getSelectedUser(data.follower_id, data.isFollowing, 3)
-                    if(from=="followers"){
-                        if (data.isFollowing==1){
-                            getSelectedUser(data.follower_id, data.isFollowing, 0, followButtonImage2, data)
-                        }else{
-                            getSelectedUser(data.follower_id, data.isFollowing, 0, followButtonImage2, data)
-                        }
-                    }else{
-                        getSelectedUser(data.following_id, -1, 0, followButtonImage2, data)
-                    }
-                }
+                followButtonImage.setOnClickListener(pillClick)
+                followButtonImage2.setOnClickListener(pillClick)
             }
         }
     }
 
-    /** Outlined white "Follow" pill, or dark grey filled "Following" pill (Ajay screenshot 2026-12-14). */
+    /** Local follow state set after a tap, keyed by the row's user id; cleared when fresh list data arrives. */
+    private val followOverride = mutableMapOf<Int, Boolean>()
+
+    private fun targetId(data: Following): Int =
+        if (from == "followers") data.follower_id else data.following_id
+
+    /** Whether I follow this row's user right now (tap override first, then server flags). */
+    private fun isFollowingNow(data: Following): Boolean {
+        followOverride[targetId(data)]?.let { return it }
+        return when {
+            isMyProfile == "0" -> data.isFollowedByMe == 1
+            from == "followers" -> data.isFollowing == 1
+            else -> true // my own Following list: everyone in it is followed
+        }
+    }
+
+    /** Swap one row's pill without reloading the list. */
+    fun setFollowState(userId: Int, following: Boolean) {
+        followOverride[userId] = following
+        resultList?.forEachIndexed { i, row ->
+            if (targetId(row) == userId) notifyItemChanged(i)
+        }
+    }
+
+    /** Outlined white "Follow" pill, or dark grey filled "Following" pill (Ajay screenshot 2026-12-14; ~9% bigger since). */
     private fun setFollowPill(pill: TextView, following: Boolean) {
         val res = pill.resources
         pill.text = if (following) "Following" else "Follow"
         pill.setBackgroundResource(
             if (following) R.drawable.bg_follow_list_following else R.drawable.bg_follow_list_follow
         )
-        pill.textSize = if (following) 10f else 13f
+        pill.textSize = if (following) 11f else 14f
         pill.typeface = ResourcesCompat.getFont(
             pill.context,
             if (following) R.font.app_font_semibold else R.font.app_font_bold
         )
         pill.layoutParams = pill.layoutParams.apply {
             width = res.getDimensionPixelSize(
-                if (following) com.intuit.sdp.R.dimen._55sdp else com.intuit.sdp.R.dimen._54sdp
+                if (following) com.intuit.sdp.R.dimen._60sdp else com.intuit.sdp.R.dimen._59sdp
             )
             height = res.getDimensionPixelSize(
-                if (following) com.intuit.sdp.R.dimen._21sdp else com.intuit.sdp.R.dimen._19sdp
+                if (following) com.intuit.sdp.R.dimen._23sdp else com.intuit.sdp.R.dimen._21sdp
             )
         }
     }
@@ -325,6 +309,7 @@ class AdapterFollowers(
     }
 
     fun setData(it: List<Following>) {
+        followOverride.clear()
         resultList = it
         notifyDataSetChanged()
     }

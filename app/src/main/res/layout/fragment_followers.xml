@@ -14,12 +14,13 @@
         android:fitsSystemWindows="true"
         tools:context=".ui.profile.fragment.EditProfileFragment">
 
-        <!-- Header: back arrow + profile name + blue tick (Ajay screenshot 2026-12-14) -->
+        <!-- Header: back arrow + profile name + blue tick (Ajay screenshot 2026-12-14).
+             Header sits 4sdp higher; tabs keep their old position. -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_27sdp"
+            android:layout_marginTop="@dimen/_23sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
@@ -55,8 +56,8 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/titleVerifiedTick"
-                android:layout_width="@dimen/_10sdp"
-                android:layout_height="@dimen/_10sdp"
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
                 android:layout_marginStart="@dimen/_5sdp"
                 android:layout_marginEnd="@dimen/_15sdp"
                 android:src="@drawable/ic_verified_badge"
@@ -73,7 +74,7 @@
             android:id="@+id/tabsLayout"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_31sdp"
-            android:layout_marginTop="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_16sdp"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@+id/headerLayout">
 

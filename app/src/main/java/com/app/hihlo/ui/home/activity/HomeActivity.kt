@@ -439,11 +439,10 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             height = spacerHeight
         }
         // Fixed strip at the bottom of the screen, drawn just under the tab capsule.
-        // Ajay 2026-12-14: on Home / Chat / Search / Profile it is NOT a dark base: it starts at
-        // the TOP of the capsule (the free space on its left/right) fully clear and fades down to
-        // the bottom of the screen, where it is 30% black (page still 70% visible), so the
-        // phone's buttons get a light shade. The black capsule itself is not touched.
-        // On Clips the bottom is fully black (no transparency).
+        // Ajay 2026-12-14 (picked "bar solid black, as photo"): on Home / Chat / Search / Profile
+        // there is NO shade: the page shows through fully around the black capsule and behind
+        // the phone's buttons, exactly like his screenshots. On Clips everything from the top of
+        // the capsule down (incl. behind the phone's buttons) is fully black, no transparency.
         // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
         val tabsShown = binding.clTabsContainer.isVisible
         val reelsPage = navReelsStyleApplied == true
@@ -455,13 +454,12 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             when {
                 !tabsShown -> R.color.nav_bar_glass
                 reelsPage -> R.color.black
-                else -> R.drawable.bg_nav_base_fade
+                else -> android.R.color.transparent
             }
         )
         binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight + barPart
         }
-    }
     }
 
     private fun getSystemNavBarHeight(): Int {
@@ -630,7 +628,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
      * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
      * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
-     * bottom of the screen: fully black there instead of the light fade (updateNavBarSpacer).
+     * bottom of the screen: fully black there instead of see-through (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 

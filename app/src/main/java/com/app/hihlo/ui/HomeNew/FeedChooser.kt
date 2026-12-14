@@ -88,6 +88,7 @@ object FeedChooser {
         // Ajay's reference (2026-12-09): thin line between rows, none next to the
         // selected (pink) row, none after the last row.
         val types = FeedType.values()
+        var widestSubtitle = 0f
         types.forEachIndexed { index, type ->
             if (index > 0 && type != current && types[index - 1] != current) {
                 rows.addView(View(ctx).apply {
@@ -101,7 +102,10 @@ object FeedChooser {
             val selected = type == current
             row.findViewById<ImageView>(R.id.ivFeedIcon).setImageResource(type.icon)
             row.findViewById<TextView>(R.id.tvFeedTitle).text = type.title
-            row.findViewById<TextView>(R.id.tvFeedSubtitle).text = type.subtitle
+            row.findViewById<TextView>(R.id.tvFeedSubtitle).apply {
+                text = type.subtitle
+                widestSubtitle = maxOf(widestSubtitle, paint.measureText(type.subtitle))
+            }
             row.findViewById<View>(R.id.feedIconTile).setBackgroundResource(
                 if (selected) R.drawable.bg_feed_menu_tile_selected else R.drawable.bg_feed_menu_tile
             )
@@ -116,9 +120,22 @@ object FeedChooser {
         }
 
         // Width from the screen (device independent). Ajay 2026-12-09: 20% smaller than
-        // before (was 68% of the screen, min 280dp).
-        val minW = (224 * dm.uiDensity).toInt()
-        val width = maxOf((dm.widthPixels * 0.544f).toInt(), minW).coerceAtMost(dm.widthPixels - (24 * dm.uiDensity).toInt())
+        // before (was 68% of the screen, min 280dp). Ajay 2026-12-14: 5% wider, and never
+        // narrower than the longest description on one line (they wrapped to 2 lines on
+        // All / Trending / Following / Saved), so every row keeps one line on any phone
+        // or font size. Capped at the screen width minus 12dp each side.
+        val minW = (224 * 1.05f * dm.uiDensity).toInt()
+        val res = ctx.resources
+        fun d(id: Int) = res.getDimension(id)
+        val fixed = 2 * d(com.intuit.sdp.R.dimen._5sdp) +   // card padding
+            2 * d(com.intuit.sdp.R.dimen._5sdp) +           // row padding
+            d(com.intuit.sdp.R.dimen._25sdp) +              // icon tile
+            d(com.intuit.sdp.R.dimen._8sdp) +               // text margin
+            d(com.intuit.sdp.R.dimen._12sdp) + d(com.intuit.sdp.R.dimen._6sdp) + // check + margin
+            4 * dm.density                                  // rounding slack
+        val needed = (widestSubtitle + fixed).toInt()
+        val width = maxOf((dm.widthPixels * 0.544f * 1.05f).toInt(), minW, needed)
+            .coerceAtMost(dm.widthPixels - (24 * dm.uiDensity).toInt())
         (card.layoutParams as FrameLayout.LayoutParams).apply {
             this.width = width
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL

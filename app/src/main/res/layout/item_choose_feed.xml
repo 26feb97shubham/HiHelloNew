@@ -46,7 +46,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_2sdp"
+            android:ellipsize="end"
             android:fontFamily="@font/app_font_regular"
+            android:maxLines="1"
             android:includeFontPadding="false"
             android:textColor="#C4C4CA"
             android:textSize="13sp" />

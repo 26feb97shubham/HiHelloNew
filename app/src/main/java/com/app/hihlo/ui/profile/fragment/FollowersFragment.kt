@@ -79,6 +79,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
 
         // ── Pull-to-refresh ───────────────────────────────────────────────
         binding.swipeRefresh.setOnRefreshListener { setUI() }
+        applyEdgeToEdge()
         // ─────────────────────────────────────────────────────────────────
     }
 
@@ -146,6 +147,44 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         binding.tabFollowers.setOnClickListener { switchTab("followers") }
         binding.tabFollowing.setOnClickListener { switchTab("following") }
         loadRcv()
+    }
+
+    /**
+     * Ajay 2026-12-14: the list runs the full height down to the phone's nav buttons (it used to
+     * stop with a gap above them). Root no longer fits system windows: the status bar is top
+     * padding, the list gets bottom padding = nav bar height (+4sdp) so the last row can scroll
+     * fully above the buttons, and a solid black strip sits behind the buttons.
+     */
+    private fun applyEdgeToEdge() {
+        val root = binding.root
+        val apply = { insets: androidx.core.view.WindowInsetsCompat ->
+            val b = _binding
+            if (b != null) {
+                val statusH = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+                val navH = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                // Only the part of the bars this page actually sits under (0 if the host already
+                // keeps the page clear of them).
+                val decorH = activity?.window?.decorView?.height ?: 0
+                val loc = IntArray(2)
+                b.root.getLocationInWindow(loc)
+                val status = if (b.root.height > 0) (statusH - loc[1]).coerceIn(0, statusH) else statusH
+                val nav = if (b.root.height > 0 && decorH > 0)
+                    (loc[1] + b.root.height - (decorH - navH)).coerceIn(0, navH) else navH
+                if (b.root.paddingTop != status) b.root.setPadding(b.root.paddingLeft, status, b.root.paddingRight, 0)
+                if (b.navBarStrip.layoutParams.height != nav) {
+                    b.navBarStrip.layoutParams = b.navBarStrip.layoutParams.also { it.height = nav }
+                }
+                val listPad = nav + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+                val rv = b.followersRecycler
+                if (rv.paddingBottom != listPad) rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, listPad)
+            }
+        }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets -> apply(insets); insets }
+        // Also read them from the window, in case the page never gets the callback.
+        root.post {
+            val decor = activity?.window?.decorView ?: return@post
+            androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.let(apply)
+        }
     }
 
     private var followersCount: Int? = null

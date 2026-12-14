@@ -11,7 +11,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/screen_background_black"
-        android:fitsSystemWindows="true"
         tools:context=".ui.profile.fragment.EditProfileFragment">
 
         <!-- Header: back arrow + profile name + blue tick (Ajay screenshot 2026-12-14).
@@ -174,12 +173,24 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingTop="@dimen/_7sdp"
-                android:paddingBottom="@dimen/_12sdp"
+                android:paddingBottom="@dimen/_4sdp"
                 android:orientation="vertical"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/adapter_followers" />
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+        <!-- Solid black behind the phone nav buttons (height = nav bar, set in FollowersFragment).
+             The list runs to the bottom of the screen under it (Ajay 2026-12-14). -->
+        <View
+            android:id="@+id/navBarStrip"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:background="@color/screen_background_black"
+            android:clickable="false"
+            android:elevation="20dp"
+            android:focusable="false"
+            app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </layout>

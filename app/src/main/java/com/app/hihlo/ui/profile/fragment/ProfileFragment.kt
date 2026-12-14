@@ -79,6 +79,7 @@ import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UserDataManager
 import com.app.hihlo.utils.Utils
 import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.utils.createPinkProgressDrawable
 import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
@@ -248,7 +249,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     /** Bottom "loading more" spinner while a Posts / Clips next page is loading. */
     fun setPageLoading(show: Boolean) {
-        _binding?.pageLoader?.isVisible = show
+        val loader = _binding?.pageLoader ?: return
+        // Home's round spinner (Ajay 2026-12-14), not the default Material arc.
+        if (show && loader.indeterminateDrawable !is com.app.hihlo.utils.PullRefreshProgressDrawable) {
+            loader.indeterminateDrawable = loader.context.createPinkProgressDrawable(sizeDp = 28f)
+        }
+        loader.isVisible = show
     }
 
     fun getCurrentViewPagerFragment(): Fragment? {

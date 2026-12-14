@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Followers / Following row, measured to Ajay's screenshot (2026-12-14):
+    2026-12-14 tweak: DP 38->42sdp, tick 9->10sdp, pills ~9% bigger and
+    nearer the name (row end margin 12->16sdp).
     DP (story ring when uploaded) + online dot, name + blue tick, @username,
     pin + "City, India", and an outlined "Follow" or grey filled "Following" pill.
 -->
@@ -21,13 +23,13 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/_58sdp"
             android:layout_marginStart="@dimen/_15sdp"
-            android:layout_marginEnd="@dimen/_12sdp"
+            android:layout_marginEnd="@dimen/_16sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="@dimen/_38sdp"
-                android:layout_height="@dimen/_38sdp"
+                android:layout_width="@dimen/_42sdp"
+                android:layout_height="@dimen/_42sdp"
                 android:background="@drawable/gredient_circle"
                 android:padding="@dimen/_3sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -36,10 +38,10 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/inner_card"
-                    android:layout_width="@dimen/_32sdp"
-                    android:layout_height="@dimen/_32sdp"
+                    android:layout_width="@dimen/_35sdp"
+                    android:layout_height="@dimen/_35sdp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="@dimen/_38sdp"
+                    app:cardCornerRadius="@dimen/_42sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -98,9 +100,9 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_width="@dimen/_9sdp"
-                    android:layout_height="@dimen/_9sdp"
-                    android:layout_marginStart="@dimen/_5sdp"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintBottom_toBottomOf="@id/name"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -190,8 +192,8 @@
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/followButtonImage2"
-                    android:layout_width="@dimen/_54sdp"
-                    android:layout_height="@dimen/_19sdp"
+                    android:layout_width="@dimen/_59sdp"
+                    android:layout_height="@dimen/_21sdp"
                     android:background="@drawable/bg_follow_list_follow"
                     android:fontFamily="@font/app_font_bold"
                     android:gravity="center"
@@ -199,7 +201,7 @@
                     android:maxLines="1"
                     android:text="Follow"
                     android:textColor="@color/white"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -215,8 +217,8 @@
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/followButtonImage"
-                    android:layout_width="@dimen/_54sdp"
-                    android:layout_height="@dimen/_19sdp"
+                    android:layout_width="@dimen/_59sdp"
+                    android:layout_height="@dimen/_21sdp"
                     android:background="@drawable/bg_follow_list_follow"
                     android:fontFamily="@font/app_font_bold"
                     android:gravity="center"
@@ -224,7 +226,7 @@
                     android:maxLines="1"
                     android:text="Follow"
                     android:textColor="@color/white"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>

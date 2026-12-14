@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full Thought close button: two arrows pointing in to the centre (Ajay screenshot 2026-12-14). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20,4 L13.5,10.5 M13.5,5 L13.5,10.5 L19,10.5 M4,20 L10.5,13.5 M5,13.5 L10.5,13.5 L10.5,19"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

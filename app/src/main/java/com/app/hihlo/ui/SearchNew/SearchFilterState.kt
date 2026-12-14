@@ -5,7 +5,7 @@ package com.app.hihlo.ui.SearchNew
  * Survives fragment recreation so the user's last filter state is always restored.
  */
 object SearchFilterState {
-    /** "All", "Male", "Female", "Popular" ("Other" from older builds still maps to gender id 3) */
+    /** "All", "Male", "Female", "Other" (gender id 3). "Popular" was removed 2026-12-14. */
     var gender: String = "All"
 
     /** City name, empty = no filter */

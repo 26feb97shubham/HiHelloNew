@@ -16,6 +16,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
@@ -72,6 +73,32 @@ class ProfileSettingFragment : Fragment() {
         // opened full screen (nav graph), keep the old room for the floating bottom nav.
         val inDrawer = container?.id == R.id.settingsDrawerContainerStart ||
             container?.id == R.id.settingsDrawerContainerEnd
+        // Ajay 2026-12-14: from the Profile page the drawer slides in from the RIGHT; there the
+        // round back button sits at the LEFT end of the header and points right (">"), mirroring
+        // the Home (left-side) drawer whose button is at the right pointing left ("<").
+        if (container?.id == R.id.settingsDrawerContainerEnd) {
+            binding.backButton.updateLayoutParams<android.widget.FrameLayout.LayoutParams> {
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                marginStart = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._13sdp)
+                marginEnd = 0
+            }
+            binding.backButton.rotation = 180f
+        }
+        // Ajay 2026-12-14: Logout was crossing the panel's bottom border. If the drawer never got
+        // the insets callback the panel ran behind the nav bar; also read them straight from the
+        // window once attached, so the panel always ends above the nav bar.
+        binding.root.post {
+            val decor = activity?.window?.decorView ?: return@post
+            val rootInsets = ViewCompat.getRootWindowInsets(decor) ?: return@post
+            run {
+                val nav = rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                val status = rootInsets.getInsets(WindowInsetsCompat.Type.statusBars())
+                binding.settingsPanel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    if (topMargin < status.top) topMargin = status.top
+                    if (inDrawer && bottomMargin < nav.bottom) bottomMargin = nav.bottom
+                }
+            }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
             val statusInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
@@ -343,6 +370,12 @@ class ProfileSettingFragment : Fragment() {
                                     else -> ""
                                 }
                                 tvName.text = it.data.payload.userDetails.name
+                                // Blue tick after the name when verified (Ajay 2026-12-14).
+                                ivNameTick.isVisible = Preferences.getCustomModelPreference<LoginResponse>(
+                                    requireContext(), LOGIN_DATA
+                                )?.payload?.isCreator == 1 ||
+                                    it.data.payload.userDetails.isCreator == 1 ||
+                                    it.data.payload.userDetails.role.equals("Creator", ignoreCase = true)
                                 tvLocation.text = listOfNotNull(it.data.payload.userDetails.city, it.data.payload.userDetails?.country)
                                     .map { part -> part.trim() }
                                     .filter { part -> part.isNotEmpty() && !part.equals("null", ignoreCase = true) }

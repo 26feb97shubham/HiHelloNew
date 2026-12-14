@@ -438,6 +438,29 @@
             app:layout_constraintTop_toTopOf="@id/thoughtText"
             app:tint="#7AAFEF" />
 
+        <!-- "Read full" pill at the end of a long Thought's last line (Ajay 2026-12-14). Top margin is
+             set in PostsAdapter.bindThought so it sits centred on the last line. Opens ThoughtFullView. -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/thoughtReadFull"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_15sdp"
+            android:layout_marginEnd="@dimen/_6sdp"
+            android:background="@drawable/bg_thought_read_full"
+            android:drawableEnd="@drawable/ic_thought_expand"
+            android:drawablePadding="4dp"
+            android:fontFamily="@font/app_font_semibold"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="7dp"
+            android:text="Read full.."
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/thoughtText" />
+
         <!-- Old Thought "more" button: kept hidden (Thoughts have no more icon). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/thoughtMore"

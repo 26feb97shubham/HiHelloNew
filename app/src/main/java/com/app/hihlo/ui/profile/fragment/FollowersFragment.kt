@@ -213,10 +213,16 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 findNavController().navigate(FollowersFragmentDirections.actionFollowersFragmentToProfileFragment("0", userId.toString()))
             }
             2 -> {
+                // Swap to "Following" at once (Instagram style), then call the API.
+                if (!pendingFollow.add(userId)) return
+                adapterFollowers.setFollowState(userId, true)
                 getSendFollow(userId.toString())
             }
             3 -> {
+                if (userId in pendingFollow) return
                 UnfollowUserDialog.show(requireContext(), targetUsername, targetProfilePic) {
+                    if (!pendingFollow.add(userId)) return@show
+                    adapterFollowers.setFollowState(userId, false)
                     getSendUnFollow(userId.toString())
                 }
             }
@@ -292,62 +298,39 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
 
     }
 
-    private fun getSendFollow(user_id: String){
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitBuilder.apiService.followUser(
-                    token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken,
-                    FollowRequest(following_id = user_id.toString())
+    /** Rows with a follow/unfollow call in flight (stops double taps). */
+    private val pendingFollow = mutableSetOf<Int>()
 
-                )
-                if (response.status == 1 && response.code == 200) {
-                    Toast.makeText(
-                        requireContext(),
-                        "Follow successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    when(screenCheck){
-                        "followers"->{
-                            viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                        }
-                        "following"->{
-                            viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                        }
-                    }
+    private fun getSendFollow(user_id: String) = sendFollowChange(user_id, follow = true)
+
+    private fun getSendUnFollow(user_id: String) = sendFollowChange(user_id, follow = false)
+
+    /**
+     * Follow or unfollow from the list. The pill has already swapped; the list is not reloaded
+     * (no spinner, the row stays in place like Instagram). On failure the pill swaps back.
+     */
+    private fun sendFollowChange(user_id: String, follow: Boolean) {
+        val id = user_id.toIntOrNull() ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            var ok = false
+            var message: String? = null
+            try {
+                val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+                val response = if (follow) {
+                    RetrofitBuilder.apiService.followUser(token = token, FollowRequest(following_id = user_id))
                 } else {
-                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
+                    RetrofitBuilder.apiService.unfollowUser(token = token, FollowRequest(unfollowId = user_id))
                 }
-            }catch (e: Exception) {
+                ok = response.status == 1 && response.code == 200
+                message = response.message
+            } catch (e: Exception) {
+                Log.e("FOLLOW", "Follow change failed: ${e.message}")
             }
-        }
-    }
-
-    private fun getSendUnFollow(user_id: String){
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitBuilder.apiService.unfollowUser(
-                    token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken,
-                    FollowRequest(unfollowId = user_id)
-
-                )
-                if (response.status == 1 && response.code == 200) {
-                    Toast.makeText(
-                        requireContext(),
-                        "Unfollow successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    when(screenCheck){
-                        "followers"->{
-                            viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                        }
-                        "following"->{
-                            viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                        }
-                    }
-                } else {
-                    Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
-                }
-            }catch (e: Exception) {
+            pendingFollow.remove(id)
+            if (_binding == null) return@launch
+            if (!ok) {
+                adapterFollowers.setFollowState(id, !follow)
+                Toast.makeText(requireContext(), message ?: "Failed", Toast.LENGTH_SHORT).show()
             }
         }
     }

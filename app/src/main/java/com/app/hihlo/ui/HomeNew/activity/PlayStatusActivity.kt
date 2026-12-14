@@ -563,6 +563,8 @@ class PlayStatusActivity : AppCompatActivity() {
         pauseStory()
         val count = getCurrentStory().seen_count ?: 0
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(sheet)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_story_more_sheet)
@@ -661,6 +663,8 @@ class PlayStatusActivity : AppCompatActivity() {
         pauseStory()
         val isVideo = getCurrentStory().asset_type == "V"
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(sheet)
         var keepPaused = false
         val content = layoutInflater.inflate(R.layout.sheet_own_story_more, null)
         content.findViewById<TextView>(R.id.tvSaveLabel).text =

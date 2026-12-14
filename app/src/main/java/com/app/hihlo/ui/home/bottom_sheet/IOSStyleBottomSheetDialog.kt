@@ -22,6 +22,8 @@ class IOSStyleBottomSheetDialog(context: Context) : BottomSheetDialog(context, R
 
         val view = LayoutInflater.from(context).inflate(R.layout.ios_bottom_sheet, null)
         setContentView(view)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(this)
 
         setupBlurEffect(view)
         setupButtons(view)

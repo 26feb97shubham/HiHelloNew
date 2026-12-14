@@ -3588,6 +3588,8 @@ class AddReelFragment : Fragment() {
         val dp = resources.displayMetrics.uiDensity
         fun px(v: Int) = (v * dp).toInt()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         val startCode = selectedRatioIndex
         var done = false
 
@@ -3836,6 +3838,8 @@ class AddReelFragment : Fragment() {
         val dp = resources.displayMetrics.uiDensity
         fun px(v: Int) = (v * dp).toInt()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         var done = false
 
         val root = LinearLayout(ctx).apply {

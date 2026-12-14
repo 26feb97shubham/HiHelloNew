@@ -26,6 +26,16 @@ class HiHloApplication : Application(), LifecycleObserver {
         }
     }
 
+    /** Applies SheetChrome.flushToBottom to every BottomSheetDialogFragment once it is shown. */
+    private val sheetFlushCallbacks = object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentStarted(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) {
+            val dialog = (f as? androidx.fragment.app.DialogFragment)?.dialog
+            if (dialog is com.google.android.material.bottomsheet.BottomSheetDialog) {
+                com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         appContext = this
@@ -36,6 +46,10 @@ class HiHloApplication : Application(), LifecycleObserver {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {
                 applyBlackSystemBars(activity)
+                // Ajay 2026-12-14: every bottom sheet opens flush with the screen bottom
+                // (sheet colour behind the phone's nav buttons). See SheetChrome.flushToBottom.
+                (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager
+                    ?.registerFragmentLifecycleCallbacks(sheetFlushCallbacks, true)
             }
 
             override fun onActivityStarted(activity: Activity) {

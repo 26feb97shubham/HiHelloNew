@@ -63,6 +63,10 @@ class ApiRepository {
             search = search
         )
 
+    /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
+    suspend fun toggleRepostApi(token: String, targetType: String, targetId: Int) =
+        service.toggleRepost(token, com.app.hihlo.model.repost.ToggleRepostRequest(targetType, targetId))
+
     suspend fun setRemoveCoverApi(token: String, postId: String, isCover: String) =
         service.setRemoveCoverApi(
             token = token,

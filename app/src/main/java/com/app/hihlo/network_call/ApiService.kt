@@ -114,6 +114,13 @@ interface ApiService {
         @Part coverImage: MultipartBody.Part,
     ): com.app.hihlo.model.home.response.UpdateCoverResponse
 
+    /** Repost / undo repost (Ajay 2026-12-14): body {targetType: "REEL" | "POST", targetId}. */
+    @POST("toggle-repost")
+    suspend fun toggleRepost(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.repost.ToggleRepostRequest,
+    ): com.app.hihlo.model.repost.ToggleRepostResponse
+
     @POST("set-cover-photo")
     suspend fun setRemoveCoverApi(
         @Header("Authorization") token: String,

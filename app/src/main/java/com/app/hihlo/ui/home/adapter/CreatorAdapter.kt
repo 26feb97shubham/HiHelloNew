@@ -40,7 +40,7 @@ class CreatorAdapter(
             // Ajay (2026-12-09): a user with a cover photo shows that cover, in a box of the
             // cover's own ratio (1:1, 3:4 or 5:7), instead of their latest post / clip.
             // Own cover: kept on this phone (CoverStore). Others: only once the backend
-            // sends cover_image (+ cover_ratio); until then they keep the latest post.
+            // sends cover_photo (+ cover_ratio, Ajay 2026-12-14); without one they keep the latest post.
             val cover = coverFor(context, creator)
             val layoutParams = binding.root.layoutParams
             layoutParams.height = if (cover != null) {
@@ -133,11 +133,12 @@ class CreatorAdapter(
             .getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(context, com.app.hihlo.preferences.LOGIN_DATA)
             ?.payload?.userId?.toString()
         if (!myId.isNullOrBlank() && creator.creator_id?.toString() == myId) {
-            com.app.hihlo.utils.CoverStore.load(context, myId)?.let { return it.file to it.ratio.coerceIn(1f, 1.4f) }
+            com.app.hihlo.utils.CoverStore.load(context, myId)
+                ?.takeIf { com.app.hihlo.utils.CoverSync.preferLocal(context, myId, it, creator.coverUrl()) }
+                ?.let { return it.file to it.ratio.coerceIn(1f, 1.4f) }
         }
-        val remote = creator.cover_image?.trim()?.takeIf { it.isNotEmpty() }
-            ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
-            ?: return null
+        // getNewCreatorsList: cover_photo (cover_image = old name), https:// added when missing.
+        val remote = creator.coverUrl() ?: return null
         val ratio = com.app.hihlo.utils.CoverSync.parseRatio(creator.cover_ratio) ?: 1f
         return remote to ratio.coerceIn(1f, 1.4f)
     }

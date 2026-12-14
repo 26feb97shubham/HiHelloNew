@@ -712,15 +712,29 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val width = binding.coverPhoto.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
         val myId = myUserIdForCover()
         val own = isMyProfile == "1" || (userId.isNotEmpty() && userId == myId)
-        val local = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myId) else null
-        // Server cover: a cover_image field if the backend ever adds one, otherwise the photo
-        // of the post marked is_cover (set-cover-photo, same as the old app; Ajay 2026-12-11).
-        val remote = (details?.cover_image?.trim()?.takeIf { it.isNotEmpty() }
-            ?: serverCoverPostUrl?.takeIf { serverCoverPostUserId == profileIdForCover() })
-            ?.let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+        val phoneCover = if (own) com.app.hihlo.utils.CoverStore.load(ctx, myId) else null
+        // Server cover (Ajay 2026-12-14): userDetails.cover_photo from GET profile /
+        // profile-detail/{userId} (cover_image = old name, fallback), else the photo of an old
+        // post marked is_cover (set-cover-photo). https:// is added when missing.
+        // applyCover() without details (view created, new cover picked) reuses the last
+        // cover_photo / cover_ratio this profile's response gave, so it never blanks the cover.
+        if (details != null) {
+            lastDetailsCoverUrl = details.coverUrl()
+            lastDetailsCoverRatio = details.cover_ratio
+            lastDetailsCoverUserId = profileIdForCover()
+        } else if (lastDetailsCoverUserId != profileIdForCover()) {
+            lastDetailsCoverUrl = null
+            lastDetailsCoverRatio = null
+        }
+        val remote = lastDetailsCoverUrl
+            ?: com.app.hihlo.utils.CoverSync.coverUrl(
+                serverCoverPostUrl?.takeIf { serverCoverPostUserId == profileIdForCover() }, null)
         // Ajay (2026-12-13): others must see your cover, so your phone cover is uploaded with
         // update-cover-photo (CoverSync; once per cover file, retried on failure).
-        if (own && local != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, local)
+        if (own && phoneCover != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, phoneCover)
+        // Own profile: phone copy while it is fresh, the server cover once it differs
+        // (changed on another phone). See CoverSync.preferLocal.
+        val local = phoneCover?.takeIf { com.app.hihlo.utils.CoverSync.preferLocal(ctx, myId, it, remote) }
         // Root cause #2 (2026-12-09): applyCover runs again on EVERY profile / posts response
         // (setProfileMediaViewPager -> applyCover), and it used to collapse + reload the cover
         // each time. So a cover the user had just opened snapped back to 150dp (and the image
@@ -738,7 +752,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 loadCoverImage(local.file, width)
             }
             remote != null -> {
-                val ratio = com.app.hihlo.utils.CoverSync.parseRatio(details?.cover_ratio) ?: 1f
+                val ratio = com.app.hihlo.utils.CoverSync.parseRatio(lastDetailsCoverRatio) ?: 1f
                 coverNaturalRatio = ratio
                 coverFullHeight = (width * ratio).toInt()
                 loadCoverImage(remote, width)
@@ -1309,6 +1323,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
+
+    /** cover_photo / cover_ratio from the last GET profile / profile-detail response, and whose. */
+    private var lastDetailsCoverUrl: String? = null
+    private var lastDetailsCoverRatio: String? = null
+    private var lastDetailsCoverUserId: String? = null
 
     /** Photo of the post the server marks as this profile's cover (is_cover), and whose it is. */
     private var serverCoverPostUrl: String? = null

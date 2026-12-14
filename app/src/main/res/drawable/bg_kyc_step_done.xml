@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Complete KYC: verified step card, green border (Ajay reference 2026-12-14). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#19181E" />
+    <stroke android:width="1dp" android:color="#2F493C" />
+    <corners android:radius="@dimen/_9sdp" />
+</shape>

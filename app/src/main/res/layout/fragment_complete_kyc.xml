@@ -62,6 +62,7 @@
                 android:paddingBottom="@dimen/_12sdp">
 
                 <LinearLayout
+                    android:id="@+id/kycInfoCard"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_27sdp"
                     android:layout_marginTop="@dimen/_8sdp"
@@ -105,6 +106,7 @@
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvStepsTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_1sdp"
@@ -126,6 +128,10 @@
                     android:paddingStart="@dimen/_8sdp"
                     android:paddingEnd="@dimen/_10sdp">
 
+                    <FrameLayout
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp">
+
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvStep1Number"
                         android:layout_width="@dimen/_15sdp"
@@ -137,6 +143,14 @@
                         android:text="1"
                         android:textColor="@color/white"
                         android:textSize="9.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivStep1Done"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_kyc_step_done"
+                        android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -168,6 +182,20 @@
                             android:textColor="#A8A7AF"
                             android:textSize="9.5sp" />
                     </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvStep1Verified"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/_12sdp"
+                        android:background="@drawable/bg_kyc_verified_pill"
+                        android:fontFamily="@font/app_font_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:text="Verified"
+                        android:textColor="#9BD3AC"
+                        android:textSize="9.5sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -181,6 +209,10 @@
                     android:paddingStart="@dimen/_8sdp"
                     android:paddingEnd="@dimen/_10sdp">
 
+                    <FrameLayout
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp">
+
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvStep2Number"
                         android:layout_width="@dimen/_15sdp"
@@ -192,6 +224,14 @@
                         android:text="2"
                         android:textColor="#85858F"
                         android:textSize="9.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivStep2Done"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_kyc_step_done"
+                        android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -223,18 +263,44 @@
                             android:textColor="#A8A7AF"
                             android:textSize="9.5sp" />
                     </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvStep2Verified"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/_12sdp"
+                        android:background="@drawable/bg_kyc_verified_pill"
+                        android:fontFamily="@font/app_font_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:text="Verified"
+                        android:textColor="#9BD3AC"
+                        android:textSize="9.5sp"
+                        android:visibility="gone" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/step3Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:background="@drawable/bg_kyc_step"
+                    android:orientation="vertical">
 
                 <LinearLayout
                     android:id="@+id/step3"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_34sdp"
-                    android:layout_marginTop="@dimen/_8sdp"
-                    android:background="@drawable/bg_kyc_step"
+                    android:layout_marginTop="0dp"
+                    android:background="@null"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="@dimen/_8sdp"
                     android:paddingEnd="@dimen/_10sdp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp">
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/tvStep3Number"
@@ -247,6 +313,14 @@
                         android:text="3"
                         android:textColor="#85858F"
                         android:textSize="9.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivStep3Done"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_kyc_step_done"
+                        android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -278,9 +352,252 @@
                             android:textColor="#A8A7AF"
                             android:textSize="9.5sp" />
                     </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivStep3Chevron"
+                        android:layout_width="@dimen/_10sdp"
+                        android:layout_height="@dimen/_10sdp"
+                        android:src="@drawable/ic_kyc_chevron_up"
+                        android:visibility="gone" />
                 </LinearLayout>
 
+                    <LinearLayout
+                        android:id="@+id/bankForm"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_9sdp"
+                        android:paddingBottom="@dimen/_12sdp"
+                        android:visibility="gone">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_1sdp"
+                        android:layout_marginTop="0dp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="Account holder name"
+                        android:textColor="#EDECF2"
+                        android:textSize="10sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_25sdp"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:background="@drawable/bg_kyc_field">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/etHolderName"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@null"
+                            android:fontFamily="@font/app_font_regular"
+                            android:hint="Name as per bank account"
+                            android:imeOptions="actionNext"
+                            android:includeFontPadding="false"
+                            android:inputType="textPersonName|textCapWords"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_22sdp"
+                            android:textColor="@color/white"
+                            android:textColorHint="#80808A"
+                            android:textCursorDrawable="@null"
+                            android:textSize="12sp" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivHolderOk"
+                            android:layout_width="@dimen/_10sdp"
+                            android:layout_height="@dimen/_10sdp"
+                            android:layout_gravity="center_vertical|end"
+                            android:layout_marginEnd="@dimen/_8sdp"
+                            android:src="@drawable/ic_wd_bank_selected"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_1sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="Account number"
+                        android:textColor="#EDECF2"
+                        android:textSize="10sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_25sdp"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:background="@drawable/bg_kyc_field">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/etAccountNumber"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@null"
+                            android:fontFamily="@font/app_font_regular"
+                            android:hint="Enter account number"
+                            android:imeOptions="actionNext"
+                            android:includeFontPadding="false"
+                            android:inputType="number"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_22sdp"
+                            android:textColor="@color/white"
+                            android:textColorHint="#80808A"
+                            android:textCursorDrawable="@null"
+                            android:textSize="12sp" />
+
+                    </FrameLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_1sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="Confirm account number"
+                        android:textColor="#EDECF2"
+                        android:textSize="10sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_25sdp"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:background="@drawable/bg_kyc_field">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/etConfirmAccount"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@null"
+                            android:fontFamily="@font/app_font_regular"
+                            android:hint="Re-enter account number"
+                            android:imeOptions="actionNext"
+                            android:includeFontPadding="false"
+                            android:inputType="number"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_22sdp"
+                            android:textColor="@color/white"
+                            android:textColorHint="#80808A"
+                            android:textCursorDrawable="@null"
+                            android:textSize="12sp" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivConfirmOk"
+                            android:layout_width="@dimen/_10sdp"
+                            android:layout_height="@dimen/_10sdp"
+                            android:layout_gravity="center_vertical|end"
+                            android:layout_marginEnd="@dimen/_8sdp"
+                            android:src="@drawable/ic_wd_bank_selected"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_1sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="IFSC code"
+                        android:textColor="#EDECF2"
+                        android:textSize="10sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_25sdp"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:background="@drawable/bg_kyc_field">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/etIfsc"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@null"
+                            android:fontFamily="@font/app_font_regular"
+                            android:hint="e.g. SBIN0001234"
+                            android:imeOptions="actionNext"
+                            android:includeFontPadding="false"
+                            android:inputType="textCapCharacters|textNoSuggestions"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_22sdp"
+                            android:textColor="@color/white"
+                            android:textColorHint="#80808A"
+                            android:textCursorDrawable="@null"
+                            android:textSize="12sp" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivIfscOk"
+                            android:layout_width="@dimen/_10sdp"
+                            android:layout_height="@dimen/_10sdp"
+                            android:layout_gravity="center_vertical|end"
+                            android:layout_marginEnd="@dimen/_8sdp"
+                            android:src="@drawable/ic_wd_bank_selected"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvIfscBank"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_18sdp"
+                            android:layout_marginTop="@dimen/_3sdp"
+                            android:background="@drawable/bg_kyc_ifsc_strip"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/app_font_regular"
+                            android:gravity="center_vertical"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:paddingHorizontal="@dimen/_7sdp"
+                            android:textColor="#C2DECF"
+                            android:textSize="9.5sp"
+                            android:visibility="gone" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_1sdp"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:text="We will send &#x20B9;1 to confirm the account and holder name."
+                            android:textColor="#A9A8B0"
+                            android:textSize="9.5sp" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/btnVerifyBank"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_25sdp"
+                            android:layout_marginTop="@dimen/_6sdp"
+                            android:background="@drawable/bg_wallet_buy_button"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:text="Verify bank account"
+                            android:textColor="@color/white"
+                            android:textSize="13sp" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvUpiVerify"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_7sdp"
+                            android:fontFamily="@font/app_font_medium"
+                            android:includeFontPadding="false"
+                            android:paddingVertical="@dimen/_2sdp"
+                            android:text="Have a UPI app? Verify with &#x20B9;1 via UPI"
+                            android:textColor="#9DD5F5"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/privacyCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_10sdp"
@@ -336,6 +653,7 @@
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvVideoKycQuestion"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"

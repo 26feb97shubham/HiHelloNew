@@ -153,6 +153,15 @@ class WithdrawCoinsFragment : Fragment() {
                 Toast.makeText(requireContext(), "You can manage bank accounts in Bank Settings", Toast.LENGTH_SHORT).show()
             }
 
+            // "KYC Verified" card opens the KYC Status page (Ajay reference 2026-12-14).
+            kycCard.setOnClickListener {
+                if (!kycVerified) return@setOnClickListener
+                requireActivity().supportFragmentManager.beginTransaction()
+                    .replace(R.id.fragment_container, KycStatusFragment())
+                    .addToBackStack(null)
+                    .commit()
+            }
+
             btnCompleteKyc.setOnClickListener {
                 // Opens the Complete KYC page (Ajay reference 2026-12-14) in the same container.
                 requireActivity().supportFragmentManager.beginTransaction()

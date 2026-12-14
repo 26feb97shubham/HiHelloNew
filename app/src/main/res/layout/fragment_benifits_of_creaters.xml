@@ -7,6 +7,10 @@
 
     </data>
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -245,5 +249,13 @@
 
     </LinearLayout>
 
+        <!-- Rejected verification page (Ajay screenshot 2026-12-14); shown instead of the old rejectLyt. -->
+        <include
+            android:id="@+id/rejectedScreen"
+            layout="@layout/layout_verification_rejected"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </layout>

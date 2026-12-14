@@ -315,7 +315,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             LOGIN_DATA
                         )?.payload?.userId.toString()) || userId.isEmpty()
                     ) "1" else "0",
-                    userId = userId
+                    userId = userId,
+                    profileName = binding.name.text?.toString().orEmpty(),
+                    isVerified = if (binding.verifiedNameTick.isVisible) "1" else "0",
+                    followersCount = userDetails.followers_count?.toString().orEmpty(),
+                    followingCount = userDetails.following_count?.toString().orEmpty()
                 )
             )
         }
@@ -331,7 +335,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             LOGIN_DATA
                         )?.payload?.userId.toString()) || userId.isEmpty()
                     ) "1" else "0",
-                    userId = userId
+                    userId = userId,
+                    profileName = binding.name.text?.toString().orEmpty(),
+                    isVerified = if (binding.verifiedNameTick.isVisible) "1" else "0",
+                    followersCount = userDetails.followers_count?.toString().orEmpty(),
+                    followingCount = userDetails.following_count?.toString().orEmpty()
                 )
             )
         }

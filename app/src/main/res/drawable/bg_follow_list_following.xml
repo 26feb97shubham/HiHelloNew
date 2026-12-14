@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Followers/Following list: dark grey filled "Following" pill. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#27262C" />
+    <corners android:radius="@dimen/_11sdp" />
+</shape>

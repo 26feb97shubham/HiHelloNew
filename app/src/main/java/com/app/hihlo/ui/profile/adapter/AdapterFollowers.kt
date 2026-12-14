@@ -6,6 +6,8 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
@@ -43,7 +45,12 @@ class AdapterFollowers(
             binding.apply {
                 name.text = data.userDetails.name
                 userName.text = data.userDetails.username
-                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(data.userDetails.city+", "+data.userDetails.country)
+                // "City, India"; just "India" when the city is empty (Ajay screenshot 2026-12-14).
+                val place = listOf(data.userDetails.city, data.userDetails.country)
+                    .filter { !it.isNullOrBlank() && it != "null" }
+                    .joinToString(", ")
+                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(place)
+                locationRow.isVisible = place.isNotEmpty()
                 Glide.with(itemView.context).load(data.userDetails.profile_image).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
                 when(data.userDetails.user_live_status){
                     "1"->{
@@ -78,9 +85,9 @@ class AdapterFollowers(
                     }else{
                         if (data.isFollowedByMe!=1){
                             followButtonLayout.isVisible = true
-                            followButtonImage.setImageResource(R.drawable.ic_follow_user)
+                            setFollowPill(followButtonImage, following = false)
                         }else{
-                            followButtonImage.setImageResource(R.drawable.ic_following_user)
+                            setFollowPill(followButtonImage, following = true)
                             followButtonLayout.isVisible = true
                         }
                     }
@@ -88,16 +95,16 @@ class AdapterFollowers(
                     if(from=="followers"){
                         if (data.isFollowing==1){
                             //followButton.text = "Unfollow"
-                            followButtonImage2.setImageResource(R.drawable.ic_following_user)
+                            setFollowPill(followButtonImage2, following = true)
                             followButtonLayout2.isVisible = true
                         }else{
                             //followButton.text = "Follow Back"
                             followButtonLayout2.isVisible = true
-                            followButtonImage2.setImageResource(R.drawable.ic_follow_user)
+                            setFollowPill(followButtonImage2, following = false)
                         }
                     }else{
                         //followButton.text = "Unfollow"
-                        followButtonImage2.setImageResource(R.drawable.ic_following_user)
+                        setFollowPill(followButtonImage2, following = true)
                         followButtonLayout2.isVisible = true
                     }
                 }
@@ -274,6 +281,28 @@ class AdapterFollowers(
                     }
                 }
             }
+        }
+    }
+
+    /** Outlined white "Follow" pill, or dark grey filled "Following" pill (Ajay screenshot 2026-12-14). */
+    private fun setFollowPill(pill: TextView, following: Boolean) {
+        val res = pill.resources
+        pill.text = if (following) "Following" else "Follow"
+        pill.setBackgroundResource(
+            if (following) R.drawable.bg_follow_list_following else R.drawable.bg_follow_list_follow
+        )
+        pill.textSize = if (following) 10f else 13f
+        pill.typeface = ResourcesCompat.getFont(
+            pill.context,
+            if (following) R.font.app_font_semibold else R.font.app_font_bold
+        )
+        pill.layoutParams = pill.layoutParams.apply {
+            width = res.getDimensionPixelSize(
+                if (following) com.intuit.sdp.R.dimen._55sdp else com.intuit.sdp.R.dimen._54sdp
+            )
+            height = res.getDimensionPixelSize(
+                if (following) com.intuit.sdp.R.dimen._21sdp else com.intuit.sdp.R.dimen._19sdp
+            )
         }
     }
 

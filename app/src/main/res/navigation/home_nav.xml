@@ -255,6 +255,22 @@
             android:name="userId"
             android:defaultValue="true"
             app:argType="string" />
+        <argument
+            android:name="profileName"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="isVerified"
+            android:defaultValue="0"
+            app:argType="string" />
+        <argument
+            android:name="followersCount"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="followingCount"
+            android:defaultValue=""
+            app:argType="string" />
         <action
             android:id="@+id/action_followersFragment_to_profileFragment"
             app:destination="@id/profileFragment" />

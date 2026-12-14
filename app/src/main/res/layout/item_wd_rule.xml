@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <!-- One numbered row in the Withdraw Money "Withdrawal rules" card. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_33sdp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_8sdp"
+        android:paddingEnd="@dimen/_8sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvNumber"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
+            android:background="@drawable/bg_wd_rule_number"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="1"
+            android:textColor="#92C2E6"
+            android:textSize="9sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_7sdp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:text="Minimum 1,000 coins"
+                android:textColor="@color/white"
+                android:textSize="11.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_3sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:text="You need at least 1,000 earned coins to withdraw."
+                android:textColor="#88878F"
+                android:textSize="9sp" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

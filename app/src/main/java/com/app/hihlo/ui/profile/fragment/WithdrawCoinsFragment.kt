@@ -57,7 +57,7 @@ class WithdrawCoinsFragment : Fragment() {
                     Log.e("TAG", "withdraw history success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1) {
                         if (it.data.code == 200) {
-                            showSuccessDialog(binding.withdrawCoins.text.toString())
+                            showSuccessDialog(fmt(enteredCoins()))
                         } else {
                             Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
                         }
@@ -77,10 +77,44 @@ class WithdrawCoinsFragment : Fragment() {
         }
     }
 
+    /** Coins the user may withdraw (earned). Falls back to the wallet total when not passed. */
+    private var earnedLimit: Int = 0
+    /** KYC state. Passed by the caller when known; creators (the only users who see Withdraw) default to verified. */
+    private var kycVerified: Boolean = true
+    private var isOtherSelected = false
+    private var isFormatting = false
+
+    private fun enteredCoins(): Int =
+        binding.withdrawCoins.text?.toString()?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+
+    private fun fmt(value: Int): String = String.format(java.util.Locale.US, "%,d", value)
+
     private fun initViews() {
         binding.apply {
             val coins = this@WithdrawCoinsFragment.totalCoins ?: 0
-            totalCoins.text = String.format("%,d", coins)
+            earnedLimit = if (arguments?.containsKey("earnedCoins") == true) arguments?.getInt("earnedCoins") ?: coins else coins
+            kycVerified = if (arguments?.containsKey("kycVerified") == true) {
+                arguments?.getBoolean("kycVerified") ?: true
+            } else {
+                loginResponse?.isCreator == 1
+            }
+            totalCoins.text = fmt(coins)
+            earnedCoins.text = fmt(earnedLimit)
+
+            rule1.tvNumber.text = "1"
+            rule1.tvTitle.text = "Minimum 1,000 coins"
+            rule1.tvBody.text = "You need at least 1,000 earned coins to withdraw."
+            rule2.tvNumber.text = "2"
+            rule2.tvTitle.text = "Multiples of 500"
+            rule2.tvBody.text = "Enter amounts like 1,000, 1,500, 2,000 and so on."
+
+            // Bottom button sits just above the phone's nav bar.
+            val basePad = bottomBar.paddingBottom
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+                val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                bottomBar.setPadding(bottomBar.paddingLeft, bottomBar.paddingTop, bottomBar.paddingRight, basePad + nav)
+                insets
+            }
 
             ivBack.setOnClickListener {
                 requireActivity().supportFragmentManager.popBackStack()
@@ -89,22 +123,23 @@ class WithdrawCoinsFragment : Fragment() {
                 requireActivity().supportFragmentManager.popBackStack()
             }
 
-            chip1000.setOnClickListener {
-                withdrawCoins.setText("1000")
+            fun pick(value: Int) {
+                isOtherSelected = false
+                withdrawCoins.setText(value.toString())
                 withdrawCoins.setSelection(withdrawCoins.text?.length ?: 0)
             }
-            chip1500.setOnClickListener {
-                withdrawCoins.setText("1500")
-                withdrawCoins.setSelection(withdrawCoins.text?.length ?: 0)
-            }
-            chip2000.setOnClickListener {
-                withdrawCoins.setText("2000")
-                withdrawCoins.setSelection(withdrawCoins.text?.length ?: 0)
-            }
+            chip1000.setOnClickListener { pick(1000) }
+            chip1500.setOnClickListener { pick(1500) }
+            chip2000.setOnClickListener { pick(2000) }
+            chip5000.setOnClickListener { pick(5000) }
             chipMax.setOnClickListener {
-                val maxAllowed = if (coins >= 1000) (coins / 500) * 500 else coins
-                withdrawCoins.setText(maxAllowed.toString())
-                withdrawCoins.setSelection(withdrawCoins.text?.length ?: 0)
+                // "Other": clear and type your own amount.
+                isOtherSelected = true
+                withdrawCoins.setText("")
+                withdrawCoins.requestFocus()
+                val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.showSoftInput(withdrawCoins, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                updateUiState()
             }
 
             // Beneficiary Account Card selection toggle
@@ -118,44 +153,117 @@ class WithdrawCoinsFragment : Fragment() {
                 Toast.makeText(requireContext(), "You can manage bank accounts in Bank Settings", Toast.LENGTH_SHORT).show()
             }
 
+            btnCompleteKyc.setOnClickListener {
+                Toast.makeText(requireContext(), "Complete your creator verification (KYC) from Settings to withdraw.", Toast.LENGTH_LONG).show()
+            }
+
             withdrawCoins.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    updateSubmitButtonState()
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (isFormatting) return
+                    // Show "1,500" style grouping while typing.
+                    val digits = s?.toString()?.filter { it.isDigit() }.orEmpty().trimStart('0')
+                    val formatted = digits.toIntOrNull()?.let { fmt(it) } ?: ""
+                    if (formatted != s?.toString()) {
+                        isFormatting = true
+                        withdrawCoins.setText(formatted)
+                        withdrawCoins.setSelection(formatted.length)
+                        isFormatting = false
+                    }
+                    updateUiState()
                 }
-                override fun afterTextChanged(s: Editable?) {}
             })
 
-            updateSubmitButtonState()
+            updateUiState()
 
             submitButton.setOnClickListener {
-                withdrawCoinsPopup()
+                if (isReadyToWithdraw()) withdrawCoinsPopup()
             }
         }
     }
 
     private fun updateBeneficiaryUI() {
+        binding.ivBeneficiaryCheck.setImageResource(
+            if (isBeneficiarySelected) R.drawable.ic_wd_bank_selected else R.drawable.ic_wd_bank_unselected
+        )
+        updateUiState()
+    }
+
+    private fun isReadyToWithdraw(): Boolean {
+        val amount = enteredCoins()
+        return kycVerified && isBeneficiarySelected && amount >= 1000 && amount % 500 == 0 && amount <= earnedLimit
+    }
+
+    /** Applies one of the reference states: KYC pending, empty, invalid (red) or valid (gradient button). */
+    private fun updateUiState() {
+        if (!::binding.isInitialized) return
         binding.apply {
-            if (isBeneficiarySelected) {
-                llBeneficiaryCard.setBackgroundResource(R.drawable.bg_beneficiary_card_selected)
-                ivBeneficiaryCheck.setImageResource(R.drawable.ic_checkbox_checked_pink)
-            } else {
-                llBeneficiaryCard.setBackgroundResource(R.drawable.bg_beneficiary_card_unselected)
-                ivBeneficiaryCheck.setImageResource(R.drawable.ic_checkbox_unchecked)
+            val amount = enteredCoins()
+            val blue = Color.parseColor("#8CC4EE")
+            val red = Color.parseColor("#E5484D")
+
+            // KYC card
+            kycCard.setBackgroundResource(if (kycVerified) R.drawable.bg_wd_kyc_ok else R.drawable.bg_wd_kyc_pending)
+            ivKycIcon.setImageResource(if (kycVerified) R.drawable.ic_wd_kyc_verified else R.drawable.ic_wd_kyc_warning)
+            tvKycTitle.text = if (kycVerified) "KYC Verified" else "KYC not completed"
+            tvKycSubtitle.text = if (kycVerified) "Your account is ready for withdrawals" else "Complete KYC to withdraw your earnings"
+            tvKycSubtitle.setTextColor(Color.parseColor(if (kycVerified) "#B3D7C8" else "#D9C6AC"))
+            btnCompleteKyc.visibility = if (kycVerified) View.GONE else View.VISIBLE
+
+            // Amount + hint line
+            val error: String? = when {
+                amount == 0 -> null
+                amount < 1000 -> "Minimum withdrawal is 1,000 coins"
+                amount % 500 != 0 -> "Enter amounts in multiples of 500"
+                amount > earnedLimit -> "Only ${fmt(earnedLimit)} earned coins available"
+                else -> null
             }
-            updateSubmitButtonState()
+            if (error != null) {
+                amountBox.setBackgroundResource(R.drawable.bg_wd_amount_error)
+                tvAmountHint.text = error
+                tvAmountHint.setTextColor(red)
+            } else {
+                amountBox.background = null
+                tvAmountHint.setTextColor(blue)
+                tvAmountHint.text = if (amount == 0) {
+                    "Minimum 1,000 coins  \u2022  1 coin = \u20B91"
+                } else {
+                    "You will receive \u20B9${fmt(amount)}"
+                }
+            }
+
+            // Chips: the matching amount, or "Other" for any other typed amount.
+            val chips = listOf(chip1000 to 1000, chip1500 to 1500, chip2000 to 2000, chip5000 to 5000)
+            val matched = chips.firstOrNull { it.second == amount }?.first
+            chips.forEach { (chip, _) -> styleChip(chip, chip == matched) }
+            styleChip(chipMax, matched == null && (amount > 0 || isOtherSelected))
+
+            // Bottom button
+            val label = when {
+                !kycVerified -> "Complete KYC to withdraw"
+                amount < 1000 -> "Enter at least 1,000 coins"
+                amount % 500 != 0 -> "Enter multiples of 500"
+                amount > earnedLimit -> "Not enough earned coins"
+                !isBeneficiarySelected -> "Select an account"
+                else -> "Withdraw \u20B9${fmt(amount)}"
+            }
+            val ready = isReadyToWithdraw()
+            submitButton.text = label
+            submitButton.setBackgroundResource(if (ready) R.drawable.bg_wallet_buy_button else R.drawable.bg_wd_button_disabled)
+            submitButton.setTextColor(if (ready) Color.WHITE else Color.parseColor("#80808A"))
+            submitButton.alpha = 1f
         }
     }
 
-    private fun updateSubmitButtonState() {
-        val enteredCoins = binding.withdrawCoins.text.toString().toIntOrNull() ?: 0
-        val isValid = enteredCoins >= 1000 && enteredCoins % 500 == 0 && isBeneficiarySelected
-        binding.submitButton.alpha = if (isValid) 1.0f else 0.55f
+    private fun styleChip(chip: android.widget.TextView, selected: Boolean) {
+        chip.setBackgroundResource(if (selected) R.drawable.bg_txn_chip_selected else R.drawable.bg_txn_chip)
+        chip.typeface = resources.getFont(if (selected) R.font.app_font_semibold else R.font.app_font_medium)
     }
 
     private fun withdrawCoinsPopup() {
-        val enteredCoins = binding.withdrawCoins.text.toString().toIntOrNull() ?: 0
-        val available = totalCoins ?: 0
+        val enteredCoins = enteredCoins()
+        val available = earnedLimit
 
         if (!isBeneficiarySelected) {
             showCustomDialogWithBinding(
@@ -202,7 +310,7 @@ class WithdrawCoinsFragment : Fragment() {
                 onYes = {
                     viewModel.hitWithdrawCoinsDataApi(
                         "Bearer " + loginResponse?.authToken,
-                        binding.withdrawCoins.text.toString()
+                        enteredCoins.toString()
                     )
                 },
                 onNo = {},

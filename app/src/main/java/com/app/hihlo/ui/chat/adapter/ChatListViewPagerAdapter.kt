@@ -24,6 +24,16 @@ class ChatListViewPagerAdapter(
     private val scrollHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var scrollRunnable: Runnable? = null
 
+    /** Inbox / Request lists have come back from the server at least once (empty state rule). */
+    private val loaded = booleanArrayOf(false, false)
+
+    /** A search is typed: an empty result is "no match", not an empty inbox. */
+    var searching = false
+
+    fun markLoaded(position: Int) {
+        if (position in loaded.indices) loaded[position] = true
+    }
+
     private var inboxAdapter: AdapterChatList? = null
     private var requestAdapter: AdapterChatList? = null
 
@@ -55,11 +65,29 @@ class ChatListViewPagerAdapter(
         // 🔥 FIX: Delay binding until layout ready
         binding.root.post {
 
-            // ✅ Empty state
+            // Empty state (Ajay 2026-12-14): only once this tab's list has loaded, and not
+            // for a search that matched nothing.
             binding.chatListRecycler.isVisible = list.isNotEmpty()
-            binding.noChatsFoundPlaceholder.isVisible = list.isEmpty()
-            binding.noChatsFoundPlaceholder.text =
-                if (isInbox) "No Chat" else "No Request"
+            val tab = if (isInbox) 0 else 1
+            binding.emptyState.root.isVisible = list.isEmpty() && loaded[tab] && !searching
+            val res = binding.root.resources
+            com.app.hihlo.ui.common.EmptyState.size(
+                binding.emptyState,
+                res.getDimensionPixelSize(com.app.hihlo.R.dimen.empty_chat_circle),
+                res.getDimensionPixelSize(if (isInbox) com.app.hihlo.R.dimen.empty_chat_icon else com.app.hihlo.R.dimen.empty_request_icon_w),
+                res.getDimensionPixelSize(if (isInbox) com.app.hihlo.R.dimen.empty_chat_icon else com.app.hihlo.R.dimen.empty_request_icon_h)
+            )
+            if (isInbox) {
+                com.app.hihlo.ui.common.EmptyState.bind(
+                    binding.emptyState, com.app.hihlo.R.drawable.ic_nav_chat_filled,
+                    com.app.hihlo.R.string.empty_inbox_title, com.app.hihlo.R.string.empty_inbox_subtitle
+                )
+            } else {
+                com.app.hihlo.ui.common.EmptyState.bind(
+                    binding.emptyState, com.app.hihlo.R.drawable.ic_empty_requests,
+                    com.app.hihlo.R.string.empty_requests_title, com.app.hihlo.R.string.empty_requests_subtitle
+                )
+            }
 
             setupRecycler(holder, list, isInbox)
         }

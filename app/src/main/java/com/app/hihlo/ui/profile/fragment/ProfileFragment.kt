@@ -1326,7 +1326,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
         val reuseExistingAdapter = isSameProfile && !forceRefresh
 
-        var tabToRestore = selectedMediaTab.coerceIn(0, 2)
+        var tabToRestore = selectedMediaTab.coerceIn(0, 3)
 
         if (!reuseExistingAdapter) {
             profileMediaViewPager = AdapterProfileMediaViewPager(
@@ -2269,9 +2269,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun updateTabIndicators(position: Int) {
         selectedMediaTab = position
-        // Saved tab (own profile, Ajay 2026-12-09): page 2.
-        binding.savedIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
-        binding.savedTab.alpha = if (position == 2) 1f else 0.6f
+        // Reposts = page 2 (Ajay 2026-12-14), Saved = page 3 (own profile, Ajay 2026-12-09).
+        binding.repostIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
+        binding.savedIndicator.visibility = if (position == 3) View.VISIBLE else View.INVISIBLE
+        binding.savedTab.alpha = if (position == 3) 1f else 0.6f
         when (position) {
             0 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
@@ -2287,7 +2288,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.galleryIndicator.visibility = View.INVISIBLE
             }
 
-            2 -> {
+            2, 3 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
                 binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
                 binding.reelIndicator.visibility = View.INVISIBLE
@@ -2429,12 +2430,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
-        // Reposts / Saved: no API yet, so the tabs do nothing for now (no toast, Ajay round 6).
-        binding.repostTab.setOnClickListener(null)
-        // Saved: your own saved posts (page 2 of the pager, own profile only).
-        binding.savedTab.setOnClickListener {
+        // Reposts: page 2 (Ajay 2026-12-14). No reposts list API yet, so it shows its empty state.
+        binding.repostTab.setOnClickListener {
             val pager = binding.viewPager
             if ((pager.adapter?.itemCount ?: 0) > 2 && pager.currentItem != 2) pager.currentItem = 2
+        }
+        // Saved: your own saved posts (page 3 of the pager, own profile only).
+        binding.savedTab.setOnClickListener {
+            val pager = binding.viewPager
+            if ((pager.adapter?.itemCount ?: 0) > 3 && pager.currentItem != 3) pager.currentItem = 3
         }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 

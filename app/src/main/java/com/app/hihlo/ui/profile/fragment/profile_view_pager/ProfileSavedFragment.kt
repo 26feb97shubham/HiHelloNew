@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment.profile_view_pager
 
+import com.app.hihlo.R
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -34,6 +35,11 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
+        // Empty state (Ajay 2026-12-14); reload() shows it only when nothing is saved.
+        com.app.hihlo.ui.common.EmptyState.bind(
+            binding.emptyState, R.drawable.ic_profile_tab_saved, R.string.empty_saved_title,
+            R.string.empty_saved_subtitle
+        )
         return binding.root
     }
 
@@ -50,9 +56,7 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
         saved.data.clear()
         saved.data.addAll(items)
         adapter.notifyDataSetChanged()
-        b.noPostsFoundPlaceholder.isVisible = items.isEmpty()
-        b.placeholderImage.isVisible = false
-        b.noPostsFoundPlaceholderText.text = "Save posts to see them here"
+        b.emptyState.root.isVisible = items.isEmpty()
     }
 
     private fun open(position: Int) {

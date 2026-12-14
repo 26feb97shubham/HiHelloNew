@@ -105,6 +105,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             }
             Log.i("TAG", "Search query: $query, Tab: $currentPosition, Filtered list size: ${filteredList.size}")
             filteredList.forEach { Log.i("TAG", "Filtered item: ${it.userDetails?.username}") }
+            viewPagerAdapter.searching = query.isNotEmpty()
             viewPagerAdapter.updateList(filteredList, currentPosition)
         }
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -224,6 +225,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         RTVariable.chat_recentList.forEach { chat ->
                             Log.i("TAG", "Recent chat: id=${chat.chatId}, username=${chat.userDetails?.username}")
                         }
+                        viewPagerAdapter.markLoaded(0)
                         viewPagerAdapter.updateList(RTVariable.chat_recentList, 0)
                         viewModel.isLoaded = true
                         if (UserPreference.CHAT_PUSH_NOTIFICATION_ID?.isNotEmpty() == true) {
@@ -266,6 +268,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         RTVariable.chat_requestUsersList.forEach { chat ->
                             Log.i("TAG", "Request chat: id=${chat.chatId}, username=${chat.userDetails?.username}")
                         }
+                        viewPagerAdapter.markLoaded(1)
                         viewPagerAdapter.updateList(RTVariable.chat_requestUsersList, 1)
                         viewModel.isLoaded = true
                         RTVariable.IS_CHAT_LOADED = true
@@ -531,6 +534,9 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 //            RTVariable.IS_CHAT_OTHER = false
         }
         if(RTVariable.IS_CHAT_LOADED){
+            // Lists already came from the server this session: empty means really empty.
+            viewPagerAdapter.markLoaded(0)
+            viewPagerAdapter.markLoaded(1)
 //            var tabSel = ""
 //            if(tabPos==0){
 //                tabSel = "inbox"

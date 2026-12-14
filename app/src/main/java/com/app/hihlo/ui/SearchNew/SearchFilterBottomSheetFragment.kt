@@ -14,7 +14,9 @@ import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.os.bundleOf
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -25,6 +27,8 @@ import com.app.hihlo.model.city_list.response.Cities
 import com.app.hihlo.ui.profile.adapter.CityAdapter
 import com.app.hihlo.ui.profile.view_model.EditProfileViewModel
 import com.app.hihlo.utils.network_utils.Status
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
@@ -46,17 +50,7 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
 
         (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
 
-        // ─── Ensure Apply button is never hidden by the navigation bar ─────────
-        // The navBarSpacer view in the layout sits below the Apply button.
-        // We size it to the system navigation-bar height so the button is
-        // always fully visible on both gesture-nav and 3-button-nav devices.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val navBar = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            binding.navBarSpacer.layoutParams =
-                binding.navBarSpacer.layoutParams.also { it.height = navBar.bottom }
-            binding.navBarSpacer.requestLayout()
-            windowInsets
-        }
+        // Apply Filters + nav bar strip: handled in onStart (sheet drawn under the nav bar).
 
         // ─── Restore persisted filter state ───────────────────────────────────
         restoreState()
@@ -193,6 +187,69 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     override fun getTheme(): Int = R.style.CustomBottomSheetDialogTheme
+
+    /**
+     * Ajay 2026-12-14: (1) the sheet opened half way, cutting off "Apply Filters"; (2) behind the
+     * phone's nav buttons the Search page showed through. BottomSheetDialog (this theme is not
+     * edge-to-edge) pads its container above the nav bar, and on Android 15+ the nav bar colour
+     * is ignored, so that strip stayed see-through. Fix: let the sheet reach the bottom of the
+     * screen and fill the nav bar strip with the sheet's own colour (navBarSpacer = nav bar
+     * height), open fully expanded, and cap its height below the status bar so on a short
+     * screen only the cards scroll and Apply Filters stays fully visible.
+     */
+    private var edgeToEdgeSet = false
+
+    override fun onStart() {
+        super.onStart()
+        val dialog = dialog as? BottomSheetDialog ?: return
+        val window = dialog.window ?: return
+        val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet) ?: return
+        sheet.setBackgroundColor(Color.TRANSPARENT)
+        val behavior = BottomSheetBehavior.from(sheet)
+        behavior.isFitToContents = true
+        behavior.skipCollapsed = true
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        val fit: () -> Unit = fit@{
+            val b = _binding ?: return@fit
+            // BottomSheetDialog sets these when its window attaches (after onStart), so undo them
+            // here, from posted calls that run after that.
+            if (!edgeToEdgeSet) {
+                edgeToEdgeSet = true
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = Color.TRANSPARENT
+            }
+            listOf(
+                com.google.android.material.R.id.container,
+                com.google.android.material.R.id.coordinator
+            ).forEach { id ->
+                dialog.findViewById<View>(id)?.let { v ->
+                    if (v.fitsSystemWindows) v.fitsSystemWindows = false
+                    if (v.paddingTop != 0 || v.paddingBottom != 0) v.setPadding(0, 0, 0, 0)
+                }
+            }
+            val insets = ViewCompat.getRootWindowInsets(sheet)
+            val nav = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            val top = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+            if (b.navBarSpacer.layoutParams.height != nav) {
+                b.navBarSpacer.layoutParams = b.navBarSpacer.layoutParams.also { it.height = nav }
+            }
+            val screenH = window.decorView.height
+            if (screenH > 0 && behavior.maxHeight != screenH - top) behavior.maxHeight = screenH - top
+            if (sheet.height > 0 && behavior.peekHeight != sheet.height) behavior.peekHeight = sheet.height
+            if (behavior.state != BottomSheetBehavior.STATE_EXPANDED &&
+                behavior.state != BottomSheetBehavior.STATE_DRAGGING &&
+                behavior.state != BottomSheetBehavior.STATE_SETTLING &&
+                behavior.state != BottomSheetBehavior.STATE_HIDDEN
+            ) behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(sheet) { _, insets -> sheet.post { fit() }; insets }
+        window.decorView.post {
+            fit()
+            ViewCompat.requestApplyInsets(window.decorView)
+        }
+        sheet.post { fit() }
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()

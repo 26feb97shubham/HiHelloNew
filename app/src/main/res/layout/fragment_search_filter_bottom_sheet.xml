@@ -5,6 +5,9 @@
     Search creator by (All / Male / Female / Popular chips), Nearby, City, Category,
     Only verified profiles, Only online; magenta "Apply Filters" pill fixed at the bottom.
     Sizes: 1sdp = 2.43px in the 738px-wide screenshot; text sp at 2.02px per sp.
+    Ajay 2026-12-14 (PR 148): every button/pill ~5% taller (chips 22, Reset 15/17, ON/OFF 14,
+    Apply 43sdp); City + Category boxes 10% taller (24sdp). The sheet opens fully expanded and
+    draws under the phone nav bar (navBarSpacer = nav inset), see SearchFilterBottomSheetFragment.
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -21,7 +24,7 @@
         <!-- Header (never scrolls) -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_16sdp">
+            android:layout_height="@dimen/_17sdp">
 
             <ImageView
                 android:id="@+id/ivBack"
@@ -121,7 +124,7 @@
                     <LinearLayout
                         android:id="@+id/llGender"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_21sdp"
+                        android:layout_height="@dimen/_22sdp"
                         android:layout_marginTop="@dimen/_12sdp"
                         android:orientation="horizontal">
 
@@ -303,7 +306,7 @@
                     <TextView
                         android:id="@+id/tvNearbyState"
                         android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_13sdp"
+                        android:layout_height="@dimen/_14sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
@@ -338,7 +341,7 @@
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_14sdp"
+                        android:layout_height="@dimen/_15sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -363,7 +366,7 @@
                         <LinearLayout
                             android:id="@+id/tvResetLocation"
                             android:layout_width="wrap_content"
-                            android:layout_height="@dimen/_14sdp"
+                            android:layout_height="@dimen/_15sdp"
                             android:layout_marginEnd="@dimen/_4sdp"
                             android:background="@drawable/bg_sf_reset_pill"
                             android:gravity="center"
@@ -391,7 +394,7 @@
                     <LinearLayout
                         android:id="@+id/clLocationInput"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_22sdp"
+                        android:layout_height="@dimen/_24sdp"
                         android:layout_marginTop="@dimen/_6sdp"
                         android:layout_marginStart="@dimen/_3sdp"
                         android:background="@drawable/bg_sf_dropdown"
@@ -446,7 +449,7 @@
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_14sdp"
+                        android:layout_height="@dimen/_15sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -472,7 +475,7 @@
                         <LinearLayout
                             android:id="@+id/tvResetCategory"
                             android:layout_width="wrap_content"
-                            android:layout_height="@dimen/_14sdp"
+                            android:layout_height="@dimen/_15sdp"
                             android:layout_marginEnd="@dimen/_4sdp"
                             android:background="@drawable/bg_sf_reset_pill"
                             android:gravity="center"
@@ -500,7 +503,7 @@
                     <LinearLayout
                         android:id="@+id/clCategoryInput"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_22sdp"
+                        android:layout_height="@dimen/_24sdp"
                         android:layout_marginTop="@dimen/_6sdp"
                         android:layout_marginStart="@dimen/_3sdp"
                         android:background="@drawable/bg_sf_dropdown"
@@ -564,7 +567,7 @@
                     <TextView
                         android:id="@+id/tvVerifiedState"
                         android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_13sdp"
+                        android:layout_height="@dimen/_14sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
@@ -620,7 +623,7 @@
                     <TextView
                         android:id="@+id/tvOnlineState"
                         android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_13sdp"
+                        android:layout_height="@dimen/_14sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
@@ -648,7 +651,7 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnApply"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_41sdp"
+            android:layout_height="@dimen/_43sdp"
             android:layout_marginHorizontal="@dimen/_4sdp"
             android:layout_marginTop="@dimen/_23sdp"
             android:layout_marginBottom="@dimen/_14sdp"

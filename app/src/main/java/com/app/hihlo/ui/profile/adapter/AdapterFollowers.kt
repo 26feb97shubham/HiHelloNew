@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.sizeToCapHeight
 import com.app.hihlo.utils.uiDensity
 import android.content.Context
 import android.util.Log
@@ -63,6 +64,8 @@ class AdapterFollowers(
                         onlineStatusImage.setImageResource(R.drawable.busy_status)
                     }*/
                 }
+                // Tick = capital-letter height of the name (Ajay 2026-12-14).
+                verifiedNameTick.sizeToCapHeight(name)
                 if (data.userDetails.isCreator==1){
                     verifiedNameTick.isVisible=true
                 }else{

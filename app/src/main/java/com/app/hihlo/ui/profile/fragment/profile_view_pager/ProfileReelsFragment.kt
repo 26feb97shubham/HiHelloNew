@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment.profile_view_pager
 
+import com.app.hihlo.R
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -66,13 +67,12 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
         isMyProfile = requireArguments().getString("isMyProfile")!!
         userId = requireArguments().getString("userId")!!
 
-        if (reels.pagination.total == 0) {
-            binding.noPostsFoundPlaceholder.isVisible = true
-            binding.noPostsFoundPlaceholderText.text =
-                if (isMyProfile == "1") "Create your First Play" else "No Reel"
-        } else {
-            binding.noPostsFoundPlaceholder.isVisible = false
-        }
+        // Empty state (Ajay 2026-12-14): shown while the grid has no clips, hidden as soon as
+        // clips arrive. Others' profiles show the title only.
+        com.app.hihlo.ui.common.EmptyState.bind(
+            binding.emptyState, R.drawable.ic_empty_clips, R.string.empty_clips_title,
+            if (isMyProfile == "1") R.string.empty_clips_subtitle else null
+        )
 
         adapter = AdapterProfileMedia(reels, tallTiles = true) { position ->
             UserDataManager.setReelsPosition(binding.root.context, position)
@@ -81,6 +81,7 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
+        com.app.hihlo.ui.common.EmptyState.follow(binding.emptyState, adapter)
         return binding.root
     }
 

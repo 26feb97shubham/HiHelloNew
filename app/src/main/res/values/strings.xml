@@ -167,4 +167,18 @@
     <string name="clip_sound">Clip sound</string>
     <string name="caption_more">More</string>
     <string name="story_reaction_sent">Reaction sent</string>
+
+    <!-- Empty states (Ajay 2026-12-14) -->
+    <string name="empty_posts_title">No posts yet</string>
+    <string name="empty_posts_subtitle">Share your first post and thoughts.\nThey will show up here.</string>
+    <string name="empty_clips_title">No clips yet</string>
+    <string name="empty_clips_subtitle">Upload your first clip and\nit will appear here.</string>
+    <string name="empty_reposts_title">No reposts yet</string>
+    <string name="empty_reposts_subtitle">Posts you repost from your feed\nwill show up here.</string>
+    <string name="empty_saved_title">No saved posts yet</string>
+    <string name="empty_saved_subtitle">Tap the save icon on any post\nto keep it here for later.</string>
+    <string name="empty_inbox_title">No messages yet</string>
+    <string name="empty_inbox_subtitle">Start a conversation with people you follow.\nYour chats will show up here.</string>
+    <string name="empty_requests_title">No message requests</string>
+    <string name="empty_requests_subtitle">When someone you don\'t follow messages you,\nit will show up here.</string>
 </resources>

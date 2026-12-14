@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty-state circle (Ajay 2026-12-14): dark fill inside a thin blue -> purple -> pink
+     ring, blue on the left and pink on the right, measured from his screenshots. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="0"
+                android:centerColor="#8A6FD2"
+                android:endColor="#C64AB9"
+                android:startColor="#28B0E4"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="oval">
+            <solid android:color="#17161C" />
+        </shape>
+    </item>
+</layer-list>

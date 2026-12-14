@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared empty state (Ajay 2026-12-14): ringed dark circle with a white icon, bold title,
+     two-line grey subtitle. Used by the profile tabs and the Messages Inbox / Request pages.
+     Sizes measured from his screenshots; EmptyState.kt fills the icon and texts. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/emptyStateRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_20sdp">
+
+        <FrameLayout
+            android:id="@+id/emptyStateCircle"
+            android:layout_width="@dimen/_49sdp"
+            android:layout_height="@dimen/_49sdp"
+            android:background="@drawable/bg_empty_state_ring">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/emptyStateIcon"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/emptyStateTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_11sdp"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center_horizontal"
+            android:includeFontPadding="false"
+            android:textColor="@color/white"
+            android:textSize="15.5sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/emptyStateSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:gravity="center_horizontal"
+            android:lineSpacingExtra="1.5sp"
+            android:textColor="#A9A9AE"
+            android:textSize="10sp" />
+    </LinearLayout>
+</layout>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty states on the Messages pages (Ajay 2026-12-14): larger circle than the profile tabs. -->
+<resources>
+    <dimen name="empty_chat_circle">@dimen/_56sdp</dimen>
+    <dimen name="empty_chat_icon">@dimen/_24sdp</dimen>
+    <dimen name="empty_request_icon_w">@dimen/_29sdp</dimen>
+    <dimen name="empty_request_icon_h">@dimen/_22sdp</dimen>
+</resources>

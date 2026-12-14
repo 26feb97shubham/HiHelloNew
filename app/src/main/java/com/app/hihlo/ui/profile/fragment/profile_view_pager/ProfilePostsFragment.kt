@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment.profile_view_pager
 
+import com.app.hihlo.R
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -61,14 +62,12 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
 
         // The hidden cover post counts in total but isn't shown (Ajay, 2026-12-11).
         posts.data.removeAll { com.app.hihlo.utils.CoverPost.isCover(it.is_cover) }
-        if (posts.pagination.total == 0 || (posts.pagination.total == 1 && posts.data.isEmpty())) {
-            binding.noPostsFoundPlaceholder.isVisible = true
-            binding.placeholderImage.isVisible = false
-            binding.noPostsFoundPlaceholderText.text =
-                if (isMyProfile == "1") "Create your First Post" else "No Post"
-        } else {
-            binding.noPostsFoundPlaceholder.isVisible = false
-        }
+        // Empty state (Ajay 2026-12-14): shown while the grid has no posts, hidden as soon as
+        // posts arrive. Others' profiles show the title only.
+        com.app.hihlo.ui.common.EmptyState.bind(
+            binding.emptyState, R.drawable.ic_empty_posts, R.string.empty_posts_title,
+            if (isMyProfile == "1") R.string.empty_posts_subtitle else null
+        )
         // Ajay (2026-12-09): every post, photo or video, opens in the Home feed card
         // list (UserPostListFragment) with Back on top. Video posts no longer go to
         // the Clips viewer and are no longer dropped from the opened list.
@@ -80,6 +79,7 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
+        com.app.hihlo.ui.common.EmptyState.follow(binding.emptyState, adapter)
         return binding.root
     }
 

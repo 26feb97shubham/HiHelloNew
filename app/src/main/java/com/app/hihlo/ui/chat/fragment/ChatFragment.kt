@@ -1663,6 +1663,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         )*/
         val dialog = BottomSheetDialog(requireContext())
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         val binding = FragmentUploadMediaBottomSheetBinding.inflate(layoutInflater) // viewBinding class auto-generated
         binding.listPopupRecycler.adapter = AdapterListPopup(longPressMessageList){
             when(it){

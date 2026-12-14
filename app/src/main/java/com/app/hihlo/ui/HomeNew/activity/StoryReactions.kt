@@ -117,6 +117,8 @@ object StoryReactions {
         val cell = (dm.widthPixels - 2 * sidePad) / 8
 
         val dialog = BottomSheetDialog(activity)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_story_reaction_sheet)

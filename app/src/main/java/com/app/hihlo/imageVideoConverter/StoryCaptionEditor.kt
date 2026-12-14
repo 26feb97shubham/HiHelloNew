@@ -129,6 +129,8 @@ object StoryCaptionEditor {
 
     private fun showEmojiSheet(activity: Activity, et: EditText) {
         val sheet = BottomSheetDialog(activity)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(sheet)
         val density = activity.resources.displayMetrics.uiDensity
         val pad = (10 * density).toInt()
         val grid = GridLayout(activity).apply {

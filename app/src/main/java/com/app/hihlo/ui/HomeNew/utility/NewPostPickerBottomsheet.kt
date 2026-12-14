@@ -802,6 +802,8 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     private fun showAlbumSheet() {
         val ctx = requireContext()
         val dialog = BottomSheetDialog(ctx, R.style.FilePickerTheme)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#17181C"))

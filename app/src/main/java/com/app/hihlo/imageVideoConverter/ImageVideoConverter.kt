@@ -1754,6 +1754,8 @@ class ImageVideoConverter : AppCompatActivity() {
     /** Instagram "Share" sheet (the arrow): Your story, Close Friends, Message, Custom list. */
     private fun showShareSheet() {
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(sheet)
         val v = layoutInflater.inflate(R.layout.dialog_story_share, null)
         sheet.setContentView(v)
         sheet.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)

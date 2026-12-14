@@ -29,6 +29,8 @@ object FeedUserOptionsSheet {
         onClosed: () -> Unit
     ) {
         val sheet = BottomSheetDialog(context, R.style.UserOptionsSheetTheme)
+        // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
+        com.app.hihlo.utils.SheetChrome.flushToBottom(sheet, Color.parseColor("#16161F"))
         val content = LayoutInflater.from(context).inflate(R.layout.sheet_feed_user_options, null)
 
         val displayName = name?.trim().orEmpty().ifEmpty { handle?.trim().orEmpty() }

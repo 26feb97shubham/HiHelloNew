@@ -21,6 +21,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.utils.SheetChrome
 import com.app.hihlo.databinding.FragmentSearchFilterBottomSheetBinding
 import com.app.hihlo.model.city_list.response.Cities
 import com.app.hihlo.ui.profile.adapter.CityAdapter
@@ -194,8 +195,7 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
      * trick did not take on his Android 15+ phone). Now:
      * - the sheet opens fully expanded, capped below the status bar, so Apply is always visible;
      * - a SOLID #121212 strip (the sheet colour) is drawn in this dialog's own window behind the
-     *   nav buttons, exactly the nav bar height; the system bar colour is set to the same colour
-     *   and its contrast scrim is off (older Android versions use that colour);
+     *   nav buttons (SheetChrome.flushToBottom, shared by all sheets since 2026-12-14);
      * - navBarSpacer only adds sheet colour if the sheet itself reaches into the nav bar area.
      */
     override fun onStart() {
@@ -212,27 +212,16 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
+        // Solid #121212 behind the nav buttons, following the sheet's bottom edge: shared with
+        // every other bottom sheet now (Ajay 2026-12-14), see SheetChrome.flushToBottom.
+        SheetChrome.flushToBottom(dialog, SHEET_COLOR)
         val decor = window.decorView as? ViewGroup ?: return
-        val strip = decor.findViewWithTag<View>(NAV_STRIP_TAG) ?: View(requireContext()).apply {
-            tag = NAV_STRIP_TAG
-            setBackgroundColor(SHEET_COLOR)
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            elevation = 100f
-            outlineProvider = null
-            decor.addView(this, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))
-        }
 
         val fit: () -> Unit = fit@{
             val b = _binding ?: return@fit
             val insets = ViewCompat.getRootWindowInsets(decor)
             val nav = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
             val top = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-            // Solid strip behind the nav buttons (only where this window draws there).
-            if (strip.layoutParams.height != nav) {
-                strip.layoutParams = strip.layoutParams.also { it.height = nav }
-            }
             // Spacer = how far the sheet reaches into the nav bar area (0 when it stops above).
             val loc = IntArray(2)
             b.root.getLocationInWindow(loc)
@@ -322,7 +311,6 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
 
     companion object {
         const val FILTER_REQUEST_KEY  = "search_filter_result"
-        private const val NAV_STRIP_TAG = "hihlo_filter_nav_strip"
         private val SHEET_COLOR = Color.parseColor("#121212")
         const val KEY_GENDER          = "gender"
         const val KEY_CITY            = "city"

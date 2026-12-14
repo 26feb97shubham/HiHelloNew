@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet header round buttons: dark fill with a thin blue to pink ring. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:angle="0" android:startColor="#2FB0F0" android:endColor="#D83AB0" android:type="linear" />
+        </shape>
+    </item>
+    <item android:bottom="1.3dp" android:left="1.3dp" android:right="1.3dp" android:top="1.3dp">
+        <shape android:shape="oval">
+            <solid android:color="#16151B" />
+        </shape>
+    </item>
+</layer-list>

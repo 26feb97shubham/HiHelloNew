@@ -1,17 +1,22 @@
 package com.app.hihlo.ui.profile.adapter
 
-import com.app.hihlo.utils.uiDensity
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterRechargeCoinsBinding
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
-import com.google.android.material.card.MaterialCardView
+import java.text.NumberFormat
+import java.util.Locale
 
+/**
+ * Coin pack tiles (Wallet, Ajay reference 2026-12-14): coin, "1,000", "coins", price strip.
+ * The selected tile gets a blue-to-pink border, a pink check and a gradient price strip.
+ * A tap selects the tile and reports it through [getSelectedCoins].
+ */
 class AdapterRechargeCoins(
     var payload: List<RechargePackageListResponse.Payload>,
     val getSelectedCoins: (RechargePackageListResponse.Payload) -> Unit
@@ -37,34 +42,56 @@ class AdapterRechargeCoins(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = payload[position]
         holder.binding.apply {
-            coinNumber.text = item.coins.toString()
+            coinNumber.text = formatCount(item.coins)
+
+            // Bigger packs get a bigger coin (reference: 25-100 small ... 15,000+ largest).
+            val coinSizeRes = when {
+                item.coins <= 100 -> R.dimen._18sdp
+                item.coins <= 1000 -> R.dimen._20sdp
+                item.coins <= 10000 -> R.dimen._22sdp
+                else -> R.dimen._24sdp
+            }
+            val coinSize = root.resources.getDimensionPixelSize(coinSizeRes)
+            ivCoinIcon.layoutParams = ivCoinIcon.layoutParams.apply {
+                width = coinSize
+                height = coinSize
+            }
 
             // 1 Rupee per coin
-            val priceInRupees = item.coins
-            additionalAmountTag.text = "₹$priceInRupees"
+            additionalAmountTag.text = "₹" + formatCount(item.coins)
 
             popularTag.isVisible = item.is_most_popular == 1
 
-            val card = root as MaterialCardView
-            if (position == selectedPosition) {
-                card.strokeColor = ContextCompat.getColor(root.context, R.color.theme)
-                card.strokeWidth = (2f * root.resources.displayMetrics.uiDensity).toInt()
-            } else {
-                card.strokeColor = ContextCompat.getColor(root.context, R.color.white_40)
-                card.strokeWidth = (1f * root.resources.displayMetrics.uiDensity).toInt()
-            }
-            card.setCardBackgroundColor(ContextCompat.getColor(root.context, R.color.black_1c1c1c))
+            val selected = position == selectedPosition
+            tileCard.setBackgroundResource(
+                if (selected) R.drawable.bg_wallet_tile_selected else R.drawable.bg_wallet_tile
+            )
+            additionalAmountTag.setBackgroundResource(
+                if (selected) R.drawable.bg_wallet_tile_price_selected else R.drawable.bg_wallet_tile_price
+            )
+            additionalAmountTag.setTextColor(if (selected) Color.WHITE else PRICE_BLUE)
+            ivSelectedCheck.isVisible = selected
 
             root.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
                 val previous = selectedPosition
-                selectedPosition = position
+                selectedPosition = pos
                 notifyItemChanged(previous)
                 notifyItemChanged(selectedPosition)
 
-                getSelectedCoins(payload[position])
+                getSelectedCoins(payload[pos])
             }
         }
     }
 
     override fun getItemCount(): Int = payload.size
+
+    companion object {
+        private val PRICE_BLUE = Color.parseColor("#A6D8FB")
+
+        /** 1000 -> "1,000", 50000 -> "50,000". */
+        fun formatCount(value: Int?): String =
+            NumberFormat.getIntegerInstance(Locale.US).format(value ?: 0)
+    }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet Total balance card (Ajay reference 2026-12-14): blue to purple to pink. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#1595EE" android:centerColor="#7764CD" android:endColor="#D833A9" android:type="linear" />
+    <corners android:radius="@dimen/_10sdp" />
+</shape>

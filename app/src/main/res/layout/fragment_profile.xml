@@ -660,6 +660,19 @@
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@id/tabDivider" />
 
+                <!-- "Loading more" spinner under the grid while the next page loads (Instagram) -->
+                <ProgressBar
+                    android:id="@+id/pageLoader"
+                    android:layout_width="@dimen/_22sdp"
+                    android:layout_height="@dimen/_22sdp"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="#FFFFFF"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/viewPager" />
+
             </androidx.constraintlayout.widget.ConstraintLayout>
 
         </androidx.core.widget.NestedScrollView>

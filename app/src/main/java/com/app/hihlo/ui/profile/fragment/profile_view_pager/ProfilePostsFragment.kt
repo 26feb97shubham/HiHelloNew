@@ -158,15 +158,24 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
                             .show()
                     }
                     ProcessDialog.dismissDialog(true)
+                    showPageLoader(false)
                 }
 
                 Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
+                    // Next page: Instagram-style spinner under the grid, not the full-screen dialog.
+                    if (currentPage > 1) showPageLoader(true)
+                    else ProcessDialog.showDialog(requireContext(), true)
                 }
 
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
                     ProcessDialog.dismissDialog(true)
+                    showPageLoader(false)
+                    // Failed page: allow the same page to be asked for again on the next scroll.
+                    if (currentPage > 1) {
+                        currentPage--
+                        isLoading = true
+                    }
                 }
             }
         }
@@ -205,15 +214,24 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
                             .show()
                     }
                     ProcessDialog.dismissDialog(true)
+                    showPageLoader(false)
                 }
 
                 Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
+                    // Next page: Instagram-style spinner under the grid, not the full-screen dialog.
+                    if (currentPage > 1) showPageLoader(true)
+                    else ProcessDialog.showDialog(requireContext(), true)
                 }
 
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
                     ProcessDialog.dismissDialog(true)
+                    showPageLoader(false)
+                    // Failed page: allow the same page to be asked for again on the next scroll.
+                    if (currentPage > 1) {
+                        currentPage--
+                        isLoading = true
+                    }
                 }
             }
         }
@@ -241,5 +259,10 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
             }
         }
         isLoading = false
+    }
+
+    /** Bottom "loading more" spinner on the Profile page (Ajay 2026-12-14). */
+    private fun showPageLoader(show: Boolean) {
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.setPageLoading(show)
     }
 }

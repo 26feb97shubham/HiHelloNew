@@ -218,18 +218,37 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     fun scrollViewListener() {
         binding.scrollView.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
+                pinHeaderOnOthersProfile(scrollY)
                 val view = v.getChildAt(v.childCount - 1)
                 val diff = view.bottom - (v.height + scrollY)
 
                 if (diff <= 300) { // Close to bottom
-                    val currentFragment = getCurrentViewPagerFragment()
-                    if (currentFragment is ProfilePostsFragment) {
-                        currentFragment.onParentScrolledToBottom()
-                    }
+                    // Posts and Clips both page in more on scroll (was Posts only).
+                    (getCurrentViewPagerFragment() as? PaginatingFragment)?.onParentScrolledToBottom()
                 }
             }
         )
 
+    }
+
+    /**
+     * Someone else's profile (Ajay 2026-12-14): Back (and the menu next to it) stays on screen
+     * while scrolling, like Instagram. The header row moves down by the scroll amount so it
+     * keeps its place on screen, drawn above the grid. Own profile: unchanged (scrolls away).
+     */
+    private fun pinHeaderOnOthersProfile(scrollY: Int) {
+        val header = _binding?.headerLayout ?: return
+        if (!binding.backButton.isVisible) {
+            if (header.translationY != 0f) header.translationY = 0f
+            return
+        }
+        header.translationZ = resources.getDimension(com.intuit.sdp.R.dimen._8sdp)
+        header.translationY = scrollY.toFloat()
+    }
+
+    /** Bottom "loading more" spinner while a Posts / Clips next page is loading. */
+    fun setPageLoading(show: Boolean) {
+        _binding?.pageLoader?.isVisible = show
     }
 
     fun getCurrentViewPagerFragment(): Fragment? {

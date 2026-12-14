@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One Followers / Following page inside FollowersFragment's ViewPager2 (swipe between tabs,
+     Ajay 2026-12-14): pull-to-refresh list + its own empty text. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_background_black">
+
+    <com.scwang.smart.refresh.layout.SmartRefreshLayout
+        android:id="@+id/pageRefresh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black">
+
+        <com.app.hihlo.ui.HomeNew.CustomRefreshHeader
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/pageRecycler"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="@dimen/_7sdp"
+            android:paddingBottom="@dimen/_4sdp"
+            android:orientation="vertical"
+            tools:listitem="@layout/adapter_followers" />
+
+    </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+    <TextView
+        android:id="@+id/pagePlaceholder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:fontFamily="@font/app_font_bold"
+        android:gravity="center_horizontal"
+        android:paddingHorizontal="@dimen/_46sdp"
+        android:textColor="@color/white"
+        android:textSize="21sp"
+        android:visibility="gone" />
+</FrameLayout>

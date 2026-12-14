@@ -102,7 +102,7 @@
                     android:id="@+id/verifiedNameTick"
                     android:layout_width="@dimen/_10sdp"
                     android:layout_height="@dimen/_10sdp"
-                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
                     android:src="@drawable/ic_verified_badge"
                     app:layout_constraintBottom_toBottomOf="@id/name"
                     app:layout_constraintEnd_toEndOf="parent"

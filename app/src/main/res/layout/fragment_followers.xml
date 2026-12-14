@@ -57,7 +57,7 @@
                 android:id="@+id/titleVerifiedTick"
                 android:layout_width="@dimen/_11sdp"
                 android:layout_height="@dimen/_11sdp"
-                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_marginStart="@dimen/_4sdp"
                 android:layout_marginEnd="@dimen/_15sdp"
                 android:src="@drawable/ic_verified_badge"
                 android:visibility="gone"

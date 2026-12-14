@@ -109,7 +109,9 @@ class CreatorAdapter(
                     ivCreatorPic.setImageResource(R.drawable.profile_placeholder)
                 }
 
-                tvCreatorName.text = creatorDetail.name
+                // Ajay (2026-12-14): at most 16 letters, then dots, then the blue tick.
+                tvCreatorName.text = shortName(creatorDetail.name)
+                fitNamePill(binding, context)
                 verifiedNameTick.isVisible = creatorDetail.is_creator == 1
                 tvCreatorLocation.text = com.app.hihlo.utils.PlaceName.pretty(creatorDetail.city + ", " + creatorDetail.country)
             }
@@ -118,6 +120,41 @@ class CreatorAdapter(
                 onSelected(creator.creator_id ?: 0)
             }
         }
+    }
+
+    /** "Naruto Uzumaki Namikaze" -> "Naruto Uzumaki N\u2026": 16 letters max, then dots. */
+    private fun shortName(name: String?): String {
+        val clean = name?.trim().orEmpty()
+        if (clean.length <= NAME_MAX_CHARS) return clean
+        return clean.take(NAME_MAX_CHARS).trimEnd() + "\u2026"
+    }
+
+    /**
+     * Pill fits inside the tile, and the name gets whatever is left after the DP, gaps,
+     * tick and padding, so the tick always shows right after the dots (a very wide name
+     * just ellipsizes a letter earlier instead of pushing the tick out).
+     */
+    private fun fitNamePill(binding: ListItemCreatorBinding, context: Context) {
+        val res = context.resources
+        val sdp = { id: Int -> res.getDimensionPixelSize(id) }
+        val pillMax = tileWidthPx(context) - 2 * sdp(com.intuit.sdp.R.dimen._2sdp)
+        binding.creatorPill.maxWidth = pillMax
+        val fixed = sdp(com.intuit.sdp.R.dimen._3sdp) +   // pill start padding
+            sdp(com.intuit.sdp.R.dimen._23sdp) +           // DP
+            sdp(R.dimen.dp_6) +                             // gap DP -> name
+            sdp(com.intuit.sdp.R.dimen._2sdp) +            // gap name -> tick
+            sdp(com.intuit.sdp.R.dimen._8sdp) +            // tick
+            sdp(com.intuit.sdp.R.dimen._6sdp)              // pill end padding
+        val nameMax = (pillMax - fixed).coerceAtLeast(0)
+        binding.tvCreatorName.maxWidth = nameMax
+        // City line shares the same width minus nothing extra (pin replaces the tick).
+        binding.tvCreatorLocation.maxWidth = (nameMax + sdp(com.intuit.sdp.R.dimen._2sdp) +
+            sdp(com.intuit.sdp.R.dimen._8sdp) - res.getDimensionPixelSize(R.dimen.creator_tile_pin) -
+            (2.4f * res.displayMetrics.density).toInt()).coerceAtLeast(0)
+    }
+
+    private companion object {
+        const val NAME_MAX_CHARS = 16
     }
 
     /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */

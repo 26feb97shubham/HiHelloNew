@@ -8,7 +8,9 @@
     </data>
 
     <!--
-        Settings drawer, measured to Ajay's reference screenshots (2026-12-14):
+        Settings drawer, measured to Ajay's reference screenshots (2026-12-14). Second pass (PR 148,
+        his edited shots): cards 5sdp from the panel border, rows 34sdp / 17sp, all row icons in one
+        centred column, name 15.7sp + blue tick, Logout card always ends inside the panel.
         black floating panel with a thin grey border and rounded corners, fixed header
         (gear + "Settings" centred, round back button), then a scrolling profile card and
         two rounded list cards with thin dividers. ProfileSettingFragment sets the panel's
@@ -80,7 +82,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingHorizontal="@dimen/_5sdp"
                     android:paddingTop="@dimen/_8sdp"
                     tools:context=".ui.profile.fragment.ProfileSettingFragment">
 
@@ -133,19 +135,36 @@
                             android:gravity="center_horizontal"
                             android:orientation="vertical">
 
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvName"
+                            <!-- Name 2% smaller + blue tick when verified (Ajay 2026-12-14). -->
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/_12sdp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/app_font_semibold"
-                                android:gravity="center_horizontal"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:text="Name"
-                                android:textColor="@color/white"
-                                android:textSize="16sp" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/app_font_semibold"
+                                    android:gravity="center_horizontal"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:text="Name"
+                                    android:textColor="@color/white"
+                                    android:textSize="15.7sp" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/ivNameTick"
+                                    android:layout_width="@dimen/_11sdp"
+                                    android:layout_height="@dimen/_11sdp"
+                                    android:layout_marginStart="@dimen/_3sdp"
+                                    android:src="@drawable/ic_verified_badge"
+                                    android:visibility="gone" />
+                            </LinearLayout>
 
                             <androidx.appcompat.widget.AppCompatTextView
                                 android:id="@+id/tvUserName"
@@ -288,12 +307,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clVerification"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivVerification"
                                 android:layout_width="@dimen/_16sdp"
                                 android:layout_height="@dimen/_16sdp"
-                                android:layout_marginStart="@dimen/_6sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_verified_badge"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -307,7 +326,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Become A Creator"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -341,11 +360,11 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clWallet"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivWallet"
-                                android:layout_width="@dimen/_17sdp"
-                                android:layout_height="@dimen/_17sdp"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
                                 android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_settings_wallet_history"
@@ -360,7 +379,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Wallet History"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -394,11 +413,11 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clShareUs"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivShareUs"
-                                android:layout_width="@dimen/_18sdp"
-                                android:layout_height="@dimen/_18sdp"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
                                 android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_setting_share"
@@ -413,7 +432,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Share Us"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -447,12 +466,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clRateUs"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivRateUs"
-                                android:layout_width="@dimen/_15sdp"
-                                android:layout_height="@dimen/_15sdp"
-                                android:layout_marginStart="@dimen/_6sdp"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_settings_rate_star"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -466,7 +485,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Rate Us"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -500,11 +519,11 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clBlockedUser"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivBlocked"
-                                android:layout_width="@dimen/_18sdp"
-                                android:layout_height="@dimen/_18sdp"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
                                 android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_blocked_user"
@@ -519,7 +538,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Blocked User"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -560,12 +579,12 @@
                             <androidx.constraintlayout.widget.ConstraintLayout
                                 android:id="@+id/clCallCharge"
                                 android:layout_width="match_parent"
-                                android:layout_height="@dimen/_33sdp">
+                                android:layout_height="@dimen/_34sdp">
                                 <androidx.appcompat.widget.AppCompatImageView
                                     android:id="@+id/ivCallCharge"
-                                    android:layout_width="@dimen/_14sdp"
-                                    android:layout_height="@dimen/_14sdp"
-                                    android:layout_marginStart="@dimen/_7sdp"
+                                    android:layout_width="@dimen/_17sdp"
+                                    android:layout_height="@dimen/_17sdp"
+                                    android:layout_marginStart="@dimen/_5sdp"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/call_settings_drawable"
                                     app:tint="@color/white"
@@ -580,7 +599,7 @@
                                     android:layout_marginEnd="@dimen/_4sdp"
                                     android:text="Call Settings"
                                     android:textColor="@color/white"
-                                    android:textSize="16.5sp"
+                                    android:textSize="17sp"
                                     android:maxLines="1"
                                     android:ellipsize="end"
                                     android:fontFamily="@font/app_font_medium"
@@ -689,12 +708,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clNotification"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivNotification"
-                                android:layout_width="@dimen/_15sdp"
-                                android:layout_height="@dimen/_15sdp"
-                                android:layout_marginStart="@dimen/_6sdp"
+                                android:layout_width="@dimen/_17sdp"
+                                android:layout_height="@dimen/_17sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/notification_drawable"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -708,7 +727,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Notification"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -742,12 +761,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clPassword"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivPassword"
-                                android:layout_width="@dimen/_15sdp"
-                                android:layout_height="@dimen/_15sdp"
-                                android:layout_marginStart="@dimen/_6sdp"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/password_key"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -761,7 +780,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Password Manager"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -795,12 +814,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clInfo"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivInfo"
                                 android:layout_width="@dimen/_16sdp"
                                 android:layout_height="@dimen/_16sdp"
-                                android:layout_marginStart="@dimen/_6sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_info_circle_pink"
                                 app:tint="@color/white"
@@ -815,7 +834,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="@string/info"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -853,12 +872,12 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clDeleteAccount"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivDelete"
-                                android:layout_width="@dimen/_14sdp"
-                                android:layout_height="@dimen/_14sdp"
-                                android:layout_marginStart="@dimen/_7sdp"
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_delete_person"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -872,7 +891,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Delete Account"
                                 android:textColor="@color/white"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
@@ -906,7 +925,7 @@
                         <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/clLogout"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/_33sdp">
+                            android:layout_height="@dimen/_34sdp">
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivLogout"
                                 android:layout_width="@dimen/_15sdp"
@@ -926,7 +945,7 @@
                                 android:layout_marginEnd="@dimen/_4sdp"
                                 android:text="Logout"
                                 android:textColor="@color/settings_logout_red"
-                                android:textSize="16.5sp"
+                                android:textSize="17sp"
                                 android:maxLines="1"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"

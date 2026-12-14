@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ajay 2026-12-14 (replaces the PR 140 100%->70% fade inside the bar): the floating bottom
      bar is SOLID BLACK, exactly like his 5 reference screenshots (no rim, no transparency).
-     Same on every tab, Clips included. Around it the page shows through fully; behind the
-     phone's buttons the 70% glass strip (Clips: whole bottom fully black, navGlassStrip). Full capsule, radius = half the 38sdp bar height. -->
+     Same on every tab, Clips included. Under it, from its top down to the screen bottom,
+     navGlassStrip fades 100% -> 70% transparent (bg_nav_base_fade). Not used on Clips. Full capsule, radius = half the 38sdp bar height. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/nav_bar_top" />
     <corners android:radius="@dimen/_19sdp" />

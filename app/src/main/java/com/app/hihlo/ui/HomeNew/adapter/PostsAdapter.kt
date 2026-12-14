@@ -651,6 +651,34 @@ class PostsAdapter(
                 }
             )
 
+            // Thought double tap = like (Ajay 2026-12-14), like photo / video posts: a double tap
+            // likes (never unlikes) and plays the heart burst where the finger is. Single taps do
+            // nothing new (the "Read full.." pill keeps its own click); drags still scroll the feed
+            // because the RecyclerView takes them past the touch slop.
+            val thoughtGestureDetector = android.view.GestureDetector(
+                binding.root.context,
+                object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(e: android.view.MotionEvent): Boolean = true
+                    override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                        // e is in thoughtBg coordinates; the heart view may start higher (min height).
+                        val anim = binding.thoughtLikeAnim
+                        val bg = binding.thoughtBg
+                        toggleDoubleTapLike(e.x + (bg.left - anim.left), e.y + (bg.top - anim.top))
+                        return true
+                    }
+                }
+            )
+            val thoughtTouch = View.OnTouchListener { v, e ->
+                // One coordinate space (thoughtBg) for taps on the text or on the card around it.
+                val ev = android.view.MotionEvent.obtain(e)
+                ev.offsetLocation((v.left - binding.thoughtBg.left).toFloat(), (v.top - binding.thoughtBg.top).toFloat())
+                thoughtGestureDetector.onTouchEvent(ev)
+                ev.recycle()
+                true
+            }
+            binding.thoughtBg.setOnTouchListener(thoughtTouch)
+            binding.root.setTag(R.id.thoughtBg, thoughtTouch)
+
             binding.postImage.isClickable = true
             binding.postImage.isFocusable = true
             binding.postImage.setOnTouchListener { _, event -> singleImageGestureDetector.onTouchEvent(event) }
@@ -1054,7 +1082,7 @@ class PostsAdapter(
 
         fun getPost(): Post? = postsList.getOrNull(bindingAdapterPosition)
 
-        fun toggleDoubleTapLike(tapX: Float = -1f, tapY: Float = -1f) {
+        fun toggleDoubleTapLike(tapX: Float = -1f, tapY: Float = -1f, showHeart: Boolean = true) {
             val post = postsList.getOrNull(adapterPosition) ?: return
             val currentIdx = binding.postViewPager.currentItem
             val urls = getMediaUrls(post)
@@ -1062,7 +1090,7 @@ class PostsAdapter(
             post.selectedImageUrl = if (urls.size > 1) urls.getOrNull(currentIdx) else urls.firstOrNull()
 
             if (post.isLiked == 1) {
-                showDoubleTapHeart(tapX, tapY)
+                if (showHeart) showDoubleTapHeart(tapX, tapY)
             } else {
                 post.isLiked = 1
                 post.likesCount?.let {
@@ -1071,7 +1099,7 @@ class PostsAdapter(
                 }
                 LikeButtonSparkleHelper.animateLike(binding.likeImage, binding.likeSparkleView)
                 actionListener?.onPostAction(post, PostClickAction.LIKE, adapterPosition, binding.likeImage)
-                showDoubleTapHeart(tapX, tapY)
+                if (showHeart) showDoubleTapHeart(tapX, tapY)
             }
         }
 
@@ -1349,9 +1377,11 @@ class PostsAdapter(
                 binding.thoughtBg.visibility = View.GONE
                 binding.thoughtCloud.visibility = View.GONE
                 binding.thoughtReadFull.visibility = View.GONE
+                binding.thoughtLikeAnim.visibility = View.GONE
                 return
             }
             binding.thoughtBg.visibility = View.VISIBLE
+            binding.thoughtLikeAnim.visibility = View.VISIBLE
             binding.thoughtCloud.visibility = View.VISIBLE
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
@@ -1381,6 +1411,8 @@ class PostsAdapter(
             tv.setOnClickListener(null)
             tv.scrollTo(0, 0)
             setThoughtScrollable(tv, false)
+            // Double tap on the text likes (the listener is set in init, kept on the root's tag).
+            tv.setOnTouchListener(binding.root.getTag(R.id.thoughtBg) as? View.OnTouchListener)
             val pill = binding.thoughtReadFull
             pill.visibility = View.GONE
             pill.setOnClickListener(null)
@@ -1437,7 +1469,10 @@ class PostsAdapter(
             }
             pill.visibility = View.VISIBLE
             pill.setOnClickListener {
-                com.app.hihlo.ui.HomeNew.ThoughtFullView.show(binding, spannable)
+                com.app.hihlo.ui.HomeNew.ThoughtFullView.show(binding, spannable) {
+                    // Double tap inside the full view: like here too (its own heart plays there).
+                    toggleDoubleTapLike(showHeart = false)
+                }
             }
         }
 
@@ -1644,9 +1679,12 @@ class PostsAdapter(
         }
 
         fun showDoubleTapHeart(tapX: Float = -1f, tapY: Float = -1f) {
-            binding.likeAnimationView.playAt(
-                if (tapX >= 0f) tapX else binding.likeAnimationView.width / 2f,
-                if (tapY >= 0f) tapY else binding.likeAnimationView.height / 2f
+            // A Thought has no media area: its heart plays over the Thought body.
+            val anim = if (binding.thoughtLikeAnim.visibility == View.VISIBLE) binding.thoughtLikeAnim
+                else binding.likeAnimationView
+            anim.playAt(
+                if (tapX >= 0f) tapX else anim.width / 2f,
+                if (tapY >= 0f) tapY else anim.height / 2f
             )
         }
 

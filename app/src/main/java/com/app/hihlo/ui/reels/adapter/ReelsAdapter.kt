@@ -904,8 +904,9 @@ class ReelAdapter(
                 lp.gravity = android.view.Gravity.CENTER
                 playerView.layoutParams = lp
                 if (animated) {
-                    // Start unrotated at the width the video had on screen, then turn + grow.
-                    val start = (w.toFloat() / box.width.toFloat()).coerceAtMost(1f)
+                    // Start exactly as the clip looks now (unrotated, filling the card like ZOOM),
+                    // then turn and settle at the fitted size. Never via a small box (Ajay 2026-12-14).
+                    val start = maxOf(w.toFloat() / box.width, h.toFloat() / box.height)
                     playerView.rotation = 0f
                     playerView.translationY = 0f
                     playerView.scaleX = start
@@ -941,8 +942,11 @@ class ReelAdapter(
                     playerView.scaleY = 1f
                     playerView.resizeMode = currentResizeMode
                 }
-                if (animated && w > 0 && h > 0) {
-                    val end = w.toFloat() / h.toFloat()
+                if (animated && w > 0 && h > 0 && lp.width > 0 && lp.height > 0) {
+                    // Turn back while growing straight to the size the clip has after restore
+                    // (ZOOM = box scaled until it covers the card). The old end scale w/h shrank
+                    // the box first, so a small box flashed before the video filled again.
+                    val end = maxOf(w.toFloat() / lp.width, h.toFloat() / lp.height)
                     playerView.animate()
                         .rotation(0f).scaleX(end).scaleY(end).translationY(0f)
                         .setDuration(260)

@@ -46,10 +46,10 @@ class AdapterRechargeCoins(
 
             // Bigger packs get a bigger coin (reference: 25-100 small ... 15,000+ largest).
             val coinSizeRes = when {
-                item.coins <= 100 -> R.dimen._18sdp
-                item.coins <= 1000 -> R.dimen._20sdp
-                item.coins <= 10000 -> R.dimen._22sdp
-                else -> R.dimen._24sdp
+                item.coins <= 100 -> com.intuit.sdp.R.dimen._18sdp
+                item.coins <= 1000 -> com.intuit.sdp.R.dimen._20sdp
+                item.coins <= 10000 -> com.intuit.sdp.R.dimen._22sdp
+                else -> com.intuit.sdp.R.dimen._24sdp
             }
             val coinSize = root.resources.getDimensionPixelSize(coinSizeRes)
             ivCoinIcon.layoutParams = ivCoinIcon.layoutParams.apply {

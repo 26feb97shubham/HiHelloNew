@@ -79,8 +79,8 @@ class CompleteKycFragment : Fragment() {
             step1.setOnClickListener(null)
             step2.setOnClickListener(null)
             // Collapsed verified cards sit tighter in the reference (33sdp tall, 6sdp gaps).
-            val cardH = resources.getDimensionPixelSize(R.dimen._33sdp)
-            val gap = resources.getDimensionPixelSize(R.dimen._6sdp)
+            val cardH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._33sdp)
+            val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
             listOf(step1, step2).forEach { it.layoutParams.height = cardH }
             (step2.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap
             (step3Card.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap

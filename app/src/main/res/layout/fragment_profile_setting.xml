@@ -7,911 +7,953 @@
 
     </data>
 
-    <LinearLayout
+    <!--
+        Settings drawer, measured to Ajay's reference screenshots (2026-12-14):
+        black floating panel with a thin grey border and rounded corners, fixed header
+        (gear + "Settings" centred, round back button), then a scrolling profile card and
+        two rounded list cards with thin dividers. ProfileSettingFragment sets the panel's
+        top/bottom margins to the status bar / nav bar height.
+    -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
         android:background="@color/screen_background_black">
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/headerLayout"
-            android:layout_marginTop="@dimen/_27sdp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent">
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:gravity="center_vertical|start"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/backButton"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:text="Settings"
-                android:fontFamily="@font/app_font_bold"
-                android:textColor="@color/white"
-                android:textSize="21sp"/>
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/backButton"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                android:layout_width="@dimen/_29sdp"
-                android:layout_height="@dimen/_29sdp"
-                android:padding="@dimen/_5sdp"
-                android:layout_marginEnd="@dimen/_9sdp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_cancel_circle"/>
-        </androidx.constraintlayout.widget.ConstraintLayout>
-        <ScrollView
-            android:id="@+id/scrollView"
+        <LinearLayout
+            android:id="@+id/settingsPanel"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:clipToPadding="false"
-            android:scrollbars="none"
-            android:layout_marginTop="@dimen/_8sdp">
-            <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_settings_panel"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/headerLayout"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="@dimen/_12sdp"
-                tools:context=".ui.profile.fragment.ProfileSettingFragment">
+                android:layout_height="@dimen/_35sdp"
+                android:paddingBottom="@dimen/_3sdp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/profileCardView"
-                    android:layout_marginTop="@dimen/_14sdp"
-                    app:cardCornerRadius="@dimen/_77sdp"
-                    app:strokeWidth="0dp"
-                    android:layout_width="@dimen/_77sdp"
-                    android:layout_height="@dimen/_77sdp"
-                    app:strokeColor="@color/theme"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:scaleType="centerCrop"
-                        android:id="@+id/ivUserImage"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"/>
-                </com.google.android.material.card.MaterialCardView>
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:elevation="1dp"
-                    app:layout_constraintBottom_toBottomOf="@+id/profileCardView"
-                    app:layout_constraintEnd_toEndOf="@id/profileCardView"
-                    android:id="@+id/onlineStatusImage"
-                    android:src="@drawable/online_status_green"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    android:layout_marginBottom="@dimen/_5sdp"
-                    android:layout_width="@dimen/_12sdp"
-                    android:layout_height="@dimen/_12sdp"/>
-                <LinearLayout
-                    android:id="@+id/llUserDetail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    app:layout_constraintTop_toBottomOf="@+id/profileCardView"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    android:layout_marginTop="@dimen/_5sdp">
+                        android:layout_width="@dimen/_13sdp"
+                        android:layout_height="@dimen/_13sdp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/setting" />
+
                     <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvName"
-                        android:gravity="center_horizontal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Name"
-                        android:fontFamily="@font/app_font_regular"
-                        android:textColor="@color/white"
-                        android:textSize="16.5sp"/>
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvUserName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_2sdp"
-                        android:text="userN_name"
-                        android:textSize="16sp"
-                        android:textColor="@color/white_DADADA"
-                        android:fontFamily="@font/app_font_regular"/>
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvLocation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_2sdp"
-                        android:text="Location"
-                        android:textSize="14sp"
-                        android:textColor="@color/white_DADADA"
-                        android:fontFamily="@font/app_font_bold"/>
-                </LinearLayout>
-                <LinearLayout
-                    android:id="@+id/clOnline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:orientation="horizontal"
-                    android:weightSum="2"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/llUserDetail">
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardOnline"
-                        android:layout_width="0dp"
-                        android:layout_height="@dimen/_34sdp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="@dimen/_5sdp"
-                        app:cardCornerRadius="@dimen/_8sdp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp"
-                        app:cardBackgroundColor="@color/black_303030">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:orientation="horizontal"
-                            android:gravity="center"
-                            android:paddingHorizontal="@dimen/_3sdp">
-                            <androidx.appcompat.widget.SwitchCompat
-                                android:id="@+id/onlineStatusToggle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:paddingEnd="@dimen/_3sdp"
-                                android:checked="true"
-                                android:background="@null"
-                                app:track="@drawable/custom_track"
-                                android:thumb="@drawable/custom_thumb"/>
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/onlineStatusText"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Online"
-                                android:textSize="16sp"
-                                android:maxLines="1"
-                                android:singleLine="true"
-                                android:ellipsize="none"
-                                app:autoSizeTextType="uniform"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeMaxTextSize="13sp"
-                                app:autoSizeStepGranularity="0.5sp"
-                                android:fontFamily="@font/app_font_medium"
-                                android:textColor="@color/white"/>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardAmount"
-                        android:layout_width="0dp"
-                        android:layout_height="@dimen/_34sdp"
-                        android:layout_weight="1"
                         android:layout_marginStart="@dimen/_5sdp"
-                        app:cardCornerRadius="@dimen/_8sdp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp"
-                        app:cardBackgroundColor="@color/black_303030">
+                        android:text="Settings"
+                        android:includeFontPadding="false"
+                        android:fontFamily="@font/app_font_bold"
+                        android:textColor="@color/white"
+                        android:textSize="17.5sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/backButton"
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_18sdp"
+                    android:layout_gravity="end|center_vertical"
+                    android:layout_marginEnd="@dimen/_13sdp"
+                    android:background="@drawable/bg_settings_back_circle"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_settings_back_chevron" />
+            </FrameLayout>
+
+            <ScrollView
+                android:id="@+id/scrollView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingTop="@dimen/_8sdp"
+                    tools:context=".ui.profile.fragment.ProfileSettingFragment">
+
+                    <!-- Profile card: DP, name, @username, location, Online/Offline + coins pills -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_settings_card"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_9sdp"
+                        android:paddingTop="@dimen/_8sdp"
+                        android:paddingBottom="@dimen/_4sdp">
+
+                        <FrameLayout
+                            android:layout_width="@dimen/_77sdp"
+                            android:layout_height="@dimen/_77sdp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/profileCardView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                app:cardBackgroundColor="@color/settings_card_bg"
+                                app:cardCornerRadius="@dimen/_77sdp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/ivUserImage"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/onlineStatusImage"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_gravity="bottom|end"
+                                android:layout_marginEnd="@dimen/_5sdp"
+                                android:layout_marginBottom="@dimen/_5sdp"
+                                android:elevation="1dp"
+                                android:src="@drawable/online_status_green" />
+                        </FrameLayout>
 
                         <LinearLayout
+                            android:id="@+id/llUserDetail"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:orientation="horizontal"
-                            android:gravity="center"
-                            android:paddingHorizontal="@dimen/_5sdp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvName"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_12sdp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_semibold"
+                                android:gravity="center_horizontal"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:text="Name"
+                                android:textColor="@color/white"
+                                android:textSize="16sp" />
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvUserName"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:text="userN_name"
+                                android:textColor="@color/settings_username_blue"
+                                android:textSize="13sp" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_5sdp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_9sdp"
+                                    android:layout_height="@dimen/_9sdp"
+                                    android:src="@drawable/ic_location_pin"
+                                    app:tint="@color/settings_location_grey" />
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvLocation"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="@dimen/_2sdp"
+                                    android:fontFamily="@font/app_font_regular"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:text="Location"
+                                    android:textColor="@color/settings_location_grey"
+                                    android:textSize="10sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/clOnline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_25sdp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardOnline"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/_30sdp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                app:cardBackgroundColor="@color/settings_pill_bg"
+                                app:cardCornerRadius="@dimen/_7sdp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:orientation="horizontal">
+
+                                    <androidx.appcompat.widget.SwitchCompat
+                                        android:id="@+id/onlineStatusToggle"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:background="@null"
+                                        android:checked="true"
+                                        android:minHeight="0dp"
+                                        android:thumb="@drawable/settings_switch_thumb"
+                                        app:track="@drawable/settings_switch_track" />
+
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:id="@+id/onlineStatusText"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="@dimen/_7sdp"
+                                        android:fontFamily="@font/app_font_medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:text="Online"
+                                        android:textColor="@color/white"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardAmount"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/_30sdp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/_5sdp"
+                                app:cardBackgroundColor="@color/settings_pill_bg"
+                                app:cardCornerRadius="@dimen/_7sdp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:orientation="horizontal">
+
+                                    <androidx.appcompat.widget.AppCompatImageView
+                                        android:layout_width="@dimen/_15sdp"
+                                        android:layout_height="@dimen/_15sdp"
+                                        android:src="@drawable/star_amount" />
+
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:id="@+id/totalCoins"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="@dimen/_6sdp"
+                                        android:fontFamily="@font/app_font_medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:text="--"
+                                        android:textColor="@color/white"
+                                        android:textSize="14sp" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Menu list card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_9sdp"
+                        android:background="@drawable/bg_settings_card"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/clVerificationMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clVerification"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
                             <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivVerification"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_verified_badge"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvVerification"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Become A Creator"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivVerificationArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivVerificationArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/clWalletMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clWallet"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivWallet"
                                 android:layout_width="@dimen/_17sdp"
                                 android:layout_height="@dimen/_17sdp"
-                                android:padding="0dp"
-                                android:layout_marginEnd="@dimen/_3sdp"
-                                android:src="@drawable/star_amount"/>
+                                android:layout_marginStart="@dimen/_5sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_settings_wallet_history"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/totalCoins"
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tvWallet"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="--"
-                                android:layout_marginStart="@dimen/_3sdp"
-                                android:textSize="16sp"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Wallet History"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
                                 android:fontFamily="@font/app_font_medium"
-                                android:textColor="@color/white"/>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                </LinearLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clVerificationMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clOnline"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clVerification"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivVerificationArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivVerification"
-                            android:layout_width="@dimen/_22sdp"
-                            android:layout_height="@dimen/_22sdp"
-                            android:src="@drawable/ic_verified_badge"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvVerification"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Become A Creator"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivVerification"
-                            app:layout_constraintBottom_toBottomOf="@id/ivVerification"
-                            app:layout_constraintTop_toTopOf="@id/ivVerification"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivVerificationArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clVerification"
-                        app:layout_constraintTop_toTopOf="@id/clVerification"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clWalletMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clVerificationMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clWallet"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivWalletArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivWallet"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
-                            android:src="@drawable/ic_wallet"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvWallet"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Wallet History"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivWallet"
-                            app:layout_constraintBottom_toBottomOf="@id/ivWallet"
-                            app:layout_constraintTop_toTopOf="@id/ivWallet"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivWalletArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clWallet"
-                        app:layout_constraintTop_toTopOf="@id/clWallet"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clInfoMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clDeleteAccountMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clInfo"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivInfoArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivInfo"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
-                            android:src="@drawable/ic_info_circle_pink"
-                            android:tint="@color/white"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvInfo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/info"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivInfo"
-                            app:layout_constraintBottom_toBottomOf="@id/ivInfo"
-                            app:layout_constraintTop_toTopOf="@id/ivInfo"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivInfoArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clInfoMain"
-                        app:layout_constraintTop_toTopOf="@id/clInfoMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clShareUsMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_8sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clWalletMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clShareUs"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivShareUsArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivShareUs"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/ic_setting_share"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvShareUs"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Share Us"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivShareUs"
-                            app:layout_constraintBottom_toBottomOf="@id/ivShareUs"
-                            app:layout_constraintTop_toTopOf="@id/ivShareUs"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivShareUsArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clShareUsMain"
-                        app:layout_constraintTop_toTopOf="@id/clShareUsMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clRateUsMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clShareUsMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clRateUs"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivivRateUsArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivRateUs"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/ic_rate_star"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvRateUs"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Rate Us"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivRateUs"
-                            app:layout_constraintBottom_toBottomOf="@id/ivRateUs"
-                            app:layout_constraintTop_toTopOf="@id/ivRateUs"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivivRateUsArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clRateUsMain"
-                        app:layout_constraintTop_toTopOf="@id/clRateUsMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clBlockedUserMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clRateUsMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clBlockedUser"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivBlockedArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivBlocked"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
-                            android:layout_marginStart="@dimen/_minus3sdp"
-                            android:src="@drawable/ic_blocked_user"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-
-                            android:id="@+id/tvBlockedUser"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Blocked User"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:layout_marginBottom="@dimen/_4sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivBlocked"
-                            app:layout_constraintBottom_toBottomOf="@id/ivBlocked"
-                            app:layout_constraintTop_toTopOf="@id/ivBlocked"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivBlockedArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clBlockedUserMain"
-                        app:layout_constraintTop_toTopOf="@id/clBlockedUserMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <LinearLayout
-                    android:id="@+id/llCallCharge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    android:orientation="vertical"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clBlockedUserMain">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clCallChargeMain"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:id="@+id/clCallCharge"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintEnd_toStartOf="@id/ivCallChargeArrow">
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivWalletArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:id="@+id/ivCallCharge"
-                                android:layout_width="@dimen/_19sdp"
-                                android:layout_height="@dimen/_19sdp"
-                                app:tint="@color/white"
-                                android:src="@drawable/call_settings_drawable"
+                                android:id="@+id/ivWalletArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/clShareUsMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clShareUs"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivShareUs"
+                                android:layout_width="@dimen/_18sdp"
+                                android:layout_height="@dimen/_18sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_setting_share"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvShareUs"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Share Us"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivShareUsArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivShareUsArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/clRateUsMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clRateUs"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivRateUs"
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_settings_rate_star"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvRateUs"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Rate Us"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivivRateUsArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivivRateUsArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/clBlockedUserMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clBlockedUser"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivBlocked"
+                                android:layout_width="@dimen/_18sdp"
+                                android:layout_height="@dimen/_18sdp"
+                                android:layout_marginStart="@dimen/_5sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_blocked_user"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvBlockedUser"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Blocked User"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivBlockedArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivBlockedArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <!-- Call Settings row + the two hidden coin rows (kept for ProfileSettingFragment). -->
+                    <LinearLayout
+                        android:id="@+id/llCallCharge"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+
+                        <LinearLayout
+                            android:id="@+id/clCallChargeMain"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:id="@+id/clCallCharge"
+                                android:layout_width="match_parent"
+                                android:layout_height="@dimen/_33sdp">
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/ivCallCharge"
+                                    android:layout_width="@dimen/_14sdp"
+                                    android:layout_height="@dimen/_14sdp"
+                                    android:layout_marginStart="@dimen/_7sdp"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/call_settings_drawable"
+                                    app:tint="@color/white"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvCallCharge"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="@dimen/_28sdp"
+                                    android:layout_marginEnd="@dimen/_4sdp"
+                                    android:text="Call Settings"
+                                    android:textColor="@color/white"
+                                    android:textSize="16.5sp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/app_font_medium"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintEnd_toStartOf="@id/ivCallChargeArrow"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent" />
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/ivCallChargeArrow"
+                                    android:layout_width="@dimen/_12sdp"
+                                    android:layout_height="@dimen/_12sdp"
+                                    android:layout_marginEnd="@dimen/_4sdp"
+                                    android:src="@drawable/ic_settings_row_chevron"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
+                        </LinearLayout>
+
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clAudioTen"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_8sdp"
+                            android:visibility="gone">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivAudioTen"
+                                android:layout_width="@dimen/_23sdp"
+                                android:layout_height="@dimen/_23sdp"
+                                android:src="@drawable/star_amount"
                                 app:layout_constraintBottom_toBottomOf="parent"
                                 app:layout_constraintTop_toTopOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"/>
-
+                                app:layout_constraintStart_toStartOf="parent" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCallCharge"
+                                android:id="@+id/tvAudioTen"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:text="Update Audio call and Video Call  Coins"
+                                android:textColor="@color/white"
+                                android:textSize="16sp"
+                                android:maxLines="2"
+                                android:layout_marginEnd="@dimen/_50sdp"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:gravity="center_vertical"
+                                android:fontFamily="@font/app_font_regular"
+                                app:layout_constraintEnd_toStartOf="@+id/tvUpdate"
+                                app:layout_constraintStart_toEndOf="@id/ivAudioTen"
+                                app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
+                                app:layout_constraintTop_toTopOf="@id/ivAudioTen" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvUpdate"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Call Settings"
+                                android:text="Update"
                                 android:textColor="@color/white"
                                 android:textSize="16sp"
                                 android:layout_marginStart="@dimen/_12sdp"
                                 android:gravity="center_vertical"
                                 android:fontFamily="@font/app_font_regular"
-                                app:layout_constraintStart_toEndOf="@id/ivCallCharge"
-                                app:layout_constraintBottom_toBottomOf="@id/ivCallCharge"
-                                app:layout_constraintTop_toTopOf="@id/ivCallCharge"/>
-
-
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintStart_toEndOf="@id/tvAudioTen"
+                                app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
+                                app:layout_constraintTop_toTopOf="@id/ivAudioTen" />
                         </androidx.constraintlayout.widget.ConstraintLayout>
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivCallChargeArrow"
-                            android:layout_width="@dimen/_12sdp"
-                            android:layout_height="@dimen/_12sdp"
-                            android:src="@drawable/arrow_right"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintBottom_toBottomOf="@id/clCallChargeMain"
-                            app:layout_constraintTop_toTopOf="@id/clCallChargeMain"/>
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clVideoCall"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_8sdp"
+                            android:visibility="gone">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivVideoCall"
+                                android:layout_width="@dimen/_23sdp"
+                                android:layout_height="@dimen/_23sdp"
+                                android:src="@drawable/star_amount"
+                                app:layout_constraintBottom_toBottomOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintStart_toStartOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvVideoCall"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Video call 15 coins"
+                                android:textColor="@color/white"
+                                android:textSize="16sp"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:gravity="center_vertical"
+                                android:fontFamily="@font/app_font_regular"
+                                app:layout_constraintStart_toEndOf="@id/ivVideoCall"
+                                app:layout_constraintBottom_toBottomOf="@id/ivVideoCall"
+                                app:layout_constraintTop_toTopOf="@id/ivVideoCall" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
 
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clAudioTen"
+                    <LinearLayout
+                        android:id="@+id/clNotificationMain"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        android:visibility="gone"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivCallChargeArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivAudioTen"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
-                            android:src="@drawable/star_amount"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clNotification"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivNotification"
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/notification_drawable"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvNotification"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Notification"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivNotificationArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivNotificationArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
 
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvAudioTen"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="Update Audio call and Video Call  Coins"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:maxLines="2"
-                            android:layout_marginEnd="@dimen/_50sdp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintEnd_toStartOf="@+id/tvUpdate"
-                            app:layout_constraintStart_toEndOf="@id/ivAudioTen"
-                            app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
-                            app:layout_constraintTop_toTopOf="@id/ivAudioTen"/>
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvUpdate"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Update"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/tvAudioTen"
-                            app:layout_constraintBottom_toBottomOf="@id/ivAudioTen"
-                            app:layout_constraintTop_toTopOf="@id/ivAudioTen"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clVideoCall"
+                    <LinearLayout
+                        android:id="@+id/clPasswordMain"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        android:visibility="gone"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivCallChargeArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivVideoCall"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
-                            android:src="@drawable/star_amount"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivPassword"
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/password_key"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvPassword"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Password Manager"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivPasswordArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivPasswordArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
 
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvVideoCall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Video call 15 coins"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivVideoCall"
-                            app:layout_constraintBottom_toBottomOf="@id/ivVideoCall"
-                            app:layout_constraintTop_toTopOf="@id/ivVideoCall"/>
+                    <LinearLayout
+                        android:id="@+id/clInfoMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivInfo"
+                                android:layout_width="@dimen/_16sdp"
+                                android:layout_height="@dimen/_16sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_info_circle_pink"
+                                app:tint="@color/white"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvInfo"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="@string/info"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivInfoArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivInfoArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
 
+                    </LinearLayout>
 
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                    <!-- Delete Account + Logout card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_9sdp"
+                        android:background="@drawable/bg_settings_card"
+                        android:orientation="vertical">
 
+                    <LinearLayout
+                        android:id="@+id/clDeleteAccountMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clDeleteAccount"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivDelete"
+                                android:layout_width="@dimen/_14sdp"
+                                android:layout_height="@dimen/_14sdp"
+                                android:layout_marginStart="@dimen/_7sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_delete_person"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvDeleteAccount"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Delete Account"
+                                android:textColor="@color/white"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivDeleteArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivDeleteArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/clLogoutMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:background="@color/settings_divider" />
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:id="@+id/clLogout"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_33sdp">
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivLogout"
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_6sdp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_logout"
+                                app:tint="@color/settings_logout_red"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvLogout"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_28sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:text="Logout"
+                                android:textColor="@color/settings_logout_red"
+                                android:textSize="16.5sp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_medium"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivLogoutArrow"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivLogoutArrow"
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:src="@drawable/ic_settings_row_chevron"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </LinearLayout>
+
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/bottomSpacer"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_7sdp" />
                 </LinearLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clNotificationMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
-                    app:layout_constraintTop_toBottomOf="@id/llCallCharge"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clNotification"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivNotificationArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivNotification"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/notification_drawable"
-                            app:tint="@color/white"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvNotification"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Notification"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivNotification"
-                            app:layout_constraintBottom_toBottomOf="@id/ivNotification"
-                            app:layout_constraintTop_toTopOf="@id/ivNotification"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivNotificationArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clNotificationMain"
-                        app:layout_constraintTop_toTopOf="@id/clNotificationMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clPasswordMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clNotificationMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clPassword"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivPasswordArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivPassword"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/password_key"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvPassword"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Password Manager"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivPassword"
-                            app:layout_constraintBottom_toBottomOf="@id/ivPassword"
-                            app:layout_constraintTop_toTopOf="@id/ivPassword"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivPasswordArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clPasswordMain"
-                        app:layout_constraintTop_toTopOf="@id/clPasswordMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clDeleteAccountMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clPasswordMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clDeleteAccount"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivDeleteArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivDelete"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/ic_delete_person"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvDeleteAccount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Delete Account"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivDelete"
-                            app:layout_constraintBottom_toBottomOf="@id/ivDelete"
-                            app:layout_constraintTop_toTopOf="@id/ivDelete"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivDeleteArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clDeleteAccountMain"
-                        app:layout_constraintTop_toTopOf="@id/clDeleteAccountMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clLogoutMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_13sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clInfoMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/clLogout"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivLogoutArrow">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivLogout"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:src="@drawable/ic_logout"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/tvLogout"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Logout"
-                            android:textColor="@color/red"
-                            android:textSize="16sp"
-                            android:layout_marginStart="@dimen/_12sdp"
-                            android:gravity="center_vertical"
-                            android:fontFamily="@font/app_font_regular"
-                            app:layout_constraintStart_toEndOf="@id/ivLogout"
-                            app:layout_constraintBottom_toBottomOf="@id/ivLogout"
-                            app:layout_constraintTop_toTopOf="@id/ivLogout"/>
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivLogoutArrow"
-                        android:layout_width="@dimen/_12sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:src="@drawable/arrow_right"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/clLogoutMain"
-                        app:layout_constraintTop_toTopOf="@id/clLogoutMain"/>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <View
-                    android:id="@+id/bottomSpacer"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/_62sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clLogoutMain"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"/>
-
-
-
-
-
-
-
-
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </ScrollView>
-    </LinearLayout>
-
-
+            </ScrollView>
+        </LinearLayout>
+    </FrameLayout>
 </layout>

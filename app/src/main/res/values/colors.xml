@@ -62,4 +62,16 @@
     <color name="verify_ring_track">#4DFFFFFF</color>
 
     <color name="theme_25">#40B90A66</color>
+
+    <!-- Settings drawer (Ajay reference 2026-12-14) -->
+    <color name="settings_panel_bg">#000000</color>
+    <color name="settings_panel_border">#3A3A3A</color>
+    <color name="settings_card_bg">#141318</color>
+    <color name="settings_pill_bg">#404042</color>
+    <color name="settings_back_circle">#1F1E24</color>
+    <color name="settings_divider">#26252A</color>
+    <color name="settings_chevron">#7C7B80</color>
+    <color name="settings_username_blue">#9CC2EF</color>
+    <color name="settings_location_grey">#A09FA5</color>
+    <color name="settings_logout_red">#EA3C3E</color>
 </resources>

@@ -463,27 +463,22 @@ class ReelAdapter(
                 }
             )
 
-            // Reset zoom to original ratio on every bind (switching reels).
-            playerView.scaleX = 1f
-            playerView.scaleY = 1f
-
-            // Pinch-to-zoom: scale playerView between 1f (fit/original) and 3f (max zoom).
-            var currentScale = 1f
-            val scaleGestureDetector = android.view.ScaleGestureDetector(
-                itemView.context,
-                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
-                        currentScale = (currentScale * detector.scaleFactor).coerceIn(1f, 3f)
-                        playerView.scaleX = currentScale
-                        playerView.scaleY = currentScale
-                        return true
-                    }
-                }
-            )
+            // Pinch zoom like Instagram Reels (Ajay 2026-12-14): the whole video card follows
+            // the two fingers (scale around the pinch point + pan with it) and springs back to
+            // its original size when the fingers lift. See [pinchZoom].
+            resetZoom(animated = false)
 
             val touchListener = View.OnTouchListener { _, event ->
-                scaleGestureDetector.onTouchEvent(event)
-                if (!scaleGestureDetector.isInProgress) {
+                val zooming = pinchZoom(event)
+                if (zooming) {
+                    // Drop any pending tap / double tap so a pinch never pauses or likes.
+                    if (!tapCancelled) {
+                        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                        gestureDetector.onTouchEvent(cancel)
+                        cancel.recycle()
+                        tapCancelled = true
+                    }
+                } else if (!pinchHappened) {
                     gestureDetector.onTouchEvent(event)
                 }
                 true
@@ -664,7 +659,7 @@ class ReelAdapter(
                 setPlayerViewClick(muteUnmuteIcon, false, adapterPosition)
             }
             setRotated(false)
-            rotateButton.setOnClickListener { setRotated(!isRotated) }
+            rotateButton.setOnClickListener { toggleRotation() }
             sideOptions.setOnClickListener {
                 openSideOptions(reel.id, position, sideOptions)
             }
@@ -761,6 +756,103 @@ class ReelAdapter(
             }
         }
 
+        // ---- Pinch zoom (Instagram style) -------------------------------------------------
+        // Why the old zoom stuttered and stuck: it scaled playerView from a ScaleGestureDetector
+        // without telling the ViewPager2 to stop intercepting, so any vertical drift of the
+        // fingers let the pager steal the gesture (ACTION_CANCEL: zoom froze mid-way and the
+        // page twitched). The scale was also applied around the view centre with no pan, and
+        // nothing ever reset it on release.
+        private var pinchHappened = false
+        private var tapCancelled = false
+        private var pinchActive = false
+        private var pinchStartScale = 1f
+        private var pinchStartDist = 0f
+        private var pinchContentX = 0f
+        private var pinchContentY = 0f
+
+        private fun pointerInContainer(event: MotionEvent, index: Int): Pair<Float, Float> {
+            val area = binding.videoTouchArea
+            return Pair(
+                event.getX(index) + area.left - cardReelContainer.left,
+                event.getY(index) + area.top - cardReelContainer.top
+            )
+        }
+
+        private fun pinchMetrics(event: MotionEvent): Triple<Float, Float, Float> {
+            val (x0, y0) = pointerInContainer(event, 0)
+            val (x1, y1) = pointerInContainer(event, 1)
+            val dist = kotlin.math.hypot(x1 - x0, y1 - y0)
+            return Triple((x0 + x1) / 2f, (y0 + y1) / 2f, dist)
+        }
+
+        /** Returns true while a two-finger zoom owns the touch. */
+        fun pinchZoom(event: MotionEvent): Boolean {
+            val c = cardReelContainer
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    pinchHappened = false
+                    tapCancelled = false
+                    pinchActive = false
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (event.pointerCount == 2) {
+                        c.animate().cancel()
+                        // The pager must not take the gesture while two fingers are down.
+                        itemView.parent?.requestDisallowInterceptTouchEvent(true)
+                        c.pivotX = 0f
+                        c.pivotY = 0f
+                        val (fx, fy, dist) = pinchMetrics(event)
+                        pinchStartScale = c.scaleX
+                        pinchStartDist = dist.coerceAtLeast(1f)
+                        // The video point under the fingers stays under the fingers.
+                        pinchContentX = (fx - c.translationX) / pinchStartScale
+                        pinchContentY = (fy - c.translationY) / pinchStartScale
+                        pinchActive = true
+                        pinchHappened = true
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (pinchActive && event.pointerCount >= 2) {
+                        val (fx, fy, dist) = pinchMetrics(event)
+                        val scale = (pinchStartScale * dist / pinchStartDist).coerceIn(1f, MAX_ZOOM)
+                        c.scaleX = scale
+                        c.scaleY = scale
+                        c.translationX = fx - scale * pinchContentX
+                        c.translationY = fy - scale * pinchContentY
+                    }
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    if (pinchActive && event.pointerCount <= 2) {
+                        pinchActive = false
+                        resetZoom(animated = true)
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (pinchHappened) resetZoom(animated = true)
+                    pinchActive = false
+                    itemView.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            return pinchActive
+        }
+
+        /** Back to the original size; animated = smooth spring back like Instagram. */
+        fun resetZoom(animated: Boolean) {
+            val c = cardReelContainer
+            c.animate().cancel()
+            c.pivotX = 0f
+            c.pivotY = 0f
+            if (!animated) {
+                c.scaleX = 1f; c.scaleY = 1f; c.translationX = 0f; c.translationY = 0f
+                return
+            }
+            c.animate()
+                .scaleX(1f).scaleY(1f).translationX(0f).translationY(0f)
+                .setDuration(280)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.8f))
+                .start()
+        }
+
         /** Shows / hides the centred paused controls (rotate, play, speaker). */
         fun showPausedUi(show: Boolean) {
             if (show) updateMuteIcon()
@@ -776,31 +868,82 @@ class ReelAdapter(
          * sideways; tap again to go back. Resets whenever the holder binds a clip.
          */
         fun setRotated(rotated: Boolean) {
-            isRotated = rotated
+            setRotatedInternal(rotated, animated = false)
+        }
+
+        /**
+         * Rotate button tap (Ajay 2026-12-14): the video turns smoothly, keeping its own
+         * aspect ratio, and ends at full size: the box becomes screen-height x screen-width,
+         * the video fits inside it (FIT, no crop) and the box is turned 90 degrees, so a
+         * landscape clip fills the whole screen sideways. Before, it jumped and could stay
+         * at the size it had before rotating (zoom was not reset, and resize mode was applied
+         * before the new box was measured).
+         */
+        fun toggleRotation() = setRotatedInternal(!isRotated, animated = true)
+
+        private fun setRotatedInternal(rotated: Boolean, animated: Boolean) {
+            resetZoom(animated = false)
+            playerView.animate().cancel()
             val lp = playerView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
+            val w = cardReelContainer.width
+            val h = cardReelContainer.height
             if (rotated) {
-                val w = cardReelContainer.width
-                val h = cardReelContainer.height
                 if (w <= 0 || h <= 0) {
                     isRotated = false
                     return
                 }
+                isRotated = true
+                playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 lp.width = h
                 lp.height = w
                 lp.gravity = android.view.Gravity.CENTER
                 playerView.layoutParams = lp
-                playerView.rotation = 90f
-                playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                if (animated) {
+                    // Start as the unrotated box shrunk to the screen width, then turn + grow.
+                    val start = w.toFloat() / h.toFloat()
+                    playerView.rotation = 0f
+                    playerView.scaleX = start
+                    playerView.scaleY = start
+                    playerView.animate()
+                        .rotation(90f).scaleX(1f).scaleY(1f)
+                        .setDuration(300)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                        .start()
+                } else {
+                    playerView.rotation = 90f
+                    playerView.scaleX = 1f
+                    playerView.scaleY = 1f
+                }
             } else {
+                isRotated = false
                 if (playerView.rotation == 0f &&
                     lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
                     lp.height == ViewGroup.LayoutParams.MATCH_PARENT
-                ) return
-                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                lp.height = ViewGroup.LayoutParams.MATCH_PARENT
-                playerView.layoutParams = lp
-                playerView.rotation = 0f
-                playerView.resizeMode = currentResizeMode
+                ) {
+                    playerView.scaleX = 1f
+                    playerView.scaleY = 1f
+                    return
+                }
+                val restore = {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                    playerView.layoutParams = lp
+                    playerView.rotation = 0f
+                    playerView.scaleX = 1f
+                    playerView.scaleY = 1f
+                    playerView.resizeMode = currentResizeMode
+                }
+                if (animated && w > 0 && h > 0) {
+                    val end = w.toFloat() / h.toFloat()
+                    playerView.animate()
+                        .rotation(0f).scaleX(end).scaleY(end)
+                        .setDuration(260)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                        .withEndAction { restore() }
+                        .start()
+                } else {
+                    restore()
+                }
             }
         }
 
@@ -1262,6 +1405,8 @@ class ReelAdapter(
     companion object {
         /** Buffering shorter than this shows only the thumbnail, no spinner. */
         private const val LOADER_DELAY_MS = 800L
+        /** Largest pinch zoom on a Clip. */
+        private const val MAX_ZOOM = 4f
 
         fun applyFixedWidth(imageView: ImageView) {
             imageView.post {

@@ -60,7 +60,7 @@ class AdapterProfileMedia(
         ) > 1
         holder.binding.ivMediaType.setImageResource(
             when {
-                thought -> com.app.hihlo.R.drawable.ic_feed_thoughts
+                thought -> com.app.hihlo.R.drawable.ic_upload_menu_thought
                 multi -> com.app.hihlo.R.drawable.ic_media_carousel
                 isVideo -> com.app.hihlo.R.drawable.ic_media_clip
                 else -> com.app.hihlo.R.drawable.ic_media_photo
@@ -139,29 +139,51 @@ class AdapterProfileMedia(
             com.app.hihlo.utils.VideoFrameCache.cancel(image)
             Glide.with(image).clear(image)
             image.setImageDrawable(null)
-            // Mini text card (Ajay 2026-12-09): a long Thought (up to 2000 chars) shows as
-            // small text filling the tile, cut with "..." at the bottom; a short one is
-            // bigger and centred. Only the start of the text is needed for the tile.
+            // Size by letter count (Ajay spec 2026-12-14, own + other profiles):
+            //   1-20: 30sp, 2 lines, centred      21-30: 26sp, 3 lines, centred
+            //   31-42: 22sp, 4 lines (centred Hindi, left English)
+            //   43-60: 18sp, 4      61-75: 16sp, 6      76-100: 14sp, 6
+            //   101-150: 12sp, 7    151+: 12sp, 8 lines then "..."; never below 12sp.
+            // Line counts are the English ones (Hindi wraps into fewer lines anyway).
+            // Only the start of the text is needed: the full Thought opens on tap.
             val full = item.caption?.trim().orEmpty()
-            val text = if (full.length > 700) full.substring(0, 700) else full
-            val (sp, centred) = when {
-                full.length <= 60 -> 15f to true
-                full.length <= 180 -> 12.5f to true
-                else -> 10.5f to false
-            }
-            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-            thoughtTileText.gravity = if (centred) android.view.Gravity.CENTER
-                else android.view.Gravity.TOP or android.view.Gravity.START
+            val text = if (full.length > 400) full.substring(0, 400) else full
+            val rule = thoughtTileRule(full)
+            thoughtTileText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, rule.sp)
+            // Tight lines for the small sizes so 8 lines of 12sp fit the 3:4 tile.
+            thoughtTileText.setLineSpacing(
+                if (rule.sp <= 16f) 0f else 2f * root.resources.displayMetrics.density, 1f
+            )
+            thoughtTileText.gravity = if (rule.centred) android.view.Gravity.CENTER
+                else android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
             thoughtTileText.ellipsize = android.text.TextUtils.TruncateAt.END
-            thoughtTileText.maxLines = Int.MAX_VALUE
+            thoughtTileText.maxLines = rule.lines
             thoughtTileText.text = text
-            // As many lines as fit in the tile, then "..." (never overflows the box).
+            // Fit: if a long word makes the text need more lines than the rule allows (e.g.
+            // "Every day is a new chance." at 26sp on a narrow phone), step the size down 1sp
+            // at a time, never below 12sp. Also never more lines than fit in the tile.
             val tileHeight = image.layoutParams.height
             val tv = thoughtTileText
             tv.post {
+                val w = tv.width - tv.paddingLeft - tv.paddingRight
                 val h = (tv.height.takeIf { it > 0 } ?: tileHeight) - tv.paddingTop - tv.paddingBottom
+                if (w <= 0 || h <= 0) return@post
+                val dm = tv.resources.displayMetrics
+                var sp = rule.sp
+                while (true) {
+                    val px = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, dm)
+                    val paint = android.text.TextPaint(tv.paint).apply { textSize = px }
+                    val needed = android.text.StaticLayout.Builder
+                        .obtain(text, 0, text.length, paint, w)
+                        .setLineSpacing(tv.lineSpacingExtra, 1f)
+                        .setIncludePad(false)
+                        .build().lineCount
+                    if (needed <= rule.lines || sp <= 12f || full.length > 150) break
+                    sp -= 1f
+                }
+                if (sp != rule.sp) tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 val lh = tv.lineHeight.takeIf { it > 0 } ?: return@post
-                val lines = (h / lh).coerceAtLeast(1)
+                val lines = (h / lh).coerceIn(1, rule.lines)
                 if (tv.maxLines != lines) tv.maxLines = lines
             }
             com.app.hihlo.utils.VideoFrameCache.cancelDuration(tvDuration)
@@ -306,6 +328,24 @@ class AdapterProfileMedia(
     }
 
     companion object {
+        data class ThoughtTileRule(val sp: Float, val lines: Int, val centred: Boolean)
+
+        /** Thought tile text size / lines / alignment by letter count (Ajay spec 2026-12-14). */
+        fun thoughtTileRule(text: String): ThoughtTileRule {
+            val n = text.codePointCount(0, text.length)
+            val hindi = text.any { it in '\u0900'..'\u097F' }
+            return when {
+                n <= 20 -> ThoughtTileRule(30f, 2, true)
+                n <= 30 -> ThoughtTileRule(26f, 3, true)
+                n <= 42 -> ThoughtTileRule(22f, 4, hindi)
+                n <= 60 -> ThoughtTileRule(18f, 4, false)
+                n <= 75 -> ThoughtTileRule(16f, 6, false)
+                n <= 100 -> ThoughtTileRule(14f, 6, false)
+                n <= 150 -> ThoughtTileRule(12f, 7, false)
+                else -> ThoughtTileRule(12f, 8, false)
+            }
+        }
+
         /** Thought post in the profile grid: type T/THOUGHT/TEXT, or a caption with no media at all. */
         fun isThought(item: com.app.hihlo.model.get_profile.Data): Boolean {
             val type = item.asset_type?.trim()?.uppercase().orEmpty()

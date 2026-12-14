@@ -1,4 +1,5 @@
 package com.app.hihlo.ui.profile.activity
+import androidx.lifecycle.lifecycleScope
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -219,6 +220,10 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                         if (it.data.code == 200){
                             currentCoins = it.data.payload?.totalCoins
                             binding.coinNumber.text=it.data.payload?.totalCoins.toString()
+                            val walletHistory = it.data.payload?.history ?: listOf()
+                            com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, walletHistory) {
+                                binding.rcvWalletPackage.adapter?.notifyDataSetChanged()
+                            }
                             binding.rcvWalletPackage.adapter = AdapterWalletHistory(
                                 it.data.payload?.history ?: listOf(),
                                 it.data.payload?.user ?: WalletHistoryResponse.Payload.User()

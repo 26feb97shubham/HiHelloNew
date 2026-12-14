@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White knob inset inside the track. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+            <size android:width="@dimen/_14sdp" android:height="@dimen/_14sdp" />
+        </shape>
+    </item>
+    <item android:top="@dimen/_2sdp" android:bottom="@dimen/_2sdp"
+        android:left="@dimen/_2sdp" android:right="@dimen/_2sdp">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+</layer-list>

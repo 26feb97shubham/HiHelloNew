@@ -45,38 +45,16 @@ class AdapterWalletHistory(
             val isWithdrawal = item.transaction_source.equals("WITHDRAWAL", ignoreCase = true)
             val isCredit = item.transaction_type.equals("CREDIT", ignoreCase = true)
 
-            val resolvedProfileImage = when {
-                isWithdrawal -> item.user_profile_image?.takeIf { it.isNotBlank() }
-                isCredit -> {
-                    // Coins received from another user
-                    item.from_user_profile_image?.takeIf { it.isNotBlank() }
-                        ?: item.user_profile_image?.takeIf { it.isNotBlank() }
-                        ?: item.receiver_profile_image?.takeIf { it.isNotBlank() }
-                }
-                else -> {
-                    // Coins given/sent to another user
-                    item.to_user_profile_image?.takeIf { it.isNotBlank() }
-                        ?: item.receiver_profile_image?.takeIf { it.isNotBlank() }
-                        ?: item.recipient_profile_image?.takeIf { it.isNotBlank() }
-                        ?: item.user_profile_image?.takeIf { it.isNotBlank() }
-                }
-            }
-
+            // The OTHER person (Ajay 2026-12-14): receiver for "Sent", sender for "Received";
+            // never the logged-in user's own name / DP.
+            val other = com.app.hihlo.utils.WalletCounterparty.resolve(root.context, item)
+            val resolvedProfileImage = if (isWithdrawal) null else other.image
             val resolvedUserName = when {
-                isWithdrawal -> item.user_name?.takeIf { it.isNotBlank() } ?: "Withdrawal"
-                isCredit -> {
-                    item.from_user_name?.takeIf { it.isNotBlank() }
-                        ?: item.user_name?.takeIf { it.isNotBlank() }
-                        ?: item.receiver_name?.takeIf { it.isNotBlank() }
-                        ?: user.name ?: "User"
-                }
-                else -> {
-                    item.to_user_name?.takeIf { it.isNotBlank() }
-                        ?: item.receiver_name?.takeIf { it.isNotBlank() }
-                        ?: item.recipient_name?.takeIf { it.isNotBlank() }
-                        ?: item.user_name?.takeIf { it.isNotBlank() }
-                        ?: user.name ?: "User"
-                }
+                isWithdrawal -> "Withdrawal"
+                other.name != null -> other.name
+                item.transaction_source.equals("GIFT", ignoreCase = true) ->
+                    if (isCredit) "Gift received" else "Gift sent"
+                else -> if (isCredit) "Coins received" else "Coins sent"
             }
 
             name.text = resolvedUserName
@@ -117,16 +95,8 @@ class AdapterWalletHistory(
                 android.graphics.Color.parseColor(if (isCredit) "#52C069" else "#EE5D62")
             )
 
-            // Target user ID for redirection
-            val targetUserId = when {
-                isWithdrawal -> null
-                !item.receiver_id.isNullOrBlank() -> item.receiver_id
-                !item.recipient_id.isNullOrBlank() -> item.recipient_id
-                !item.caller_id.isNullOrBlank() -> item.caller_id
-                !item.sender_id.isNullOrBlank() -> item.sender_id
-                item.user_id != null && item.user_id != 0 -> item.user_id.toString()
-                else -> null
-            }
+            // Target user ID for redirection: the other person.
+            val targetUserId = if (isWithdrawal) null else other.id
 
             val clickListener = {
                 if (!targetUserId.isNullOrBlank()) {

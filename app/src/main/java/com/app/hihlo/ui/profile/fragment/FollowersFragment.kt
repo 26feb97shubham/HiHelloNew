@@ -1,6 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -66,6 +67,14 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         screenCheck = args.screenCheck
         isMyProfile = args.isMyProfile
         userId = args.userId
+        followersCount = args.followersCount.toIntOrNull()
+        followingCount = args.followingCount.toIntOrNull()
+        // Header = profile name + blue tick; Followers/Following are tabs (Ajay screenshot 2026-12-14).
+        binding.title.text = args.profileName.ifBlank {
+            if (screenCheck == "following") "Following" else "Followers"
+        }
+        binding.titleVerifiedTick.isVisible = args.profileName.isNotBlank() && args.isVerified == "1"
+        updateTabs()
         setUI()
 
         // ── Pull-to-refresh ───────────────────────────────────────────────
@@ -134,7 +143,34 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         binding.backButton.setOnClickListener {
             findNavController().popBackStack()
         }
+        binding.tabFollowers.setOnClickListener { switchTab("followers") }
+        binding.tabFollowing.setOnClickListener { switchTab("following") }
         loadRcv()
+    }
+
+    private var followersCount: Int? = null
+    private var followingCount: Int? = null
+
+    private fun switchTab(tab: String) {
+        if (tab == screenCheck) return
+        screenCheck = tab
+        adapterFollowers.from = screenCheck
+        adapterFollowers.setData(listOf())
+        binding.noDataFoundPlaceholder.isVisible = false
+        updateTabs()
+        setUI()
+    }
+
+    /** "9 Followers" / "14 Following"; selected tab white with magenta underline, other grey. */
+    private fun updateTabs() {
+        val b = _binding ?: return
+        b.tabFollowersText.text = followersCount?.let { "$it Followers" } ?: "Followers"
+        b.tabFollowingText.text = followingCount?.let { "$it Following" } ?: "Following"
+        val onFollowers = screenCheck != "following"
+        b.tabFollowersText.setTextColor(if (onFollowers) Color.WHITE else TAB_GREY)
+        b.tabFollowingText.setTextColor(if (onFollowers) TAB_GREY else Color.WHITE)
+        b.tabFollowersLine.visibility = if (onFollowers) View.VISIBLE else View.INVISIBLE
+        b.tabFollowingLine.visibility = if (onFollowers) View.INVISIBLE else View.VISIBLE
     }
     private fun loadRcv(){
         binding.followersRecycler.layoutManager = LinearLayoutManager(requireActivity(),LinearLayoutManager.VERTICAL,false)
@@ -321,12 +357,10 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             if (isMyProfile=="1"){
                 when(screenCheck){
                     "followers"->{
-                        binding.title.text = "Followers"
 //                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
                         viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "true", other = "", otherUserId = "")
                     }
                     "following"->{
-                        binding.title.text = "Following"
 //                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
                         viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "true", other = "", otherUserId = "")
                     }
@@ -334,13 +368,11 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             }else{
                 when(screenCheck){
                     "followers"->{
-                        binding.title.text = "Followers"
                         Log.e("IDID", "IDID>>>> "+userId)
 //                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
                         viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
                     }
                     "following"->{
-                        binding.title.text = "Following"
                         Log.e("IDID", "IDID>>>> "+userId)
 //                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
                         viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
@@ -358,6 +390,10 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     Log.e("TAG", "Following List success 1: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         if (it.data.code == 200){
+                            if (screenCheck == "followers") {
+                                followersCount = it.data.payload.followersList.size
+                                updateTabs()
+                            }
                             if (it.data.payload.followersList.isEmpty()){
                                 binding.noDataFoundPlaceholder.text = "No Followers"
                                 binding.noDataFoundPlaceholder.isVisible=true
@@ -392,6 +428,10 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     Log.e("TAG", "Following List success 2: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         if (it.data.code == 200){
+                            if (screenCheck == "following") {
+                                followingCount = it.data.payload.followingList.size
+                                updateTabs()
+                            }
                             if (it.data.payload.followingList.isEmpty()){
                                 binding.noDataFoundPlaceholder.text = "No Following"
                                 binding.noDataFoundPlaceholder.isVisible=true
@@ -547,5 +587,9 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 }
             }
         }
+    }
+
+    companion object {
+        private val TAB_GREY = Color.parseColor("#A5A4A9")
     }
 }

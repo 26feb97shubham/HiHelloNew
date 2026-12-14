@@ -40,29 +40,27 @@ object TxnInfo {
         }
     }
 
-    fun name(h: History, fallback: String?): String = when {
+    /** The OTHER person's name (receiver for sent, sender for received), never the user's own. */
+    fun name(context: android.content.Context, h: History): String = when {
         kind(h) == TxnKind.PURCHASED -> "Coins purchased"
-        isWithdrawal(h) -> h.user_name?.takeIf { it.isNotBlank() } ?: "Withdrawal"
-        isCredit(h) -> h.from_user_name.nb() ?: h.user_name.nb() ?: h.receiver_name.nb() ?: fallback ?: "User"
-        else -> h.to_user_name.nb() ?: h.receiver_name.nb() ?: h.recipient_name.nb() ?: h.user_name.nb() ?: fallback ?: "User"
+        isWithdrawal(h) -> "Withdrawal"
+        else -> com.app.hihlo.utils.WalletCounterparty.resolve(context, h).name
+            ?: if (h.transaction_source.equals("GIFT", ignoreCase = true)) {
+                if (isCredit(h)) "Gift received" else "Gift sent"
+            } else {
+                if (isCredit(h)) "Coins received" else "Coins sent"
+            }
     }
 
-    fun image(h: History): String? = when {
-        kind(h) == TxnKind.PURCHASED -> null
-        isWithdrawal(h) -> h.user_profile_image.nb()
-        isCredit(h) -> h.from_user_profile_image.nb() ?: h.user_profile_image.nb() ?: h.receiver_profile_image.nb()
-        else -> h.to_user_profile_image.nb() ?: h.receiver_profile_image.nb() ?: h.recipient_profile_image.nb() ?: h.user_profile_image.nb()
-    }
-
-    /** Profile to open on tap, or null (purchases, withdrawals). */
-    fun targetUserId(h: History): String? = when {
+    fun image(context: android.content.Context, h: History): String? = when {
         kind(h) == TxnKind.PURCHASED || isWithdrawal(h) -> null
-        !h.receiver_id.isNullOrBlank() -> h.receiver_id
-        !h.recipient_id.isNullOrBlank() -> h.recipient_id
-        !h.caller_id.isNullOrBlank() -> h.caller_id
-        !h.sender_id.isNullOrBlank() -> h.sender_id
-        h.user_id != null && h.user_id != 0 -> h.user_id.toString()
-        else -> null
+        else -> com.app.hihlo.utils.WalletCounterparty.resolve(context, h).image
+    }
+
+    /** Profile to open on tap (the other person), or null (purchases, withdrawals). */
+    fun targetUserId(context: android.content.Context, h: History): String? = when {
+        kind(h) == TxnKind.PURCHASED || isWithdrawal(h) -> null
+        else -> com.app.hihlo.utils.WalletCounterparty.otherId(context, h)
     }
 
     /** "Gift received · Heart", "Recharge · ₹100", "Withdrawal", "Received". */
@@ -156,7 +154,7 @@ class AdapterTransactionHistory(
         fun bind(row: TxnItem.Row) = binding.apply {
             val h = row.history
             val kind = TxnInfo.kind(h)
-            val name = TxnInfo.name(h, fallbackName)
+            val name = TxnInfo.name(root.context, h)
 
             rowRoot.setBackgroundResource(
                 when {
@@ -170,7 +168,7 @@ class AdapterTransactionHistory(
 
             // Avatar: photo, else coloured letter; purchases get the gradient coin circle.
             val card = avatarFrame.getChildAt(0) as MaterialCardView
-            val image = TxnInfo.image(h)
+            val image = TxnInfo.image(root.context, h)
             ivPurchaseCoin.isVisible = kind == TxnKind.PURCHASED
             ivPurchaseBg.isVisible = kind == TxnKind.PURCHASED
             if (kind == TxnKind.PURCHASED) {
@@ -211,7 +209,7 @@ class AdapterTransactionHistory(
                 }
             )
 
-            val target = TxnInfo.targetUserId(h)
+            val target = TxnInfo.targetUserId(root.context, h)
             root.setOnClickListener(if (target != null) View.OnClickListener { onUserClick(target) } else null)
             root.isClickable = target != null
         }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search Filters switch: green when on, dark grey when off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#34C85A" />
+            <corners android:radius="@dimen/_7sdp" />
+            <size android:width="@dimen/_24sdp" android:height="@dimen/_14sdp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#3B3A40" />
+            <corners android:radius="@dimen/_7sdp" />
+            <size android:width="@dimen/_24sdp" android:height="@dimen/_14sdp" />
+        </shape>
+    </item>
+</selector>

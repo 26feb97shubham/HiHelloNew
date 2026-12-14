@@ -115,11 +115,13 @@ class BenifitsOfCreatersFragment : Fragment() {
             when(creatorStatus){
                 "Rejected" -> {
                     normalLyt.isVisible = false
-                    rejectLyt.isVisible = true
+                    rejectLyt.isVisible = false
+                    rejectedScreen.root.isVisible = true
                 }
 
                 else -> {
                     rejectLyt.isVisible = false
+                    rejectedScreen.root.isVisible = false
                     normalLyt.isVisible = true
                 }
             }
@@ -137,5 +139,27 @@ class BenifitsOfCreatersFragment : Fragment() {
 
         Log.d("CreatorStatus", rejectReason.toString())
         binding.rejectReason.text = rejectReason.orEmpty()
+
+        // Rejected page per Ajay's 2026-12-14 screenshot (full screen, own header).
+        val rejected = binding.rejectedScreen
+        val reason = rejectReason?.trim().orEmpty()
+        if (reason.isNotEmpty()) {
+            // Server reason replaces the sample text.
+            rejected.pvReasonTitle.text = reason
+            rejected.pvReasonText.isVisible = false
+        }
+        rejected.pvBack.setOnClickListener { findNavController().popBackStack() }
+        rejected.pvCancel.setOnClickListener { findNavController().popBackStack() }
+        rejected.pvTryAgain.setOnClickListener {
+            // Same restart as the old "Try Again" button.
+            findNavController().navigate(R.id.addPhoneNumberFragment)
+        }
+        rejected.pvHelp.setOnClickListener {
+            try {
+                findNavController().navigate(R.id.faqFragment)
+            } catch (e: Exception) {
+                Log.e("CreatorStatus", "FAQ open failed: ${e.message}")
+            }
+        }
     }
 }

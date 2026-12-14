@@ -14,6 +14,7 @@
         android:fitsSystemWindows="true"
         tools:context=".ui.profile.fragment.EditProfileFragment">
 
+        <!-- Header: back arrow + profile name + blue tick (Ajay screenshot 2026-12-14) -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
@@ -23,30 +24,122 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:src="@drawable/back_button_pink_small"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
+                android:layout_marginStart="@dimen/_14sdp"
+                android:src="@drawable/ic_pv_back_arrow"
+                android:tint="@color/white"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/title"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_regular"
-                android:gravity="start|center_vertical"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="Followers"
                 android:textColor="@color/white"
-                android:textSize="21sp"
-                android:layout_marginStart="@dimen/_9sdp"
+                android:textSize="16sp"
+                app:layout_constrainedWidth="true"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/titleVerifiedTick"
+                app:layout_constraintHorizontal_bias="0"
+                app:layout_constraintHorizontal_chainStyle="packed"
                 app:layout_constraintStart_toEndOf="@+id/backButton"
                 app:layout_constraintTop_toTopOf="parent" />
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/titleVerifiedTick"
+                android:layout_width="@dimen/_10sdp"
+                android:layout_height="@dimen/_10sdp"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_15sdp"
+                android:src="@drawable/ic_verified_badge"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@+id/title"
+                app:layout_constraintTop_toTopOf="parent" />
+
         </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Followers / Following tabs -->
+        <LinearLayout
+            android:id="@+id/tabsLayout"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_31sdp"
+            android:layout_marginTop="@dimen/_12sdp"
+            android:orientation="horizontal"
+            app:layout_constraintTop_toBottomOf="@+id/headerLayout">
+
+            <FrameLayout
+                android:id="@+id/tabFollowers"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tabFollowersText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:includeFontPadding="false"
+                    android:text="Followers"
+                    android:textColor="#A5A4A9"
+                    android:textSize="12.5sp" />
+
+                <View
+                    android:id="@+id/tabFollowersLine"
+                    android:layout_width="@dimen/_84sdp"
+                    android:layout_height="@dimen/_2sdp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:background="#B01161"
+                    android:visibility="invisible" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/tabFollowing"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tabFollowingText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:includeFontPadding="false"
+                    android:text="Following"
+                    android:textColor="#A5A4A9"
+                    android:textSize="12.5sp" />
+
+                <View
+                    android:id="@+id/tabFollowingLine"
+                    android:layout_width="@dimen/_84sdp"
+                    android:layout_height="@dimen/_2sdp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:background="#B01161"
+                    android:visibility="invisible" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <View
+            android:id="@+id/tabsDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#242424"
+            app:layout_constraintTop_toBottomOf="@+id/tabsLayout" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/noDataFoundPlaceholder"
@@ -60,16 +153,15 @@
             android:textSize="21sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/headerLayout" />
+            app:layout_constraintTop_toBottomOf="@+id/tabsDivider" />
 
         <com.scwang.smart.refresh.layout.SmartRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="@dimen/_8sdp"
             android:background="@color/screen_background_black"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/headerLayout">
+            app:layout_constraintTop_toBottomOf="@+id/tabsDivider">
 
             <com.app.hihlo.ui.HomeNew.CustomRefreshHeader
                 android:layout_width="match_parent"
@@ -79,6 +171,8 @@
                 android:id="@+id/followersRecycler"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingTop="@dimen/_7sdp"
                 android:paddingBottom="@dimen/_12sdp"
                 android:orientation="vertical"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

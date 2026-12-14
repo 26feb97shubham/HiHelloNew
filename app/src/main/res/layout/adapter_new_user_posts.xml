@@ -385,6 +385,20 @@
              up to a 1:1 square of the text width, then it scrolls inside. The view ends 4dp from the
              card edge and the scroll line is drawn at that edge (outsideOverlay); 8dp end padding
              keeps the text 12dp from the edge. -->
+        <!-- Thought body: dark-blue gradient card behind the text (Ajay 2026-12-14). -->
+        <View
+            android:id="@+id/thoughtBg"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="@dimen/_2sdp"
+            android:layout_marginEnd="@dimen/_2sdp"
+            android:background="@drawable/bg_thought_body"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/thoughtText"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/thoughtText" />
+
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/thoughtText"
             android:layout_width="0dp"
@@ -392,7 +406,9 @@
             android:layout_marginStart="@dimen/dp_12"
             android:layout_marginEnd="4dp"
             android:layout_marginTop="@dimen/_6sdp"
+            android:paddingTop="@dimen/_5sdp"
             android:paddingEnd="8dp"
+            android:paddingBottom="@dimen/_6sdp"
             android:fontFamily="@font/app_font_regular"
             android:lineSpacingExtra="2.7dp"
             android:scrollbars="vertical"
@@ -407,6 +423,20 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/captionContainer" />
+
+        <!-- Blue thought cloud at the top right of the Thought body. -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/thoughtCloud"
+            android:layout_width="@dimen/_19sdp"
+            android:layout_height="@dimen/_16sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:layout_marginEnd="@dimen/_20sdp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_thought_cloud"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/thoughtText"
+            app:tint="#7AAFEF" />
 
         <!-- Old Thought "more" button: kept hidden (Thoughts have no more icon). -->
         <androidx.appcompat.widget.AppCompatImageView

@@ -1338,7 +1338,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Natural height up to a
-         * 1:1 square of its width, then inner scroll with the side line; #hashtags in blue.
+         * 1:1 square of its width, then "..." + "Read full.." (full view); #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1348,6 +1348,7 @@ class PostsAdapter(
                 more.visibility = View.GONE
                 binding.thoughtBg.visibility = View.GONE
                 binding.thoughtCloud.visibility = View.GONE
+                binding.thoughtReadFull.visibility = View.GONE
                 return
             }
             binding.thoughtBg.visibility = View.VISIBLE
@@ -1364,36 +1365,112 @@ class PostsAdapter(
             tv.text = spannable
             tv.visibility = View.VISIBLE
             more.visibility = View.GONE
-            // Ajay 2026-12-11, confirmed again 2026-12-12 (replaces PR 111 / PR 116): the whole
-            // thought shows, as tall as it is, no "more" icon. Once it would be taller than a 1:1
-            // square of the text width, the box stops at that square and the text scrolls inside
-            // it, with a thin line (scrollbar) at the card's right edge. Inner drags win over the
-            // feed until the text hits its top / bottom.
+            // Ajay 2026-12-14 (replaces the inner scroll of 2026-12-11/12): the feed shows a Thought
+            // up to a 1:1 square of its text width. A longer one stops at the last line that fits,
+            // ends with "..." and a "Read full.." pill at the end of that line; the pill opens the
+            // whole Thought in ThoughtFullView (5:7 card over the dimmed feed, scrolls inside).
             val ctx = tv.context
-            // Square = the text width (card width - 12dp start - 12dp end).
-            val boxWidth = (if (binding.root.width > 0) binding.root.width
-                else ctx.resources.displayMetrics.widthPixels) - 24.toPx(ctx)
+            val res = ctx.resources
+            val cardWidth = if (binding.root.width > 0) binding.root.width
+                else ctx.resources.displayMetrics.widthPixels
+            // Square = the text width (card width - 12dp start - 12dp end), as before.
+            val boxWidth = cardWidth - 24.toPx(ctx)
             tv.maxLines = Int.MAX_VALUE
             tv.ellipsize = null
-            tv.maxHeight = boxWidth
+            tv.maxHeight = Int.MAX_VALUE
             tv.setOnClickListener(null)
             tv.scrollTo(0, 0)
             setThoughtScrollable(tv, false)
-            tv.post {
-                // First line stops before the cloud at the top right (Ajay 2026-12-14);
-                // later lines use the full width.
-                if (breakFirstLineBeforeCloud(tv, spannable)) {
-                    tv.post {
-                        val l = tv.layout ?: return@post
-                        val i = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
-                        setThoughtScrollable(tv, l.height > i + 1)
-                    }
-                    return@post
-                }
-                val layout = tv.layout ?: return@post
-                val inner = tv.height - tv.compoundPaddingTop - tv.compoundPaddingBottom
-                setThoughtScrollable(tv, layout.height > inner + 1)
+            val pill = binding.thoughtReadFull
+            pill.visibility = View.GONE
+            pill.setOnClickListener(null)
+
+            // Text area: view = card - 12dp start margin - 4dp end margin; 8dp end padding.
+            val textWidth = cardWidth - 12.toPx(ctx) - 4.toPx(ctx) - tv.paddingLeft - 8.toPx(ctx)
+            if (textWidth <= 0 || text.isEmpty()) return
+            // Line 1 stops before the cloud at the top right (Ajay 2026-12-14): same indent the
+            // cloud takes (its 19sdp width + 20sdp end margin, minus the text's 12dp end inset, + 6dp).
+            val cloudIndent = (res.getDimensionPixelSize(com.intuit.sdp.R.dimen._19sdp) +
+                res.getDimensionPixelSize(com.intuit.sdp.R.dimen._20sdp) -
+                12.toPx(ctx) + 6.toPx(ctx)).coerceIn(0, textWidth - 1)
+            val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
+            val full = thoughtLayout(shown, tv, textWidth)
+            val availH = boxWidth - tv.paddingTop - tv.paddingBottom
+            if (full.height <= availH) {
+                tv.text = shown
+                return
             }
+            // Last line that fits in the square.
+            var last = full.getLineForVertical(availH)
+            while (last > 0 && full.getLineBottom(last) > availH) last--
+            // Room at the end of that line for " ..." + the pill.
+            pill.measure(
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp), View.MeasureSpec.EXACTLY)
+            )
+            val dots = " ..."
+            val pillEndGap = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp) - 12.toPx(ctx)
+            val room = textWidth - tv.paint.measureText(dots) - pill.measuredWidth -
+                6.toPx(ctx) - pillEndGap.coerceAtLeast(0)
+            val lineStart = full.getLineStart(last)
+            var lineEnd = full.getLineEnd(last)
+            while (lineEnd > lineStart && shown[lineEnd - 1].isWhitespace()) lineEnd--
+            var cut = lineStart + if (room > 0)
+                tv.paint.breakText(shown, lineStart, lineEnd, true, room, null) else 0
+            if (cut < lineEnd) {
+                // Break at a word boundary when the line has one.
+                var w = cut
+                while (w > lineStart && !shown[w - 1].isWhitespace()) w--
+                if (w > lineStart) cut = w
+            }
+            while (cut > 0 && shown[cut - 1].isWhitespace()) cut--
+            val truncated = SpannableStringBuilder(shown.subSequence(0, cut)).append(dots)
+            tv.text = truncated
+            // Centre the pill on the last line.
+            val tl = thoughtLayout(truncated, tv, textWidth)
+            val n = tl.lineCount - 1
+            val fm = tv.paint.fontMetrics
+            val lineCentre = tv.paddingTop + tl.getLineBaseline(n) + (fm.ascent + fm.descent) / 2f
+            (pill.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                val top = (lineCentre - pill.measuredHeight / 2f).toInt().coerceAtLeast(0)
+                if (lp.topMargin != top) { lp.topMargin = top; pill.layoutParams = lp }
+            }
+            pill.visibility = View.VISIBLE
+            pill.setOnClickListener {
+                com.app.hihlo.ui.HomeNew.ThoughtFullView.show(binding, spannable)
+            }
+        }
+
+        /** Same layout TextView will make for [text] at [width] (line spacing, fallback fonts). */
+        private fun thoughtLayout(text: CharSequence, tv: android.widget.TextView, width: Int, firstIndent: Int = 0): android.text.StaticLayout {
+            val b = android.text.StaticLayout.Builder
+                .obtain(text, 0, text.length, tv.paint, width)
+                .setLineSpacing(tv.lineSpacingExtra, tv.lineSpacingMultiplier)
+                .setIncludePad(tv.includeFontPadding)
+                .setBreakStrategy(tv.breakStrategy)
+                .setHyphenationFrequency(tv.hyphenationFrequency)
+                .setUseLineSpacingFromFallbacks(tv.isFallbackLineSpacing)
+            if (firstIndent > 0) b.setIndents(null, intArrayOf(firstIndent, 0))
+            return b.build()
+        }
+
+        /**
+         * Puts a line break where line 1 must end to stay clear of the cloud (right indent on
+         * line 1 only). Returns [text] unchanged when line 1 already ends there.
+         */
+        private fun breakFirstLine(text: SpannableStringBuilder, tv: android.widget.TextView, width: Int, indent: Int): SpannableStringBuilder {
+            if (indent <= 0) return text
+            val indented = thoughtLayout(text, tv, width, indent)
+            val plain = thoughtLayout(text, tv, width)
+            if (indented.lineCount == 0 || plain.lineCount == 0) return text
+            var end = indented.getLineEnd(0)
+            if (end >= plain.getLineEnd(0) || end >= text.length || end <= 0) return text
+            if (text[end - 1] == '\n') return text
+            val out = SpannableStringBuilder(text)
+            while (end > 0 && out[end - 1] == ' ') { out.delete(end - 1, end); end-- }
+            if (end <= 0) return text
+            out.insert(end, "\n")
+            return out
         }
 
         /**

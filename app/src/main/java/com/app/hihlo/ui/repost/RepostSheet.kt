@@ -27,6 +27,7 @@ import com.bumptech.glide.Glide
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 
 /**
  * Repost flow. Since 2026-12-11 (Ajay) the Repost icon asks in a confirm popup and then
@@ -36,8 +37,8 @@ import com.google.android.material.snackbar.Snackbar
  * original post: creator, media, caption), lets you add an optional caption, then
  * Repost. If you already reposted it, the button is "Undo repost".
  *
- * Backend has NO repost API yet, so the repost is kept on this phone ([RepostStore]) and
- * [onChanged] updates the icon (pink) and count. Wire the API in [sendToServer].
+ * The repost is kept on this phone ([RepostStore]) so [onChanged] updates the icon (pink) and
+ * count at once, and is sent to the backend's toggle-repost API in [sendToServer].
  */
 object RepostSheet {
 
@@ -76,6 +77,7 @@ object RepostSheet {
         onChanged: (reposted: Boolean) -> Unit
     ) {
         val activity = context.findActivity() ?: return
+        appContext = activity.applicationContext
         val key = RepostStore.key(target.kind, target.id)
         val reposted = target.alreadyReposted || RepostStore.isReposted(activity, key)
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
@@ -116,6 +118,7 @@ object RepostSheet {
     @Suppress("unused")
     private fun showFullPage(context: Context, target: Target, onChanged: (reposted: Boolean) -> Unit) {
         val activity = context.findActivity() ?: return
+        appContext = activity.applicationContext
         val dm = activity.resources.displayMetrics
         fun dp(v: Float) = (v * dm.uiDensity).toInt()
         val pink = ContextCompat.getColor(activity, R.color.theme)
@@ -473,15 +476,66 @@ object RepostSheet {
         return row
     }
 
+    private val repostScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
     /**
-     * Placeholder for the backend. Needed (not built yet):
-     *  POST repost {postId | reelId, caption}  -> repost (caption null/empty allowed)
-     *  DELETE repost {postId | reelId}         -> undo
-     *  and in GET home / reels: reposted_by {id, name, username, profile_image, is_creator},
-     *  repost_caption, reposted_at, repostsCount, isReposted (the app already parses these).
+     * Sends the repost / undo to the backend (Ajay 2026-12-14):
+     *   POST toggle-repost, Bearer token, JSON {targetType: "REEL" | "POST", targetId}.
+     * The phone copy ([RepostStore]) is already updated so the icon changes at once. If the
+     * server answers with its own state (isReposted / is_reposted), the phone copy follows it;
+     * if the call fails, the phone copy is put back and a short message says so.
+     * [caption] is not sent: the API has no caption field.
      */
     @Suppress("UNUSED_PARAMETER")
-    private fun sendToServer(target: Target, caption: String?) = Unit
+    private fun sendToServer(target: Target, caption: String?) {
+        val app = appContext ?: return
+        val wanted = caption != null
+        val key = RepostStore.key(target.kind, target.id)
+        val type = if (target.kind == KIND_CLIP) "REEL" else "POST"
+        val token = Preferences.getCustomModelPreference<LoginResponse>(app, LOGIN_DATA)
+            ?.payload?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
+        if (token == null) {
+            android.util.Log.e("RepostSheet", "toggle-repost skipped: no login token")
+            return
+        }
+        repostScope.launch {
+            val ok = try {
+                val res = com.app.hihlo.network_call.repository.ApiRepository()
+                    .toggleRepostApi(token, type, target.id)
+                android.util.Log.d("RepostSheet", "toggle-repost $type ${target.id} wanted=$wanted -> " +
+                    "status=${res.status} message=${res.message} payload=${res.payload}")
+                if (res.isSuccess()) {
+                    when (res.isReposted()) {
+                        true -> if (!RepostStore.isReposted(app, key)) RepostStore.save(app, key, "")
+                        false -> RepostStore.remove(app, key)
+                        null -> Unit
+                    }
+                    true
+                } else false
+            } catch (e: retrofit2.HttpException) {
+                val body = try { e.response()?.errorBody()?.string() } catch (ignored: Exception) { null }
+                android.util.Log.e("RepostSheet", "toggle-repost HTTP ${e.code()}: $body")
+                false
+            } catch (e: Exception) {
+                android.util.Log.e("RepostSheet", "toggle-repost failed", e)
+                false
+            }
+            if (!ok) {
+                // Put the phone copy back to what the server still has.
+                if (wanted) RepostStore.remove(app, key) else RepostStore.save(app, key, "")
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(app,
+                        if (wanted) "Couldn't repost. Try again." else "Couldn't undo the repost. Try again.",
+                        android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    /** Application context for the background call (set when the popup is shown). */
+    private var appContext: Context? = null
 
     private fun https(url: String) =
         if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) url else "https://$url"

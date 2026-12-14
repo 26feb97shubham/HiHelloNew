@@ -64,6 +64,47 @@ object CoverSync {
     }
 
     private fun syncedKey(userId: String) = "cover_post_path_$userId"
+    private fun serverUrlKey(userId: String) = "cover_server_url_$userId"
+
+    /**
+     * Own cover: show the phone copy ([CoverStore]) or the server's cover_photo?
+     * (Ajay 2026-12-14) The phone copy wins while it is new: not uploaded yet, or uploaded
+     * and the server still returns that same cover (no download, no flash). Once the server
+     * returns a DIFFERENT cover_photo (you changed it on another phone), the server one wins.
+     */
+    fun preferLocal(context: Context, userId: String, local: CoverStore.Cover, remoteUrl: String?): Boolean {
+        if (remoteUrl == null || userId.isBlank()) return true
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Not on the server yet (upload pending / failed): the fresh phone copy.
+        if (prefs.getString(syncedKey(userId), null) != local.file.path) return true
+        val known = prefs.getString(serverUrlKey(userId), null)
+        if (known == null) {
+            // Upload response had no URL: the first cover_photo we see after it is ours.
+            prefs.edit().putString(serverUrlKey(userId), remoteUrl).apply()
+            return true
+        }
+        return sameUrl(known, remoteUrl)
+    }
+
+    private fun sameUrl(a: String, b: String): Boolean {
+        fun norm(u: String) = u.substringBefore('?').removePrefix("https://").removePrefix("http://").trimEnd('/')
+        return norm(a).equals(norm(b), ignoreCase = true)
+    }
+
+    /**
+     * Server cover URL from cover_photo (new, Ajay 2026-12-14), else cover_image (old name).
+     * Adds https:// when the backend sends a bare host/path. null when both are empty.
+     */
+    fun coverUrl(coverPhoto: String?, coverImage: String?): String? {
+        val raw = listOf(coverPhoto, coverImage)
+            .map { it?.trim().orEmpty() }
+            .firstOrNull { it.isNotEmpty() && !it.equals("null", true) } ?: return null
+        return when {
+            raw.startsWith("https://", true) || raw.startsWith("http://", true) -> raw
+            raw.startsWith("//") -> "https:$raw"
+            else -> "https://" + raw.trimStart('/')
+        }
+    }
 
     /** true = the server saved the cover. */
     private suspend fun upload(ctx: Context, userId: String, file: File, token: String): Boolean {
@@ -80,11 +121,19 @@ object CoverSync {
             Log.e(TAG, "update-cover-photo refused: ${res.message}")
             return false
         }
-        Log.d(TAG, "Cover saved with update-cover-photo: ${res.payload?.cover_image} ${res.payload?.cover_ratio}")
+        // Ajay 2026-12-14: the response is expected to carry cover_photo + cover_ratio.
+        val saved = res.cover()
+        val serverUrl = saved?.coverUrl()
+        Log.d(TAG, "Cover saved with update-cover-photo: cover_photo=${saved?.cover_photo} " +
+            "cover_image=${saved?.cover_image} cover_ratio=${saved?.cover_ratio} payload=${res.payload}")
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val oldCoverPostId = prefs.getString("cover_post_id_$userId", null)
         prefs.edit()
             .putString(syncedKey(userId), file.path)
+            .apply {
+                // The server URL of THIS cover. null = learn it from the next GET profile.
+                if (serverUrl != null) putString(serverUrlKey(userId), serverUrl) else remove(serverUrlKey(userId))
+            }
             .remove("cover_post_id_$userId")
             .apply()
         // Hidden cover post from the old route: no longer needed, and it must never show as a post.
@@ -109,17 +158,20 @@ object CoverSync {
     }
 
     /**
-     * height / width from the server's coverRatio. Accepts "3:4", "3/4", "3x4" (width:height)
-     * or a plain number (width / height, e.g. "0.75"). null when missing or unreadable.
+     * height / width from the server's cover_ratio. Accepts "1:1", "3:4", "5:7" (width:height,
+     * also with / or x and spaces) or a plain number. Covers are square to tall (1:1 to 5:7), so
+     * a number below 1 is width / height ("0.75" = 3:4) and above 1 is height / width
+     * ("1.4" = 5:7). null when missing or unreadable.
      */
     fun parseRatio(value: String?): Float? {
-        val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val parts = v.split(':', '/', 'x', 'X').mapNotNull { it.trim().toFloatOrNull() }
-        return when {
+        val v = value?.trim()?.trim('"')?.takeIf { it.isNotEmpty() && !it.equals("null", true) } ?: return null
+        val parts = v.split(':', '/', 'x', 'X', '*').mapNotNull { it.trim().toFloatOrNull() }
+        val hw = when {
             parts.size == 2 && parts[0] > 0f && parts[1] > 0f -> parts[1] / parts[0]
-            parts.size == 1 && parts[0] > 0f -> 1f / parts[0]
+            parts.size == 1 && parts[0] > 0f -> if (parts[0] < 1f) 1f / parts[0] else parts[0]
             else -> null
-        }
+        } ?: return null
+        return if (hw.isFinite()) hw.coerceIn(0.5f, 2f) else null
     }
 }
 

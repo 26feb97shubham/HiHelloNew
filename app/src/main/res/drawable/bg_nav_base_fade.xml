@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ajay 2026-12-14: dark base under the floating bottom bar, on every tab page except Clips.
+     Full width, from the bottom edge of the black bar down to the bottom of the screen
+     (the phone's own buttons / gesture handle). 100% black at the top, fading to 30% black
+     at the bottom, so the page shows through (70% visible) at the very bottom. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/nav_bar_top"
+        android:endColor="@color/nav_base_fade_bottom"
+        android:type="linear" />
+</shape>

@@ -56,10 +56,10 @@
                      Height 38sdp (~50dp, Instagram's bar height; was 48sdp = 62dp, too tall),
                      icons 19sdp (20% bigger, Ajay 2026-12-13), selected GRAY pill 40x25sdp, profile ring 23sdp. 15sdp (20dp) from the left and right screen edges,
                      floats 6sdp (8dp) above the phone's own buttons / gesture handle, fully
-                     round ends. Background (Ajay 2026-12-13) = BLACK, 100% at the top fading to 70% at the
-                     bottom (bg_nav_floating_glass), so the page shows through a little at the bottom.
+                     round ends. Background (Ajay 2026-12-14) = SOLID BLACK (bg_nav_floating_glass).
                      It never hides on scroll.
-                     The strip behind the system buttons is still navGlassStrip. -->
+                     Under it, navGlassStrip is the dark base: black at the bar's bottom edge fading
+                     to 30% black at the phone's buttons (bg_nav_base_fade). Clips: flat strip. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"

@@ -439,8 +439,18 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             height = spacerHeight
         }
         // Fixed glass strip behind the phone's buttons, same height as the spacer.
+        // Ajay 2026-12-14: on tab pages other than Clips it is the dark base under the bar, so
+        // it also covers the small gap between the bar and the phone's buttons (it starts at
+        // the bar's bottom edge, fading black -> 30% black). Clips keep the flat strip.
+        val tabsShown = binding.clTabsContainer.isVisible
+        val fadeBase = tabsShown && navReelsStyleApplied != true
+        val gap = if (fadeBase)
+            (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin else 0
+        binding.navGlassStrip.setBackgroundResource(
+            if (fadeBase) R.drawable.bg_nav_base_fade else R.color.nav_bar_glass
+        )
         binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = spacerHeight
+            height = spacerHeight + gap
         }
     }
 
@@ -640,6 +650,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.navProfileRing.updateLayoutParams<ViewGroup.LayoutParams> { width = ring; height = ring }
         binding.navProfileFrame.updateLayoutParams<ViewGroup.LayoutParams> { width = frame; height = frame }
         binding.onlineStatusImage.updateLayoutParams<ViewGroup.LayoutParams> { width = dot; height = dot }
+        // Dark fading base under the bar on every tab page; flat strip (fully dark page) on Clips.
+        updateNavBarSpacer()
     }
 
     private fun navigationMenuClickListener() {

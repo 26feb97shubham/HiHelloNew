@@ -5,7 +5,7 @@ package com.app.hihlo.ui.SearchNew
  * Survives fragment recreation so the user's last filter state is always restored.
  */
 object SearchFilterState {
-    /** "All", "Male", "Female", "Other" */
+    /** "All", "Male", "Female", "Popular" ("Other" from older builds still maps to gender id 3) */
     var gender: String = "All"
 
     /** City name, empty = no filter */
@@ -20,6 +20,12 @@ object SearchFilterState {
     /** Only show online users */
     var onlyOnline: Boolean = false
 
+    /**
+     * "Nearby" switch. Saved so the sheet reopens the same, but not applied to the
+     * creator list yet: creators carry no location data (needs a backend field/API).
+     */
+    var nearby: Boolean = false
+
     fun hasActiveFilter(): Boolean =
         gender != "All" || city.isNotEmpty() || category.isNotEmpty() || onlyVerified || onlyOnline
 
@@ -29,5 +35,6 @@ object SearchFilterState {
         category = ""
         onlyVerified = false
         onlyOnline = false
+        nearby = false
     }
 }

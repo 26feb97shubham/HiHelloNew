@@ -10,6 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -57,44 +59,38 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         }
 
         // ─── Restore persisted filter state ───────────────────────────────────
-        val state = SearchFilterState
-
-        // Gender radio buttons
-        val genderRadioId = when (state.gender) {
-            "Male"   -> R.id.rbMale
-            "Female" -> R.id.rbFemale
-            "Other"  -> R.id.rbOther
-            else     -> R.id.rbAll
-        }
-        binding.rgGender.check(genderRadioId)
-
-        // City
-        if (state.city.isNotEmpty()) binding.etLocation.text = state.city
-
-        // Category
-        if (state.category.isNotEmpty() && state.category != "Select category") {
-            binding.spinnerCategory.text = state.category
-        }
-
-        // Toggles
-        binding.switchVerified.isChecked = state.onlyVerified
-        binding.switchOnline.isChecked   = state.onlyOnline
+        restoreState()
 
         // ─── Close button ──────────────────────────────────────────────────────
         binding.ivBack.setOnClickListener { dismiss() }
 
+        // ─── "Search creator by" chips (single choice) ────────────────────────
+        genderChips().forEach { (chip, value) ->
+            chip.setOnClickListener { selectGender(value) }
+        }
+
+        // ─── Switches + ON/OFF pills ──────────────────────────────────────────
+        bindSwitch(binding.switchNearby, binding.tvNearbyState)
+        bindSwitch(binding.switchVerified, binding.tvVerifiedState)
+        bindSwitch(binding.switchOnline, binding.tvOnlineState)
+        binding.clNearby.setOnClickListener { binding.switchNearby.toggle() }
+        binding.clVerified.setOnClickListener { binding.switchVerified.toggle() }
+        binding.clOnline.setOnClickListener { binding.switchOnline.toggle() }
+
         // ─── City picker ───────────────────────────────────────────────────────
-        binding.etLocation.setOnClickListener {
+        val openCity = View.OnClickListener {
             showCitySelectionDialog { selectedCity ->
                 binding.etLocation.text = selectedCity.city_name
             }
         }
+        binding.etLocation.setOnClickListener(openCity)
+        binding.clLocationInput.setOnClickListener(openCity)
 
-        // ─── Category spinner ──────────────────────────────────────────────────
+        // ─── Category picker ───────────────────────────────────────────────────
         val categories = arrayOf(
             "Entertainment", "Education", "Sports", "Music", "Gaming", "News"
         )
-        binding.spinnerCategory.setOnClickListener {
+        val openCategory = View.OnClickListener {
             AlertDialog.Builder(requireContext())
                 .setTitle("Select category")
                 .setItems(categories) { _, which ->
@@ -102,20 +98,26 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
                 }
                 .show()
         }
+        binding.spinnerCategory.setOnClickListener(openCategory)
+        binding.clCategoryInput.setOnClickListener(openCategory)
 
         // ─── Reset buttons ─────────────────────────────────────────────────────
         binding.tvResetLocation.setOnClickListener  { binding.etLocation.text = "" }
         binding.ivClearLocation.setOnClickListener  { binding.etLocation.text = "" }
-        binding.tvResetCategory.setOnClickListener  { binding.spinnerCategory.text = "Select category" }
+        binding.tvResetCategory.setOnClickListener  { binding.spinnerCategory.text = "" }
+        // Header Reset: clears every control in the sheet (applied on "Apply Filters").
+        binding.llResetAll.setOnClickListener {
+            selectGender("All")
+            binding.etLocation.text = ""
+            binding.spinnerCategory.text = ""
+            binding.switchNearby.isChecked = false
+            binding.switchVerified.isChecked = false
+            binding.switchOnline.isChecked = false
+        }
 
         // ─── Apply ─────────────────────────────────────────────────────────────
         binding.btnApply.setOnClickListener {
-            val gender = when (binding.rgGender.checkedRadioButtonId) {
-                R.id.rbMale   -> "Male"
-                R.id.rbFemale -> "Female"
-                R.id.rbOther  -> "Other"
-                else          -> "All"
-            }
+            val gender        = selectedGender
             val city          = binding.etLocation.text.toString().trim()
             val category      = binding.spinnerCategory.text.toString().trim().let {
                 if (it == "Select category") "" else it
@@ -129,6 +131,7 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
             SearchFilterState.category     = category
             SearchFilterState.onlyVerified = onlyVerified
             SearchFilterState.onlyOnline   = onlyOnline
+            SearchFilterState.nearby       = binding.switchNearby.isChecked
 
             // Notify the host fragment
             parentFragmentManager.setFragmentResult(
@@ -143,6 +146,50 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
             )
             dismiss()
         }
+    }
+
+    /** Currently selected "Search creator by" value: "All", "Male", "Female" or "Popular". */
+    private var selectedGender: String = "All"
+
+    private fun genderChips(): List<Pair<View, String>> = listOf(
+        binding.chipAll to "All",
+        binding.chipMale to "Male",
+        binding.chipFemale to "Female",
+        binding.chipPopular to "Popular"
+    )
+
+    private fun selectGender(value: String) {
+        selectedGender = value
+        genderChips().forEach { (chip, v) -> chip.isSelected = v == value }
+    }
+
+    /** Keeps the small ON/OFF pill beside a switch in step with it. */
+    private fun bindSwitch(switch: SwitchCompat, label: TextView) {
+        val update = { on: Boolean ->
+            label.text = if (on) "ON" else "OFF"
+            label.setTextColor(if (on) STATE_ON_COLOR else STATE_OFF_COLOR)
+            label.setBackgroundResource(
+                if (on) R.drawable.bg_sf_state_on else R.drawable.bg_sf_state_off
+            )
+        }
+        update(switch.isChecked)
+        switch.setOnCheckedChangeListener { _, isChecked -> update(isChecked) }
+    }
+
+    private fun restoreState() {
+        val state = SearchFilterState
+        selectGender(
+            when (state.gender) {
+                "Male", "Female", "Popular" -> state.gender
+                else -> "All"
+            }
+        )
+        binding.etLocation.text = state.city
+        binding.spinnerCategory.text =
+            if (state.category == "Select category") "" else state.category
+        binding.switchNearby.isChecked   = state.nearby
+        binding.switchVerified.isChecked = state.onlyVerified
+        binding.switchOnline.isChecked   = state.onlyOnline
     }
 
     override fun getTheme(): Int = R.style.CustomBottomSheetDialogTheme
@@ -218,5 +265,8 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         const val KEY_CATEGORY        = "category"
         const val KEY_ONLY_VERIFIED   = "only_verified"
         const val KEY_ONLY_ONLINE     = "only_online"
+
+        private val STATE_ON_COLOR  = Color.parseColor("#2EBA5A")
+        private val STATE_OFF_COLOR = Color.parseColor("#8A898E")
     }
 }

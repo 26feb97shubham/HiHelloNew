@@ -1278,6 +1278,21 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         })
                     )
                 },
+                // Follow / Unfollow row (Ajay reference 2026-12-14): same API and
+                // Unfollow confirm as the Follow pill on the post header.
+                isFollowing = post.is_follow == 1,
+                onFollowToggle = {
+                    if (post.is_follow == 1) {
+                        UnfollowUserDialog.show(
+                            ctx,
+                            post.creatorDetail?.username ?: post.creatorDetail?.name,
+                            post.creatorDetail?.profile_image
+                        ) { getSendUnFollow(userId, 0) }
+                    } else {
+                        getSendFollow(userId, 0)
+                    }
+                    resumeFeedVideo()
+                },
                 onBlock = {
                     com.app.hihlo.utils.DeleteConfirmDialog.show(
                         ctx,

@@ -22,7 +22,8 @@ import com.app.hihlo.R
 /**
  * Three-line menu on someone else's Post (Home feed) or Clip (Ajay reference 2026-12-09):
  * a dark card dropping from the icon with Save, Share, Copy link, Interested,
- * Not interested, Block and Report (pink), each with an icon and a chevron.
+ * Not interested, Follow / Unfollow, Block and Report (pink), each with an icon and a chevron
+ * (Follow / Unfollow row added from Ajay's reference shots 2026-12-14).
  *
  * Every row is always shown, as in the reference; a row whose feature has no API yet
  * just closes the menu.
@@ -37,6 +38,10 @@ object PostOptionsMenu {
         val onCopyLink: () -> Unit = {},
         val onInterested: () -> Unit = {},
         val onNotInterested: () -> Unit = {},
+        /** Already following the creator: the row reads "Unfollow" with the person-x icon. */
+        val isFollowing: Boolean = false,
+        /** Follow (or Unfollow when [isFollowing]). Null hides the row. */
+        val onFollowToggle: (() -> Unit)? = null,
         val onBlock: () -> Unit = {},
         val onReport: () -> Unit = {},
         /** Menu closed without an option (tap outside / back). */
@@ -57,9 +62,13 @@ object PostOptionsMenu {
             Row(R.drawable.ic_opt_link, "Copy link", action = actions.onCopyLink),
             Row(R.drawable.ic_opt_interested, "Interested", action = actions.onInterested),
             Row(R.drawable.ic_opt_not_interested, "Not interested", action = actions.onNotInterested),
+            actions.onFollowToggle?.let {
+                if (actions.isFollowing) Row(R.drawable.ic_opt_unfollow, "Unfollow", action = it)
+                else Row(R.drawable.ic_opt_follow, "Follow", action = it)
+            },
             Row(R.drawable.ic_opt_block, "Block", action = actions.onBlock),
             Row(R.drawable.ic_opt_report, "Report", danger = true, action = actions.onReport)
-        ),
+        ).filterNotNull(),
         actions.onClosed
     )
 
@@ -153,7 +162,8 @@ object PostOptionsMenu {
                 setImageResource(R.drawable.ic_chevron_right_white)
                 setColorFilter(Color.WHITE)
             }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
-            card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+            // 43.5: row + hairline = 83.4px pitch on Ajay's phone, as in his 2026-12-14 shots.
+            card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(43.5f)))
             if (!isLast) {
                 card.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#2E2E30")) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(0.7f).coerceAtLeast(1)).apply {

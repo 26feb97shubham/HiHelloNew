@@ -810,6 +810,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         requireActivity(), "We'll suggest fewer clips like this.", onUndo = {}
                     )
                 },
+                // Follow / Unfollow row (Ajay reference 2026-12-14): same flow as the
+                // Follow pill on the clip (Unfollow asks first).
+                isFollowing = reel?.isFollowing == 1,
+                onFollowToggle = if (reel == null || reel.creatorId == 0) null else ({
+                    val pos = currentReelsList.indexOf(reel).takeIf { it >= 0 }
+                        ?: binding.viewPager.currentItem
+                    followSelected(reel.creatorId, pos, if (reel.isFollowing == 1) 1 else 2)
+                }),
                 onBlock = { openClipBlockFlag("block", targetUser) },
                 onReport = { openClipBlockFlag("flag", targetUser) }
             )

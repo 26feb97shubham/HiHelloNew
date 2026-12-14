@@ -615,7 +615,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     coverPostIsCover = isCover
                                     profileOptions(view, postId.toString(), isCover, post)
                                 } else {
-                                    openOtherPostMenu(view, post)
+                                    openOtherPostMenu(view, post, position)
                                 }
                             }
 
@@ -1204,7 +1204,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
      * Save, Interested and Not interested have no API yet (Interested only shows the
      * snackbar, Not interested hides the post from this feed with Undo).
      */
-    private fun openOtherPostMenu(anchor: View, post: com.app.hihlo.model.home.response.Post) {
+    private fun openOtherPostMenu(
+        anchor: View,
+        post: com.app.hihlo.model.home.response.Post,
+        position: Int
+    ) {
         val ctx = requireContext()
         val userId = post.user_id.toString()
         val who = (post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
@@ -1236,6 +1240,21 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             if (_binding != null) postAdapter.restorePost(post, where)
                         })
                     )
+                },
+                // Follow / Unfollow row (Ajay reference 2026-12-14): same API and
+                // Unfollow confirm as the Follow pill on the post header.
+                isFollowing = post.is_follow == 1,
+                onFollowToggle = {
+                    if (post.is_follow == 1) {
+                        UnfollowUserDialog.show(
+                            ctx,
+                            post.creatorDetail?.username ?: post.creatorDetail?.name,
+                            post.creatorDetail?.profile_image
+                        ) { getSendUnFollow(userId, position) }
+                    } else {
+                        getSendFollow(userId, position)
+                    }
+                    updateActiveVideo()
                 },
                 onBlock = {
                     com.app.hihlo.utils.DeleteConfirmDialog.show(

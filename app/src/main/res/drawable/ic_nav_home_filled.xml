@@ -2,7 +2,9 @@
 <!-- Bottom nav icon, selected: filled white house with a narrow door, as in Ajay's reference
      screenshots (2026-12-13). Exactly the same outer size as the outline ic_nav_home
      (19.7dp wide x 22.2dp tall in the 24dp box: x 2.15..21.85, y 0.9..23.1), so the icon
-     does not change size between selected and unselected. -->
+     does not change size between selected and unselected.
+     Door (Ajay 2026-12-14, measured on his screenshots): small straight-topped gap at the bottom,
+     4.2 wide x 8.1 tall (x 9.9..14.1, y 15..23.1). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -10,5 +12,5 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M11.35,1.14Q12,0.6 12.65,1.14L21.5,8.64Q21.85,8.94 21.85,9.4V20.1A3,3 0,0 1,18.85 23.1H13.4V16.1Q13.4,15.3 12.6,15.3H11.4Q10.6,15.3 10.6,16.1V23.1H5.15A3,3 0,0 1,2.15 20.1V9.4Q2.15,8.94 2.5,8.64Z" />
+        android:pathData="M11.35,1.14Q12,0.6 12.65,1.14L21.5,8.64Q21.85,8.94 21.85,9.4V20.1A3,3 0,0 1,18.85 23.1H14.1V15H9.9V23.1H5.15A3,3 0,0 1,2.15 20.1V9.4Q2.15,8.94 2.5,8.64Z" />
 </vector>

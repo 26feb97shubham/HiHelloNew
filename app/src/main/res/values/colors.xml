@@ -35,6 +35,9 @@
     <color name="nav_bar_top">#FF000000</color>
     <color name="nav_bar_bottom">#B3000000</color>
     <color name="nav_selected_pill">#FF262626</color>
+    <!-- Ajay 2026-12-14: bottom-of-screen fade (bg_nav_base_fade) ends at 30% black at the
+         phone's own buttons (70% transparent there); 100% transparent at the capsule top. -->
+    <color name="nav_base_fade_bottom">#4D000000</color>
     <color name="gray_646464">#646464</color>
     <color name="blue_329AF0">#329AF0</color>
     <color name="red">#F20707</color>

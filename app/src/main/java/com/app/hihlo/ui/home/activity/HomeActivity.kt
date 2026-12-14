@@ -438,9 +438,28 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.navBarSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight
         }
-        // Fixed glass strip behind the phone's buttons, same height as the spacer.
+        // Fixed strip at the bottom of the screen, drawn just under the tab capsule.
+        // Ajay 2026-12-14 (final): on Home / Chat / Search / Profile the strip starts at the TOP
+        // of the black capsule (the free space on its left/right), 100% transparent there, and
+        // fades down to the bottom of the screen where it is 70% transparent (30% black,
+        // bg_nav_base_fade). No flat dark strip behind the phone's buttons there.
+        // On Clips everything from the top of the capsule down is one flat black, no capsule.
+        // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
+        val tabsShown = binding.clTabsContainer.isVisible
+        val reelsPage = navReelsStyleApplied == true
+        val barPart = if (tabsShown)
+            binding.clTabsContainer.layoutParams.height +
+                (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        else 0
+        binding.navGlassStrip.setBackgroundResource(
+            when {
+                !tabsShown -> R.color.nav_bar_glass
+                reelsPage -> R.color.black
+                else -> R.drawable.bg_nav_base_fade
+            }
+        )
         binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = spacerHeight
+            height = spacerHeight + barPart
         }
     }
 
@@ -607,39 +626,23 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     /**
-     * Ajay 2026-12-13: the new bar look (black 100%->70% bar, gray pill, icons 19sdp) is used on
-     * every tab EXCEPT Clips (Reels). On the Clips page the bar keeps its look from before
-     * PR 140: solid #262626 bar, dark pill 34x22sdp, icons/avatar 16sdp, ring 22sdp, dot 5sdp.
+     * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
+     * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
+     * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
+     * bottom of the screen: one flat black area, no capsule shape (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 
     private fun applyNavBarStyle(reelsPage: Boolean) {
         if (navReelsStyleApplied == reelsPage) return
         navReelsStyleApplied = reelsPage
-        val res = resources
-        fun dim(id: Int) = res.getDimensionPixelSize(id)
-        val icon = dim(if (reelsPage) com.intuit.sdp.R.dimen._16sdp else com.intuit.sdp.R.dimen._19sdp)
-        val pillW = dim(if (reelsPage) com.intuit.sdp.R.dimen._34sdp else com.intuit.sdp.R.dimen._40sdp)
-        val pillH = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._25sdp)
-        val ring = dim(if (reelsPage) com.intuit.sdp.R.dimen._22sdp else com.intuit.sdp.R.dimen._23sdp)
-        val frame = dim(if (reelsPage) com.intuit.sdp.R.dimen._18sdp else com.intuit.sdp.R.dimen._21sdp)
-        val dot = dim(if (reelsPage) com.intuit.sdp.R.dimen._5sdp else com.intuit.sdp.R.dimen._6sdp)
+        // Ajay 2026-12-14: on Clips the curved capsule must not show at all, not even its edge.
+        // The capsule has no background there; the whole bottom is the flat black strip
+        // (navGlassStrip) under it. Icons and the gray selected pill are unchanged.
         binding.clTabsContainer.setBackgroundResource(
-            if (reelsPage) R.drawable.bg_nav_floating_solid_reels else R.drawable.bg_nav_floating_glass
+            if (reelsPage) android.R.color.transparent else R.drawable.bg_nav_floating_glass
         )
-        val pillBg = if (reelsPage) R.drawable.bg_nav_selected_pill_reels else R.drawable.bg_nav_selected_pill
-        listOf(binding.navPillHome, binding.navPillChat, binding.navPillReels,
-            binding.navPillSearch, binding.navPillProfile).forEach { pill ->
-            pill.setBackgroundResource(pillBg)
-            pill.updateLayoutParams<ViewGroup.LayoutParams> { width = pillW; height = pillH }
-        }
-        listOf(binding.ivNavHome, binding.ivNavChat, binding.imgBtn, binding.ivNavSearch,
-            binding.ivNavProfile).forEach { iv ->
-            iv.updateLayoutParams<ViewGroup.LayoutParams> { width = icon; height = icon }
-        }
-        binding.navProfileRing.updateLayoutParams<ViewGroup.LayoutParams> { width = ring; height = ring }
-        binding.navProfileFrame.updateLayoutParams<ViewGroup.LayoutParams> { width = frame; height = frame }
-        binding.onlineStatusImage.updateLayoutParams<ViewGroup.LayoutParams> { width = dot; height = dot }
+        updateNavBarSpacer()
     }
 
     private fun navigationMenuClickListener() {

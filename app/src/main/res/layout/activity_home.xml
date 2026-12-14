@@ -56,10 +56,12 @@
                      Height 38sdp (~50dp, Instagram's bar height; was 48sdp = 62dp, too tall),
                      icons 19sdp (20% bigger, Ajay 2026-12-13), selected GRAY pill 40x25sdp, profile ring 23sdp. 15sdp (20dp) from the left and right screen edges,
                      floats 6sdp (8dp) above the phone's own buttons / gesture handle, fully
-                     round ends. Background (Ajay 2026-12-13) = BLACK, 100% at the top fading to 70% at the
-                     bottom (bg_nav_floating_glass), so the page shows through a little at the bottom.
+                     round ends. Background (Ajay 2026-12-14) = SOLID BLACK (bg_nav_floating_glass).
                      It never hides on scroll.
-                     The strip behind the system buttons is still navGlassStrip. -->
+                     Same bar, buttons and sizes on every tab, Clips included.
+                     Under it navGlassStrip fades from 100% transparent at the capsule top to 70%
+                     transparent at the screen bottom (bg_nav_base_fade). On Clips navGlassStrip
+                     makes the whole bottom flat black and the capsule has no background. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"
@@ -269,10 +271,10 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Ajay 2026-12-12: fixed glass strip behind the phone's own buttons (70% black,
-                 nav-bar height, set in HomeActivity.updateNavBarSpacer). It never moves: when the
-                 tabs hide on scroll they slide down behind it and fade out, so only this strip
-                 is left over the system buttons. Not clickable. -->
+            <!-- Fixed strip at the bottom of the screen (height + background set in
+                 HomeActivity.updateNavBarSpacer). Ajay 2026-12-14: on tab pages it runs from the
+                 top of the tab capsule to the bottom of the screen and sits UNDER the capsule
+                 (elevation 5sdp < clBottomBar 6sdp, > page 3sdp). Not clickable. -->
             <View
                 android:id="@+id/navGlassStrip"
                 android:layout_width="match_parent"
@@ -281,7 +283,7 @@
                 android:clickable="false"
                 android:focusable="false"
                 android:importantForAccessibility="no"
-                android:elevation="@dimen/_7sdp"
+                android:elevation="@dimen/_5sdp"
                 android:outlineProvider="none"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

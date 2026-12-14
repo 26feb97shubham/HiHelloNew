@@ -31,6 +31,8 @@ class SideOptionsAdapter(
     var commentsCount: Int,
     /** The clip, for the Repost sheet (null = repost does nothing). */
     private val repostTarget: com.app.hihlo.ui.repost.RepostSheet.Target? = null,
+    /** The clip model: repost state + count live here so they survive scrolling. */
+    private val repostReel: com.app.hihlo.model.reel.response.Reel? = null,
     private val getSelected: (Int) -> Unit,
 ): RecyclerView.Adapter<SideOptionsAdapter.ViewHolder>() {
     inner class ViewHolder(val binding:AdapterReelsSideOptionsBinding):RecyclerView.ViewHolder(binding.root)
@@ -60,9 +62,9 @@ class SideOptionsAdapter(
                     count.text = RTVariable.formatCount(commentsCount)
                 }
                 REEL_SIDE_ROW_REPOST -> {
-                    // No repost API yet: the count is 1 when you reposted it on this phone.
+                    // Server count when the feed sends it, else 1 if you reposted it.
                     count.visibility = View.VISIBLE
-                    count.text = RTVariable.formatCount(if (isRepostedHere(root.context)) 1 else 0)
+                    count.text = RTVariable.formatCount(repostCountHere(root.context))
                 }
                 else -> count.visibility = View.GONE
             }
@@ -75,7 +77,27 @@ class SideOptionsAdapter(
                         root.setOnClickListener(null)
                     } else {
                         root.setOnClickListener {
-                            com.app.hihlo.ui.repost.RepostSheet.show(root.context, target) {
+                            val ctx = root.context
+                            val reel = repostReel
+                            com.app.hihlo.ui.repost.RepostSheet.show(
+                                ctx,
+                                target.copy(alreadyReposted = isRepostedHere(ctx)),
+                                onServer = { res ->
+                                    // The store already holds the final state (server's, or
+                                    // the old one after a failure); the rebind's
+                                    // isRepostedHere() moves the clip model + count to it.
+                                    if (res.ok && res.count != null) reel?.repostsCount = res.count
+                                    notifyDataSetChanged()
+                                }
+                            ) { reposted ->
+                                if (reel != null) {
+                                    val was = reel.isReposted == 1
+                                    reel.isReposted = if (reposted) 1 else 0
+                                    val c = reel.repostsCount
+                                    if (c != null && was != reposted) {
+                                        reel.repostsCount = (c + if (reposted) 1 else -1).coerceAtLeast(0)
+                                    }
+                                }
                                 // Rebind (same holders) and spin the icon into its new state.
                                 pendingRepostAnimation = true
                                 notifyDataSetChanged()
@@ -164,9 +186,24 @@ class SideOptionsAdapter(
             }
         }
     }
+    /** This session's own tap, then the feed's isReposted, then this phone's store. */
     private fun isRepostedHere(context: android.content.Context): Boolean {
         val t = repostTarget ?: return false
-        return com.app.hihlo.ui.repost.RepostSheet.isRepostedLocally(context, t.kind, t.id)
+        val key = com.app.hihlo.ui.repost.RepostStore.key(t.kind, t.id)
+        val reel = repostReel
+        val cur = reel?.isReposted
+        val resolved = com.app.hihlo.ui.repost.RepostStore.resolve(context, key, cur)
+        if (reel != null && cur != null && (cur == 1) != resolved) {
+            // Clip loaded before a repost / undo on another screen: fix its count too.
+            reel.repostsCount?.let { reel.repostsCount = (it + if (resolved) 1 else -1).coerceAtLeast(0) }
+        }
+        if (reel != null) reel.isReposted = if (resolved) 1 else 0
+        return resolved
+    }
+
+    private fun repostCountHere(context: android.content.Context): Int {
+        val reposted = isRepostedHere(context) // first: it may correct the clip's count
+        return repostReel?.repostsCount ?: if (reposted) 1 else 0
     }
 
     fun update(updatedLikeStatus: Int, newLikeCount: Int? = null) {

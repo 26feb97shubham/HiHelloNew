@@ -29,5 +29,10 @@ data class Reel(
     var likesCount: Int,
     val status: String,
     val updatedAt: String,
-    var lastPlaybackPosition: Long = 0L
+    var lastPlaybackPosition: Long = 0L,
+    // Repost (toggle-repost API, 2026-12-14). Null = the feed doesn't send it yet.
+    @SerializedName("isReposted", alternate = ["is_reposted"])
+    var isReposted: Int? = null,
+    @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
+    var repostsCount: Int? = null,
 ): Parcelable

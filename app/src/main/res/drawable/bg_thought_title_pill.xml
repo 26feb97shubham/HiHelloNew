@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Thought" title pill above the full Thought card (Ajay 2026-12-14): the same pill as the Home
+     Hihlo logo pill (bg_home_logo_pill_glass: 16sdp corners, 0.8dp #12FFFFFF edge), but filled
+     with the Thought card gradient (bg_thought_body). The text inside stays plain white. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="225"
+        android:centerColor="#FF080E1C"
+        android:endColor="#FF03060C"
+        android:startColor="#FF0B1D3E"
+        android:type="linear" />
+    <corners android:radius="@dimen/_16sdp" />
+    <stroke android:width="0.8dp" android:color="#12FFFFFF" />
+</shape>

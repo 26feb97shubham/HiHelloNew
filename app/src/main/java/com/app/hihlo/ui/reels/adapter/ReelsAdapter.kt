@@ -178,6 +178,10 @@ class ReelAdapter(
                 } else {
                     currentResizeMode
                 }
+                // Rotated before the size was known: resize the box to the real video now.
+                if (isRotated && videoSize.width > 0 && videoSize.height > 0) {
+                    setRotatedInternal(true, animated = false)
+                }
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     applyFixedWidth(reelImageView)
                 }
@@ -894,18 +898,20 @@ class ReelAdapter(
                 }
                 isRotated = true
                 playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
-                lp.width = h
-                lp.height = w
+                val box = rotatedBox(w, h)
+                lp.width = box.width
+                lp.height = box.height
                 lp.gravity = android.view.Gravity.CENTER
                 playerView.layoutParams = lp
                 if (animated) {
-                    // Start as the unrotated box shrunk to the screen width, then turn + grow.
-                    val start = w.toFloat() / h.toFloat()
+                    // Start unrotated at the width the video had on screen, then turn + grow.
+                    val start = (w.toFloat() / box.width.toFloat()).coerceAtMost(1f)
                     playerView.rotation = 0f
+                    playerView.translationY = 0f
                     playerView.scaleX = start
                     playerView.scaleY = start
                     playerView.animate()
-                        .rotation(90f).scaleX(1f).scaleY(1f)
+                        .rotation(90f).scaleX(1f).scaleY(1f).translationY(box.shiftY)
                         .setDuration(300)
                         .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
                         .start()
@@ -913,10 +919,11 @@ class ReelAdapter(
                     playerView.rotation = 90f
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
+                    playerView.translationY = box.shiftY
                 }
             } else {
                 isRotated = false
-                if (playerView.rotation == 0f &&
+                if (playerView.rotation == 0f && playerView.translationY == 0f &&
                     lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
                     lp.height == ViewGroup.LayoutParams.MATCH_PARENT
                 ) {
@@ -929,6 +936,7 @@ class ReelAdapter(
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT
                     playerView.layoutParams = lp
                     playerView.rotation = 0f
+                    playerView.translationY = 0f
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
                     playerView.resizeMode = currentResizeMode
@@ -936,7 +944,7 @@ class ReelAdapter(
                 if (animated && w > 0 && h > 0) {
                     val end = w.toFloat() / h.toFloat()
                     playerView.animate()
-                        .rotation(0f).scaleX(end).scaleY(end)
+                        .rotation(0f).scaleX(end).scaleY(end).translationY(0f)
                         .setDuration(260)
                         .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
                         .withEndAction { restore() }
@@ -945,6 +953,45 @@ class ReelAdapter(
                     restore()
                 }
             }
+        }
+
+        private class RotatedBox(val width: Int, val height: Int, val shiftY: Float)
+
+        /**
+         * Size of the player box for the rotated clip (Ajay 2026-12-14: after rotating, the
+         * WHOLE video must show, as big as possible).
+         *
+         * Why it was cut before: ReelsFragment's player listener set RESIZE_MODE_ZOOM on every
+         * video size change (first frame, each HLS quality switch), overriding FIT on the
+         * rotated clip, so ZOOM cropped the turned video (fixed there: skipped when rotated).
+         * Also the box was simply screen-height x screen-width, centred in the whole card,
+         * which runs up under the status bar, and never matched the video's own shape.
+         *
+         * Now: take the video's real shape (videoSize incl. pixel ratio), turn it 90 degrees and fit it inside the part of the card that
+         * is actually visible (below the status bar, above the strip under the video):
+         * scale = min(visibleW / videoH, visibleH / videoW). The box gets exactly that size
+         * (before the turn: width = videoW * scale, height = videoH * scale), so FIT has
+         * nothing to crop, and it is moved down so it is centred in the visible part.
+         *   Card 392x780dp, status bar 24dp -> visible 392x756.
+         *   16:9 landscape 1920x1080: turned it is 1080 wide x 1920 tall,
+         *     scale = min(392/1080, 756/1920) = 0.363 -> 392 wide x 697 tall, whole video.
+         *   9:16 portrait 1080x1920: turned it is 1920 wide x 1080 tall,
+         *     scale = min(392/1920, 756/1080) = 0.204 -> 392 wide x 220 tall, whole video.
+         * Unknown video size (not loaded yet): falls back to the visible area, FIT inside it.
+         */
+        private fun rotatedBox(w: Int, h: Int): RotatedBox {
+            val top = systemStatusBarHeight.coerceIn(0, h / 4)
+            val visH = (h - top).coerceAtLeast(1)
+            val vs = exoPlayer.videoSize
+            val vw = vs.width * (if (vs.pixelWidthHeightRatio > 0f) vs.pixelWidthHeightRatio else 1f)
+            val vh = vs.height.toFloat()
+            val shiftY = top / 2f
+            if (vw <= 0f || vh <= 0f) return RotatedBox(visH, w, shiftY)
+            // Turned 90 degrees, the video is vh wide and vw tall on screen.
+            val scale = minOf(w / vh, visH / vw)
+            val bw = (vw * scale).toInt().coerceAtLeast(1)
+            val bh = (vh * scale).toInt().coerceAtLeast(1)
+            return RotatedBox(bw, bh, shiftY)
         }
 
         fun attachPlayer() {
@@ -967,6 +1014,8 @@ class ReelAdapter(
         }
 
         fun showThumbnail() {
+            // The cover isn't turned with the video; don't lay it over a rotated clip.
+            if (isRotated) return
             reelImageView.animate().cancel()
             applyFixedWidth(reelImageView)
             reelImageView.alpha = 1f

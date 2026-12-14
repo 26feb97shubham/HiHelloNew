@@ -15,6 +15,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import android.widget.TextView
 import com.app.hihlo.R
 import com.app.hihlo.base.BaseFragment
 import com.app.hihlo.databinding.FragmentFollowersBinding
@@ -51,7 +53,16 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
     private val args: FollowersFragmentArgs by navArgs()
     private val viewModel: FollowersViewModel by viewModels()
     private val viewModel5: HomeViewModel by viewModels()
-    private lateinit var adapterFollowers: AdapterFollowers
+    // Swipe tabs (Ajay 2026-12-14): one adapter + page per tab, both loaded.
+    private lateinit var followersAdapter: AdapterFollowers
+    private lateinit var followingAdapter: AdapterFollowers
+    /** The adapter of the tab on screen. */
+    private val adapterFollowers: AdapterFollowers
+        get() = if (screenCheck == "following") followingAdapter else followersAdapter
+    private fun bothAdapters() = listOf(followersAdapter, followingAdapter)
+    /** Page views by position (0 = Followers, 1 = Following), once created. */
+    private val pages = arrayOfNulls<View>(2)
+    private fun page(tab: String): View? = pages[if (tab == "following") 1 else 0]
     private var myStoryData: MyStory = MyStory()
     private var allStory: List<Story>? = null
 
@@ -77,8 +88,8 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         updateTabs()
         setUI()
 
-        // ── Pull-to-refresh ───────────────────────────────────────────────
-        binding.swipeRefresh.setOnRefreshListener { setUI() }
+        // ── Pull-to-refresh: set on each page in loadRcv ───────────────────
+        applyEdgeToEdge()
         // ─────────────────────────────────────────────────────────────────
     }
 
@@ -112,7 +123,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 )
                 if (response.status == 1 && response.code == 200) {
                     viewModel5.stories = response.payload.stories
-                    adapterFollowers.updateStories(viewModel5.stories)
+                    bothAdapters().forEach { it.updateStories(viewModel5.stories) }
                 } else {
                     Toast.makeText(requireContext(), response.message ?: "Failed", Toast.LENGTH_SHORT).show()
                 }
@@ -148,17 +159,54 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         loadRcv()
     }
 
+    /**
+     * Ajay 2026-12-14: the list runs the full height down to the phone's nav buttons (it used to
+     * stop with a gap above them). Root no longer fits system windows: the status bar is top
+     * padding, the list gets bottom padding = nav bar height (+4sdp) so the last row can scroll
+     * fully above the buttons, and a solid black strip sits behind the buttons.
+     */
+    private var listBottomPad = 0
+
+    private fun applyEdgeToEdge() {
+        val root = binding.root
+        val apply = { insets: androidx.core.view.WindowInsetsCompat ->
+            val b = _binding
+            if (b != null) {
+                val statusH = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+                val navH = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                // Only the part of the bars this page actually sits under (0 if the host already
+                // keeps the page clear of them).
+                val decorH = activity?.window?.decorView?.height ?: 0
+                val loc = IntArray(2)
+                b.root.getLocationInWindow(loc)
+                val status = if (b.root.height > 0) (statusH - loc[1]).coerceIn(0, statusH) else statusH
+                val nav = if (b.root.height > 0 && decorH > 0)
+                    (loc[1] + b.root.height - (decorH - navH)).coerceIn(0, navH) else navH
+                if (b.root.paddingTop != status) b.root.setPadding(b.root.paddingLeft, status, b.root.paddingRight, 0)
+                if (b.navBarStrip.layoutParams.height != nav) {
+                    b.navBarStrip.layoutParams = b.navBarStrip.layoutParams.also { it.height = nav }
+                }
+                listBottomPad = nav + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+                pages.filterNotNull().forEach { pg ->
+                    val rv = pg.findViewById<RecyclerView>(R.id.pageRecycler)
+                    if (rv.paddingBottom != listBottomPad) rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, listBottomPad)
+                }
+            }
+        }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets -> apply(insets); insets }
+        // Also read them from the window, in case the page never gets the callback.
+        root.post {
+            val decor = activity?.window?.decorView ?: return@post
+            androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.let(apply)
+        }
+    }
+
     private var followersCount: Int? = null
     private var followingCount: Int? = null
 
     private fun switchTab(tab: String) {
-        if (tab == screenCheck) return
-        screenCheck = tab
-        adapterFollowers.from = screenCheck
-        adapterFollowers.setData(listOf())
-        binding.noDataFoundPlaceholder.isVisible = false
-        updateTabs()
-        setUI()
+        val index = if (tab == "following") 1 else 0
+        if (binding.followersPager.currentItem != index) binding.followersPager.setCurrentItem(index, true)
     }
 
     /** "9 Followers" / "14 Following"; selected tab white with magenta underline, other grey. */
@@ -166,18 +214,80 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         val b = _binding ?: return
         b.tabFollowersText.text = followersCount?.let { "$it Followers" } ?: "Followers"
         b.tabFollowingText.text = followingCount?.let { "$it Following" } ?: "Following"
-        val onFollowers = screenCheck != "following"
-        b.tabFollowersText.setTextColor(if (onFollowers) Color.WHITE else TAB_GREY)
-        b.tabFollowingText.setTextColor(if (onFollowers) TAB_GREY else Color.WHITE)
-        b.tabFollowersLine.visibility = if (onFollowers) View.VISIBLE else View.INVISIBLE
-        b.tabFollowingLine.visibility = if (onFollowers) View.INVISIBLE else View.VISIBLE
+        showTabProgress(if (screenCheck == "following") 1f else 0f)
     }
+
+    /**
+     * Tab look for a pager position 0..1 (0 = Followers, 1 = Following): the magenta underline
+     * slides under the tabs with the finger and the titles fade between white and grey.
+     */
+    private fun showTabProgress(progress: Float) {
+        val b = _binding ?: return
+        if (b.tabFollowers.width == 0) {
+            b.tabFollowers.post { showTabProgress(progress) }
+            return
+        }
+        val p = progress.coerceIn(0f, 1f)
+        val evaluator = android.animation.ArgbEvaluator()
+        b.tabFollowersText.setTextColor(evaluator.evaluate(p, Color.WHITE, TAB_GREY) as Int)
+        b.tabFollowingText.setTextColor(evaluator.evaluate(p, TAB_GREY, Color.WHITE) as Int)
+        b.tabFollowersLine.visibility = View.VISIBLE
+        b.tabFollowingLine.visibility = View.INVISIBLE
+        b.tabFollowersLine.translationX = p * b.tabFollowers.width
+    }
+
     private fun loadRcv(){
-        binding.followersRecycler.layoutManager = LinearLayoutManager(requireActivity(),LinearLayoutManager.VERTICAL,false)
-        adapterFollowers = AdapterFollowers(isMyProfile, ::getSelectedUser)
-        adapterFollowers.from = screenCheck
-        binding.followersRecycler.adapter = adapterFollowers
+        followersAdapter = AdapterFollowers(isMyProfile, ::getSelectedUser).apply { from = "followers" }
+        followingAdapter = AdapterFollowers(isMyProfile, ::getSelectedUser).apply { from = "following" }
+        val pager = binding.followersPager
+        pager.offscreenPageLimit = 1
+        pager.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = 2
+            override fun getItemViewType(position: Int) = position
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val v = android.view.LayoutInflater.from(parent.context)
+                    .inflate(R.layout.item_followers_page, parent, false)
+                v.layoutParams = RecyclerView.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+                val rv = v.findViewById<RecyclerView>(R.id.pageRecycler)
+                rv.layoutManager = LinearLayoutManager(parent.context, LinearLayoutManager.VERTICAL, false)
+                rv.adapter = if (viewType == 1) followingAdapter else followersAdapter
+                if (listBottomPad > 0) rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, listBottomPad)
+                v.findViewById<com.scwang.smart.refresh.layout.SmartRefreshLayout>(R.id.pageRefresh)
+                    .setOnRefreshListener { loadList(if (viewType == 1) "following" else "followers") }
+                pages[viewType] = v
+                // Show what already arrived for this page.
+                applyPlaceholder(if (viewType == 1) "following" else "followers")
+                return object : RecyclerView.ViewHolder(v) {}
+            }
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {}
+        }
+        pager.setCurrentItem(if (screenCheck == "following") 1 else 0, false)
+        pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                showTabProgress(position + positionOffset)
+            }
+            override fun onPageSelected(position: Int) {
+                screenCheck = if (position == 1) "following" else "followers"
+                showTabProgress(position.toFloat())
+            }
+        })
     }
+
+    /** Empty text per page: "No Followers" / "No Following" once that list came back empty. */
+    private val loaded = mutableMapOf<String, Boolean>()
+    private fun applyPlaceholder(tab: String) {
+        val pg = page(tab) ?: return
+        val empty = loaded[tab] == true && (if (tab == "following") followingAdapter else followersAdapter).itemCount == 0
+        pg.findViewById<TextView>(R.id.pagePlaceholder).apply {
+            text = if (tab == "following") "No Following" else "No Followers"
+            isVisible = empty
+        }
+    }
+    private fun finishRefresh(tab: String) {
+        page(tab)?.findViewById<com.scwang.smart.refresh.layout.SmartRefreshLayout>(R.id.pageRefresh)?.finishRefresh()
+    }
+
     private fun getSelectedUser(userId: Int, isFollowing: Int, click: Int, view: View, followingUser: Following? = null) {
         val targetUsername = followingUser?.userDetails?.username ?: followingUser?.userDetails?.name
         val targetProfilePic = followingUser?.userDetails?.profile_image
@@ -215,14 +325,14 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             2 -> {
                 // Swap to "Following" at once (Instagram style), then call the API.
                 if (!pendingFollow.add(userId)) return
-                adapterFollowers.setFollowState(userId, true)
+                bothAdapters().forEach { it.setFollowState(userId, true) }
                 getSendFollow(userId.toString())
             }
             3 -> {
                 if (userId in pendingFollow) return
                 UnfollowUserDialog.show(requireContext(), targetUsername, targetProfilePic) {
                     if (!pendingFollow.add(userId)) return@show
-                    adapterFollowers.setFollowState(userId, false)
+                    bothAdapters().forEach { it.setFollowState(userId, false) }
                     getSendUnFollow(userId.toString())
                 }
             }
@@ -329,41 +439,29 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             pendingFollow.remove(id)
             if (_binding == null) return@launch
             if (!ok) {
-                adapterFollowers.setFollowState(id, !follow)
+                bothAdapters().forEach { it.setFollowState(id, !follow) }
                 Toast.makeText(requireContext(), message ?: "Failed", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
+    /** Loads both tabs' lists (both pages are swipeable), plus stories. */
     private fun setUI() {
-        binding.apply {
-            if (isMyProfile=="1"){
-                when(screenCheck){
-                    "followers"->{
-//                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
-                        viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "true", other = "", otherUserId = "")
-                    }
-                    "following"->{
-//                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
-                        viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "true", other = "", otherUserId = "")
-                    }
-                }
-            }else{
-                when(screenCheck){
-                    "followers"->{
-                        Log.e("IDID", "IDID>>>> "+userId)
-//                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
-                        viewModel.hitFollowersDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                    }
-                    "following"->{
-                        Log.e("IDID", "IDID>>>> "+userId)
-//                    binding.followersRecycler.adapter = AdapterFollowers(listOf(), screenCheck)
-                        viewModel.hitFollowingListDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, self = "", other = "true", otherUserId = userId)
-                    }
-                }
-            }
-            viewModel5.hitHomeDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "1", "10", "0")
-            viewModel6.hitStatusDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "0")
+        loadList("followers")
+        loadList("following")
+        viewModel5.hitHomeDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "1", "10", "0")
+        viewModel6.hitStatusDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "0")
+    }
+
+    private fun loadList(tab: String) {
+        val token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+        val self = if (isMyProfile == "1") "true" else ""
+        val other = if (isMyProfile == "1") "" else "true"
+        val other_id = if (isMyProfile == "1") "" else userId
+        if (tab == "following") {
+            viewModel.hitFollowingListDataApi(token, self = self, other = other, otherUserId = other_id)
+        } else {
+            viewModel.hitFollowersDataApi(token, self = self, other = other, otherUserId = other_id)
         }
     }
     private fun setObserver() {
@@ -373,18 +471,11 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     Log.e("TAG", "Following List success 1: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         if (it.data.code == 200){
-                            if (screenCheck == "followers") {
-                                followersCount = it.data.payload.followersList.size
-                                updateTabs()
-                            }
-                            if (it.data.payload.followersList.isEmpty()){
-                                binding.noDataFoundPlaceholder.text = "No Followers"
-                                binding.noDataFoundPlaceholder.isVisible=true
-                                adapterFollowers.setData(listOf())
-                            }else{
-                                binding.noDataFoundPlaceholder.isVisible=false
-                                adapterFollowers.setData(it.data.payload.followersList)
-                            }
+                            followersCount = it.data.payload.followersList.size
+                            updateTabs()
+                            followersAdapter.setData(it.data.payload.followersList)
+                            loaded["followers"] = true
+                            applyPlaceholder("followers")
                            // binding.followersRecycler.adapter = AdapterFollowers(it.data.payload.followersList, screenCheck)
                         }else{
                             Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
@@ -393,7 +484,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }
                     ProcessDialog.dismissDialog(true)
-                    binding.swipeRefresh.finishRefresh()
+                    finishRefresh("followers")
                 }
                 Status.LOADING -> {
                     ProcessDialog.showDialog(requireContext(), true)
@@ -401,7 +492,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
                     ProcessDialog.dismissDialog(true)
-                    binding.swipeRefresh.finishRefresh()
+                    finishRefresh("followers")
                 }
             }
         }
@@ -411,18 +502,11 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     Log.e("TAG", "Following List success 2: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         if (it.data.code == 200){
-                            if (screenCheck == "following") {
-                                followingCount = it.data.payload.followingList.size
-                                updateTabs()
-                            }
-                            if (it.data.payload.followingList.isEmpty()){
-                                binding.noDataFoundPlaceholder.text = "No Following"
-                                binding.noDataFoundPlaceholder.isVisible=true
-                                adapterFollowers.setData(listOf())
-                            }else{
-                                binding.noDataFoundPlaceholder.isVisible=false
-                                adapterFollowers.setData(it.data.payload.followingList)
-                            }
+                            followingCount = it.data.payload.followingList.size
+                            updateTabs()
+                            followingAdapter.setData(it.data.payload.followingList)
+                            loaded["following"] = true
+                            applyPlaceholder("following")
                            // binding.followersRecycler.adapter = AdapterFollowers(it.data.payload.followingList, screenCheck)
                         }else{
                             Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
@@ -431,7 +515,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }
                     ProcessDialog.dismissDialog(true)
-                    binding.swipeRefresh.finishRefresh()
+                    finishRefresh("following")
                 }
                 Status.LOADING -> {
                     ProcessDialog.showDialog(requireContext(), true)
@@ -439,7 +523,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
                     ProcessDialog.dismissDialog(true)
-                    binding.swipeRefresh.finishRefresh()
+                    finishRefresh("following")
                 }
             }
         }
@@ -538,7 +622,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                             allStory = it.data.payload.stories
                             Log.e("TAG", "Home success: ${myStoryData}")
                             Log.e("TAG", "Home success: ${allStory}")
-                            adapterFollowers?.addStory(listOf(it.data.payload.my_story ?: MyStory()), it.data.payload.stories)
+                            bothAdapters().forEach { a -> a.addStory(listOf(it.data.payload.my_story ?: MyStory()), it.data.payload.stories) }
                         }else{
                         }
                     }else{

@@ -17,6 +17,7 @@ import com.app.hihlo.model.get_profile.UserDetails
 import com.app.hihlo.ui.profile.adapter.BeniftsAdapter
 import com.app.hihlo.ui.profile.become_creater.view_model.CreatorsBenefitsViewModel
 import com.app.hihlo.utils.network_utils.ProcessDialog
+import com.app.hihlo.utils.padForSystemBars
 import com.app.hihlo.utils.network_utils.Status
 import com.google.gson.Gson
 import kotlin.getValue
@@ -51,6 +52,9 @@ class BenifitsOfCreatersFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         binding = FragmentBenifitsOfCreatersBinding.inflate(layoutInflater)
+        // Edge-to-edge: keep the header below the status bar and Cancel above the nav bar
+        // (Ajay 2026-12-14: header and back button were cut at the top).
+        binding.root.padForSystemBars()
         initViews()
         return binding.root
     }

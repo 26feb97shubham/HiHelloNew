@@ -39,7 +39,7 @@
             android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:textColor="@color/white"
-            android:textSize="12.5sp" />
+            android:textSize="13.1sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvFeedSubtitle"
@@ -51,7 +51,7 @@
             android:maxLines="1"
             android:includeFontPadding="false"
             android:textColor="#C4C4CA"
-            android:textSize="13sp" />
+            android:textSize="12.35sp" />
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatImageView

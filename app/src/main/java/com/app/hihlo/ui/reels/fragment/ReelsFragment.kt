@@ -741,9 +741,12 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
 
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
-                getActiveHolder()?.playerView?.let { pv ->
-                    pv.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                }
+                val holder = getActiveHolder() ?: return
+                // A rotated clip must stay FIT (whole video). This listener used to force ZOOM on
+                // every size change (first frame, and each HLS quality switch), which cropped
+                // the rotated video (Ajay 2026-12-14).
+                if (holder.isRotated) return
+                holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             }
 
             override fun onRenderedFirstFrame() {

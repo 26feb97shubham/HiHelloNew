@@ -119,5 +119,13 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone" />
+
+        <!-- Verification Successful page (Ajay screenshot 2026-12-15); shown instead of verifiedLayout. -->
+        <include
+            android:id="@+id/successScreen"
+            layout="@layout/layout_verification_success"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

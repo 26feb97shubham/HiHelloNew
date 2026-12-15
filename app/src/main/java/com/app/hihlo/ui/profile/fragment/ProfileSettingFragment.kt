@@ -511,7 +511,7 @@ class ProfileSettingFragment : Fragment() {
                                 setCreatorStatus("No request")
                             } else {
                                 when (payload.status) {
-                                    "1" -> setCreatorStatus("Accepted")  // Approved
+                                    "1" -> setCreatorStatus("Accepted", verifiedAt = payload.updated_at)  // Approved
                                     "2" -> setCreatorStatus("Rejected", payload.reject_reason)
                                     "3" -> setCreatorStatus("Pending", requestedAt = payload.created_at)
                                     else -> setCreatorStatus("No request")
@@ -602,7 +602,7 @@ class ProfileSettingFragment : Fragment() {
 //        }
 //    }
 
-    private fun setCreatorStatus(creatorStatus: String?, rejectReason: String? = null, requestedAt: String? = null) {
+    private fun setCreatorStatus(creatorStatus: String?, rejectReason: String? = null, requestedAt: String? = null, verifiedAt: String? = null) {
         binding.apply {
             when (creatorStatus) {
                 "Accepted" -> {
@@ -613,11 +613,23 @@ class ProfileSettingFragment : Fragment() {
                             homeActivity.closeSettingsDrawer()
                         }
 
+                        // Verification Successful page: approval date + this profile for the preview card.
+                        val me = userDetailsMain
                         try {
-                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment("Accepted"))
+                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment(
+                                "Accepted",
+                                verifiedAt = verifiedAt,
+                                profileName = me?.name,
+                                profileUsername = me?.username,
+                                profileImage = me?.profile_image
+                            ))
                         } catch (e: Exception) {
                             val bundle = Bundle().apply {
                                 putString("status", "Accepted")
+                                putString("verifiedAt", verifiedAt)
+                                putString("profileName", me?.name)
+                                putString("profileUsername", me?.username)
+                                putString("profileImage", me?.profile_image)
                             }
 
                             (activity as? HomeActivity)?.getNavController()?.navigate(R.id.becomeCreatorStatusFragment, bundle)

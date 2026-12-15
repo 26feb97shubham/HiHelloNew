@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Transaction History filter chip (Ajay reference 2026-12-14). Selected look set in code. -->
+    <!-- Transaction History filter chip (Ajay reference 2026-12-14; bigger per his 2026-12-15 shot).
+         Selected look set in code; the row is stretched to the card edges in code. -->
     <style name="TxnChip">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">@dimen/_21sdp</item>
-        <item name="android:layout_marginEnd">@dimen/_5sdp</item>
+        <item name="android:layout_height">@dimen/_29sdp</item>
+        <item name="android:layout_marginEnd">@dimen/_4sdp</item>
         <item name="android:paddingStart">@dimen/_10sdp</item>
         <item name="android:paddingEnd">@dimen/_10sdp</item>
         <item name="android:gravity">center</item>

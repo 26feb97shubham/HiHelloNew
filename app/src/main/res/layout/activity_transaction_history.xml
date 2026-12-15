@@ -9,7 +9,8 @@
 
     <!--
         Transaction History (Ajay reference 2026-12-14): ringed back button + centred title,
-        Received / Sent / Purchased summary card, filter chips, then date groups of rows.
+        Received / Sent / Purchased summary card, filter chips (All, Received, Sent, Withdrawal,
+        Purchased; edge to edge, Ajay 2026-12-15), then date groups of rows.
         Opened from the Wallet screen's History button and "See all".
     -->
     <LinearLayout
@@ -88,15 +89,17 @@
 
         <!-- Filter chips -->
         <HorizontalScrollView
+            android:id="@+id/chipScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_14sdp"
+            android:layout_marginTop="@dimen/_10sdp"
             android:clipToPadding="false"
             android:overScrollMode="never"
             android:paddingHorizontal="@dimen/_11sdp"
             android:scrollbars="none">
 
             <LinearLayout
+                android:id="@+id/chipRow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -117,8 +120,14 @@
                     android:text="Sent" />
 
                 <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/chipWithdrawal"
+                    style="@style/TxnChip"
+                    android:text="Withdrawal" />
+
+                <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/chipPurchased"
                     style="@style/TxnChip"
+                    android:layout_marginEnd="0dp"
                     android:text="Purchased" />
             </LinearLayout>
         </HorizontalScrollView>
@@ -132,7 +141,7 @@
                 android:id="@+id/rvTransactions"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginTop="@dimen/_7sdp"
+                android:layout_marginTop="0dp"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
                 android:paddingBottom="@dimen/_40sdp"

@@ -173,7 +173,7 @@ class ProfileSettingFragment : Fragment() {
 
     /**
      * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
-     * page is not built yet (My Interests, Earnings,
+     * page is not built yet (My Interests,
      * Safety Center, Hihlo Plus) show a "coming soon" message.
      */
     private fun setUpRows() {
@@ -209,7 +209,9 @@ class ProfileSettingFragment : Fragment() {
         b.rowWallet.llValue.isVisible = true
         b.rowWallet.tvValue.text = "--"
         drawerRow(b.rowBuyCoins, R.drawable.ic_sd_buy_coins, "Buy Coins", isNew = true) { openWallet() }
-        drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) { comingSoon("Earnings") }
+        drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) {
+            navigateTo(R.id.earningsFragment)
+        }
         drawerRow(b.rowWalletHistory, R.drawable.ic_sd_wallet_history, "Wallet History") {
             startActivity(Intent(requireActivity(), TransactionHistoryActivity::class.java))
         }

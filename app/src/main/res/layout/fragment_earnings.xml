@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Earnings page (Settings drawer > Earnings), built to Ajay's screenshot (2026-12-15).
+    Measured on his 738px-wide shot: 1sdp = 2.46px, 2.02px per sp. Text widths checked against the shot.
+    Status bar / nav bar padding is added on the root in code (SystemBarPadding.kt).
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.earnings.EarningsFragment">
+
+        <!-- Header: ringed round back button + centred title (same family as Call Settings) -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_27sdp"
+            android:layout_marginTop="@dimen/_6sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_27sdp"
+                android:layout_height="@dimen/_27sdp"
+                android:layout_marginStart="@dimen/_10sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Earnings"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+        </FrameLayout>
+
+        <!-- Period chips: share the row from card edge to card edge, selected = blue gradient -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_25sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chipToday"
+                style="@style/EarningsChip"
+                android:text="Today" />
+
+            <TextView
+                android:id="@+id/chipWeek"
+                style="@style/EarningsChip"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:text="This week" />
+
+            <TextView
+                android:id="@+id/chipMonth"
+                style="@style/EarningsChip"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:text="This month" />
+
+            <TextView
+                android:id="@+id/chipAll"
+                style="@style/EarningsChip"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:text="All time" />
+        </LinearLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_16sdp">
+
+                <!-- Total earned card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_9sdp"
+                    android:background="@drawable/bg_txn_card"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/_11sdp"
+                    android:paddingTop="@dimen/_10sdp"
+                    android:paddingEnd="@dimen/_11sdp"
+                    android:paddingBottom="@dimen/_4sdp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:text="Total earned"
+                            android:textColor="#A3A2AA"
+                            android:textSize="10sp" />
+
+                        <TextView
+                            android:id="@+id/tvCompare"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/_11sdp"
+                            android:layout_gravity="end|top"
+                            android:background="@drawable/bg_er_pill"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:paddingHorizontal="@dimen/_3sdp"
+                            android:textColor="#4EC26D"
+                            android:textSize="7.7sp"
+                            android:visibility="gone"
+                            tools:text="+18% vs last week"
+                            tools:visibility="visible" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_4sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <!-- coin_icon.png has a clear margin: 19sdp image = 14sdp of coin, pulled left onto the text edge -->
+                        <ImageView
+                            android:layout_width="@dimen/_19sdp"
+                            android:layout_height="@dimen/_19sdp"
+                            android:layout_marginStart="@dimen/_minus3sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/coin_icon" />
+
+                        <TextView
+                            android:id="@+id/tvTotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_3sdp"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:text="0"
+                            android:textColor="#FFC428"
+                            android:textSize="24sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvTotalRupees"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:fontFamily="@font/app_font_medium"
+                        android:includeFontPadding="false"
+                        android:text="&#x2248; &#x20B9;0"
+                        android:textColor="#CAC9CF"
+                        android:textSize="10sp" />
+
+                    <com.app.hihlo.ui.profile.earnings.EarningsBarChart
+                        android:id="@+id/chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_76sdp"
+                        android:paddingHorizontal="@dimen/_2sdp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/EarningsSectionTitle"
+                    android:text="BREAKDOWN" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:orientation="horizontal">
+
+                    <include
+                        android:id="@+id/cardAudio"
+                        layout="@layout/item_earnings_breakdown"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <include
+                        android:id="@+id/cardVideo"
+                        layout="@layout/item_earnings_breakdown"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_6sdp"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:orientation="horizontal">
+
+                    <include
+                        android:id="@+id/cardGifts"
+                        layout="@layout/item_earnings_breakdown"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <include
+                        android:id="@+id/cardStoryGifts"
+                        layout="@layout/item_earnings_breakdown"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_6sdp"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <!-- Available to withdraw: real wallet balance + the Withdraw page's minimum -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:background="@drawable/bg_txn_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/_11sdp"
+                    android:paddingTop="@dimen/_10sdp"
+                    android:paddingEnd="@dimen/_11sdp"
+                    android:paddingBottom="@dimen/_3sdp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:text="Available to withdraw"
+                            android:textColor="#98979F"
+                            android:textSize="10.2sp" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_4sdp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="@dimen/_15sdp"
+                                android:layout_height="@dimen/_15sdp"
+                                android:layout_marginStart="@dimen/_minus3sdp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/coin_icon" />
+
+                            <TextView
+                                android:id="@+id/tvAvailable"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_3sdp"
+                                android:fontFamily="@font/app_font_bold"
+                                android:includeFontPadding="false"
+                                android:text="0"
+                                android:textColor="@color/white"
+                                android:textSize="18sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvMinimum"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_2sdp"
+                            android:layout_marginBottom="@dimen/_1sdp"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:text="Minimum 1,000 coins"
+                            android:textColor="#74737C"
+                            android:textSize="8.3sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnWithdraw"
+                        android:layout_width="@dimen/_78sdp"
+                        android:layout_height="@dimen/_26sdp"
+                        android:layout_marginBottom="@dimen/_5sdp"
+                        android:background="@drawable/bg_rr_submit"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="Withdraw"
+                        android:textColor="@color/white"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        style="@style/EarningsSectionTitle"
+                        android:text="TOP SUPPORTERS" />
+
+                    <TextView
+                        android:id="@+id/tvSeeAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="@dimen/_3sdp"
+                        android:fontFamily="@font/app_font_medium"
+                        android:includeFontPadding="false"
+                        android:text="See all"
+                        android:textColor="#8DBFE6"
+                        android:textSize="9sp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/llSupporters"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_txn_card"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvNoSupporters"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_36sdp"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_txn_card"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="No supporters yet"
+                    android:textColor="#96959D"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

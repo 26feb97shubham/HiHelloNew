@@ -30,6 +30,11 @@ import com.app.hihlo.utils.network_utils.Status
 import com.google.gson.Gson
 
 class WithdrawCoinsFragment : Fragment() {
+    companion object {
+        /** Smallest withdrawal (coins). The Earnings page shows it under "Available to withdraw". */
+        const val MIN_WITHDRAW_COINS = 1000
+    }
+
     private var totalCoins: Int? = 0
     private lateinit var binding: FragmentWithdrawCoinsBinding
     private val viewModel: WithdrawCoinsViewModel by viewModels()

@@ -740,9 +740,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             lastDetailsCoverUrl = null
             lastDetailsCoverRatio = null
         }
+        // Ajay 2026-12-15: ONE source for the cover everywhere = cover_photo (profile /
+        // profile-detail userDetails here, creatorDetail on Search tiles). The photo of an old
+        // post marked is_cover is NOT used any more (Search no longer shows it either), so a
+        // user with no cover_photo has no cover in both places.
         val remote = lastDetailsCoverUrl
-            ?: com.app.hihlo.utils.CoverSync.coverUrl(
-                serverCoverPostUrl?.takeIf { serverCoverPostUserId == profileIdForCover() }, null)
         // Ajay (2026-12-13): others must see your cover, so your phone cover is uploaded with
         // update-cover-photo (CoverSync; once per cover file, retried on failure).
         if (own && phoneCover != null) com.app.hihlo.utils.CoverSync.syncIfNeeded(ctx, myId, phoneCover)

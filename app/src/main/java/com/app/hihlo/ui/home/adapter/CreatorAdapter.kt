@@ -57,12 +57,12 @@ class CreatorAdapter(
             binding.root.layoutParams = layoutParams
 
             creator.creatorDetail?.let { creatorDetail ->
-                // Robust image extraction
-                val mainImage: Any? = cover?.first ?: when {
-                    !creator.display_image.isNullOrBlank() -> creator.display_image
-                    !creatorDetail.profile_image.isNullOrBlank() -> creatorDetail.profile_image
-                    else -> null
-                }?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+                // Ajay 2026-12-15 (decision card "Khaali dark tile"): the tile picture is the
+                // user's cover ONLY (creatorDetail.cover_photo, the same field the profile page
+                // shows). No cover = EMPTY dark tile (card #1A1A1A) with just the chips and the
+                // name pill: never the latest post, never an old is_cover post (image_type
+                // "cover_photo"), never the DP. So Search and Profile always agree.
+                val mainImage: Any? = cover?.first
 
                 val avatarImage = when {
                     !creatorDetail.profile_image.isNullOrBlank() -> creatorDetail.profile_image
@@ -116,7 +116,9 @@ class CreatorAdapter(
                         .diskCacheStrategy(DiskCacheStrategy.ALL)
                         .into(ivImage)
                 } else {
-                    ivImage.setImageResource(R.drawable.profile_placeholder)
+                    // No cover: empty dark tile (the card's own #1A1A1A shows through).
+                    Glide.with(root.context).clear(ivImage)
+                    ivImage.setImageDrawable(null)
                 }
 
                 // Ajay (2026-12-15): topic shows at most 24 letters, then dots; the layout

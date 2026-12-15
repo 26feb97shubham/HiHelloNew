@@ -82,7 +82,9 @@ class CreatorAdapter(
                     ivImage.setImageResource(R.drawable.profile_placeholder)
                 }
 
-                tvInterest.text = creatorDetail.interest_name
+                // Ajay (2026-12-15): topic shows at most 24 letters, then dots; the layout
+                // keeps it left of the distance chip so that chip is never cut or overlapped.
+                tvInterest.text = shortText(creatorDetail.interest_name, INTEREST_MAX_CHARS)
 
                 when (creatorDetail.user_live_status) {
                     "1" -> {
@@ -123,10 +125,13 @@ class CreatorAdapter(
     }
 
     /** "Naruto Uzumaki Namikaze" -> "Naruto Uzumaki N\u2026": 16 letters max, then dots. */
-    private fun shortName(name: String?): String {
-        val clean = name?.trim().orEmpty()
-        if (clean.length <= NAME_MAX_CHARS) return clean
-        return clean.take(NAME_MAX_CHARS).trimEnd() + "\u2026"
+    private fun shortName(name: String?): String = shortText(name, NAME_MAX_CHARS)
+
+    /** Trimmed text, cut to [max] letters and ended with dots when longer. */
+    private fun shortText(text: String?, max: Int): String {
+        val clean = text?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
+        if (clean.length <= max) return clean
+        return clean.take(max).trimEnd() + "\u2026"
     }
 
     /**
@@ -155,6 +160,7 @@ class CreatorAdapter(
 
     private companion object {
         const val NAME_MAX_CHARS = 16
+        const val INTEREST_MAX_CHARS = 24
     }
 
     /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */

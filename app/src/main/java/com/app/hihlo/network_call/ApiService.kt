@@ -490,6 +490,14 @@ interface ApiService {
     @GET("wallet-history")
     suspend fun walletHistory(@Header("Authorization") token: String): WalletHistoryResponse
 
+    /** Call History list. NOT LIVE on the server yet: only called when CallHistoryApi.READY is true. */
+    @GET("call-history")
+    suspend fun getCallHistory(
+        @Header("Authorization") token: String,
+        @Query("type") type: String,
+        @Query("page") page: Int,
+    ): com.app.hihlo.model.call_history.CallHistoryResponse
+
     @POST("add-wallet-coins")
     suspend fun addWalletCoins(
         @Header("Authorization") token: String,

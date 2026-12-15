@@ -10,6 +10,8 @@ object UserPreference {
     var seletedUri :Uri = Uri.EMPTY // while selecting post or reel to upload from gallery
     var selectedMediaList: MutableList<Uri> = mutableListOf() // multi-image post selection (up to 10)
     var selectedMediaToUpload :String = ""  //post or reel
+    /** Settings drawer Thoughts / Saved / Reposts: profile tab to show next (0 posts, 2 reposts, 3 saved), -1 none. */
+    var pendingProfileTab: Int = -1
     var selectedCropRatio :Int = 2  //post or reel
     var isChatFragmentOpen="0"
     var SERVER_KEY = "{inserserverkey}"

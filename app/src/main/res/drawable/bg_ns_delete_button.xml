@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications page red "Delete all notifications" pill; darker while pressed. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#D9382E" />
+            <corners android:radius="@dimen/_50sdp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FF4539" />
+            <corners android:radius="@dimen/_50sdp" />
+        </shape>
+    </item>
+</selector>

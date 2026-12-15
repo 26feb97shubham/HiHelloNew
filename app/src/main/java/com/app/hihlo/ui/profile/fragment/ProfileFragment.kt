@@ -146,6 +146,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 showNavigationView()
             }
         }
+        applyPendingProfileTab()
         if (::profileMediaViewPager.isInitialized) {
             binding.viewPager.post {
                 when (UserPreference.selectedMediaToUpload) {
@@ -206,6 +207,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 //                )?.payload?.authToken, "1", "14"
 //            )
 //        }
+
+        // Settings drawer Thoughts / Saved / Reposts rows (Ajay 2026-12-15).
+        requireActivity().supportFragmentManager.setFragmentResultListener(
+            "profile_open_tab",
+            viewLifecycleOwner
+        ) { _, _ -> applyPendingProfileTab() }
 
         requireActivity().supportFragmentManager.setFragmentResultListener(
             "profile_reselect",
@@ -1404,6 +1411,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         updateTabIndicators(tabToRestore)
 
         applyCover(userDetails)
+        applyPendingProfileTab()
 
         lifecycleScope.launch {
             delay(300)
@@ -2319,6 +2327,19 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
          else Toast.makeText(requireContext(), "Permissions denied", Toast.LENGTH_SHORT).show()
              }*/
 
+
+    /** Shows the tab the Settings drawer asked for (own profile only), once the pager is ready. */
+    private fun applyPendingProfileTab() {
+        val tab = UserPreference.pendingProfileTab
+        if (tab < 0 || isMyProfile == "0" || !::profileMediaViewPager.isInitialized) return
+        binding.viewPager.post {
+            if (!isAdded || !::profileMediaViewPager.isInitialized) return@post
+            val target = tab.coerceIn(0, (profileMediaViewPager.itemCount - 1).coerceAtLeast(0))
+            UserPreference.pendingProfileTab = -1
+            binding.viewPager.setCurrentItem(target, false)
+            updateTabIndicators(target)
+        }
+    }
 
     private fun updateTabIndicators(position: Int) {
         selectedMediaTab = position

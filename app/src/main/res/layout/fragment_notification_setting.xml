@@ -1,534 +1,300 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Notifications page (Settings drawer > Notification), rebuilt to Ajay's screenshot (2026-12-15).
+    Measured on his 1080px-wide shot: 1sdp = 3.6px, 2.95px per sp. Same header as Call Settings
+    (ringed round back button + centred title). Rows come from item_notification_setting_row.xml and
+    are filled in NotificationSettingFragment. Status bar / nav bar padding is added in code
+    (SystemBarPadding.kt). Keep every non-ASCII character as an entity (Windows build).
+-->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <data></data>
+    <data>
+
+    </data>
 
     <LinearLayout
+        android:id="@+id/llMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
         android:orientation="vertical"
-        android:paddingBottom="@dimen/dp_10">
+        tools:context=".ui.profile.fragment.NotificationSettingFragment">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/headerLayout"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_60"
-            app:layout_constraintTop_toTopOf="parent">
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:src="@drawable/back_button_pink_small"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_9sdp"
+                android:layout_gravity="center"
                 android:fontFamily="@font/app_font_bold"
-                android:text="Notification Settings"
+                android:includeFontPadding="false"
+                android:text="Notifications"
                 android:textColor="@color/white"
-                android:textSize="21sp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/backButton"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:textSize="16.5sp" />
+        </FrameLayout>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="@dimen/_12sdp">
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_14sdp">
 
-                <!-- Pause All -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clPauseAll"
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_21sdp"
+                    android:text="GENERAL" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_20"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvPauseAll"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Pause All"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchPauseAll"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowPauseAll"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchPauseAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvPauseAll"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvPauseAll"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowGeneral"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="CALLS" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clGeneralNotification"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clPauseAll">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvGeneralNotification"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="General Notification"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchGeneral"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowAudioCalls"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchGeneral"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvGeneralNotification"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvGeneralNotification"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowVideoCalls"
+                        layout="@layout/item_notification_setting_row" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    <include
+                        android:id="@+id/rowMissedCalls"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clAudioCall"
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="MESSAGES" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clGeneralNotification">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvAudioCall"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Audio Call"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchAudioCall"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowMessages"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchAudioCall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvAudioCall"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvAudioCall"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowMessageRequests"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="ACTIVITY" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clVideoCall"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clAudioCall">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvVideoCall"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Video Call"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchVideo"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowNewFollowers"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchVideo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvVideoCall"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvVideoCall"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowLikes"
+                        layout="@layout/item_notification_setting_row" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    <include
+                        android:id="@+id/rowComments"
+                        layout="@layout/item_notification_setting_row" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clPayments"
+                    <include
+                        android:id="@+id/rowReposts"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="FROM PEOPLE YOU FOLLOW" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    android:visibility="gone"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clVideoCall">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvPayments"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Payments"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchPayments"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowFollowingActivity"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchPayments"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvPayments"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvPayments"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowNewPosts"
+                        layout="@layout/item_notification_setting_row" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    <include
+                        android:id="@+id/rowStories"
+                        layout="@layout/item_notification_setting_row" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clFollowing"
+                    <include
+                        android:id="@+id/rowClips"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="WALLET" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clPayments">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvFollowing"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Following"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchFollowing"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowGifts"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchFollowing"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvFollowing"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvFollowing"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowWithdrawals"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="SOUND &amp; VIBRATION" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clFollwers"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    android:visibility="visible"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clFollowing">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvFollowers"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Followers"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchFollowers"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    <include
+                        android:id="@+id/rowSound"
+                        layout="@layout/item_notification_setting_row" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchFollowers"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvFollowers"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvFollowers"
-                        app:track="@drawable/track_switch" />
+                    <include
+                        android:id="@+id/rowVibration"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="NOTIFICATION HISTORY" />
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clMessageOnly"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clFollwers">
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_danger_card"
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/_7sdp">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvMessageOnly"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_11sdp"
+                        android:layout_marginTop="@dimen/_9sdp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="Delete your full notification history"
+                        android:textColor="@color/white"
+                        android:textSize="11.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_11sdp"
+                        android:layout_marginTop="@dimen/_1sdp"
                         android:fontFamily="@font/app_font_regular"
-                        android:text="Message Only"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchMessageOnly"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:includeFontPadding="false"
+                        android:text="Removes all your past notifications. This can\'t be undone."
+                        android:textColor="#C8AEB1"
+                        android:textSize="9.5sp" />
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchMessageOnly"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvMessageOnly"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvMessageOnly"
-                        app:track="@drawable/track_switch" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clPost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clMessageOnly">
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvPost"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Post"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchPost"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchPost"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvPost"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvPost"
-                        app:track="@drawable/track_switch" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clComments"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clPost">
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvComments"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Comments"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchComments"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchComments"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvComments"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvComments"
-                        app:track="@drawable/track_switch" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clStories"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clComments">
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvStories"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Stories"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/switchStories"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchStories"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@null"
-                        android:checked="true"
-                        android:paddingStart="@dimen/_6sdp"
-                        android:paddingEnd="@dimen/_6sdp"
-                        android:textColor="@color/white"
-                        android:thumb="@drawable/thumb_switch"
-                        app:layout_constraintBottom_toBottomOf="@id/tvStories"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvStories"
-                        app:track="@drawable/track_switch" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clDeleteAllNotifications"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    android:layout_marginBottom="@dimen/_23sdp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/clStories">
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvDeleteAllNotifications"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/app_font_regular"
-                        android:text="Delete All Notifications"
-                        android:textColor="@color/white"
-                        android:textSize="21sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/btnDeleteAllNotifications"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <LinearLayout
                         android:id="@+id/btnDeleteAllNotifications"
-                        android:layout_width="@dimen/dp_40"
-                        android:layout_height="@dimen/dp_40"
-                        android:layout_marginEnd="@dimen/_9sdp"
-                        android:background="@drawable/circle_shape"
-                        android:backgroundTint="@color/light_theme"
-                        android:padding="@dimen/dp_4"
-                        android:src="@drawable/delete"
-                        app:layout_constraintBottom_toBottomOf="@id/tvDeleteAllNotifications"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvDeleteAllNotifications"
-                        app:tint="@color/white" />
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_24sdp"
+                        android:layout_marginHorizontal="@dimen/_8sdp"
+                        android:layout_marginTop="@dimen/_7sdp"
+                        android:background="@drawable/bg_ns_delete_button"
+                        android:gravity="center"
+                        android:orientation="horizontal">
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                        <ImageView
+                            android:layout_width="@dimen/_13sdp"
+                            android:layout_height="@dimen/_13sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_ns_trash" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </ScrollView>
-
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_8sdp"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:text="Delete all notifications"
+                            android:textColor="@color/white"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
     </LinearLayout>
-
 </layout>

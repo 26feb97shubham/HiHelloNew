@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Account Settings page (Settings drawer > Account Settings, Ajay shots 2026-12-15). The new drawer
+    has no Password / Blocked / Share / Delete Account rows any more, so they live here, in the same
+    row style as the drawer. Same header as Call Settings. Status bar / nav bar padding in code.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.AccountSettingsFragment">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Account Settings"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_14sdp"
+            android:background="@drawable/bg_settings_card"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/rowPassword"
+                layout="@layout/item_settings_drawer_row" />
+
+            <include
+                android:id="@+id/rowBlocked"
+                layout="@layout/item_settings_drawer_row" />
+
+            <include
+                android:id="@+id/rowShare"
+                layout="@layout/item_settings_drawer_row" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_9sdp"
+            android:background="@drawable/bg_settings_card"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/rowDeleteAccount"
+                layout="@layout/item_settings_drawer_row" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

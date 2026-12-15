@@ -458,8 +458,16 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 else -> R.drawable.bg_nav_base_fade
             }
         )
-        binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = spacerHeight + barPart
+        // Ajay 2026-12-15: Followers/Following (and every page without tabs) opened dimmed on
+        // gesture-navigation phones. There the strip height is 0, and in a ConstraintLayout a
+        // height of 0 means MATCH_CONSTRAINT, so the 70% black strip (elevation 5sdp, above the
+        // page) stretched over the WHOLE screen. A zero strip is now hidden instead.
+        val stripHeight = spacerHeight + barPart
+        binding.navGlassStrip.isVisible = stripHeight > 0
+        if (stripHeight > 0) {
+            binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = stripHeight
+            }
         }
     }
 

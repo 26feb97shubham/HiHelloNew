@@ -611,6 +611,8 @@
     <dimen name="creator_card_margin">@dimen/_3sdp</dimen>
     <dimen name="creator_chip_pad_h">@dimen/_4sdp</dimen>
     <dimen name="creator_topic_pad_h">@dimen/_3sdp</dimen>
+    <!-- Short topic ("Art", "Dance") never makes a tiny pill: at least as wide as a km pill. -->
+    <dimen name="creator_topic_min_w">@dimen/_36sdp</dimen>
     <dimen name="creator_chip_pad_v">@dimen/_5sdp</dimen>
     <dimen name="creator_pill_dp">@dimen/_22sdp</dimen>
     <dimen name="creator_tick_gap">@dimen/_3sdp</dimen>

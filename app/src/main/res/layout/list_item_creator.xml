@@ -35,6 +35,7 @@
                 android:layout_marginTop="@dimen/_3sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
                 android:elevation="@dimen/dp_2"
+                android:minWidth="@dimen/creator_topic_min_w"
                 android:paddingHorizontal="@dimen/creator_topic_pad_h"
                 android:paddingVertical="@dimen/creator_chip_pad_v"
                 app:layout_constrainedWidth="true"
@@ -66,7 +67,7 @@
                     app:layout_constrainedWidth="true"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintHorizontal_bias="0.5"
                     app:layout_constraintStart_toEndOf="@id/iv_interest"
                     app:layout_constraintTop_toTopOf="parent"
                     tools:text="Fitness" />

@@ -513,7 +513,7 @@ class ProfileSettingFragment : Fragment() {
                                 when (payload.status) {
                                     "1" -> setCreatorStatus("Accepted")  // Approved
                                     "2" -> setCreatorStatus("Rejected", payload.reject_reason)
-                                    "3" -> setCreatorStatus("Pending")
+                                    "3" -> setCreatorStatus("Pending", requestedAt = payload.created_at)
                                     else -> setCreatorStatus("No request")
                                 }
                             }
@@ -602,7 +602,7 @@ class ProfileSettingFragment : Fragment() {
 //        }
 //    }
 
-    private fun setCreatorStatus(creatorStatus: String?, rejectReason: String? = null) {
+    private fun setCreatorStatus(creatorStatus: String?, rejectReason: String? = null, requestedAt: String? = null) {
         binding.apply {
             when (creatorStatus) {
                 "Accepted" -> {
@@ -646,10 +646,11 @@ class ProfileSettingFragment : Fragment() {
                         }
 
                         try {
-                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment("Pending"))
+                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment("Pending", requestedAt))
                         } catch (e: Exception) {
                             val bundle = Bundle().apply {
                                 putString("status", "Pending")
+                                putString("requestedAt", requestedAt)
                             }
                             (activity as? HomeActivity)?.getNavController()?.navigate(R.id.becomeCreatorStatusFragment, bundle)
                         }

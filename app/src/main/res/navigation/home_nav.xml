@@ -464,6 +464,12 @@
             android:name="status"
             app:argType="string"
             app:nullable="false" />
+        <!-- Pending page: server created_at of the verification request (ISO, UTC). -->
+        <argument
+            android:name="requestedAt"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment

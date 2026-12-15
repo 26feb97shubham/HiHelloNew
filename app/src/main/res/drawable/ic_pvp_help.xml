@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pending page help: full-size ring + bold "?", measured on Ajay's screenshot 2026-12-15. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.5" android:pathData="M12,1.15 a10.85,10.85 0,1 0,0.01 0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2.1" android:pathData="M9.6,9.6 a2.45,2.45 0,1 1,3.5 2.2 c-0.65,0.33 -1.1,0.9 -1.1,1.65 v0.45" />
+    <path android:fillColor="#FFFFFF" android:pathData="M12,16.6 m-1.25,0 a1.25,1.25 0,1 0,2.5 0 a1.25,1.25 0,1 0,-2.5 0" />
+</vector>

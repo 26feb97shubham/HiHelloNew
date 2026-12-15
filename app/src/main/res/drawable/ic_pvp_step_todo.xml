@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Timeline step not reached: grey ring. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp" android:height="36dp"
+    android:viewportWidth="36" android:viewportHeight="36">
+    <path android:fillColor="#00000000" android:strokeColor="#5B5A62" android:strokeWidth="2.4"
+        android:pathData="M18,2.2 a15.8,15.8 0,1 0,0.01 0 Z" />
+</vector>

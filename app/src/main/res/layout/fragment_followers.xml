@@ -169,11 +169,16 @@
             app:layout_constraintTop_toBottomOf="@+id/tabsDivider" />
 
         <!-- Solid black behind the phone nav buttons (height = nav bar, set in FollowersFragment).
-             The list runs to the bottom of the screen under it (Ajay 2026-12-14). -->
+             The list runs to the bottom of the screen under it (Ajay 2026-12-14).
+             Ajay 2026-12-15 (Galaxy S24 black screen): starts GONE with 1dp, never 0dp. With only a
+             bottom constraint, 0dp = MATCH_CONSTRAINT stretches this black view (elevation 20dp)
+             over the WHOLE page; on phones where the page already ends above the nav buttons the
+             nav height is 0, so it stayed full-screen and the page looked completely black. -->
         <View
             android:id="@+id/navBarStrip"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="1dp"
+            android:visibility="gone"
             android:background="@color/screen_background_black"
             android:clickable="false"
             android:elevation="20dp"

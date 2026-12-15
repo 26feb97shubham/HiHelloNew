@@ -185,7 +185,10 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 val nav = if (b.root.height > 0 && decorH > 0)
                     (loc[1] + b.root.height - (decorH - navH)).coerceIn(0, navH) else navH
                 if (b.root.paddingTop != status) b.root.setPadding(b.root.paddingLeft, status, b.root.paddingRight, 0)
-                if (b.navBarStrip.layoutParams.height != nav) {
+                // Never give the strip a height of 0: in a ConstraintLayout that means
+                // MATCH_CONSTRAINT and it covers the whole page in black (Galaxy S24 bug).
+                b.navBarStrip.isVisible = nav > 0
+                if (nav > 0 && b.navBarStrip.layoutParams.height != nav) {
                     b.navBarStrip.layoutParams = b.navBarStrip.layoutParams.also { it.height = nav }
                 }
                 listBottomPad = nav + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)

@@ -329,6 +329,30 @@ object ThoughtFullView {
                 attributes = attributes.also { it.blurBehindRadius = dp(8f) }
             }
         }
+        // Ajay 2026-12-15: background video / audio pauses while this popup is open and the same
+        // media plays again when it closes (close button, outside tap or Back). Only what was
+        // playing comes back; a video the user had paused stays paused.
+        com.app.hihlo.utils.SinglePlayback.hold()
+        var released = false
+        val owner = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<androidx.lifecycle.LifecycleOwner>().firstOrNull()
+        // If the screen is destroyed with the popup still open, the dismiss callback never comes:
+        // end the hold anyway so the feed is not left paused for good.
+        val destroyWatch = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY && !released) {
+                released = true
+                com.app.hihlo.utils.SinglePlayback.release(resume = false)
+            }
+        }
+        owner?.lifecycle?.addObserver(destroyWatch)
+        dialog.setOnDismissListener {
+            owner?.lifecycle?.removeObserver(destroyWatch)
+            if (!released) {
+                released = true
+                // Resume only if the post row is still on screen (not after leaving the feed).
+                com.app.hihlo.utils.SinglePlayback.release(resume = binding.root.isShown)
+            }
+        }
         dialog.show()
     }
 

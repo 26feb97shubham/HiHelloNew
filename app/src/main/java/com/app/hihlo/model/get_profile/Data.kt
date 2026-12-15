@@ -19,7 +19,9 @@ data class Data(
     var isPostLiked: Int?=null,
     var commentsCount: Int?=null,
     // Comments turned off by the owner (Ajay 2026-12-15); null = not sent by the server yet.
-    @SerializedName("isCommentOff", alternate = ["is_comment_off", "commentsOff", "comments_off", "isCommentsOff"])
+    // Read from the server key is_comment_enabled (1 = on), stored flipped: 1 here = comments off.
+    @SerializedName("is_comment_enabled", alternate = ["isCommentEnabled"])
+    @com.google.gson.annotations.JsonAdapter(com.app.hihlo.model.comments_off.CommentEnabledAdapter::class)
     var isCommentOff: Int? = null,
     @SerializedName(value = "likesCount", alternate = ["likes_count", "like_count", "total_likes"])
     var likesCount: Int?=null,

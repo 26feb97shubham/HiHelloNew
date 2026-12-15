@@ -292,6 +292,13 @@ class ProfileSettingFragment : Fragment() {
         homeActivity.rememberDrawerForBack(R.id.profileFragment)
     }
 
+    /** Settings tap opens the drawer from the top (Ajay 2026-12-15). */
+    fun scrollToTop() {
+        viewModel2.scrollPosition = 0
+        if (!::binding.isInitialized) return
+        binding.scrollView.scrollTo(0, 0)
+    }
+
     private fun tvAppVersionText() {
         val name = try {
             requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName

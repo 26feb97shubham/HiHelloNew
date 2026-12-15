@@ -474,6 +474,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        placeCallFab()
         binding.searchEdittext.addTextChangedListener(searchTextWatcher)
         viewPagerAdapter = ChatListViewPagerAdapter(::onLongTap, onItemSelected = { click, position, data, view, page ->
             Log.i("TAG", "initView: click=$click, position=$position, page=$page")
@@ -777,6 +778,26 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     Log.e("ChatList", "open call history failed", e)
                 }
             }
+        }
+    }
+
+    /**
+     * Floating call-history button sits a fixed gap above the tab capsule (Ajay screenshot
+     * 2026-12-15), whatever the phone's own nav bar height is.
+     */
+    private fun placeCallFab() {
+        val fab = binding.btnCallHistory
+        fab.post {
+            if (!isAdded || view == null) return@post
+            val tabsTop = (activity as? HomeActivity)?.tabsTopOnScreen() ?: 0
+            if (tabsTop <= 0) return@post
+            val loc = IntArray(2)
+            binding.root.getLocationOnScreen(loc)
+            val rootBottom = loc[1] + binding.root.height
+            val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._45sdp)
+            val lp = fab.layoutParams as ViewGroup.MarginLayoutParams
+            lp.bottomMargin = (rootBottom - tabsTop + gap).coerceAtLeast(gap)
+            fab.layoutParams = lp
         }
     }
 

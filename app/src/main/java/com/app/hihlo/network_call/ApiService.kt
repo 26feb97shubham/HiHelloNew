@@ -121,8 +121,8 @@ interface ApiService {
         @Body request: com.app.hihlo.model.repost.ToggleRepostRequest,
     ): com.app.hihlo.model.repost.ToggleRepostResponse
 
-    /** Turn commenting off / on for your own post or clip. Backend NOT live yet (CommentsOff.API_READY). */
-    @POST("update-comment-setting")
+    /** Turn commenting off / on for your own post or clip (live 2026-12-15). */
+    @POST("toggle-comment-status")
     suspend fun updateCommentSetting(
         @Header("Authorization") token: String,
         @Body request: com.app.hihlo.model.comments_off.CommentSettingRequest,

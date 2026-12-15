@@ -63,11 +63,11 @@ class ApiRepository {
             search = search
         )
 
-    /** Comments off / on for your own post or clip (backend not live yet, CommentsOff.API_READY). */
+    /** toggle-comment-status: comments off / on for your own post ("POST") or clip ("REEL"). */
     suspend fun updateCommentSettingApi(token: String, targetType: String, targetId: Int, off: Boolean) =
         service.updateCommentSetting(
             token,
-            com.app.hihlo.model.comments_off.CommentSettingRequest(targetType, targetId, if (off) 1 else 0)
+            com.app.hihlo.model.comments_off.CommentSettingRequest(targetType, targetId, if (off) 0 else 1)
         )
 
     /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
@@ -123,7 +123,7 @@ class ApiRepository {
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         MultipartUtils.checkReadable(mediaFiles)
-        return RetrofitBuilder.uploadApiService.addPost(
+        val response = RetrofitBuilder.uploadApiService.addPost(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
@@ -136,15 +136,21 @@ class ApiRepository {
             },
             isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
         )
+        com.app.hihlo.utils.CommentsOff.applyAfterUpload(token, com.app.hihlo.utils.CommentsOff.KIND_POST, response)
+        return response
     }
 
     suspend fun addPostApi(token: String, request: AddPostRequest) = service.addPost(token, request)
-    suspend fun addThoughtApi(token: String, caption: String) = service.addThought(
-        token,
-        MultipartUtils.text("T"),
-        MultipartUtils.text(caption),
-        com.app.hihlo.utils.CommentsOff.uploadPart()
-    )
+    suspend fun addThoughtApi(token: String, caption: String): CommonResponse {
+        val response = service.addThought(
+            token,
+            MultipartUtils.text("T"),
+            MultipartUtils.text(caption),
+            com.app.hihlo.utils.CommentsOff.uploadPart()
+        )
+        com.app.hihlo.utils.CommentsOff.applyAfterUpload(token, com.app.hihlo.utils.CommentsOff.KIND_POST, response)
+        return response
+    }
     suspend fun addReelApi(token: String, request: AddPostRequest) = service.addReel(token, request)
     suspend fun addReelApiMultiPart(
         token: String,
@@ -155,7 +161,7 @@ class ApiRepository {
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         MultipartUtils.checkReadable(mediaFiles)
-        return RetrofitBuilder.uploadApiService.addReel(
+        val response = RetrofitBuilder.uploadApiService.addReel(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
@@ -167,6 +173,8 @@ class ApiRepository {
             },
             isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
         )
+        com.app.hihlo.utils.CommentsOff.applyAfterUpload(token, com.app.hihlo.utils.CommentsOff.KIND_REEL, response)
+        return response
     }
 
 

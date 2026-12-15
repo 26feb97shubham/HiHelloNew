@@ -22,7 +22,7 @@ import com.app.hihlo.utils.padForSystemBars
  *
  * What works today:
  *  - Save to phone: phone-only; after a story upload succeeds the photo / video goes to the gallery.
- *  - Show viewers list: phone-only; shows / hides the views button on my own story.
+ *  - Viewers section (Show viewers list, Hide view count) removed 2026-12-15 (Ajay: not needed).
  * Everything else needs the server (see StorySettingsApi). Until it exists those rows show what
  * the app does today and a tap says "coming soon"; nothing is saved, so nothing is faked.
  */
@@ -76,10 +76,7 @@ class StorySettingsFragment : Fragment() {
         localSwitch(b.rowSaveToPhone, R.drawable.ic_sst_download, Tint.GREY, "Save to phone", "Download to gallery after posting",
             StorySettingsPrefs.saveToPhone(ctx), last = true) { StorySettingsPrefs.setSaveToPhone(ctx, it) }
 
-        // VIEWERS: list = this phone, view count = server.
-        localSwitch(b.rowShowViewers, R.drawable.ic_sst_eye, Tint.GREEN, "Show viewers list", "See who watched your story",
-            StorySettingsPrefs.showViewers(ctx)) { StorySettingsPrefs.setShowViewers(ctx, it) }
-        serverSwitch(b.rowHideViewCount, R.drawable.ic_sst_eye_off, Tint.GREEN, "Hide view count", "Others won't see your story views", false, last = true)
+        // VIEWERS rows removed (Ajay 2026-12-15: not needed). Viewers list always shows.
     }
 
     private fun base(v: ItemStorySettingRowBinding, icon: Int, tint: Tint, title: String, sub: String, last: Boolean) {

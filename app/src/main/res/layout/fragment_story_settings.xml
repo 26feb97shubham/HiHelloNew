@@ -160,26 +160,6 @@
                         android:id="@+id/rowSaveToPhone"
                         layout="@layout/item_story_setting_row" />
                 </LinearLayout>
-                <TextView
-                    style="@style/NotificationSettingsLabel"
-                    android:layout_marginTop="@dimen/_11sdp"
-                    android:text="VIEWERS" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_4sdp"
-                    android:background="@drawable/bg_ns_card"
-                    android:orientation="vertical">
-
-                    <include
-                        android:id="@+id/rowShowViewers"
-                        layout="@layout/item_story_setting_row" />
-
-                    <include
-                        android:id="@+id/rowHideViewCount"
-                        layout="@layout/item_story_setting_row" />
-                </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </LinearLayout>

@@ -242,6 +242,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 // New creator verification API - every drawer open
                 (existingFragment as? ProfileSettingFragment)?.refreshCreatorVerificationStatus()
             }
+            // Ajay 2026-12-15: a Settings tap always opens at the top; coming Back from a
+            // drawer page (animate=false) keeps the place he left.
+            if (animate) (existingFragment as? ProfileSettingFragment)?.scrollToTop()
             binding.drawerLayout.openDrawer(GravityCompat.START, animate)
         } else {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -255,6 +258,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 supportFragmentManager.beginTransaction()
                     .replace(R.id.settingsDrawerContainerEnd, fragment, "SettingsDrawerFragmentEnd")
                     .commitAllowingStateLoss()
+            } else if (animate) {
+                (existingFragment as? ProfileSettingFragment)?.scrollToTop()
             }
             binding.drawerLayout.openDrawer(GravityCompat.END, animate)
         }
@@ -1019,6 +1024,15 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     /** Height of the bottom bar (tabs + system nav space); pages pad their lists by this. */
     fun bottomBarHeight(): Int = binding.clBottomBar.height
+
+    /** Top of the tab capsule on screen (0 when hidden or not laid out yet). */
+    fun tabsTopOnScreen(): Int {
+        val tabs = binding.clTabsContainer
+        if (!tabs.isVisible || tabs.height == 0) return 0
+        val loc = IntArray(2)
+        tabs.getLocationOnScreen(loc)
+        return loc[1]
+    }
 
     /**
      * Gives every vertical list / scroll view of the current page (Chat, Search, Profile) that

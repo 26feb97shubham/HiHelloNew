@@ -3,17 +3,16 @@ package com.app.hihlo.model.comments_off
 import com.google.gson.JsonElement
 
 /**
- * Turn commenting off / on for one of your own posts or clips (Ajay 2026-12-15).
- * Backend contract asked for (NOT live yet, see CommentsOff.API_READY):
- *   POST update-comment-setting
- *   {"targetType": "POST" | "REEL", "targetId": 123, "isCommentOff": 1 | 0}
- * Only the owner may call it. The feed / reels / profile / post-detail responses then
- * carry "isCommentOff": 0 | 1 on every post and reel.
+ * Turn commenting off / on for one of your own posts or clips (Ajay 2026-12-15). LIVE:
+ *   POST toggle-comment-status
+ *   {"targetType": "POST" | "REEL", "targetId": 287, "isCommentEnabled": 0 | 1}
+ * Reply payload echoes the same three fields. Posts and reels in home, profile, posts and
+ * reels responses carry is_comment_enabled (see CommentEnabledAdapter).
  */
 data class CommentSettingRequest(
     val targetType: String,
     val targetId: Int,
-    val isCommentOff: Int,
+    val isCommentEnabled: Int,
 )
 
 data class CommentSettingResponse(

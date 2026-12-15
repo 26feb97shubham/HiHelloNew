@@ -1,6 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
-import com.app.hihlo.utils.sizeToCapHeight
+import com.app.hihlo.utils.sizeToNameFont
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -86,7 +86,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             if (screenCheck == "following") "Following" else "Followers"
         }
         binding.titleVerifiedTick.isVisible = args.profileName.isNotBlank() && args.isVerified == "1"
-        binding.titleVerifiedTick.sizeToCapHeight(binding.title)
+        binding.titleVerifiedTick.sizeToNameFont(binding.title)
         updateTabs()
         setUI()
 

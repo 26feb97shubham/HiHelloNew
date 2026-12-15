@@ -33,5 +33,29 @@ fun ImageView.sizeToCapHeight(name: TextView) {
     translationY = capCentre - boxCentre
 }
 
+/**
+ * Ajay 2026-12-15 (Followers/Following): the tick looked too small next to the name. Sized by
+ * the name's FONT instead: the tick view is as tall as the font size, so the blue rosette is
+ * about 1.2x the capital-letter height and grows with the name. Centred on the capitals like
+ * sizeToCapHeight. Spacing is left to the layout.
+ */
+fun ImageView.sizeToNameFont(name: TextView) {
+    val size = name.textSize.roundToInt()
+    if (size <= 0) return
+    val lp = layoutParams ?: return
+    if (lp.width != size || lp.height != size) {
+        lp.width = size
+        lp.height = size
+        layoutParams = lp
+    }
+    val bounds = Rect()
+    name.paint.getTextBounds("H", 0, 1, bounds)
+    val cap = bounds.height()
+    val fm = name.paint.fontMetrics
+    val capCentre = -fm.ascent - cap / 2f
+    val boxCentre = (-fm.ascent + fm.descent) / 2f
+    translationY = capCentre - boxCentre
+}
+
 private const val BADGE_FILL = 20.62f / 24f
 

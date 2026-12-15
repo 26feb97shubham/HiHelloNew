@@ -30,4 +30,11 @@ data class CreatorDetail(
     val cover_image: String? = null,
     @com.google.gson.annotations.SerializedName("cover_ratio", alternate = ["coverRatio"])
     val cover_ratio: String? = null,
+    /**
+     * How far this user is from me, in km (Ajay 2026-12-15: Search tile shows it after the
+     * topic). Not in getNewCreatorsList yet: the backend has to add it. A number (3.2) or text
+     * ("3.2 km") both work. Empty = the tile shows Online / Offline as before.
+     */
+    @com.google.gson.annotations.SerializedName("distance", alternate = ["distance_km", "distanceKm", "distanceInKm", "distance_in_km"])
+    val distance: String? = null,
 ): Parcelable

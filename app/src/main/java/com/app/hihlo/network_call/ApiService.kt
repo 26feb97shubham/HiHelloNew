@@ -282,6 +282,23 @@ interface ApiService {
         @Query("otherUserId") otherUserId: String? = null,
     ): FollowingListResponse
 
+    /** Raw followers / following lists, read row by row in FollowListParser (Ajay 2026-12-15). */
+    @GET("followers-list")
+    suspend fun getFollowersListRaw(
+        @Header("Authorization") token: String,
+        @Query("self") self: String? = null,
+        @Query("other") other: String? = null,
+        @Query("otherUserId") otherUserId: String? = null,
+    ): retrofit2.Response<okhttp3.ResponseBody>
+
+    @GET("followings-list")
+    suspend fun getFollowingListRaw(
+        @Header("Authorization") token: String,
+        @Query("self") self: String? = null,
+        @Query("other") other: String? = null,
+        @Query("otherUserId") otherUserId: String? = null,
+    ): retrofit2.Response<okhttp3.ResponseBody>
+
     @POST("follow")
     suspend fun followUser(
         @Header("Authorization") token: String,

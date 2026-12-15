@@ -152,6 +152,18 @@ class ReelAdapter(
         /** True while the rotate button has turned the video sideways (landscape view). */
         var isRotated = false
             private set
+
+        init {
+            // Ajay 2026-12-15 (rotate still wrong): the rotated box was sized once, from the card
+            // size at the tap. When the card changes size afterwards (comment sheet opens and
+            // shrinks it, margins / insets change), the turned video kept the old box and spilled
+            // out or was cut. Now the box is re-fitted whenever the card's size changes.
+            cardReelContainer.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+                if (isRotated && (r - l != oldR - oldL || b - t != oldB - oldT)) {
+                    cardReelContainer.post { if (isRotated) refitRotatedBox() }
+                }
+            }
+        }
         private val reelImageView = binding.reelImageView
         private val userDetailsLayout = binding.userDetailsLayout
         val followButtonLayout = binding.followButtonLayout
@@ -178,9 +190,11 @@ class ReelAdapter(
                 } else {
                     currentResizeMode
                 }
-                // Rotated before the size was known: resize the box to the real video now.
+                // Rotated before the size was known (or a new size): re-fit the box to the real
+                // video. Only when the box really changes, so a quality switch with the same
+                // shape doesn't cut a running rotate animation.
                 if (isRotated && videoSize.width > 0 && videoSize.height > 0) {
-                    setRotatedInternal(true, animated = false)
+                    refitRotatedBox()
                 }
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     applyFixedWidth(reelImageView)
@@ -901,6 +915,12 @@ class ReelAdapter(
                 }
                 isRotated = true
                 playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                // The cover picture is not turned: once the video is on screen it must go,
+                // or the upright cover stays over the turned video.
+                if (playerView.alpha > 0f && reelImageView.isVisible) {
+                    reelImageView.animate().cancel()
+                    reelImageView.isVisible = false
+                }
                 val box = rotatedBox(w, h)
                 lp.width = box.width
                 lp.height = box.height
@@ -984,8 +1004,27 @@ class ReelAdapter(
          *     scale = min(392/1920, 756/1080) = 0.204 -> 392 wide x 220 tall, whole video.
          * Unknown video size (not loaded yet): falls back to the visible area, FIT inside it.
          */
+        /**
+         * Re-fits the turned box to the card's current size and the video's current shape,
+         * without animation and without touching zoom. Nothing happens if the box is already right.
+         */
+        private fun refitRotatedBox() {
+            if (!isRotated) return
+            val lp = playerView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
+            val w = cardReelContainer.width
+            val h = cardReelContainer.height
+            if (w <= 0 || h <= 0) return
+            val box = rotatedBox(w, h)
+            if (lp.width == box.width && lp.height == box.height) return
+            setRotatedInternal(true, animated = false)
+        }
+
         private fun rotatedBox(w: Int, h: Int): ReelRotatedBox {
-            val top = systemStatusBarHeight.coerceIn(0, h / 4)
+            // Only the part of the status bar that really lies over the card (none when the card
+            // is moved down, e.g. comment sheet open), not always the full status bar height.
+            val cardLoc = IntArray(2).also { cardReelContainer.getLocationOnScreen(it) }
+            val cardTop = cardLoc[1] - cardReelContainer.translationY.toInt()
+            val top = (systemStatusBarHeight - cardTop).coerceIn(0, h / 4)
             val visH = (h - top).coerceAtLeast(1)
             val vs = exoPlayer.videoSize
             val vw = vs.width * (if (vs.pixelWidthHeightRatio > 0f) vs.pixelWidthHeightRatio else 1f)
@@ -1008,6 +1047,9 @@ class ReelAdapter(
         fun detachPlayer() {
             exoPlayer.removeListener(playerListener)
             playerView.player = null
+            // Leaving this clip: it comes back upright (the shared player will show another
+            // video of another shape, and the next clip must never open turned or cropped).
+            if (isRotated) setRotated(false)
         }
 
         fun updateProgress(positionMs: Long, durationMs: Long) {

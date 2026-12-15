@@ -272,19 +272,160 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             override fun onPageSelected(position: Int) {
                 screenCheck = if (position == 1) "following" else "followers"
                 showTabProgress(position.toFloat())
+                _binding?.noDataFoundPlaceholder?.isVisible = false
+                logLayout(screenCheck)
             }
         })
     }
 
     /** Empty text per page: "No Followers" / "No Following" once that list came back empty. */
     private val loaded = mutableMapOf<String, Boolean>()
+    /** Tab whose last load failed (list could not be read / no network): shows a retry text. */
+    private val failed = mutableMapOf<String, Boolean>()
+    /** One quiet automatic retry per tab before the failure text is shown. */
+    private val retried = mutableSetOf<String>()
+    /** Last failure reason per tab (exception / server answer), shown small under the failure text. */
+    private val lastError = mutableMapOf<String, String>()
+
+    /**
+     * Ajay 2026-12-15: the failing phone is not his (no adb), so the reason must be readable
+     * from a screenshot. Big title, then the check in small grey text. Only used in the
+     * failure / odd cases, the normal page is unchanged.
+     */
+    private fun withCheck(title: String, check: String): CharSequence {
+        val sb = android.text.SpannableStringBuilder(title).append("\n\n")
+        val start = sb.length
+        sb.append(check.trim())
+        sb.setSpan(android.text.style.RelativeSizeSpan(0.5f), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(android.text.style.ForegroundColorSpan(TAB_GREY), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
+    }
+
+    private fun deviceLine(): String =
+        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (${android.os.Build.VERSION.SDK_INT})"
     private fun applyPlaceholder(tab: String) {
         val pg = page(tab) ?: return
-        val empty = loaded[tab] == true && (if (tab == "following") followingAdapter else followersAdapter).itemCount == 0
+        val count = (if (tab == "following") followingAdapter else followersAdapter).itemCount
+        val showFail = failed[tab] == true && count == 0
+        val empty = loaded[tab] == true && count == 0
         pg.findViewById<TextView>(R.id.pagePlaceholder).apply {
-            text = if (tab == "following") "No Following" else "No Followers"
-            isVisible = empty
+            text = when {
+                showFail -> withCheck("Couldn't load list\nPull down to try again", "${lastError[tab].orEmpty()}\n${deviceLine()}")
+                tab == "following" -> "No Following"
+                else -> "No Followers"
+            }
+            isVisible = showFail || empty
         }
+    }
+
+    /**
+     * Followers / Following list answer (Ajay 2026-12-15, list missing on some phones): the list
+     * is shown whenever the server sent one; a failure is no longer silent (it used to leave the
+     * page blank with no text): it is logged under FOLLOW_LIST, retried once, then shown.
+     */
+    private fun onListResult(tab: String, res: com.app.hihlo.utils.network_utils.Resources<com.app.hihlo.model.following_list.response.FollowingListResponse>) {
+        if (_binding == null) return
+        when (res.status) {
+            Status.LOADING -> {
+                ProcessDialog.showDialog(requireContext(), true)
+                return
+            }
+            Status.SUCCESS -> {
+                val data = res.data
+                val list = if (tab == "following") data?.payload?.followingList else data?.payload?.followersList
+                if (data != null && data.status == 1 && data.code == 200 && list != null) {
+                    if (tab == "following") followingCount = list.size else followersCount = list.size
+                    updateTabs()
+                    (if (tab == "following") followingAdapter else followersAdapter).setData(list)
+                    loaded[tab] = true
+                    failed[tab] = false
+                    retried.remove(tab)
+                } else {
+                    Log.e("FOLLOW_LIST", "$tab: server said status=${data?.status} code=${data?.code} message=${data?.message}")
+                    lastError[tab] = "server: status ${data?.status}, code ${data?.code}, ${data?.message.orEmpty()}".take(160)
+                    failed[tab] = true
+                    if (!data?.message.isNullOrBlank()) Toast.makeText(requireContext(), data?.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+            Status.ERROR -> {
+                Log.e("FOLLOW_LIST", "$tab list failed: ${res.message}")
+                if (retried.add(tab)) {
+                    // First failure (slow network, server hiccup): try once more quietly.
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        delay(1500)
+                        if (_binding != null) loadList(tab)
+                    }
+                    return
+                }
+                lastError[tab] = res.message.orEmpty().take(160)
+                failed[tab] = true
+                Toast.makeText(requireContext(), res.message ?: "Couldn't load list", Toast.LENGTH_SHORT).show()
+            }
+        }
+        applyPlaceholder(tab)
+        ProcessDialog.dismissDialog(true)
+        finishRefresh(tab)
+        logLayout(tab)
+    }
+
+    /**
+     * Ajay 2026-12-15: same account shows the list on one phone and not on another. Writes the
+     * page's real sizes and state to logcat (tag FOLLOW_LIST) once the rows are laid out, so the
+     * failing phone tells us whether the rows are there but hidden/zero-size, or never arrived.
+     */
+    /**
+     * Rows arrived but the list is not really on screen (zero / tiny size, nothing drawn), or
+     * the server sent 0 rows while the profile counts say there are some: shows the check in
+     * small text over the page so a screenshot from the failing phone tells why. Hidden otherwise.
+     */
+    private fun showOddCheck(tab: String, pg: View?, rv: RecyclerView?) {
+        val bb = _binding ?: return
+        val currentTab = if (bb.followersPager.currentItem == 1) "following" else "followers"
+        if (tab != currentTab) return
+        val rows = (if (tab == "following") followingAdapter else followersAdapter).itemCount
+        val expected = if (tab == "following") args.followingCount.toIntOrNull() else args.followersCount.toIntOrNull()
+        val minH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp)
+        val problem = when {
+            rows > 0 && (rv == null || pg?.isShown != true) -> "rows $rows but list page not on screen"
+            rows > 0 && rv != null && rv.height < minH -> "rows $rows but list height ${rv.height}px"
+            rows > 0 && rv != null && rv.childCount == 0 -> "rows $rows but 0 drawn (list ${rv.width}x${rv.height})"
+            loaded[tab] == true && rows == 0 && (expected ?: 0) > 0 -> "server sent 0 rows, profile says $expected"
+            else -> null
+        }
+        val check = bb.noDataFoundPlaceholder
+        if (problem == null) {
+            check.isVisible = false
+            return
+        }
+        val pager = bb.followersPager
+        check.textSize = 10f
+        check.setTextColor(TAB_GREY)
+        check.translationZ = 100f
+        check.text = "Check: $problem\n${com.app.hihlo.model.following_list.FollowListParser.lastInfo[if (tab == "following") "followingList" else "followersList"].orEmpty()}\n" +
+            "pager ${pager.width}x${pager.height}, screen ${resources.displayMetrics.widthPixels}x${resources.displayMetrics.heightPixels}, " +
+            "font ${resources.configuration.fontScale}\n${deviceLine()}"
+        check.isVisible = true
+    }
+
+    private fun logLayout(tab: String) {
+        val b = _binding ?: return
+        b.root.postDelayed({
+            val bb = _binding ?: return@postDelayed
+            val pg = page(tab)
+            val rv = pg?.findViewById<RecyclerView>(R.id.pageRecycler)
+            val dm = resources.displayMetrics
+            Log.d("FOLLOW_LIST", "$tab layout: sdk=${android.os.Build.VERSION.SDK_INT} " +
+                "device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+                "screen=${dm.widthPixels}x${dm.heightPixels} dpi=${dm.densityDpi} font=${resources.configuration.fontScale} " +
+                "root=${bb.root.width}x${bb.root.height} padTop=${bb.root.paddingTop} " +
+                "pager=${bb.followersPager.width}x${bb.followersPager.height} item=${bb.followersPager.currentItem} " +
+                "page=${pg?.width}x${pg?.height} shown=${pg?.isShown} " +
+                "list=${rv?.width}x${rv?.height} padBottom=${rv?.paddingBottom} children=${rv?.childCount} " +
+                "rows=${(if (tab == "following") followingAdapter else followersAdapter).itemCount} " +
+                "navStrip=${bb.navBarStrip.height}")
+            showOddCheck(tab, pg, rv)
+        }, 600)
     }
     private fun finishRefresh(tab: String) {
         page(tab)?.findViewById<com.scwang.smart.refresh.layout.SmartRefreshLayout>(R.id.pageRefresh)?.finishRefresh()
@@ -467,68 +608,8 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         }
     }
     private fun setObserver() {
-        viewModel.getFollowersLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "Following List success 1: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        if (it.data.code == 200){
-                            followersCount = it.data.payload.followersList.size
-                            updateTabs()
-                            followersAdapter.setData(it.data.payload.followersList)
-                            loaded["followers"] = true
-                            applyPlaceholder("followers")
-                           // binding.followersRecycler.adapter = AdapterFollowers(it.data.payload.followersList, screenCheck)
-                        }else{
-                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        }
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                    finishRefresh("followers")
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                    finishRefresh("followers")
-                }
-            }
-        }
-        viewModel.getFollowingListLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "Following List success 2: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        if (it.data.code == 200){
-                            followingCount = it.data.payload.followingList.size
-                            updateTabs()
-                            followingAdapter.setData(it.data.payload.followingList)
-                            loaded["following"] = true
-                            applyPlaceholder("following")
-                           // binding.followersRecycler.adapter = AdapterFollowers(it.data.payload.followingList, screenCheck)
-                        }else{
-                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        }
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                    finishRefresh("following")
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                    finishRefresh("following")
-                }
-            }
-        }
+        viewModel.getFollowersLiveData().observe(viewLifecycleOwner) { onListResult("followers", it) }
+        viewModel.getFollowingListLiveData().observe(viewLifecycleOwner) { onListResult("following", it) }
         viewModel.getFollowUserLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {

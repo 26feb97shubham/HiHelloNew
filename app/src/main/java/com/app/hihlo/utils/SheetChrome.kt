@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -33,6 +34,9 @@ object SheetChrome {
     /** Sheet colour used when none is given and none can be read from the sheet. */
     private const val FALLBACK_SHEET_COLOR = 0xFF1C1C1C.toInt()
     private const val STRIP_TAG = "hihlo_sheet_nav_fill"
+
+    /** adb logcat -s SheetChrome : one line per sheet whenever its nav-bar numbers change. */
+    private const val LOG_TAG = "SheetChrome"
 
     fun clean(dialog: Dialog, sheetColor: Int = FALLBACK_SHEET_COLOR) {
         dialog.window?.apply {
@@ -90,7 +94,12 @@ object SheetChrome {
      * after show(). BottomSheetDialogFragments get this automatically from HiHloApplication;
      * plain BottomSheetDialogs call it where they are created.
      */
-    fun flushToBottom(dialog: Dialog, sheetColor: Int? = null, extendWindow: Boolean = true) {
+    fun flushToBottom(
+        dialog: Dialog,
+        sheetColor: Int? = null,
+        extendWindow: Boolean = true,
+        label: String? = null
+    ) {
         val window = dialog.window ?: return
         val decor = window.decorView as? ViewGroup ?: return
         val existing = decor.findViewWithTag<View>(STRIP_TAG) as? NavFill
@@ -103,7 +112,7 @@ object SheetChrome {
             // No system contrast scrim on top of our colour.
             window.isNavigationBarContrastEnforced = false
         }
-        val fill = NavFill(decor.context, dialog, extendWindow)
+        val fill = NavFill(decor.context, dialog, extendWindow, label ?: callerName())
         if (sheetColor != null) fill.useColor(sheetColor)
         decor.addView(fill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))
 
@@ -124,11 +133,17 @@ object SheetChrome {
         })
     }
 
+    /** Class that called flushToBottom, for the debug log. */
+    private fun callerName(): String =
+        Throwable().stackTrace.firstOrNull { !it.className.startsWith(SheetChrome::class.java.name) }
+            ?.let { it.className.substringAfterLast('.') + ":" + it.lineNumber } ?: "?"
+
     @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
     private class NavFill(
         context: Context,
         private val dialog: Dialog,
-        private val extendWindow: Boolean
+        private val extendWindow: Boolean,
+        private val label: String
     ) : View(context) {
 
         private var colorKnown = false
@@ -246,6 +261,7 @@ object SheetChrome {
                 shift = (contentBottom - (winH - fillH)).toFloat().coerceIn(0f, fillH.toFloat())
             }
             if (translationY != shift) translationY = shift
+            debugLog(decor, nav, winH, sheet, padded, fillH, shift)
 
             val lp = layoutParams ?: return !relayout
             if (lp.height != fillH) {
@@ -254,6 +270,39 @@ object SheetChrome {
                 relayout = true
             }
             return !relayout
+        }
+
+        private var lastLog = ""
+
+        /**
+         * Debug line for Ajay's device when a sheet still shows a gap (no Android build here):
+         * which sheet, whether its window is floating (a floating window can never reach behind
+         * the nav buttons), nav inset, window height, sheet bottom, padding and strip.
+         */
+        private fun debugLog(decor: ViewGroup, nav: Int, winH: Int, sheet: View?, padded: Int, fillH: Int, shift: Float) {
+            val window = dialog.window
+            var sheetBottom = -1
+            if (sheet != null) {
+                sheet.getLocationInWindow(loc)
+                sheetBottom = loc[1] + sheet.height
+            }
+            val line = "sheet=" + label +
+                " floating=" + (window?.isFloating) +
+                " extend=" + extendWindow + " setUp=" + windowSetUp +
+                " nav=" + nav + " bottomInset=" + bottomInset +
+                " winH=" + winH + " decorH=" + decor.height +
+                " sheetBottom=" + sheetBottom + " sheetPadBottom=" + (sheet?.paddingBottom ?: -1) +
+                " ourPad=" + padded + " strip=" + fillH + "px shift=" + shift.toInt() +
+                " color=#" + Integer.toHexString((background as? ColorDrawable)?.color ?: 0)
+            if (line != lastLog) {
+                lastLog = line
+                if (window?.isFloating == true) {
+                    Log.w(LOG_TAG, "FLOATING sheet window, it cannot reach behind the nav bar: set " +
+                        "android:windowIsFloating=false in its theme. $line")
+                } else {
+                    Log.d(LOG_TAG, line)
+                }
+            }
         }
 
         // ---- colour of the sheet right above the nav bar ----

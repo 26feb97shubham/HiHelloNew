@@ -34,7 +34,9 @@ class HiHloApplication : Application(), LifecycleObserver {
                 // The comment sheet already lays itself out edge-to-edge with its own keyboard /
                 // nav bar handling: it only gets the colour strip.
                 val ownInsets = f is com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
-                com.app.hihlo.utils.SheetChrome.flushToBottom(dialog, extendWindow = !ownInsets)
+                com.app.hihlo.utils.SheetChrome.flushToBottom(
+                    dialog, extendWindow = !ownInsets, label = f.javaClass.simpleName
+                )
             }
         }
     }

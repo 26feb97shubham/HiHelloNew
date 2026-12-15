@@ -61,6 +61,9 @@
         <item name="strokeColor">@color/theme</item> </style>
 
     <style name="BottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
     </style>
 
@@ -76,6 +79,9 @@
     </style>
 
     <style name="StableBottomSheetDialogTheme" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <item name="android:windowAnimationStyle">@style/Animation.NoAnimation</item>
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
     </style>
@@ -86,6 +92,9 @@
     </style>
 
     <style name="NoAnimBottomSheetDialogTheme" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <item name="android:windowAnimationStyle">@style/NoWindowAnimation</item>
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
     </style>
@@ -94,6 +103,9 @@
          transparent sheet container so only the dark-pink card shows, and the
          navigation bar area matches the card. -->
     <style name="UserOptionsSheetTheme" parent="Theme.MaterialComponents.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:backgroundDimAmount">0.0</item>
@@ -146,6 +158,9 @@
         <item name="android:background">@android:color/transparent</item>
     </style>
     <style name="CustomBottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <!-- Make bottom sheet background transparent -->
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
 

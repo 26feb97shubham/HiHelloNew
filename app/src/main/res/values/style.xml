@@ -2,6 +2,9 @@
 <resources>
 
     <style name="BottomSheetTopRoundedDialog" parent="Theme.Design.Light.BottomSheetDialog">
+        <!-- Ajay 2026-12-15: NOT a floating window, so the sheet can draw behind the phone nav
+             buttons (a floating dialog window always stops above the nav bar). -->
+        <item name="android:windowIsFloating">false</item>
         <item name="bottomSheetStyle">@style/bottomSheetStyleTopRoundedWrapper</item>
     </style>
 

@@ -23,20 +23,20 @@
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop" />
 
-            <!-- Topic chip. Ajay (2026-12-15): at most 24 letters, then dots (CreatorAdapter),
-                 and it may only use the room left of the distance / status chip on the right,
-                 so that chip is always fully visible (a long topic ellipsizes earlier). -->
+            <!-- Topic chip. Ajay (2026-12-15): fixed size from his screenshot (9.2sp bold, never
+                 shrunk), at most 24 letters then dots (CreatorAdapter), and only in the room
+                 left of the km / status chip, so that chip always shows in full. -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/interestChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_2sdp"
                 android:layout_marginEnd="@dimen/_2sdp"
-                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_3sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
                 android:elevation="@dimen/dp_2"
-                android:paddingHorizontal="@dimen/_6sdp"
-                android:paddingVertical="@dimen/_3sdp"
+                android:paddingHorizontal="@dimen/creator_topic_pad_h"
+                android:paddingVertical="@dimen/creator_chip_pad_v"
                 app:layout_constrainedWidth="true"
                 app:layout_constraintEnd_toStartOf="@id/rightChip"
                 app:layout_constraintHorizontal_bias="0"
@@ -62,7 +62,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="9.2sp"
                     app:layout_constrainedWidth="true"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -73,28 +73,29 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Right chip (distance / status): always wrap_content, never squeezed. -->
+            <!-- Right chip: km (arrow + "3.2 km", 8sp) or Online / Offline. Never squeezed,
+                 and exactly as tall as the topic chip (same row, as in Ajay's screenshot). -->
             <LinearLayout
                 android:id="@+id/rightChip"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
                 android:layout_marginEnd="@dimen/_2sdp"
-                android:layout_marginTop="@dimen/_2sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
                 android:elevation="@dimen/dp_2"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="@dimen/_6sdp"
-                android:paddingVertical="@dimen/_3sdp"
+                android:paddingHorizontal="@dimen/creator_chip_pad_h"
+                app:layout_constraintBottom_toBottomOf="@id/interestChip"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
+                app:layout_constraintTop_toTopOf="@id/interestChip">
 
                 <!-- Distance arrow, shown instead of the online dot when the server sends a distance. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_distance"
-                    android:layout_width="@dimen/_7sdp"
-                    android:layout_height="@dimen/_7sdp"
+                    android:layout_width="@dimen/_4sdp"
+                    android:layout_height="@dimen/_4sdp"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="@dimen/_3sdp"
+                    android:layout_marginEnd="@dimen/_4sdp"
                     android:src="@drawable/ic_distance_arrow"
                     android:visibility="gone" />
 
@@ -111,9 +112,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/app_font_regular"
+                    android:maxLines="1"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
-                    tools:text="Online" />
+                    android:textSize="8sp"
+                    tools:text="3.2 km" />
 
             </LinearLayout>
 
@@ -125,22 +127,21 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_2sdp"
-                android:layout_marginBottom="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
                 android:background="@drawable/background_20dp_corner_no_stroke"
                 android:elevation="@dimen/dp_2"
                 android:maxWidth="@dimen/_123sdp"
                 android:paddingVertical="@dimen/_3sdp"
                 android:paddingStart="@dimen/_3sdp"
-                android:paddingEnd="@dimen/_6sdp"
+                android:paddingEnd="@dimen/_5sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent">
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cv_creator_pic"
-                    android:layout_width="@dimen/_23sdp"
-                    android:layout_height="@dimen/_23sdp"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    app:cardCornerRadius="@dimen/_23sdp"
+                    android:layout_width="@dimen/creator_pill_dp"
+                    android:layout_height="@dimen/creator_pill_dp"
+                    app:cardCornerRadius="@dimen/creator_pill_dp"
                     app:cardElevation="0dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -155,10 +156,23 @@
 
                 </androidx.cardview.widget.CardView>
 
+                <!-- Online dot on the DP rim, bottom right (Ajay's screenshot), shown when the
+                     chip at the top shows the km instead of Online. -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/iv_creator_online_dot"
+                    android:layout_width="@dimen/_6sdp"
+                    android:layout_height="@dimen/_6sdp"
+                    android:elevation="@dimen/dp_2"
+                    android:src="@drawable/online_status_green"
+                    android:visibility="gone"
+                    app:layout_constraintCircle="@id/cv_creator_pic"
+                    app:layout_constraintCircleAngle="135"
+                    app:layout_constraintCircleRadius="@dimen/_11sdp" />
+
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/dp_6"
+                    android:layout_marginStart="@dimen/_5sdp"
                     android:orientation="vertical"
                     app:layout_constraintBottom_toBottomOf="@+id/cv_creator_pic"
                     app:layout_constraintStart_toEndOf="@+id/cv_creator_pic"
@@ -189,7 +203,7 @@
                             android:id="@+id/verifiedNameTick"
                             android:layout_width="@dimen/_8sdp"
                             android:layout_height="@dimen/_8sdp"
-                            android:layout_marginStart="@dimen/_2sdp"
+                            android:layout_marginStart="@dimen/creator_tick_gap"
                             android:src="@drawable/ic_verified_badge" />
 
                     </LinearLayout>
@@ -215,13 +229,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
-                            android:layout_marginStart="2.4dp"
+                            android:layout_marginStart="@dimen/_2sdp"
                             android:ellipsize="end"
-                            android:fontFamily="@font/app_font_bold"
+                            android:fontFamily="@font/app_font_regular"
                             android:includeFontPadding="false"
                             android:maxLines="1"
-                            android:textColor="@color/white"
-                            android:textSize="12.5sp"
+                            android:singleLine="true"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="9sp"
                             tools:text="Jaipur, India" />
 
                     </LinearLayout>

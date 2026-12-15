@@ -7,6 +7,7 @@ import com.app.hihlo.R
 import com.app.hihlo.base.BaseRecyclerAdapter
 import com.app.hihlo.databinding.ListItemCreatorBinding
 import com.app.hihlo.model.home.response.Creator
+import com.app.hihlo.utils.CreatorDistance
 import com.app.hihlo.utils.createPinkProgressDrawable
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
@@ -125,23 +126,32 @@ class CreatorAdapter(
                 // keeps it left of the distance chip so that chip is never cut or overlapped.
                 tvInterest.text = shortText(creatorDetail.interest_name, INTEREST_MAX_CHARS)
 
-                // Ajay (2026-12-15): after the topic comes the distance ("3.2 km"). Until the
-                // backend sends it, the chip keeps showing Online / Offline.
-                val km = distanceText(creatorDetail.distance)
+                // Ajay (2026-12-15): after the topic comes the km chip (arrow + "3.2 km"), as in
+                // his screenshot. Server distance first; until the backend sends it, the phone
+                // works it out from my profile city to theirs (CreatorDistance). No km known
+                // (same city / no city) = the chip shows Online / Offline as before.
+                val km = CreatorDistance.serverText(creatorDetail.distance)
+                    ?: CreatorDistance.cityText(context, creatorDetail.city, creatorDetail.country) {
+                        val pos = holderPositionOf(creator.creator_id)
+                        if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION) notifyItemChanged(pos)
+                    }
+                val online = creatorDetail.user_live_status == "1"
                 ivDistance.isVisible = km != null
                 ivOnlineStatusImage.isVisible = km == null
+                // With the km in the chip, online / offline moves to the dot on the DP rim:
+                // green online, red offline (Ajay's screenshot).
+                ivCreatorOnlineDot.isVisible = km != null
+                ivCreatorOnlineDot.setImageResource(
+                    if (online) R.drawable.online_status_green else R.drawable.offline_status_red
+                )
                 if (km != null) {
                     tvOnline.text = km
-                } else when (creatorDetail.user_live_status) {
-                    "1" -> {
-                        ivOnlineStatusImage.setImageResource(R.drawable.online_status_green)
-                        tvOnline.text = "Online"
-                    }
-
-                    "2", "3" -> {
-                        ivOnlineStatusImage.setImageResource(R.drawable.offline_status_red)
-                        tvOnline.text = "Offline"
-                    }
+                } else if (online) {
+                    ivOnlineStatusImage.setImageResource(R.drawable.online_status_green)
+                    tvOnline.text = "Online"
+                } else {
+                    ivOnlineStatusImage.setImageResource(R.drawable.offline_status_red)
+                    tvOnline.text = "Offline"
                 }
                 fitTopic(binding, context)
 
@@ -171,20 +181,9 @@ class CreatorAdapter(
         }
     }
 
-    /** Server distance -> "3.2 km" / "12 km"; null when there is none. */
-    private fun distanceText(raw: String?): String? {
-        val t = raw?.trim().orEmpty()
-        if (t.isEmpty() || t.equals("null", true)) return null
-        if (t.contains("km", true) || t.endsWith("m")) return t
-        val d = t.toDoubleOrNull() ?: return t
-        if (d < 0) return null
-        return if (d < 10) String.format(java.util.Locale.US, "%.1f km", d) else "${d.toInt()} km"
-    }
-
     /**
-     * Ajay (2026-12-15): the whole topic (up to 24 letters) must show, with the distance chip
-     * right after it. The topic chip gets the room left of the right chip; if the text is too
-     * wide for it at 13sp, the text gets smaller (down to 9sp) instead of being cut early.
+     * Ajay (2026-12-15): topic at the fixed size of his screenshot (never shrunk), at most 24
+     * letters then dots, and only in the room left of the km chip, so that chip always shows.
      */
     private fun fitTopic(binding: ListItemCreatorBinding, context: Context) {
         val res = context.resources
@@ -196,23 +195,8 @@ class CreatorAdapter(
         )
         val room = tile - binding.rightChip.measuredWidth -
             3 * sdp(com.intuit.sdp.R.dimen._2sdp) -          // tile edge, gap, tile edge
-            2 * sdp(com.intuit.sdp.R.dimen._6sdp)            // topic chip padding
-        fitTextToWidth(binding.tvInterest, room, TOPIC_MAX_SP, TOPIC_MIN_SP)
-    }
-
-    /** Largest text size from maxSp down to minSp at which the whole text fits in widthPx. */
-    private fun fitTextToWidth(tv: android.widget.TextView, widthPx: Int, maxSp: Float, minSp: Float) {
-        val dm = tv.resources.displayMetrics
-        val paint = android.text.TextPaint(tv.paint)
-        val text = tv.text?.toString().orEmpty()
-        var sp = maxSp
-        while (sp > minSp) {
-            paint.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, dm)
-            if (paint.measureText(text) <= widthPx) break
-            sp -= 0.5f
-        }
-        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp.coerceAtLeast(minSp))
-        tv.maxWidth = widthPx.coerceAtLeast(0)
+            2 * sdp(R.dimen.creator_topic_pad_h)             // topic chip padding
+        binding.tvInterest.maxWidth = room.coerceAtLeast(0)
     }
 
     /** "Naruto Uzumaki Namikaze" -> "Naruto Uzumaki N\u2026": 16 letters max, then dots. */
@@ -236,28 +220,24 @@ class CreatorAdapter(
         val pillMax = tileWidthPx(context) - 2 * sdp(com.intuit.sdp.R.dimen._2sdp)
         binding.creatorPill.maxWidth = pillMax
         val fixed = sdp(com.intuit.sdp.R.dimen._3sdp) +   // pill start padding
-            sdp(com.intuit.sdp.R.dimen._23sdp) +           // DP
-            sdp(R.dimen.dp_6) +                             // gap DP -> name
-            sdp(com.intuit.sdp.R.dimen._2sdp) +            // gap name -> tick
+            sdp(R.dimen.creator_pill_dp) +                  // DP
+            sdp(com.intuit.sdp.R.dimen._5sdp) +            // gap DP -> name
+            sdp(R.dimen.creator_tick_gap) +                 // gap name -> tick
             sdp(com.intuit.sdp.R.dimen._8sdp) +            // tick
-            sdp(com.intuit.sdp.R.dimen._6sdp)              // pill end padding
+            sdp(com.intuit.sdp.R.dimen._5sdp)              // pill end padding
         val nameMax = (pillMax - fixed).coerceAtLeast(0)
-        // Ajay (2026-12-15): all 16 letters + dots must show before the tick; a long name gets
-        // a slightly smaller text instead of being cut after 12-13 letters.
-        val nameSp = res.getDimension(R.dimen.creator_tile_name_text) / res.displayMetrics.scaledDensity
-        fitTextToWidth(binding.tvCreatorName, nameMax, nameSp, NAME_MIN_SP)
-        // City line shares the same width minus nothing extra (pin replaces the tick).
-        binding.tvCreatorLocation.maxWidth = (nameMax + sdp(com.intuit.sdp.R.dimen._2sdp) +
+        // Ajay (2026-12-15): fixed size from his screenshot, never shrunk; a name wider than
+        // the pill ends with dots and the tick still sits right after them.
+        binding.tvCreatorName.maxWidth = nameMax
+        // City line: same width, the pin takes the tick's place.
+        binding.tvCreatorLocation.maxWidth = (nameMax + sdp(R.dimen.creator_tick_gap) +
             sdp(com.intuit.sdp.R.dimen._8sdp) - res.getDimensionPixelSize(R.dimen.creator_tile_pin) -
-            (2.4f * res.displayMetrics.density).toInt()).coerceAtLeast(0)
+            sdp(com.intuit.sdp.R.dimen._2sdp)).coerceAtLeast(0)
     }
 
     private companion object {
         const val NAME_MAX_CHARS = 16
         const val INTEREST_MAX_CHARS = 24
-        const val NAME_MIN_SP = 9f
-        const val TOPIC_MAX_SP = 13f
-        const val TOPIC_MIN_SP = 9f
     }
 
     /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */

@@ -10,8 +10,6 @@ import com.app.hihlo.preferences.UserPreference
 import com.app.hihlo.ui.profile.activity.TransactionHistoryActivity
 import com.app.hihlo.utils.NotificationServerField
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -140,12 +138,8 @@ class ProfileSettingFragment : Fragment() {
         binding.apply {
             val openProfileListener = View.OnClickListener {
                 val homeActivity = activity as? HomeActivity
-                rememberDrawerForProfile(homeActivity)
-                if (homeActivity?.isDrawerOpen() == true) {
-                    homeActivity.closeSettingsDrawer()
-                }
                 if (homeActivity != null) {
-                    homeActivity.profileSelect()
+                    openMyProfileFromDrawer(homeActivity) { homeActivity.profileSelect() }
                 } else {
                     navigateTo(R.id.profileFragment)
                 }
@@ -275,21 +269,27 @@ class ProfileSettingFragment : Fragment() {
     private fun openMyProfileTab(tab: Int) {
         UserPreference.pendingProfileTab = tab
         val homeActivity = activity as? HomeActivity
-        rememberDrawerForProfile(homeActivity)
-        if (homeActivity?.isDrawerOpen() == true) homeActivity.closeSettingsDrawer()
         if (homeActivity != null) {
-            homeActivity.profileSelect()
-            homeActivity.supportFragmentManager.setFragmentResult("profile_open_tab", Bundle())
+            openMyProfileFromDrawer(homeActivity) {
+                homeActivity.profileSelect()
+                homeActivity.supportFragmentManager.setFragmentResult("profile_open_tab", Bundle())
+            }
         } else {
             navigateTo(R.id.profileFragment)
         }
     }
 
-    /** Back from my profile reopens the drawer, unless the drawer was opened on my profile itself. */
-    private fun rememberDrawerForProfile(homeActivity: HomeActivity?) {
-        if (homeActivity == null) return
-        if (homeActivity.getNavController().currentDestination?.id == R.id.profileFragment) return
-        homeActivity.rememberDrawerForBack(R.id.profileFragment)
+    /**
+     * My profile from a drawer row: opens over the drawer (Back shows the drawer again), unless
+     * the drawer was opened on my profile itself; then it just closes and shows the profile.
+     */
+    private fun openMyProfileFromDrawer(homeActivity: HomeActivity, open: () -> Unit) {
+        if (homeActivity.getNavController().currentDestination?.id == R.id.profileFragment) {
+            if (homeActivity.isDrawerOpen()) homeActivity.closeSettingsDrawer()
+            open()
+        } else {
+            homeActivity.openFromDrawer(R.id.profileFragment, open)
+        }
     }
 
     /** Settings tap opens the drawer from the top (Ajay 2026-12-15). */
@@ -313,18 +313,18 @@ class ProfileSettingFragment : Fragment() {
 
     private fun navigateTo(actionId: Int, bundle: Bundle? = null) {
         val homeActivity = activity as? HomeActivity
-        homeActivity?.rememberDrawerForBack(actionId)
-        if (homeActivity?.isDrawerOpen() == true) {
-            homeActivity.closeSettingsDrawer()
+        if (homeActivity == null) {
+            try { findNavController().navigate(actionId, bundle) } catch (e: Exception) { Log.e("ProfileSetting", "navigate failed", e) }
+            return
         }
-        Handler(Looper.getMainLooper()).postDelayed(Runnable {
+        // The page opens over the drawer; the drawer is never seen closing (Ajay 2026-12-15).
+        homeActivity.openFromDrawer(actionId) {
             try {
-                findNavController().navigate(actionId, bundle)
+                homeActivity.getNavController().navigate(actionId, bundle)
             } catch (e: Exception) {
-                (activity as? HomeActivity)?.getNavController()?.navigate(actionId, bundle)
+                Log.e("ProfileSetting", "navigate failed", e)
             }
-        },250)
-
+        }
     }
 
     fun refreshData() {
@@ -719,33 +719,16 @@ class ProfileSettingFragment : Fragment() {
                 "Accepted" -> {
                     setVerificationPill("Verified", "#123A20", "#4BCA6F")
                     onVerificationClick = {
-                        val homeActivity = activity as? HomeActivity
-                        homeActivity?.rememberDrawerForBack(R.id.becomeCreatorStatusFragment)
-                        if (homeActivity?.isDrawerOpen() == true) {
-                            homeActivity.closeSettingsDrawer()
-                        }
-
                         // Verification Successful page: approval date + this profile for the preview card.
                         val me = userDetailsMain
-                        try {
-                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment(
-                                "Accepted",
-                                verifiedAt = verifiedAt,
-                                profileName = me?.name,
-                                profileUsername = me?.username,
-                                profileImage = me?.profile_image
-                            ))
-                        } catch (e: Exception) {
-                            val bundle = Bundle().apply {
-                                putString("status", "Accepted")
-                                putString("verifiedAt", verifiedAt)
-                                putString("profileName", me?.name)
-                                putString("profileUsername", me?.username)
-                                putString("profileImage", me?.profile_image)
-                            }
-
-                            (activity as? HomeActivity)?.getNavController()?.navigate(R.id.becomeCreatorStatusFragment, bundle)
+                        val bundle = Bundle().apply {
+                            putString("status", "Accepted")
+                            putString("verifiedAt", verifiedAt)
+                            putString("profileName", me?.name)
+                            putString("profileUsername", me?.username)
+                            putString("profileImage", me?.profile_image)
                         }
+                        navigateTo(R.id.becomeCreatorStatusFragment, bundle)
                     }
                 }
 
@@ -764,21 +747,11 @@ class ProfileSettingFragment : Fragment() {
                 "Pending" -> {
                     setVerificationPill("Pending")
                     onVerificationClick = {
-                        val homeActivity = activity as? HomeActivity
-                        homeActivity?.rememberDrawerForBack(R.id.becomeCreatorStatusFragment)
-                        if (homeActivity?.isDrawerOpen() == true) {
-                            homeActivity.closeSettingsDrawer()
+                        val bundle = Bundle().apply {
+                            putString("status", "Pending")
+                            putString("requestedAt", requestedAt)
                         }
-
-                        try {
-                            findNavController().navigate(ProfileSettingFragmentDirections.actionProfileSettingFragmentToBecomeCreatorStatusFragment("Pending", requestedAt))
-                        } catch (e: Exception) {
-                            val bundle = Bundle().apply {
-                                putString("status", "Pending")
-                                putString("requestedAt", requestedAt)
-                            }
-                            (activity as? HomeActivity)?.getNavController()?.navigate(R.id.becomeCreatorStatusFragment, bundle)
-                        }
+                        navigateTo(R.id.becomeCreatorStatusFragment, bundle)
                     }
                 }
 

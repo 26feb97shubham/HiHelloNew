@@ -603,6 +603,12 @@
     <dimen name="dp_600">@dimen/_462sdp</dimen>
     <dimen name="dp_700">@dimen/_538sdp</dimen>
     <!-- Search creator tile name pill (Ajay 2026-12-14): 16 letters + dots + tick fit. -->
-    <dimen name="creator_tile_name_text">12sp</dimen>
-    <dimen name="creator_tile_pin">10dp</dimen>
+    <dimen name="creator_tile_name_text">11.8sp</dimen>
+    <dimen name="creator_tile_pin">8dp</dimen>
+    <!-- Search tile chips + name pill, measured on Ajay's screenshot (2026-12-15). -->
+    <dimen name="creator_chip_pad_h">@dimen/_4sdp</dimen>
+    <dimen name="creator_topic_pad_h">@dimen/_3sdp</dimen>
+    <dimen name="creator_chip_pad_v">@dimen/_5sdp</dimen>
+    <dimen name="creator_pill_dp">@dimen/_22sdp</dimen>
+    <dimen name="creator_tick_gap">@dimen/_3sdp</dimen>
 </resources>

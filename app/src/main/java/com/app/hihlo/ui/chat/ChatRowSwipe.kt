@@ -16,9 +16,8 @@ import com.app.hihlo.ui.chat.adapter.ChatListViewPagerAdapter
 import kotlin.math.abs
 
 /**
- * Swipe a Chats row left (Ajay 2026-12-15): on Archived it unarchives the chat (the hint line
- * there says so). Pages in [ROW_SWIPE_PAGES] only: add PAGE_ALL / PAGE_UNREAD there to make a left
- * swipe on those rows archive (it then takes the left swipe from the tab pager on those rows). While the row slides,
+ * Optional row swipe for Chats: left swipe on Archived = unarchive, on All / Unread = archive.
+ * Only on pages in [ROW_SWIPE_PAGES], which is empty now: the tab swipe has priority everywhere. While the row slides,
  * a blue strip with the archive icon + "Archive" / "Unarchive" shows behind it; on release past
  * half the row slides out and the list closes the gap.
  *
@@ -33,8 +32,13 @@ object ChatRowSwipe {
 
     private val STRIP = Color.parseColor("#4AA4FA")
 
-    /** Pages whose rows swipe left. Requests never (X / Accept buttons there). */
-    val ROW_SWIPE_PAGES = setOf(ChatListViewPagerAdapter.PAGE_ARCHIVED)
+    /**
+     * Pages whose rows swipe left. EMPTY on purpose (Ajay 2026-12-15): the tab swipe wins on every
+     * page, also over rows, so All / Unread / Archived / Requests change by swiping anywhere.
+     * Archive / unarchive is from the long-press menu. Add a page here to bring the row swipe back.
+     * Requests never (X / Accept buttons there).
+     */
+    val ROW_SWIPE_PAGES: Set<Int> = emptySet()
 
     fun attach(
         rv: RecyclerView,

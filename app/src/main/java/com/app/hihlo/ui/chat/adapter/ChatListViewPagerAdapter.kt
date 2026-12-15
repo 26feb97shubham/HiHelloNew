@@ -141,7 +141,7 @@ class ChatListViewPagerAdapter(
         adapters.indices.forEach { if (adapters[it] === adapter && it != page) adapters[it] = null }
         adapters[page] = adapter
 
-        // Swipe a row left (Ajay 2026-12-15): Archived = Unarchive (pages: ChatRowSwipe.ROW_SWIPE_PAGES).
+        // Optional row swipe, off for now so the tab swipe wins (pages: ChatRowSwipe.ROW_SWIPE_PAGES).
         // The helper reads the holder's current page on every gesture.
         if (!holder.swipeAttached) {
             holder.swipeAttached = true

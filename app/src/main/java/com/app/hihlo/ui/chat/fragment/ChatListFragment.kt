@@ -114,9 +114,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             tabPos = position
             if (binding.searchEdittext.getString().isNotEmpty()) binding.searchEdittext.setText("")
             selectChip(position)
-            // Tab swipe stays on for every page (it was off on Archived, which is why swiping did
-            // nothing there). ChatRowSwipe gives a left swipe that starts on an Archived row to the
-            // row (unarchive); right swipes and swipes off a row still change the tab.
+            // Tab swipe stays on for every page, Archived too (it was off there, Ajay 2026-12-15:
+            // tabs didn't swipe from Archived). Unarchive = long-press a chat > Unarchive.
         }
     }
 

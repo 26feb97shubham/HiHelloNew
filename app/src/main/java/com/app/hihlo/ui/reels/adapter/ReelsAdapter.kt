@@ -153,6 +153,12 @@ class ReelAdapter(
         var isRotated = false
             private set
 
+        /**
+         * Where the real picture sits inside the video frame (0..1 of the frame as shown), found
+         * at the rotate tap; null = the whole frame. See [detectPictureRect].
+         */
+        private var rotatedPicture: android.graphics.RectF? = null
+
         init {
             // Ajay 2026-12-15 (rotate still wrong): the rotated box was sized once, from the card
             // size at the tap. When the card changes size afterwards (comment sheet opens and
@@ -921,6 +927,8 @@ class ReelAdapter(
                     reelImageView.animate().cancel()
                     reelImageView.isVisible = false
                 }
+                // Found once per rotate tap, while the clip is still upright and on screen.
+                if (animated || rotatedPicture == null) rotatedPicture = detectPictureRect()
                 val box = rotatedBox(w, h)
                 lp.width = box.width
                 lp.height = box.height
@@ -931,11 +939,13 @@ class ReelAdapter(
                     // then turn and settle at the fitted size. Never via a small box (Ajay 2026-12-14).
                     val start = maxOf(w.toFloat() / box.width, h.toFloat() / box.height)
                     playerView.rotation = 0f
+                    playerView.translationX = 0f
                     playerView.translationY = 0f
                     playerView.scaleX = start
                     playerView.scaleY = start
                     playerView.animate()
-                        .rotation(90f).scaleX(1f).scaleY(1f).translationY(box.shiftY)
+                        .rotation(90f).scaleX(1f).scaleY(1f)
+                        .translationX(box.shiftX).translationY(box.shiftY)
                         .setDuration(300)
                         .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
                         .withEndAction { ensureRotatedFinal() }
@@ -949,10 +959,12 @@ class ReelAdapter(
                     playerView.rotation = 90f
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
+                    playerView.translationX = box.shiftX
                     playerView.translationY = box.shiftY
                 }
             } else {
                 isRotated = false
+                rotatedPicture = null
                 playerView.removeCallbacks(ensureRotatedFinalRunnable)
                 if (playerView.rotation == 0f && playerView.translationY == 0f &&
                     lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
@@ -981,7 +993,7 @@ class ReelAdapter(
                     // the box first, so a small box flashed before the video filled again.
                     val end = maxOf(w.toFloat() / lp.width, h.toFloat() / lp.height)
                     playerView.animate()
-                        .rotation(0f).scaleX(end).scaleY(end).translationY(0f)
+                        .rotation(0f).scaleX(end).scaleY(end).translationX(0f).translationY(0f)
                         .setDuration(260)
                         .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
                         .withEndAction { restore() }
@@ -1072,14 +1084,77 @@ class ReelAdapter(
             val top = (systemStatusBarHeight - cardTop).coerceIn(0, h / 4)
             val visH = (h - top).coerceAtLeast(1)
             val shiftY = top / 2f
-            val shape = currentVideoShape() ?: return ReelRotatedBox(visH, w, shiftY)
+            val shape = currentVideoShape() ?: return ReelRotatedBox(visH, w, 0f, shiftY)
             val vw = shape.first
             val vh = shape.second
-            // Turned 90 degrees, the video is vh wide and vw tall on screen.
-            val scale = minOf(w / vh, visH / vw)
+            // Ajay 2026-12-15 (1:1 clip turned small): fit the PICTURE, not the whole frame.
+            // A 1:1 clip stored in a tall frame with black bars (e.g. 1080x1920, picture
+            // 1080x1080 in the middle) was fitted as a 1920-long frame turned across the
+            // 392dp-wide screen: scale 392/1920 = 0.204, so the 1080 picture came out only
+            // 220dp, about half the width. Now the turned picture fills the screen width and
+            // the black bars simply run off the card.
+            val pic = rotatedPicture ?: android.graphics.RectF(0f, 0f, 1f, 1f)
+            val picW = vw * pic.width()
+            val picH = vh * pic.height()
+            // Turned 90 degrees, the picture is picH wide and picW tall on screen.
+            val scale = minOf(w / picH, visH / picW)
             val bw = (vw * scale).toInt().coerceAtLeast(1)
             val bh = (vh * scale).toInt().coerceAtLeast(1)
-            return ReelRotatedBox(bw, bh, shiftY)
+            // Picture centre relative to the box centre, before the turn; turned 90 degrees
+            // clockwise (x, y) -> (-y, x). Move the box so the picture lands in the middle.
+            val dx = (pic.centerX() - 0.5f) * bw
+            val dy = (pic.centerY() - 0.5f) * bh
+            val box = ReelRotatedBox(bw, bh, dy, shiftY - dx)
+            Log.d("ReelRotate", "frame=${vw.toInt()}x${vh.toInt()} picture=$pic card=${w}x$h visH=$visH " +
+                "scale=$scale box=${bw}x$bh shift=(${box.shiftX}, ${box.shiftY})")
+            return box
+        }
+
+        /**
+         * Part of the video frame that has picture, as 0..1 of the frame shown, or null when it
+         * is the whole frame / can't be read. Black bars round the picture (a 1:1 or 4:5 clip
+         * saved inside a 9:16 frame) are rows / columns with no pixel brighter than
+         * [BAR_LUMA]. Read from the TextureView (the player's surface), which covers the
+         * whole frame even when ZOOM crops it on screen.
+         */
+        private fun detectPictureRect(): android.graphics.RectF? {
+            val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return null
+            if (!tv.isAvailable || tv.width <= 0 || tv.height <= 0) return null
+            val bw = 96
+            val bh = (bw.toFloat() * tv.height / tv.width).toInt().coerceIn(24, 400)
+            val bmp = try { tv.getBitmap(bw, bh) } catch (e: Exception) { null } ?: return null
+            try {
+                val px = IntArray(bw * bh)
+                bmp.getPixels(px, 0, bw, 0, 0, bw, bh)
+                fun lit(c: Int): Boolean {
+                    val l = (((c shr 16) and 255) * 3 + ((c shr 8) and 255) * 6 + (c and 255)) / 10
+                    return l > BAR_LUMA
+                }
+                val rowLit = BooleanArray(bh) { y -> (0 until bw).any { x -> lit(px[y * bw + x]) } }
+                val colLit = BooleanArray(bw) { x -> (0 until bh).any { y -> lit(px[y * bw + x]) } }
+                val t = rowLit.indexOfFirst { it }
+                val b = rowLit.indexOfLast { it }
+                val l = colLit.indexOfFirst { it }
+                val r = colLit.indexOfLast { it }
+                if (t < 0 || l < 0) return null
+                // Bitmap pixels -> TextureView pixels -> through the view's own transform (the
+                // player turns phone-rotated videos there) -> 0..1 of the frame shown.
+                val sx = tv.width.toFloat() / bw
+                val sy = tv.height.toFloat() / bh
+                val rect = android.graphics.RectF(l * sx, t * sy, (r + 1) * sx, (b + 1) * sy)
+                tv.getTransform(null).mapRect(rect)
+                rect.set(
+                    (rect.left / tv.width).coerceIn(0f, 1f), (rect.top / tv.height).coerceIn(0f, 1f),
+                    (rect.right / tv.width).coerceIn(0f, 1f), (rect.bottom / tv.height).coerceIn(0f, 1f)
+                )
+                // A dark scene is not a bar: ignore tiny results. No real bars = whole frame.
+                if (rect.width() < 0.3f || rect.height() < 0.3f) return null
+                if (rect.width() > 0.97f && rect.height() > 0.97f) return null
+                Log.d("ReelRotate", "picture inside frame = $rect")
+                return rect
+            } finally {
+                bmp.recycle()
+            }
         }
 
         fun attachPlayer() {
@@ -1094,6 +1169,7 @@ class ReelAdapter(
             // Leaving this clip: it comes back upright (the shared player will show another
             // video of another shape, and the next clip must never open turned or cropped).
             if (isRotated) setRotated(false)
+            rotatedPicture = null
         }
 
         fun updateProgress(positionMs: Long, durationMs: Long) {
@@ -1582,4 +1658,7 @@ class ReelAdapter(
 }
 
 /** Player box for a rotated clip (see ReelViewHolder.rotatedBox). Top level: an inner class can't hold a nested class. */
-internal class ReelRotatedBox(val width: Int, val height: Int, val shiftY: Float)
+internal class ReelRotatedBox(val width: Int, val height: Int, val shiftX: Float, val shiftY: Float)
+
+/** Rows / columns darker than this (0-255) count as black bars round a clip's picture. */
+private const val BAR_LUMA = 28

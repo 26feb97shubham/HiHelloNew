@@ -470,6 +470,27 @@
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
+        <!-- Verified page: server updated_at (approval time) + the logged-in profile for the preview card. -->
+        <argument
+            android:name="verifiedAt"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="profileName"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="profileUsername"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="profileImage"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment

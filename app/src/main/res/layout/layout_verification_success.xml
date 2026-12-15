@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Profile Verification, verified state ("Verification Successful"). Full-screen page shown
+    from the Settings "Verified" row, measured to Ajay's screenshot (2026-12-15): 738px-wide
+    shot, 1sdp = 2.43px and 2.02px per sp (same scale as the Pending / Rejected pages).
+    Header is the same as the Pending page. The status bar / nav bar padding is added on the
+    fragment root (SystemBarPadding.kt, PR 162).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/_11sdp">
+
+        <!-- Header: back, title, help (same as the Pending page) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/pvsBack"
+                android:layout_width="@dimen/_16sdp"
+                android:layout_height="@dimen/_16sdp"
+                android:layout_marginStart="@dimen/_19sdp"
+                android:src="@drawable/ic_pvp_back" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_18sdp"
+                android:layout_weight="1"
+                android:fontFamily="@font/app_font_semibold"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:text="Profile Verification"
+                android:textColor="@color/white"
+                android:textSize="16sp" />
+
+            <ImageView
+                android:id="@+id/pvsHelp"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
+                android:layout_marginEnd="@dimen/_18sdp"
+                android:src="@drawable/ic_pvp_help" />
+        </LinearLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/_13sdp">
+
+                <!-- Shield + ID card art (crop of Ajay's screenshot, same box as the Pending art) -->
+                <ImageView
+                    android:layout_width="@dimen/_180sdp"
+                    android:layout_height="@dimen/_101sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/img_verification_success" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_2sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Verification Successful"
+                    android:textColor="@color/white"
+                    android:textSize="18.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="Congratulations! Your profile is now verified."
+                    android:textColor="#AEADB2"
+                    android:textSize="10.5sp" />
+
+                <!-- "Your profile now looks like this" card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_20sdp"
+                    android:background="@drawable/bg_pvp_card"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/_9sdp"
+                    android:paddingBottom="@dimen/_9sdp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_11sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="Your profile now looks like this"
+                        android:textColor="#C5C4CC"
+                        android:textSize="10sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_9sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/pvsDp"
+                            android:layout_width="@dimen/_34sdp"
+                            android:layout_height="@dimen/_34sdp"
+                            android:layout_marginStart="@dimen/_11sdp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/profile_placeholder" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_9sdp"
+                            android:layout_marginEnd="@dimen/_8sdp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/pvsName"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxWidth="@dimen/_130sdp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/app_font_semibold"
+                                    android:includeFontPadding="false"
+                                    android:singleLine="true"
+                                    android:textColor="@color/white"
+                                    android:textSize="14sp" />
+
+                                <!-- Blue tick, sized to the name's capital height in code (VerifiedTick.kt) -->
+                                <ImageView
+                                    android:id="@+id/pvsTick"
+                                    android:layout_width="@dimen/_10sdp"
+                                    android:layout_height="@dimen/_10sdp"
+                                    android:layout_marginStart="@dimen/_4sdp"
+                                    android:src="@drawable/ic_verified_badge" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/pvsUsername"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_2sdp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:textColor="#6AAAF5"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/_15sdp"
+                            android:layout_marginTop="@dimen/_3sdp"
+                            android:layout_marginEnd="@dimen/_11sdp"
+                            android:background="@drawable/bg_pvs_pill"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:paddingHorizontal="@dimen/_11sdp"
+                            android:text="Verified"
+                            android:textColor="#4FC97A"
+                            android:textSize="9sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- "What you get" card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:background="@drawable/bg_pvp_card"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/_12sdp"
+                    android:paddingBottom="@dimen/_8sdp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="@dimen/_12sdp"
+                            android:layout_height="@dimen/_12sdp"
+                            android:layout_marginStart="@dimen/_9sdp"
+                            android:src="@drawable/ic_pvs_badge_blue" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:includeFontPadding="false"
+                            android:text="What you get"
+                            android:textColor="@color/white"
+                            android:textSize="12.75sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_10sdp"
+                        android:layout_marginTop="@dimen/_10sdp"
+                        android:background="@drawable/bg_pvs_inner"
+                        android:orientation="vertical"
+                        android:paddingVertical="@dimen/_2sdp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_24sdp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="@dimen/_10sdp"
+                                android:layout_height="@dimen/_10sdp"
+                                android:layout_marginStart="@dimen/_9sdp"
+                                android:src="@drawable/ic_pvs_badge" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:layout_marginEnd="@dimen/_6sdp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:text="Blue tick on your profile and name"
+                                android:textColor="#EEEDF3"
+                                android:textSize="11.25sp" />
+
+                            <ImageView
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
+                                android:layout_marginEnd="@dimen/_7sdp"
+                                android:src="@drawable/ic_pvs_check" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_24sdp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="@dimen/_10sdp"
+                                android:layout_height="@dimen/_10sdp"
+                                android:layout_marginStart="@dimen/_9sdp"
+                                android:src="@drawable/ic_pvs_shield" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:layout_marginEnd="@dimen/_6sdp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:text="More trust from callers and fans"
+                                android:textColor="#EEEDF3"
+                                android:textSize="11.25sp" />
+
+                            <ImageView
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
+                                android:layout_marginEnd="@dimen/_7sdp"
+                                android:src="@drawable/ic_pvs_check" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_24sdp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="@dimen/_10sdp"
+                                android:layout_height="@dimen/_10sdp"
+                                android:layout_marginStart="@dimen/_9sdp"
+                                android:src="@drawable/ic_pvs_trend" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:layout_marginEnd="@dimen/_6sdp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:text="Better reach in Search and Feed"
+                                android:textColor="#EEEDF3"
+                                android:textSize="11.25sp" />
+
+                            <ImageView
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
+                                android:layout_marginEnd="@dimen/_7sdp"
+                                android:src="@drawable/ic_pvs_check" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/_24sdp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="@dimen/_10sdp"
+                                android:layout_height="@dimen/_10sdp"
+                                android:layout_marginStart="@dimen/_9sdp"
+                                android:src="@drawable/ic_pvs_wallet" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:layout_marginEnd="@dimen/_6sdp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/app_font_regular"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:text="Withdraw your earnings"
+                                android:textColor="#EEEDF3"
+                                android:textSize="11.25sp" />
+
+                            <ImageView
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
+                                android:layout_marginEnd="@dimen/_7sdp"
+                                android:src="@drawable/ic_pvs_check" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Server date the request was approved; hidden when missing -->
+                <TextView
+                    android:id="@+id/pvsVerifiedOn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:textColor="#8F8E94"
+                    android:textSize="9.25sp" />
+
+                <!-- Pushes the buttons to the bottom on tall screens -->
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <LinearLayout
+                    android:id="@+id/pvsViewProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_36sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_20sdp"
+                    android:background="@drawable/bg_pvp_okay"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="@dimen/_11sdp"
+                        android:layout_height="@dimen/_11sdp"
+                        android:src="@drawable/ic_pvs_user" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_4sdp"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="View My Profile"
+                        android:textColor="@color/white"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/pvsDone"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_32sdp"
+                    android:layout_marginHorizontal="@dimen/_15sdp"
+                    android:layout_marginTop="@dimen/_7sdp"
+                    android:background="@drawable/bg_pvs_done"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="Done"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

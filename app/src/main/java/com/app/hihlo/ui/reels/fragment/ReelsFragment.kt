@@ -746,7 +746,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 // every size change (first frame, and each HLS quality switch), which cropped
                 // the rotated video (Ajay 2026-12-14).
                 if (holder.isRotated) return
-                holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                // Clip shape known now: ZOOM only for screen-shaped clips, others whole (FIT).
+                holder.applyNormalResizeMode()
             }
 
             override fun onRenderedFirstFrame() {

@@ -81,6 +81,9 @@ class ReelAdapter(
     private var systemNavBarHeight = 0
     var currentResizeMode: Int = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 
+    /** Picture area inside each clip's frame (black bars excluded), by video url; see detectPictureRect. */
+    private val pictureRectCache = HashMap<String, android.graphics.RectF>()
+
     /**
      * Black strip under the video (px). When the clip has the "Add comment..." bar under it,
      * the progress line sits in this strip, just below the video, not over it (Instagram).
@@ -159,6 +162,10 @@ class ReelAdapter(
          */
         private var rotatedPicture: android.graphics.RectF? = null
 
+        /** Re-reads the picture area when it could not be read at the tap (frame not drawn yet). */
+        private var pictureRetries = 0
+        private val pictureRetryRunnable = Runnable { retryPictureRect() }
+
         init {
             // Ajay 2026-12-15 (rotate still wrong): the rotated box was sized once, from the card
             // size at the tap. When the card changes size afterwards (comment sheet opens and
@@ -194,7 +201,7 @@ class ReelAdapter(
                 playerView.resizeMode = if (isRotated) {
                     androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 } else {
-                    currentResizeMode
+                    normalResizeMode()
                 }
                 // Rotated before the size was known (or a new size): re-fit the box to the real
                 // video. Only when the box really changes, so a quality switch with the same
@@ -928,7 +935,16 @@ class ReelAdapter(
                     reelImageView.isVisible = false
                 }
                 // Found once per rotate tap, while the clip is still upright and on screen.
-                if (animated || rotatedPicture == null) rotatedPicture = detectPictureRect()
+                // Ajay 2026-12-15 (second recording): this read sometimes failed at the tap, the
+                // whole 9:16 frame was then fitted and a 16:9 clip turned into a tiny box, and
+                // grew to the right size only later when a layout change read it again. Now:
+                // cached per clip, thumbnail as second source, and re-read shortly after.
+                if (animated || rotatedPicture == null) {
+                    rotatedPicture = detectPictureRect()
+                    playerView.removeCallbacks(pictureRetryRunnable)
+                    pictureRetries = 0
+                    if (rotatedPicture == null) playerView.postDelayed(pictureRetryRunnable, 120)
+                }
                 val box = rotatedBox(w, h)
                 lp.width = box.width
                 lp.height = box.height
@@ -965,6 +981,7 @@ class ReelAdapter(
             } else {
                 isRotated = false
                 rotatedPicture = null
+                playerView.removeCallbacks(pictureRetryRunnable)
                 playerView.removeCallbacks(ensureRotatedFinalRunnable)
                 if (playerView.rotation == 0f && playerView.translationY == 0f &&
                     lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
@@ -973,7 +990,7 @@ class ReelAdapter(
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
                     playerView.translationX = 0f
-                    playerView.resizeMode = currentResizeMode
+                    playerView.resizeMode = normalResizeMode()
                     return
                 }
                 val restore = {
@@ -985,7 +1002,7 @@ class ReelAdapter(
                     playerView.translationY = 0f
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
-                    playerView.resizeMode = currentResizeMode
+                    playerView.resizeMode = normalResizeMode()
                 }
                 if (animated && w > 0 && h > 0 && lp.width > 0 && lp.height > 0) {
                     // Turn back while growing straight to the size the clip has after restore
@@ -1111,50 +1128,115 @@ class ReelAdapter(
         }
 
         /**
-         * Part of the video frame that has picture, as 0..1 of the frame shown, or null when it
-         * is the whole frame / can't be read. Black bars round the picture (a 1:1 or 4:5 clip
-         * saved inside a 9:16 frame) are rows / columns with no pixel brighter than
-         * [BAR_LUMA]. Read from the TextureView (the player's surface), which covers the
-         * whole frame even when ZOOM crops it on screen.
+         * Upright resize mode (Ajay 2026-12-15: "jaisi video hai waisi full screen pe"): a clip
+         * about the screen's own shape (9:16 on a 9:19.5 card: within 15%) fills the card (ZOOM,
+         * tiny crop); any other shape (1:1, 3:4, 4:3, 16:9 files) is shown whole and as large
+         * as fits (FIT), never cropped to the card. Comment-sheet FIT stays as it is.
+         */
+        fun normalResizeMode(): Int {
+            val zoom = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            if (currentResizeMode != zoom) return currentResizeMode
+            // The shared player's shape belongs to the clip that is playing only.
+            if (bindingAdapterPosition != currentPlayingPosition) return zoom
+            val shape = currentVideoShape() ?: return zoom
+            val w = cardReelContainer.width
+            val h = cardReelContainer.height
+            if (w <= 0 || h <= 0 || shape.second <= 0f) return zoom
+            val r = (shape.first / shape.second) / (w.toFloat() / h)
+            return if (r in 0.85f..1.18f) zoom else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+
+        /** Applies [normalResizeMode] unless the clip is turned (turned = always FIT). */
+        fun applyNormalResizeMode() {
+            if (!isRotated) playerView.resizeMode = normalResizeMode()
+        }
+
+        /** Picture area not readable at the tap: try again a few times, then re-fit once found. */
+        private fun retryPictureRect() {
+            if (!isRotated || rotatedPicture != null) return
+            val found = detectPictureRect()
+            if (found != null) {
+                rotatedPicture = found
+                setRotatedInternal(true, animated = false)
+            } else if (++pictureRetries < 6) {
+                playerView.postDelayed(pictureRetryRunnable, 250L * pictureRetries)
+            } else {
+                Log.d("ReelRotate", "picture area never readable, whole frame used")
+            }
+        }
+
+        /**
+         * Part of the video frame that has picture, as 0..1 of the frame shown; RectF(0,0,1,1)
+         * when there are no bars; null when it could not be read (nothing drawn yet).
+         * Black bars round the picture (a 16:9, 1:1 or 4:5 clip saved inside a 9:16 frame) are
+         * rows / columns with no pixel brighter than [BAR_LUMA]. Sources, in order: the
+         * answer already found for this clip, the player's TextureView (the live frame), then
+         * the clip's thumbnail when it has the frame's own shape.
          */
         private fun detectPictureRect(): android.graphics.RectF? {
+            val key = try { exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() } catch (e: Exception) { null }
+            key?.let { k -> pictureRectCache[k]?.let { return android.graphics.RectF(it) } }
+            val found = pictureFromTexture() ?: pictureFromThumbnail()
+            Log.d("ReelRotate", "picture inside frame = $found")
+            if (found != null && key != null) pictureRectCache[key] = android.graphics.RectF(found)
+            return found
+        }
+
+        private fun pictureFromTexture(): android.graphics.RectF? {
             val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return null
             if (!tv.isAvailable || tv.width <= 0 || tv.height <= 0) return null
             val bw = 96
             val bh = (bw.toFloat() * tv.height / tv.width).toInt().coerceIn(24, 400)
             val bmp = try { tv.getBitmap(bw, bh) } catch (e: Exception) { null } ?: return null
-            try {
-                val px = IntArray(bw * bh)
-                bmp.getPixels(px, 0, bw, 0, 0, bw, bh)
-                fun lit(c: Int): Boolean {
-                    val l = (((c shr 16) and 255) * 3 + ((c shr 8) and 255) * 6 + (c and 255)) / 10
-                    return l > BAR_LUMA
-                }
-                val rowLit = BooleanArray(bh) { y -> (0 until bw).any { x -> lit(px[y * bw + x]) } }
-                val colLit = BooleanArray(bw) { x -> (0 until bh).any { y -> lit(px[y * bw + x]) } }
-                val t = rowLit.indexOfFirst { it }
-                val b = rowLit.indexOfLast { it }
-                val l = colLit.indexOfFirst { it }
-                val r = colLit.indexOfLast { it }
-                if (t < 0 || l < 0) return null
-                // Bitmap pixels -> TextureView pixels -> through the view's own transform (the
-                // player turns phone-rotated videos there) -> 0..1 of the frame shown.
-                val sx = tv.width.toFloat() / bw
-                val sy = tv.height.toFloat() / bh
-                val rect = android.graphics.RectF(l * sx, t * sy, (r + 1) * sx, (b + 1) * sy)
-                tv.getTransform(null).mapRect(rect)
-                rect.set(
-                    (rect.left / tv.width).coerceIn(0f, 1f), (rect.top / tv.height).coerceIn(0f, 1f),
-                    (rect.right / tv.width).coerceIn(0f, 1f), (rect.bottom / tv.height).coerceIn(0f, 1f)
-                )
-                // A dark scene is not a bar: ignore tiny results. No real bars = whole frame.
-                if (rect.width() < 0.3f || rect.height() < 0.3f) return null
-                if (rect.width() > 0.97f && rect.height() > 0.97f) return null
-                Log.d("ReelRotate", "picture inside frame = $rect")
-                return rect
-            } finally {
-                bmp.recycle()
+            val rect = try { scanBars(bmp) } finally { bmp.recycle() } ?: return null
+            // Bitmap -> TextureView pixels -> through the view's own transform (the player turns
+            // phone-rotated videos there) -> 0..1 of the frame shown.
+            val px = android.graphics.RectF(rect.left * tv.width, rect.top * tv.height,
+                rect.right * tv.width, rect.bottom * tv.height)
+            tv.getTransform(null).mapRect(px)
+            return android.graphics.RectF(
+                (px.left / tv.width).coerceIn(0f, 1f), (px.top / tv.height).coerceIn(0f, 1f),
+                (px.right / tv.width).coerceIn(0f, 1f), (px.bottom / tv.height).coerceIn(0f, 1f)
+            )
+        }
+
+        private fun pictureFromThumbnail(): android.graphics.RectF? {
+            val src = (reelImageView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return null
+            if (src.isRecycled || src.width <= 0 || src.height <= 0) return null
+            // Only when the thumbnail is the frame itself (same shape), not a cropped cover.
+            val shape = currentVideoShape() ?: return null
+            val frameRatio = shape.first / shape.second
+            val thumbRatio = src.width.toFloat() / src.height
+            if (kotlin.math.abs(thumbRatio / frameRatio - 1f) > 0.04f) return null
+            val bw = 96
+            val bh = (bw / thumbRatio).toInt().coerceIn(24, 400)
+            val small = try { android.graphics.Bitmap.createScaledBitmap(src, bw, bh, true) } catch (e: Exception) { null } ?: return null
+            return try { scanBars(small) } finally { if (small !== src) small.recycle() }
+        }
+
+        /** Lit area of [bmp] as 0..1, full rect when no bars, null when it is all dark. */
+        private fun scanBars(bmp: android.graphics.Bitmap): android.graphics.RectF? {
+            val bw = bmp.width
+            val bh = bmp.height
+            val px = IntArray(bw * bh)
+            bmp.getPixels(px, 0, bw, 0, 0, bw, bh)
+            fun lit(c: Int): Boolean {
+                val l = (((c shr 16) and 255) * 3 + ((c shr 8) and 255) * 6 + (c and 255)) / 10
+                return l > BAR_LUMA
             }
+            val rowLit = BooleanArray(bh) { y -> (0 until bw).any { x -> lit(px[y * bw + x]) } }
+            val colLit = BooleanArray(bw) { x -> (0 until bh).any { y -> lit(px[y * bw + x]) } }
+            val t = rowLit.indexOfFirst { it }
+            val l = colLit.indexOfFirst { it }
+            if (t < 0 || l < 0) return null
+            val r = android.graphics.RectF(
+                l.toFloat() / bw, t.toFloat() / bh,
+                (colLit.indexOfLast { it } + 1).toFloat() / bw, (rowLit.indexOfLast { it } + 1).toFloat() / bh
+            )
+            // A dark scene is not a bar: tiny results = unreadable. Almost all = no bars.
+            if (r.width() < 0.3f || r.height() < 0.3f) return null
+            if (r.width() > 0.97f && r.height() > 0.97f) return android.graphics.RectF(0f, 0f, 1f, 1f)
+            return r
         }
 
         fun attachPlayer() {
@@ -1170,6 +1252,7 @@ class ReelAdapter(
             // video of another shape, and the next clip must never open turned or cropped).
             if (isRotated) setRotated(false)
             rotatedPicture = null
+            playerView.removeCallbacks(pictureRetryRunnable)
         }
 
         fun updateProgress(positionMs: Long, durationMs: Long) {
@@ -1613,13 +1696,13 @@ class ReelAdapter(
 
     fun setVideoResizeMode(resizeMode: Int) {
         currentResizeMode = resizeMode
-        currentViewHolder?.takeIf { !it.isRotated }?.binding?.playerView?.resizeMode = resizeMode
+        currentViewHolder?.takeIf { !it.isRotated }?.applyNormalResizeMode()
         val rv = attachedRecyclerView ?: return
         for (i in 0 until rv.childCount) {
             val child = rv.getChildAt(i)
             val vh = rv.getChildViewHolder(child) as? ReelViewHolder
             if (vh?.isRotated == true) continue
-            vh?.binding?.playerView?.resizeMode = resizeMode
+            vh?.applyNormalResizeMode()
         }
     }
 

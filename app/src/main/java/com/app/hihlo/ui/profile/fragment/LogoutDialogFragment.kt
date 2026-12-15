@@ -37,9 +37,11 @@ class LogoutDialogFragment : DialogFragment() {
         super.onStart()
         dialog?.window?.let { window ->
             window.setBackgroundDrawableResource(android.R.color.transparent)
-            val width = (resources.displayMetrics.widthPixels * 0.88).toInt()
-            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+            // Same window as the Delete all notifications popup: full width (the card's side
+            // margins are in the layout), centred, 60% dim.
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             window.setGravity(Gravity.CENTER)
+            window.setDimAmount(0.6f)
         }
     }
 
@@ -53,6 +55,8 @@ class LogoutDialogFragment : DialogFragment() {
             btnCancel.setOnClickListener {
                 dismiss()
             }
+            // Side padding of the full-width window counts as "outside" the card.
+            dialogRoot.setOnClickListener { dismiss() }
             btnSignOut.setOnClickListener {
                 performLogout()
             }

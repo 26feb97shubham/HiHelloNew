@@ -1,76 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
     </data>
 
-    <LinearLayout
+    <!-- Sign out popup (Ajay 2026-12-15): same design as the Delete all notifications popup
+         (dialog_delete_all_notifications.xml): bordered dark card, magenta circle with the
+         logout icon, centred title + grey text, Cancel (grey) and Sign Out (magenta) pills.
+         The window is full width; tapping the side padding closes it like outside. -->
+    <FrameLayout
+        android:id="@+id/dialogRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_snapchat_dialog"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/_18sdp"
-        android:paddingTop="@dimen/_20sdp"
-        android:paddingBottom="@dimen/_17sdp">
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvSignOut"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/app_font_bold"
-            android:text="Sign out from HiHlo"
-            android:textColor="@color/theme"
-            android:textSize="21sp" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvSignOutDesc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_8sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:lineSpacingExtra="2dp"
-            android:text="Are you sure you would like to sign out of your HiHlo account?"
-            android:textColor="@color/white"
-            android:textSize="16sp" />
+        android:paddingStart="@dimen/_25sdp"
+        android:paddingEnd="@dimen/_25sdp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_18sdp"
-            android:orientation="horizontal"
-            android:weightSum="2">
+            android:background="@drawable/bg_dan_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/_16sdp"
+            android:paddingTop="@dimen/_12sdp"
+            android:paddingEnd="@dimen/_16sdp"
+            android:paddingBottom="@dimen/_25sdp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCancel"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/_35sdp"
-                android:layout_marginEnd="@dimen/_6sdp"
-                android:layout_weight="1"
-                android:backgroundTint="@color/theme"
-                android:fontFamily="@font/app_font_bold"
-                android:letterSpacing="0"
-                android:text="Cancel"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="15.5sp"
-                app:cornerRadius="@dimen/_18sdp" />
+            <FrameLayout
+                android:layout_width="@dimen/_33sdp"
+                android:layout_height="@dimen/_33sdp"
+                android:background="@drawable/bg_dan_icon">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSignOut"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/_35sdp"
-                android:layout_marginStart="@dimen/_6sdp"
-                android:layout_weight="1"
-                android:backgroundTint="@color/black_303030"
+                <ImageView
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_18sdp"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="@dimen/_1sdp"
+                    android:src="@drawable/ic_lo_signout"
+                    tools:ignore="ContentDescription" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvSignOut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_9sdp"
                 android:fontFamily="@font/app_font_bold"
-                android:letterSpacing="0"
-                android:text="Sign Out"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="15.5sp"
-                app:cornerRadius="@dimen/_18sdp" />
+                android:gravity="center"
+                android:text="Sign out of HiHlo?"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvSignOutDesc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:lineSpacingExtra="2.5sp"
+                android:text="Are you sure you would like to sign out\nof your HiHlo account?"
+                android:textColor="#ABAAB2"
+                android:textSize="10sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_30sdp"
+                android:layout_marginTop="@dimen/_19sdp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnCancel"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="@dimen/_3sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_dan_cancel"
+                    android:fontFamily="@font/app_font_bold"
+                    android:gravity="center"
+                    android:text="Cancel"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/btnSignOut"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_lo_signout"
+                    android:fontFamily="@font/app_font_bold"
+                    android:gravity="center"
+                    android:text="Sign Out"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
         </LinearLayout>
-
-    </LinearLayout>
+    </FrameLayout>
 </layout>

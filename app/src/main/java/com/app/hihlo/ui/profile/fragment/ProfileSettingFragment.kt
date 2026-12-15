@@ -160,7 +160,8 @@ class ProfileSettingFragment : Fragment() {
 //                showCustomCoinDialog()
             }
             clCallChargeMain.setOnClickListener {
-                showCustomCoinDialog()
+                // Full Call Settings page (Ajay screenshot 2026-12-15) replaces the old picker dialog.
+                navigateTo(R.id.callSettingsFragment)
             }
             clLogoutMain.setOnClickListener {
                 navigateTo(R.id.logoutDialogFragment)

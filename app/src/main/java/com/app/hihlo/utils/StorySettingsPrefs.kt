@@ -80,7 +80,7 @@ object StorySettingsPrefs {
  * Proposed contract (for the backend team):
  *   GET  story-settings  -> payload {
  *          audience: "everyone" | "followers" | "close_friends",
- *          hiddenFrom: [userId...],            closeFriends: [userId...],
+ *          hiddenFrom: list of user ids,       closeFriends: list of user ids,
  *          allowReplies: "everyone" | "followers" | "off",
  *          allowReactions: 1|2, allowGifts: 1|2, allowSharing: 1|2,
  *          saveToArchive: 1|2, hideViewCount: 1|2 }      (1 = on, 2 = off, like notification-settings)

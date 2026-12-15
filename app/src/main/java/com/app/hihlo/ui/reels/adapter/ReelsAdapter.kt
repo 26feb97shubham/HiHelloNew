@@ -938,7 +938,13 @@ class ReelAdapter(
                         .rotation(90f).scaleX(1f).scaleY(1f).translationY(box.shiftY)
                         .setDuration(300)
                         .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                        .withEndAction { ensureRotatedFinal() }
                         .start()
+                    // An animation cancelled half way (new layout, size change, tap) skips its
+                    // end action and left the video at a part scale: a small box (Ajay
+                    // 2026-12-15, square clip). Check again once it should be done.
+                    playerView.removeCallbacks(ensureRotatedFinalRunnable)
+                    playerView.postDelayed(ensureRotatedFinalRunnable, 360)
                 } else {
                     playerView.rotation = 90f
                     playerView.scaleX = 1f
@@ -947,12 +953,15 @@ class ReelAdapter(
                 }
             } else {
                 isRotated = false
+                playerView.removeCallbacks(ensureRotatedFinalRunnable)
                 if (playerView.rotation == 0f && playerView.translationY == 0f &&
                     lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
                     lp.height == ViewGroup.LayoutParams.MATCH_PARENT
                 ) {
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
+                    playerView.translationX = 0f
+                    playerView.resizeMode = currentResizeMode
                     return
                 }
                 val restore = {
@@ -960,6 +969,7 @@ class ReelAdapter(
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT
                     playerView.layoutParams = lp
                     playerView.rotation = 0f
+                    playerView.translationX = 0f
                     playerView.translationY = 0f
                     playerView.scaleX = 1f
                     playerView.scaleY = 1f
@@ -1019,6 +1029,41 @@ class ReelAdapter(
             setRotatedInternal(true, animated = false)
         }
 
+        private val ensureRotatedFinalRunnable = Runnable { ensureRotatedFinal() }
+
+        /** Rotated clip must end turned 90 degrees at scale 1 in the right box, never part way. */
+        private fun ensureRotatedFinal() {
+            if (!isRotated) return
+            if (playerView.rotation != 90f || playerView.scaleX != 1f || playerView.scaleY != 1f) {
+                setRotatedInternal(true, animated = false)
+            } else {
+                refitRotatedBox()
+            }
+        }
+
+        /**
+         * Shape of the clip now on the player, as shown on screen (width, height), or null.
+         * The shared player's videoSize can still hold the PREVIOUS clip's size for a moment
+         * after a switch (Ajay 2026-12-15: a square clip rotated into a box made for the
+         * clip before). The current video track's format is used first (rotation applied).
+         */
+        private fun currentVideoShape(): Pair<Float, Float>? {
+            val f = try { exoPlayer.videoFormat } catch (e: Exception) { null }
+            if (f != null && f.width > 0 && f.height > 0) {
+                val par = if (f.pixelWidthHeightRatio > 0f) f.pixelWidthHeightRatio else 1f
+                var fw = f.width * par
+                var fh = f.height.toFloat()
+                if (f.rotationDegrees == 90 || f.rotationDegrees == 270) {
+                    val t = fw; fw = fh; fh = t
+                }
+                return fw to fh
+            }
+            val vs = exoPlayer.videoSize
+            if (vs.width <= 0 || vs.height <= 0) return null
+            val vw = vs.width * (if (vs.pixelWidthHeightRatio > 0f) vs.pixelWidthHeightRatio else 1f)
+            return vw to vs.height.toFloat()
+        }
+
         private fun rotatedBox(w: Int, h: Int): ReelRotatedBox {
             // Only the part of the status bar that really lies over the card (none when the card
             // is moved down, e.g. comment sheet open), not always the full status bar height.
@@ -1026,11 +1071,10 @@ class ReelAdapter(
             val cardTop = cardLoc[1] - cardReelContainer.translationY.toInt()
             val top = (systemStatusBarHeight - cardTop).coerceIn(0, h / 4)
             val visH = (h - top).coerceAtLeast(1)
-            val vs = exoPlayer.videoSize
-            val vw = vs.width * (if (vs.pixelWidthHeightRatio > 0f) vs.pixelWidthHeightRatio else 1f)
-            val vh = vs.height.toFloat()
             val shiftY = top / 2f
-            if (vw <= 0f || vh <= 0f) return ReelRotatedBox(visH, w, shiftY)
+            val shape = currentVideoShape() ?: return ReelRotatedBox(visH, w, shiftY)
+            val vw = shape.first
+            val vh = shape.second
             // Turned 90 degrees, the video is vh wide and vw tall on screen.
             val scale = minOf(w / vh, visH / vw)
             val bw = (vw * scale).toInt().coerceAtLeast(1)

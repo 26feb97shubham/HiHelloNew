@@ -186,38 +186,113 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.drawerLayout.isDrawerOpen(GravityCompat.START) ||
         binding.drawerLayout.isDrawerOpen(GravityCompat.END)
 
-    // Ajay 2026-12-15: the Settings drawer stays open until he closes it. A page opened from a
-    // drawer row closes it while the page is shown; when Back (arrow or system) returns to the
-    // page that was under the drawer, the drawer is shown again at once, without the slide.
-    private var drawerReturnEntry: androidx.navigation.NavBackStackEntry? = null
+    // Ajay 2026-12-15 (second report): the Settings drawer must NEVER be seen closing. A row
+    // opens its page OVER the drawer; on Back the drawer is simply there again, from its top.
+    // How: the drawer always draws above the pages, so on a row tap the screen as it is now
+    // (page + dim + drawer) is copied (PixelCopy) onto the page under the drawer as an overlay
+    // picture, the real drawer is shut with no animation (looks the same) and the new page
+    // slides in over that picture. When Back returns to that page the real drawer is shown at
+    // once (no slide), scrolled to the top, and the picture is dropped.
+    private var drawerReturnActive = false
+    private var drawerPageShown = false
+    private var drawerBaseDestId: Int = 0
     private var drawerReturnGravity: Int = GravityCompat.START
     private var drawerOpenedDestId: Int = 0
+    private var shotHost: View? = null
+    private var shotDrawable: android.graphics.drawable.BitmapDrawable? = null
     private val tabRootIds = setOf(
         R.id.homeNewFragment, R.id.searchNewFragment, R.id.chatListFragment,
         R.id.reelsFragment, R.id.profileFragment
     )
 
-    /** Call from a drawer row right before it closes the drawer and opens destId. */
+    /** Remember that the drawer is open over this page, so Back from destId brings it back. */
     fun rememberDrawerForBack(destId: Int) {
         if (!isDrawerOpen()) return
         drawerReturnGravity =
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) GravityCompat.END else GravityCompat.START
-        drawerReturnEntry = navController.currentBackStackEntry
+        drawerBaseDestId = navController.currentDestination?.id ?: 0
         drawerOpenedDestId = destId
+        drawerReturnActive = true
+        drawerPageShown = false
+    }
+
+    /**
+     * A drawer row opens a page (destId) with open(). The drawer is not seen closing: see the
+     * note above. Without an open drawer, open() just runs.
+     */
+    fun openFromDrawer(destId: Int, open: () -> Unit) {
+        if (!isDrawerOpen()) {
+            open()
+            return
+        }
+        rememberDrawerForBack(destId)
+        detachDrawerShot()
+        val decor = window.decorView
+        if (decor.width <= 0 || decor.height <= 0) {
+            binding.drawerLayout.closeDrawer(drawerReturnGravity, false)
+            open()
+            return
+        }
+        val bmp = android.graphics.Bitmap.createBitmap(decor.width, decor.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val afterCopy: (Boolean) -> Unit = { ok ->
+            if (ok) attachDrawerShot(currentPageView(), bmp)
+            binding.drawerLayout.closeDrawer(drawerReturnGravity, false)
+            open()
+        }
+        try {
+            android.view.PixelCopy.request(window, bmp, { result ->
+                afterCopy(result == android.view.PixelCopy.SUCCESS)
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        } catch (e: Exception) {
+            Log.e("HomeActivity", "drawer picture failed", e)
+            afterCopy(false)
+        }
+    }
+
+    private fun currentPageView(): View? =
+        supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
+            ?.childFragmentManager?.primaryNavigationFragment?.view
+
+    /** Puts the drawer picture on page, lined up with the screen. */
+    private fun attachDrawerShot(page: View?, bmp: android.graphics.Bitmap) {
+        detachDrawerShot()
+        page ?: return
+        val loc = IntArray(2)
+        (supportFragmentManager.findFragmentById(R.id.nav_host_fragment)?.view ?: page).getLocationInWindow(loc)
+        val d = android.graphics.drawable.BitmapDrawable(resources, bmp)
+        d.setBounds(-loc[0], -loc[1], bmp.width - loc[0], bmp.height - loc[1])
+        page.overlay.add(d)
+        shotHost = page
+        shotDrawable = d
+    }
+
+    private fun detachDrawerShot() {
+        val d = shotDrawable
+        if (d != null) shotHost?.overlay?.remove(d)
+        shotHost = null
+        shotDrawable = null
     }
 
     private fun checkDrawerReturn(destId: Int) {
-        val base = drawerReturnEntry ?: return
-        val current = navController.currentBackStackEntry
-        if (current === base) {
-            drawerReturnEntry = null
+        if (!drawerReturnActive) return
+        if (destId == drawerBaseDestId) {
+            if (!drawerPageShown) return
+            // Back on the page that was under the drawer: drawer shown at once, from the top
+            // (Ajay 2026-12-15: always the top-most place, also after an option page).
+            drawerReturnActive = false
+            drawerPageShown = false
             openSettingsDrawer(null, drawerReturnGravity, animate = false)
-        } else if (base.lifecycle.currentState == Lifecycle.State.DESTROYED ||
-            (destId in tabRootIds && destId != drawerOpenedDestId)
-        ) {
-            // He left by another route (bottom tab etc.): don't pop the drawer up later.
-            drawerReturnEntry = null
+            binding.drawerLayout.post { detachDrawerShot() }
+            return
         }
+        if (destId in tabRootIds && destId != drawerOpenedDestId) {
+            // He left by another route (bottom tab etc.): don't bring the drawer back later.
+            drawerReturnActive = false
+            drawerPageShown = false
+            detachDrawerShot()
+            return
+        }
+        drawerPageShown = true
     }
 
     fun openSettingsDrawer(arg:Bundle?=null,gravity: Int = GravityCompat.START, animate: Boolean = true) {
@@ -227,6 +302,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             }
             val existingFragment = supportFragmentManager.findFragmentByTag("SettingsDrawerFragmentStart")
             if (existingFragment == null) {
+                // A new drawer page starts at the top too (the saved place is shared).
+                androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.profile.model.ScrollViewModel::class.java].scrollPosition = 0
                 val fragment = ProfileSettingFragment().apply {
                     arguments = arg
                 }
@@ -242,9 +319,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 // New creator verification API - every drawer open
                 (existingFragment as? ProfileSettingFragment)?.refreshCreatorVerificationStatus()
             }
-            // Ajay 2026-12-15: a Settings tap always opens at the top; coming Back from a
-            // drawer page (animate=false) keeps the place he left.
-            if (animate) (existingFragment as? ProfileSettingFragment)?.scrollToTop()
+            // Ajay 2026-12-15: the drawer always shows from its top, on a Settings tap and when
+            // coming Back from a drawer page.
+            (existingFragment as? ProfileSettingFragment)?.scrollToTop()
             binding.drawerLayout.openDrawer(GravityCompat.START, animate)
         } else {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -252,13 +329,14 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             }
             val existingFragment = supportFragmentManager.findFragmentByTag("SettingsDrawerFragmentEnd")
             if (existingFragment == null) {
+                androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.profile.model.ScrollViewModel::class.java].scrollPosition = 0
                 val fragment = ProfileSettingFragment().apply {
                     arguments = arg
                 }
                 supportFragmentManager.beginTransaction()
                     .replace(R.id.settingsDrawerContainerEnd, fragment, "SettingsDrawerFragmentEnd")
                     .commitAllowingStateLoss()
-            } else if (animate) {
+            } else {
                 (existingFragment as? ProfileSettingFragment)?.scrollToTop()
             }
             binding.drawerLayout.openDrawer(GravityCompat.END, animate)

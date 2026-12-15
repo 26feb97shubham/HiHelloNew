@@ -42,7 +42,6 @@ import com.app.hihlo.ui.home.view_model.NotificationViewModel
 import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.applyCustomSpinner
@@ -120,7 +119,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         navController.currentBackStackEntry?.savedStateHandle?.let { handle ->
             handle.getLiveData<Boolean>("delete_all_notifications").observe(viewLifecycleOwner) { result ->
                 if (result) {
-                    confirmDeleteAll()
+                    // The settings page already asked in the Delete all notifications popup.
+                    deleteAll()
                 }
                 handle.remove<Boolean>("delete_all_notifications")
             }
@@ -487,13 +487,9 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
             }
         }, 150)
     }
-    private fun confirmDeleteAll() {
-        showCustomDialogWithBinding(requireContext(), "Do you want to Delete All Notifications?",
-            onYes = {
-                deleteAllRequested = true
-                viewModel.hitDeleteNotificationDataApi(token)
-            },
-            onNo = {})
+    private fun deleteAll() {
+        deleteAllRequested = true
+        viewModel.hitDeleteNotificationDataApi(token)
     }
 
     private fun setupSwipeToDelete() {

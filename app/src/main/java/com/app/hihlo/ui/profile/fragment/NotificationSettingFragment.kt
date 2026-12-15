@@ -22,7 +22,7 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.home.view_model.NotificationViewModel
 import com.app.hihlo.ui.profile.view_model.NotificationSettingsViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.DeleteAllNotificationsDialog
 import com.app.hihlo.utils.NotificationPrefs
 import com.app.hihlo.utils.NotificationPrefs.Key
 import com.app.hihlo.utils.NotificationServerField
@@ -40,7 +40,8 @@ import com.app.hihlo.utils.padForSystemBars
  *  - Rows without a server field yet (Missed calls, Message requests, Likes, Reposts, Clips,
  *    Withdrawals) are saved on this phone only (NotificationPrefs) and only hide those pushes here.
  *  - Sound / Vibration are phone settings: they choose the channel used for pushes.
- * "Delete all notifications" uses the existing notification-delete call (same as before).
+ * "Delete all notifications" asks first in DeleteAllNotificationsDialog (Ajay screenshot
+ *  2026-12-15), then uses the existing notification-delete call (no id = delete all).
  */
 class NotificationSettingFragment : Fragment() {
 
@@ -229,18 +230,17 @@ class NotificationSettingFragment : Fragment() {
     }
 
     private fun onDeleteAll() {
-        // Opened from the Notifications list: let that page delete (it also clears its list).
-        val nav = findNavController()
-        if (nav.previousBackStackEntry?.destination?.id == R.id.notificationFragment) {
-            nav.previousBackStackEntry?.savedStateHandle?.set("delete_all_notifications", true)
-            nav.popBackStack()
-            return
+        DeleteAllNotificationsDialog.show(requireContext()) {
+            if (!isAdded) return@show
+            // Opened from the Notifications list: let that page delete (it also clears its list).
+            val nav = findNavController()
+            if (nav.previousBackStackEntry?.destination?.id == R.id.notificationFragment) {
+                nav.previousBackStackEntry?.savedStateHandle?.set("delete_all_notifications", true)
+                nav.popBackStack()
+            } else {
+                viewNVModel.hitDeleteNotificationDataApi(token)
+            }
         }
-        showCustomDialogWithBinding(
-            requireContext(), "Do you want to Delete All Notifications?",
-            onYes = { viewNVModel.hitDeleteNotificationDataApi(token) },
-            onNo = {}
-        )
     }
 
     private fun showToast(message: String?) {

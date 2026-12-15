@@ -44,7 +44,7 @@
                 android:maxLines="1"
                 android:text="Followers"
                 android:textColor="@color/white"
-                android:textSize="16sp"
+                android:textSize="17.6sp"
                 app:layout_constrainedWidth="true"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/titleVerifiedTick"
@@ -96,7 +96,7 @@
                     android:includeFontPadding="false"
                     android:text="Followers"
                     android:textColor="#A5A4A9"
-                    android:textSize="12.5sp" />
+                    android:textSize="14sp" />
 
                 <View
                     android:id="@+id/tabFollowersLine"
@@ -125,7 +125,7 @@
                     android:includeFontPadding="false"
                     android:text="Following"
                     android:textColor="#A5A4A9"
-                    android:textSize="12.5sp" />
+                    android:textSize="14sp" />
 
                 <View
                     android:id="@+id/tabFollowingLine"

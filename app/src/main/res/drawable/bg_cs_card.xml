@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Call Settings cards (Audio / Video): #26252D fill, thin #35343C line, 11sdp corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#26252D" />
+    <stroke android:width="1dp" android:color="#35343C" />
+    <corners android:radius="@dimen/_11sdp" />
+</shape>

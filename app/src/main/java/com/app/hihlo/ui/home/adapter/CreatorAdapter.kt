@@ -126,33 +126,22 @@ class CreatorAdapter(
                 // keeps it left of the distance chip so that chip is never cut or overlapped.
                 tvInterest.text = shortText(creatorDetail.interest_name, INTEREST_MAX_CHARS)
 
-                // Ajay (2026-12-15): after the topic comes the km chip (arrow + "3.2 km"), as in
-                // his screenshot. Server distance first; until the backend sends it, the phone
-                // works it out from my profile city to theirs (CreatorDistance). No km known
-                // (same city / no city) = the chip shows Online / Offline as before.
+                // Ajay (2026-12-15, his screenshot): the top-right chip is ALWAYS the distance
+                // (arrow + "3.2 km"); online / offline is ONLY the dot on the DP. Server distance
+                // first; until the backend sends it, the phone works it out from my profile city
+                // to theirs (CreatorDistance). Nothing known (same city, no city) = no chip at
+                // all rather than a made-up number; the topic then gets the whole row.
                 val km = CreatorDistance.serverText(creatorDetail.distance)
                     ?: CreatorDistance.cityText(context, creatorDetail.city, creatorDetail.country) {
                         val pos = holderPositionOf(creator.creator_id)
                         if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION) notifyItemChanged(pos)
                     }
-                val online = creatorDetail.user_live_status == "1"
-                ivDistance.isVisible = km != null
-                ivOnlineStatusImage.isVisible = km == null
-                // With the km in the chip, online / offline moves to the dot on the DP rim:
-                // green online, red offline (Ajay's screenshot).
-                ivCreatorOnlineDot.isVisible = km != null
+                rightChip.isVisible = km != null
+                tvOnline.text = km.orEmpty()
                 ivCreatorOnlineDot.setImageResource(
-                    if (online) R.drawable.online_status_green else R.drawable.offline_status_red
+                    if (creatorDetail.user_live_status == "1") R.drawable.online_status_green
+                    else R.drawable.offline_status_red
                 )
-                if (km != null) {
-                    tvOnline.text = km
-                } else if (online) {
-                    ivOnlineStatusImage.setImageResource(R.drawable.online_status_green)
-                    tvOnline.text = "Online"
-                } else {
-                    ivOnlineStatusImage.setImageResource(R.drawable.offline_status_red)
-                    tvOnline.text = "Offline"
-                }
                 fitTopic(binding, context)
 
                 if (!avatarImage.isNullOrBlank()) {
@@ -189,12 +178,15 @@ class CreatorAdapter(
         val res = context.resources
         val sdp = { id: Int -> res.getDimensionPixelSize(id) }
         val tile = tileWidthPx(context)
-        binding.rightChip.measure(
-            android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
-            android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
-        )
-        val room = tile - binding.rightChip.measuredWidth -
-            3 * sdp(com.intuit.sdp.R.dimen._2sdp) -          // tile edge, gap, tile edge
+        val chipW = if (binding.rightChip.isVisible) {
+            binding.rightChip.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
+            )
+            binding.rightChip.measuredWidth + sdp(com.intuit.sdp.R.dimen._2sdp)   // chip + gap
+        } else 0
+        val room = tile - chipW -
+            2 * sdp(com.intuit.sdp.R.dimen._2sdp) -          // tile edges
             2 * sdp(R.dimen.creator_topic_pad_h)             // topic chip padding
         binding.tvInterest.maxWidth = room.coerceAtLeast(0)
     }
@@ -240,10 +232,12 @@ class CreatorAdapter(
         const val INTEREST_MAX_CHARS = 24
     }
 
-    /** Width of one card: half the grid (8dp list padding each side) minus the 8dp card margins. */
+    /** Width of one card: half the grid (minus its side padding) minus the card's own margins. */
     private fun tileWidthPx(context: Context): Int {
-        val dm = context.resources.displayMetrics
-        return ((dm.widthPixels - 16 * dm.uiDensity) / 2f - 16 * dm.uiDensity).toInt()
+        val res = context.resources
+        val pad = res.getDimensionPixelSize(R.dimen.creator_grid_pad)
+        val margin = res.getDimensionPixelSize(R.dimen.creator_card_margin)
+        return ((res.displayMetrics.widthPixels - 2 * pad) / 2f - 2 * margin).toInt()
     }
 
     /** Cover image (url or file) and its height / width ratio, or null when there is none. */

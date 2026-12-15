@@ -606,6 +606,9 @@
     <dimen name="creator_tile_name_text">11.8sp</dimen>
     <dimen name="creator_tile_pin">8dp</dimen>
     <!-- Search tile chips + name pill, measured on Ajay's screenshot (2026-12-15). -->
+    <!-- Grid: 10dp from the screen edge, 7dp between tiles (Ajay's screenshot: 20px / 14px). -->
+    <dimen name="creator_grid_pad">@dimen/_5sdp</dimen>
+    <dimen name="creator_card_margin">@dimen/_3sdp</dimen>
     <dimen name="creator_chip_pad_h">@dimen/_4sdp</dimen>
     <dimen name="creator_topic_pad_h">@dimen/_3sdp</dimen>
     <dimen name="creator_chip_pad_v">@dimen/_5sdp</dimen>

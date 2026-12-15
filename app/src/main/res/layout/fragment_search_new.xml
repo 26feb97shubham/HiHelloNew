@@ -185,7 +185,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="0dp"
                             android:nestedScrollingEnabled="false"
-                            android:paddingHorizontal="@dimen/_6sdp"
+                            android:paddingHorizontal="@dimen/creator_grid_pad"
                             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                             app:spanCount="2"
                             tools:listitem="@layout/list_item_creator" />

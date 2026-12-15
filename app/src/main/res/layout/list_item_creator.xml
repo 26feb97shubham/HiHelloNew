@@ -7,7 +7,7 @@
         android:id="@+id/cv_creator"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_margin="@dimen/_6sdp"
+        android:layout_margin="@dimen/creator_card_margin"
         android:elevation="@dimen/dp_2"
         android:shadowColor="@color/white"
         app:cardBackgroundColor="#1A1A1A"
@@ -35,6 +35,7 @@
                 android:layout_marginTop="@dimen/_3sdp"
                 android:background="@drawable/background_15dp_corner_no_stroke"
                 android:elevation="@dimen/dp_2"
+                android:minWidth="@dimen/creator_topic_min_w"
                 android:paddingHorizontal="@dimen/creator_topic_pad_h"
                 android:paddingVertical="@dimen/creator_chip_pad_v"
                 app:layout_constrainedWidth="true"
@@ -66,15 +67,16 @@
                     app:layout_constrainedWidth="true"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintHorizontal_bias="0.5"
                     app:layout_constraintStart_toEndOf="@id/iv_interest"
                     app:layout_constraintTop_toTopOf="parent"
                     tools:text="Fitness" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Right chip: km (arrow + "3.2 km", 8sp) or Online / Offline. Never squeezed,
-                 and exactly as tall as the topic chip (same row, as in Ajay's screenshot). -->
+            <!-- Right chip: ALWAYS the distance (arrow + "3.2 km", 8sp), never Online / Offline
+                 (Ajay 2026-12-15: online shows only as the dot on the DP). Hidden only when no
+                 distance is known. Never squeezed, exactly as tall as the topic chip. -->
             <LinearLayout
                 android:id="@+id/rightChip"
                 android:layout_width="wrap_content"
@@ -89,23 +91,13 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/interestChip">
 
-                <!-- Distance arrow, shown instead of the online dot when the server sends a distance. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_distance"
                     android:layout_width="@dimen/_4sdp"
                     android:layout_height="@dimen/_4sdp"
                     android:layout_gravity="center_vertical"
                     android:layout_marginEnd="@dimen/_4sdp"
-                    android:src="@drawable/ic_distance_arrow"
-                    android:visibility="gone" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/iv_online_status_image"
-                    android:layout_width="@dimen/_6sdp"
-                    android:layout_height="@dimen/_6sdp"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="@dimen/_3sdp"
-                    android:src="@drawable/online_status_green" />
+                    android:src="@drawable/ic_distance_arrow" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tv_online"
@@ -156,15 +148,14 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- Online dot on the DP rim, bottom right (Ajay's screenshot), shown when the
-                     chip at the top shows the km instead of Online. -->
+                <!-- Online (green) / offline (red) dot on the DP rim, bottom right: the ONLY
+                     online status on the tile (Ajay's screenshot). -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_creator_online_dot"
                     android:layout_width="@dimen/_6sdp"
                     android:layout_height="@dimen/_6sdp"
                     android:elevation="@dimen/dp_2"
                     android:src="@drawable/online_status_green"
-                    android:visibility="gone"
                     app:layout_constraintCircle="@id/cv_creator_pic"
                     app:layout_constraintCircleAngle="135"
                     app:layout_constraintCircleRadius="@dimen/_11sdp" />

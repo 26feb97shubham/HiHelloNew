@@ -61,7 +61,7 @@
                      Same bar, buttons and sizes on every tab, Clips included.
                      Under it navGlassStrip fades from 100% transparent at the capsule top to 70%
                      transparent at the screen bottom (bg_nav_base_fade). On Clips navGlassStrip
-                     makes the whole bottom flat black and the capsule has no background. -->
+                     makes the whole bottom one navy gradient (bg_nav_clips_navy) and the capsule has no background. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"

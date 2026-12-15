@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clips bottom area (Ajay 2026-12-15, replaces flat black): full width, from right under the
+     video progress line down to the screen bottom (behind the phone's buttons). Same navy
+     gradient as the tab capsule on the other tabs (bg_nav_floating_glass), but a plain
+     rectangle: no curve, no rim. Solid. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/nav_navy_top"
+        android:endColor="@color/nav_navy_bottom"
+        android:type="linear" />
+</shape>

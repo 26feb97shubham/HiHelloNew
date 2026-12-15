@@ -560,7 +560,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // of the black capsule (the free space on its left/right), 100% transparent there, and
         // fades down to the bottom of the screen where it is 70% transparent (30% black,
         // bg_nav_base_fade). No flat dark strip behind the phone's buttons there.
-        // On Clips everything from the top of the capsule down is one flat black, no capsule.
+        // On Clips everything from the top of the capsule down (right under the video progress
+        // line, to the screen bottom behind the phone's buttons) is one full-width NAVY gradient,
+        // the same colours as the capsule on the other tabs, but no capsule/curve (Ajay 2026-12-15).
         // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
         val tabsShown = binding.clTabsContainer.isVisible
         val reelsPage = navReelsStyleApplied == true
@@ -571,7 +573,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.navGlassStrip.setBackgroundResource(
             when {
                 !tabsShown -> R.color.nav_bar_glass
-                reelsPage -> R.color.black
+                reelsPage -> R.drawable.bg_nav_clips_navy
                 else -> R.drawable.bg_nav_base_fade
             }
         )
@@ -754,7 +756,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
      * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
      * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
-     * bottom of the screen: one flat black area, no capsule shape (updateNavBarSpacer).
+     * bottom of the screen: one full-width navy gradient area, no capsule shape (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 
@@ -763,17 +765,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         navReelsStyleApplied = reelsPage
         // Ajay 2026-12-14: on Clips the curved capsule must not show at all, not even its edge.
         // The capsule has no background there; the whole bottom is the flat black strip
-        // (navGlassStrip) under it. Icons and the gray selected pill are unchanged.
+        // navy gradient strip (navGlassStrip) under it. Icons and the slate selected pill
+        // (bg_nav_selected_pill) are the same as on the other tabs.
         binding.clTabsContainer.setBackgroundResource(
             if (reelsPage) android.R.color.transparent else R.drawable.bg_nav_floating_glass
         )
-        // Ajay 2026-12-15: other tabs use the slate pill on the navy capsule; Clips keeps the
-        // old gray pill on its flat black bottom.
-        val pillRes = if (reelsPage) R.drawable.bg_nav_selected_pill_clips else R.drawable.bg_nav_selected_pill
-        listOf(
-            binding.navPillHome, binding.navPillChat, binding.navPillReels,
-            binding.navPillSearch, binding.navPillProfile
-        ).forEach { it.setBackgroundResource(pillRes) }
         updateNavBarSpacer()
     }
 

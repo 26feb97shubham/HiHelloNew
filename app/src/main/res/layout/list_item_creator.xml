@@ -58,7 +58,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/app_font_regular"
+                    android:fontFamily="@font/app_font_bold"
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="@color/white"
@@ -87,6 +87,16 @@
                 android:paddingVertical="@dimen/_3sdp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
+
+                <!-- Distance arrow, shown instead of the online dot when the server sends a distance. -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/iv_distance"
+                    android:layout_width="@dimen/_7sdp"
+                    android:layout_height="@dimen/_7sdp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginEnd="@dimen/_3sdp"
+                    android:src="@drawable/ic_distance_arrow"
+                    android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_online_status_image"

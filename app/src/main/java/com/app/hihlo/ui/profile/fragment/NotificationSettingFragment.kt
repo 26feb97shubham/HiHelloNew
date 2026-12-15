@@ -22,7 +22,7 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.home.view_model.NotificationViewModel
 import com.app.hihlo.ui.profile.view_model.NotificationSettingsViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.DeleteAllNotificationsDialog
 import com.app.hihlo.utils.NotificationPrefs
 import com.app.hihlo.utils.NotificationPrefs.Key
 import com.app.hihlo.utils.NotificationServerField
@@ -40,7 +40,8 @@ import com.app.hihlo.utils.padForSystemBars
  *  - Rows without a server field yet (Missed calls, Message requests, Likes, Reposts, Clips,
  *    Withdrawals) are saved on this phone only (NotificationPrefs) and only hide those pushes here.
  *  - Sound / Vibration are phone settings: they choose the channel used for pushes.
- * "Delete all notifications" uses the existing notification-delete call (same as before).
+ * "Delete all notifications" asks first in DeleteAllNotificationsDialog (Ajay screenshot
+ *  2026-12-15), then uses the existing notification-delete call (no id = delete all).
  */
 class NotificationSettingFragment : Fragment() {
 
@@ -103,7 +104,6 @@ class NotificationSettingFragment : Fragment() {
         fun add(key: Key, title: String, sub: String, icon: Int, tint: Tint, v: ItemNotificationSettingRowBinding, last: Boolean = false) {
             rows += Row(key, title, sub, icon, tint, v, last)
         }
-        add(Key.PAUSE_ALL, "Pause all", "Mute every notification for a while", R.drawable.ic_ns_pause, Tint.GREY, b.rowPauseAll)
         add(Key.GENERAL, "General notifications", "App news, updates and tips", R.drawable.ic_ns_bell, Tint.BLUE, b.rowGeneral, true)
         add(Key.AUDIO_CALLS, "Audio calls", "Incoming audio call alerts", R.drawable.ic_ns_call, Tint.GREEN, b.rowAudioCalls)
         add(Key.VIDEO_CALLS, "Video calls", "Incoming video call alerts", R.drawable.ic_ns_video, Tint.GREEN, b.rowVideoCalls)
@@ -122,6 +122,8 @@ class NotificationSettingFragment : Fragment() {
         add(Key.WITHDRAWALS, "Withdrawals", "Withdrawal status updates", R.drawable.ic_ns_wallet, Tint.AMBER, b.rowWithdrawals, true)
         add(Key.SOUND, "Sound", "Play a sound for notifications", R.drawable.ic_ns_sound, Tint.GREY, b.rowSound)
         add(Key.VIBRATION, "Vibration", "Vibrate for notifications", R.drawable.ic_ns_vibration, Tint.GREY, b.rowVibration, true)
+        // Last card, just above Notification history (Ajay 2026-12-15).
+        add(Key.PAUSE_ALL, "Pause all", "Mute every notification for a while", R.drawable.ic_ns_pause, Tint.GREY, b.rowPauseAll, true)
     }
 
     private fun bindRow(row: Row) {
@@ -154,9 +156,23 @@ class NotificationSettingFragment : Fragment() {
     private fun onToggled(row: Row, on: Boolean) {
         renderState(row)
         NotificationPrefs.set(requireContext(), row.key, on)
-        if (NotificationServerField.forKey(row.key) == null) return // phone-only row
-        saveQueue.addLast(row to on)
-        sendNext()
+        if (NotificationServerField.forKey(row.key) != null) { // else phone-only row
+            saveQueue.addLast(row to on)
+            sendNext()
+        }
+        if (row.key == Key.PAUSE_ALL) applyPauseAll(on)
+    }
+
+    /**
+     * Ajay 2026-12-15: Pause all ON turns every notification switch OFF, Pause all OFF turns
+     * them all ON. Sound / Vibration are how pushes alert, not kinds of notification, so they
+     * stay as they are. Each switch is saved like a normal tap (server rows one by one).
+     */
+    private fun applyPauseAll(paused: Boolean) {
+        rows.forEach { r ->
+            if (r.key == Key.PAUSE_ALL || r.key == Key.SOUND || r.key == Key.VIBRATION) return@forEach
+            if (r.view.swToggle.isChecked == paused) r.view.swToggle.isChecked = !paused
+        }
     }
 
     private fun sendNext() {
@@ -229,18 +245,17 @@ class NotificationSettingFragment : Fragment() {
     }
 
     private fun onDeleteAll() {
-        // Opened from the Notifications list: let that page delete (it also clears its list).
-        val nav = findNavController()
-        if (nav.previousBackStackEntry?.destination?.id == R.id.notificationFragment) {
-            nav.previousBackStackEntry?.savedStateHandle?.set("delete_all_notifications", true)
-            nav.popBackStack()
-            return
+        DeleteAllNotificationsDialog.show(requireContext()) {
+            if (!isAdded) return@show
+            // Opened from the Notifications list: let that page delete (it also clears its list).
+            val nav = findNavController()
+            if (nav.previousBackStackEntry?.destination?.id == R.id.notificationFragment) {
+                nav.previousBackStackEntry?.savedStateHandle?.set("delete_all_notifications", true)
+                nav.popBackStack()
+            } else {
+                viewNVModel.hitDeleteNotificationDataApi(token)
+            }
         }
-        showCustomDialogWithBinding(
-            requireContext(), "Do you want to Delete All Notifications?",
-            onYes = { viewNVModel.hitDeleteNotificationDataApi(token) },
-            onNo = {}
-        )
     }
 
     private fun showToast(message: String?) {

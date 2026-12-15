@@ -30,7 +30,10 @@ object StorySettingsPrefs {
     fun saveToPhone(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_SAVE_TO_PHONE, false)
     fun setSaveToPhone(ctx: Context, on: Boolean) = sp(ctx).edit().putBoolean(KEY_SAVE_TO_PHONE, on).apply()
 
-    fun showViewers(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_SHOW_VIEWERS, true)
+    // The Show viewers list row was removed (Ajay 2026-12-15), so the viewers button always
+    // shows; an old "off" saved on this phone is ignored.
+    @Suppress("UNUSED_PARAMETER")
+    fun showViewers(ctx: Context): Boolean = true
     fun setShowViewers(ctx: Context, on: Boolean) = sp(ctx).edit().putBoolean(KEY_SHOW_VIEWERS, on).apply()
 
     /**

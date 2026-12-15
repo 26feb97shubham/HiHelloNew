@@ -493,11 +493,6 @@ class PlayStatusActivity : AppCompatActivity() {
         // Only two buttons: views (eye + count) on the left, 3 dots on the right.
         // The views button only shows the count; tapping it does nothing (Ajay).
         ownStoryViewsLabel = addOwnStoryAction(bar, R.drawable.ic_story_activity, "0", null)
-        // Story Settings > Show viewers list Off: hide the views button (keeps its space so the
-        // 3 dots stay put). Phone-only setting.
-        if (!com.app.hihlo.utils.StorySettingsPrefs.showViewers(this)) {
-            (ownStoryViewsLabel?.parent as? View)?.visibility = View.INVISIBLE
-        }
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         addOwnStoryAction(bar, R.drawable.ic_story_more, null) { showOwnStoryMoreSheet() }
     }

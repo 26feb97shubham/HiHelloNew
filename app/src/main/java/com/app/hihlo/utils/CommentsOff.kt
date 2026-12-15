@@ -21,30 +21,24 @@ import okhttp3.RequestBody
  * "Turn off commenting" (Ajay 2026-12-15), like Instagram:
  *  - Own post / Thought / clip three-line menu: "Turn off commenting" <-> "Turn on commenting".
  *  - Caption page of every upload (Post, Clip / Video, Thought; not Story, whose replies are
- *    DMs): a "Turn off commenting" switch, sent with the upload.
+ *    DMs): a "Turn off commenting" switch.
  *  - When off, the comment button and count are hidden on that post / clip for everyone
  *    (Instagram does the same), and the comment sheet, if opened from elsewhere, shows
  *    "Comments are turned off" with no input box.
  *
- * BACKEND (not live yet, so [API_READY] = false). What the backend team must add:
- *  1. POST update-comment-setting  (Authorization: Bearer token, JSON body)
- *       {"targetType": "POST" | "REEL", "targetId": 123, "isCommentOff": 1 | 0}
- *     Only the owner may change it. Reply {status: 1, message, payload: {isCommentOff}}.
- *  2. add-post (Post, Thought) and post-reels (Clip) accept a multipart field
- *       isCommentOff = "1" | "0"   (default 0)
- *  3. Every post / reel in home, reels, profile, other-profile and post-detail responses
- *     carries "isCommentOff": 0 | 1.
- *  4. comment-on-post / reply-on-post-comments / post-comments / reply-on-comments refuse a
- *     new comment while isCommentOff = 1 (e.g. status 0, "Comments are turned off").
- *
- * Until then the menu toggle is kept on this phone (per post / clip) so the owner sees it
- * work, and the upload switch is not sent. Flip [API_READY] to true once 1-3 are live.
+ * BACKEND (live 2026-12-15):
+ *  - POST toggle-comment-status {"targetType": "POST" | "REEL", "targetId": 287, "isCommentEnabled": 0 | 1}
+ *  - Posts and reels in home, profile, posts and reels responses carry is_comment_enabled
+ *    (read through CommentEnabledAdapter into isCommentOff, 1 = off).
+ *  - add-post / post-reels have NO comment field. So the caption page switch is applied right
+ *    after the upload: the new id is read from the upload reply and toggle-comment-status is
+ *    called. If the reply carries no id, the switch cannot be applied (logged).
  */
 object CommentsOff {
     private const val TAG = "CommentsOff"
 
-    /** true once the backend has update-comment-setting + the isCommentOff upload field. */
-    const val API_READY = false
+    /** toggle-comment-status is live (2026-12-15). */
+    const val API_READY = true
 
     const val KIND_POST = "POST"
     const val KIND_REEL = "REEL"
@@ -154,11 +148,49 @@ object CommentsOff {
     /** Called by BackgroundUploadManager when a job is queued: the draft goes with that job. */
     fun takeDraft(): Boolean = uploadDraft.also { uploadDraft = false }
 
-    /** The isCommentOff multipart field for add-post / post-reels, or null (not sent). */
-    fun uploadPart(): RequestBody? {
-        if (!API_READY) return null
+    /** add-post / post-reels have no comment field, so nothing is sent with the upload. */
+    fun uploadPart(): RequestBody? = null
+
+    /**
+     * After an upload: if its caption page switch was ON, turn comments off on the new
+     * post / clip with toggle-comment-status. Never throws (the upload already succeeded).
+     */
+    suspend fun applyAfterUpload(
+        token: String,
+        kind: String,
+        response: com.app.hihlo.model.common_response.CommonResponse
+    ) {
         val off = runningUpload ?: uploadDraft
-        return MultipartUtils.text(if (off) "1" else "0")
+        if (!off) return
+        if (runningUpload == null) uploadDraft = false
+        if (response.status != 1) return
+        val id = newItemId(response.payload)
+        if (id == null) {
+            Log.w(TAG, "upload reply has no id, comments stay on: ${response.payload}")
+            return
+        }
+        try {
+            val res = ApiRepository().updateCommentSettingApi(token, kind, id, true)
+            Log.d(TAG, "after upload: toggle-comment-status $kind $id -> ${res.status} ${res.message}")
+            if (res.isSuccess()) recent[key(kind, id)] = true
+        } catch (e: Exception) {
+            Log.e(TAG, "after upload: toggle-comment-status $kind $id failed", e)
+        }
+    }
+
+    /** The new post / reel id in an upload reply: payload.id, postId, reelId, or nested post / reel / data. */
+    private fun newItemId(payload: com.google.gson.JsonElement?): Int? {
+        if (payload == null || !payload.isJsonObject) return null
+        val o = payload.asJsonObject
+        for (k in listOf("id", "postId", "post_id", "reelId", "reel_id")) {
+            val v = o.get(k) ?: continue
+            if (v.isJsonPrimitive) v.asString.trim().toIntOrNull()?.let { return it }
+        }
+        for (k in listOf("post", "reel", "data")) {
+            val inner = o.get(k) ?: continue
+            newItemId(inner)?.let { return it }
+        }
+        return null
     }
 
     /**

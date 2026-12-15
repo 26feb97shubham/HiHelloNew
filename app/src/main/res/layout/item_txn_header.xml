@@ -13,10 +13,10 @@
         android:fontFamily="@font/app_font_medium"
         android:includeFontPadding="false"
         android:paddingStart="@dimen/_12sdp"
-        android:paddingTop="@dimen/_5sdp"
+        android:paddingTop="@dimen/_12sdp"
         android:paddingEnd="@dimen/_12sdp"
         android:paddingBottom="@dimen/_4sdp"
         android:text="Today"
         android:textColor="#96959B"
-        android:textSize="11sp" />
+        android:textSize="11.5sp" />
 </layout>

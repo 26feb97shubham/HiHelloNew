@@ -60,8 +60,10 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         binding.chipAll.setOnClickListener { setFilter(null) }
         binding.chipReceived.setOnClickListener { setFilter(TxnKind.RECEIVED) }
         binding.chipSent.setOnClickListener { setFilter(TxnKind.SENT) }
+        binding.chipWithdrawal.setOnClickListener { setFilter(TxnKind.WITHDRAWAL) }
         binding.chipPurchased.setOnClickListener { setFilter(TxnKind.PURCHASED) }
         updateChips()
+        stretchChipsToEdges()
 
         observe()
         viewModel.hitWalletHistoryDataApi("Bearer " + user?.authToken)
@@ -73,6 +75,10 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                 Status.SUCCESS -> {
                     if (it.data?.status == 1 && it.data.code == 200) {
                         history = it.data.payload?.history ?: emptyList()
+                        // Withdrawal status values the server really sends (for the status pills).
+                        history.filter { h -> TxnInfo.isWithdrawal(h) }.map { h -> h.status to h.withdrawal_type }
+                            .distinct().takeIf { s -> s.isNotEmpty() }
+                            ?.let { s -> Log.d("TransactionHistory", "withdrawal status/type values: $s") }
                         showSummary()
                         render()
                         // Rows that only carry the other person's id get their name + DP here.
@@ -111,6 +117,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             binding.chipAll to null,
             binding.chipReceived to TxnKind.RECEIVED,
             binding.chipSent to TxnKind.SENT,
+            binding.chipWithdrawal to TxnKind.WITHDRAWAL,
             binding.chipPurchased to TxnKind.PURCHASED
         )
         val medium = resources.getFont(R.font.app_font_medium)
@@ -119,6 +126,42 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             val selected = kind == filter
             chip.setBackgroundResource(if (selected) R.drawable.bg_txn_chip_selected else R.drawable.bg_txn_chip)
             chip.typeface = if (selected) semibold else medium
+        }
+    }
+
+    /**
+     * Ajay 2026-12-15: the chip row runs from the left card edge to the right card edge.
+     * Each chip gets a fixed width = its text (measured in the wider SemiBold, so selecting a
+     * chip never shifts the row) + side padding, and any spare width is shared out equally,
+     * so the last chip ends exactly at the edge on every screen. If the chips are wider than
+     * the screen they keep their natural width and the row stays scrollable as before.
+     */
+    private fun stretchChipsToEdges() {
+        val chips = listOf(
+            binding.chipAll, binding.chipReceived, binding.chipSent,
+            binding.chipWithdrawal, binding.chipPurchased
+        )
+        val pad = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
+        val measurePaint = android.text.TextPaint(chips.first().paint).apply {
+            typeface = resources.getFont(R.font.app_font_semibold)
+        }
+        var laidOutFor = -1
+        binding.chipScroll.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val available = v.width - v.paddingStart - v.paddingEnd
+            if (available <= 0 || available == laidOutFor) return@addOnLayoutChangeListener
+            laidOutFor = available
+            val natural = chips.map { kotlin.math.ceil(measurePaint.measureText(it.text.toString())).toInt() + 2 * pad }
+            val gaps = chips.sumOf { (it.layoutParams as android.view.ViewGroup.MarginLayoutParams).marginEnd }
+            val spare = (available - gaps - natural.sum()).coerceAtLeast(0)
+            val each = spare / chips.size
+            var left = spare - each * chips.size
+            val widths = natural.map { it + each + if (left > 0) { left--; 1 } else 0 }
+            // Posted: changing child sizes inside a layout pass would be ignored until the next one.
+            v.post {
+                chips.forEachIndexed { i, chip ->
+                    chip.layoutParams = chip.layoutParams.apply { width = widths[i] }
+                }
+            }
         }
     }
 

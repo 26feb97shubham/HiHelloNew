@@ -1,222 +1,297 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Rate & Review page (Settings > Rate us), rebuilt to Ajay's screenshot (2026-12-15).
+    Measured on his 738px-wide shot: 1sdp = 2.43px, 2.02px per sp (same scale as the
+    Verification pages). The status bar / nav bar padding is added on the root in code
+    (SystemBarPadding.kt). Keep every non-ASCII character as an entity (Windows build).
+-->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
     </data>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:fitsSystemWindows="true"
+    <LinearLayout
         android:id="@+id/llMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/_12sdp"
         android:background="@color/screen_background_black"
-        tools:context=".ui.signUpToHome.ForgotPasswordFragment">
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.RateUsFragment">
 
-        <LinearLayout
-            app:layout_constraintTop_toTopOf="parent"
-            android:id="@+id/llBack"
+        <!-- Header: ringed round back button + centred title -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_6sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:src="@drawable/back_button_pink"/>
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Rate and Review"
-                android:textSize="21sp"
-                android:layout_marginEnd="@dimen/_38sdp"
-                android:layout_marginStart="@dimen/_9sdp"
-                android:textColor="@color/white"
                 android:layout_gravity="center"
-                android:fontFamily="@font/app_font_bold"/>
-        </LinearLayout>
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Rate &amp; Review"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+        </FrameLayout>
 
-        <ScrollView
-            app:layout_constraintTop_toBottomOf="@id/llBack"
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/svContent"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:fillViewport="true">
-            <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
                 android:id="@+id/clMain"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="@dimen/_8sdp"
-                android:layout_marginHorizontal="@dimen/_15sdp">
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clRateUs"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_8sdp">
+
+                <!-- App icon (gradient tile + white logo + soft glow, 65sdp tile inside 81sdp) -->
+                <ImageView
+                    android:layout_width="@dimen/_81sdp"
+                    android:layout_height="@dimen/_81sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_23sdp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/img_rate_review_logo" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_1sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Enjoying Hihlo?"
+                    android:textColor="@color/white"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="@dimen/_2sdp"
+                    android:text="Your feedback helps us make Hihlo\nbetter for everyone."
+                    android:textColor="#B4B3B7"
+                    android:textSize="11sp" />
+
+                <!-- Star card -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/grey_outline_without_border"
-                    android:padding="@dimen/_15sdp"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvRateUs"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:background="@drawable/bg_rr_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/_11sdp"
+                    android:paddingBottom="@dimen/_5sdp">
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rate us"
-                        android:textSize="21sp"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textColor="@color/white"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="Tap a star to rate"
+                        android:textColor="#F3F2F8"
+                        android:textSize="10.8sp" />
 
                     <LinearLayout
                         android:id="@+id/llCustomRating"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        android:orientation="horizontal"
-                        android:gravity="center"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvRateUs">
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:orientation="horizontal">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/star1"
-                            android:layout_width="@dimen/_38sdp"
-                            android:layout_height="@dimen/_38sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/unfilled_star"
-                            android:contentDescription="star1"/>
+                            android:layout_width="@dimen/_40sdp"
+                            android:layout_height="@dimen/_40sdp"
+                            android:layout_marginHorizontal="@dimen/_4sdp"
+                            android:contentDescription="1 star"
+                            android:src="@drawable/ic_rr_star_outline" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/star2"
-                            android:layout_width="@dimen/_38sdp"
-                            android:layout_height="@dimen/_38sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/unfilled_star"
-                            android:contentDescription="star2"/>
+                            android:layout_width="@dimen/_40sdp"
+                            android:layout_height="@dimen/_40sdp"
+                            android:layout_marginHorizontal="@dimen/_4sdp"
+                            android:contentDescription="2 stars"
+                            android:src="@drawable/ic_rr_star_outline" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/star3"
-                            android:layout_width="@dimen/_38sdp"
-                            android:layout_height="@dimen/_38sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/unfilled_star"
-                            android:contentDescription="star3"/>
+                            android:layout_width="@dimen/_40sdp"
+                            android:layout_height="@dimen/_40sdp"
+                            android:layout_marginHorizontal="@dimen/_4sdp"
+                            android:contentDescription="3 stars"
+                            android:src="@drawable/ic_rr_star_outline" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/star4"
-                            android:layout_width="@dimen/_38sdp"
-                            android:layout_height="@dimen/_38sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/unfilled_star"
-                            android:contentDescription="star4"/>
+                            android:layout_width="@dimen/_40sdp"
+                            android:layout_height="@dimen/_40sdp"
+                            android:layout_marginHorizontal="@dimen/_4sdp"
+                            android:contentDescription="4 stars"
+                            android:src="@drawable/ic_rr_star_outline" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/star5"
-                            android:layout_width="@dimen/_38sdp"
-                            android:layout_height="@dimen/_38sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/unfilled_star"
-                            android:contentDescription="star5"/>
+                            android:layout_width="@dimen/_40sdp"
+                            android:layout_height="@dimen/_40sdp"
+                            android:layout_marginHorizontal="@dimen/_4sdp"
+                            android:contentDescription="5 stars"
+                            android:src="@drawable/ic_rr_star_outline" />
                     </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    <!-- Label for the picked star count; invisible (keeps its space) until a star is tapped -->
+                    <TextView
+                        android:id="@+id/tvRatingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/_14sdp"
+                        android:layout_marginTop="@dimen/_4sdp"
+                        android:background="@drawable/bg_rr_rating_pill"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:text="Very Good"
+                        android:textColor="#FFD24F"
+                        android:textSize="10.6sp"
+                        android:visibility="invisible" />
+                </LinearLayout>
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clReview"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_1sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="What did you like?"
+                    android:textColor="@color/white"
+                    android:textSize="12sp" />
+
+                <!-- Multi-select chips, filled in code (RateUsFragment.LIKE_OPTIONS) -->
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cgLikes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/grey_outline_without_border"
-                    android:padding="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_23sdp"
-                    app:layout_constraintTop_toBottomOf="@id/clRateUs"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvReview"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    app:chipSpacingHorizontal="@dimen/_5sdp"
+                    app:chipSpacingVertical="@dimen/_5sdp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_1sdp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/app_font_bold"
+                        android:includeFontPadding="false"
+                        android:text="Write a review"
+                        android:textColor="@color/white"
+                        android:textSize="12sp" />
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Review"
-                        android:textSize="21sp"
-                        android:fontFamily="@font/app_font_bold"
-                        android:textColor="@color/white"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="Optional"
+                        android:textColor="#B0B0B0"
+                        android:textSize="9.1sp" />
+                </LinearLayout>
 
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardReveiw"
+                <!-- Review box -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_118sdp"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:background="@drawable/bg_rr_card">
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/etCharCount"
                         android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:fontFamily="@font/app_font_regular"
+                        android:gravity="top|start"
+                        android:hint="Tell us what you liked or what we\ncan improve..."
+                        android:includeFontPadding="false"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:lineSpacingExtra="@dimen/_3sdp"
+                        android:maxLength="500"
+                        android:paddingStart="@dimen/_11sdp"
+                        android:paddingTop="@dimen/_10sdp"
+                        android:paddingEnd="@dimen/_11sdp"
+                        android:paddingBottom="@dimen/_22sdp"
+                        android:textColor="@color/white"
+                        android:textColorHint="#84838B"
+                        android:textCursorDrawable="@null"
+                        android:textSize="11.1sp" />
+
+                    <TextView
+                        android:id="@+id/tvCount"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        app:cardCornerRadius="@dimen/_12sdp"
-                        android:background="@color/black"
-                        app:layout_constraintTop_toBottomOf="@id/tvReview">
+                        android:layout_gravity="bottom|end"
+                        android:layout_marginEnd="@dimen/_11sdp"
+                        android:layout_marginBottom="@dimen/_6sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="0/500"
+                        android:textColor="#ACABB1"
+                        android:textSize="10sp" />
+                </FrameLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
 
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
-                            <androidx.appcompat.widget.AppCompatEditText
-                                android:id="@+id/etCharCount"
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_100sdp"
-                                android:gravity="start"
-                                android:imeOptions="actionDone"
-                                android:padding="@dimen/_12sdp"
-                                android:maxLength="100"
-                                android:textSize="16.5sp"
-                                android:textColor="@color/white"
-                                android:fontFamily="@font/app_font_regular"
-                                android:hint="Enter your reveiw here..."
-                                android:textColorHint="@color/textDescColor"
-                                android:background="@color/black"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"
-                                app:layout_constraintTop_toTopOf="parent"/>
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/white"
-                                android:text="0/100"
-                                android:fontFamily="@font/app_font_bold"
-                                android:textSize="15.5sp"
-                                android:layout_margin="@dimen/_8sdp"
-                                app:layout_constraintBottom_toBottomOf="parent"
-                                app:layout_constraintEnd_toEndOf="parent"/>
-
-                        </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    </com.google.android.material.card.MaterialCardView>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/updateButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:text="Submit"
-                    android:fontFamily="@font/app_font_bold"
-                    android:textSize="15.5sp"
-                    android:paddingVertical="@dimen/_9sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:layout_marginBottom="@dimen/_12sdp"
-                    android:backgroundTint="@color/theme"
-                    style="@style/MyButtonStyle"
-                    app:layout_constraintTop_toBottomOf="@id/clReview"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"/>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </ScrollView>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:id="@+id/updateButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:background="@drawable/bg_rr_submit"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="Submit Review"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
 </layout>

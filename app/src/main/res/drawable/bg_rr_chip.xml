@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "What did you like?" chips: selected = pink line + pink tint, else card grey. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#480A29" />
+            <stroke android:width="1dp" android:color="#C2468D" />
+            <corners android:radius="@dimen/_20sdp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#19181E" />
+            <stroke android:width="1dp" android:color="#2A292E" />
+            <corners android:radius="@dimen/_20sdp" />
+        </shape>
+    </item>
+</selector>

@@ -21,18 +21,68 @@ object SinglePlayback {
         if (!players.add(player)) return
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady && holdIfHeld(player)) return
                 if (playWhenReady) pauseOthers(player)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying && holdIfHeld(player)) return
                 if (isPlaying) pauseOthers(player)
             }
         })
+        if (player.playWhenReady && holdIfHeld(player)) return
         if (player.playWhenReady) pauseOthers(player)
     }
 
     fun unregister(player: Player) {
         players.remove(player)
+        heldPlayers.remove(player)
+    }
+
+    // ── Hold: pause everything while a popup covers the feed ───────────────────────────────
+    // Ajay 2026-12-15: when a Thought's "Read full.." popup opens, any feed video / audio playing
+    // behind it pauses; when the popup closes, exactly what was playing before plays again. A video
+    // the user had paused (or one that wasn't playing) stays as it was.
+    private var holdCount = 0
+    private val heldPlayers = LinkedHashSet<Player>()   // cleared on release / unregister
+
+    /** Pauses every playing feed player and keeps them paused until [release]. Calls nest. */
+    fun hold() {
+        holdCount++
+        for (p in players.toList()) {
+            if (p.playWhenReady) {
+                heldPlayers.add(p)
+                p.playWhenReady = false
+            }
+        }
+    }
+
+    /**
+     * Ends one [hold]; after the last one, plays again the players that hold paused. [resume] false
+     * (the feed is no longer on screen, e.g. the user went to a profile from the comments) just
+     * ends the hold and leaves them paused; the feed's own onResume / scroll logic restarts them.
+     */
+    fun release(resume: Boolean = true) {
+        if (holdCount == 0) return
+        holdCount--
+        if (holdCount > 0) return
+        val toResume = heldPlayers.filter { it in players }
+        heldPlayers.clear()
+        if (!resume) return
+        // One player at most (the feed's one-video rule): the last one asked to play wins.
+        toResume.lastOrNull()?.playWhenReady = true
+    }
+
+    /**
+     * While held, a player that is told to play (feed autoplay after a sheet closes, a late
+     * carousel bind) stays paused, and is remembered so it plays when the hold ends.
+     */
+    private fun holdIfHeld(player: Player): Boolean {
+        if (holdCount == 0) return false
+        heldPlayers.remove(player)
+        heldPlayers.add(player)
+        player.playWhenReady = false
+        return true
     }
 
     private fun pauseOthers(keep: Player) {

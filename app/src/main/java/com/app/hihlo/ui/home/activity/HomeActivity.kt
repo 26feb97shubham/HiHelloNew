@@ -689,6 +689,13 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.clTabsContainer.setBackgroundResource(
             if (reelsPage) android.R.color.transparent else R.drawable.bg_nav_floating_glass
         )
+        // Ajay 2026-12-15: other tabs use the slate pill on the navy capsule; Clips keeps the
+        // old gray pill on its flat black bottom.
+        val pillRes = if (reelsPage) R.drawable.bg_nav_selected_pill_clips else R.drawable.bg_nav_selected_pill
+        listOf(
+            binding.navPillHome, binding.navPillChat, binding.navPillReels,
+            binding.navPillSearch, binding.navPillProfile
+        ).forEach { it.setBackgroundResource(pillRes) }
         updateNavBarSpacer()
     }
 

@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.graphics.Canvas
@@ -90,6 +92,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
     override fun getLayoutId() = R.layout.fragment_notification
 
     override fun initView(savedInstanceState: Bundle?) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._46sdp)))
         adapter = AdapterNotification(
             onRowClick = ::onRowClicked,
             onFollowClick = ::onFollowClicked,

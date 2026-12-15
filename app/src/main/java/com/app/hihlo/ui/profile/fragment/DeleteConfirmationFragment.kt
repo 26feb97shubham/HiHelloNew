@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -27,6 +29,8 @@ class DeleteConfirmationFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentDeleteConfirmationBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)))
         initViews()
         return binding.root
     }

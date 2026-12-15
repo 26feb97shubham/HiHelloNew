@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
@@ -31,6 +33,8 @@ class CompleteKycFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentCompleteKycBinding.inflate(inflater, container, false)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
         return binding.root
     }
 

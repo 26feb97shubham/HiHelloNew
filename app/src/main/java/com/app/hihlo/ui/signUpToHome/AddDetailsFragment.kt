@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.signUpToHome
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.View
@@ -27,6 +29,8 @@ class AddDetailsFragment :
     private var selectedDate: String = ""
 
     override fun onInitDataBinding(viewBinding: FragmentAddDetailsBinding) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        viewBinding.root.keepBelowStatusBar(viewBinding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._31sdp)))
         arguments?.let {
             signUpRequest = it.getParcelable("data")
         }

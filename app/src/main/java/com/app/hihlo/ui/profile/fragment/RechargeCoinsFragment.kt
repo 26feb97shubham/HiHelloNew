@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
@@ -30,6 +32,8 @@ class RechargeCoinsFragment : BaseFragment<FragmentRechargeCoinsBinding>(), Paym
     private val viewModel: RechargeCoinsViewModel by viewModels()
     var selectedCoins = ""
     override fun initView(savedInstanceState: Bundle?) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)))
         onClick()
     }
     private fun onClick() {

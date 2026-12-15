@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -31,16 +32,8 @@ class FaqFragment : BaseFragment<FragmentFaqBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val baseTopPadding = binding.root.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
-            root.setPadding(
-                root.paddingLeft,
-                baseTopPadding + insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
-                root.paddingRight,
-                root.paddingBottom
-            )
-            insets
-        }
+        // Status bar space: shared helper (utils/SystemBarPadding.kt), same look as before.
+        binding.root.keepBelowStatusBar()
         setObserver()
         viewModel.hitFaqDataApi()
         binding.backButton.setOnClickListener {

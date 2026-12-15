@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.search.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -38,6 +40,8 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>() {
     private var userList: MutableList<SearchUserListResponse.Payload.User> = mutableListOf()
 
     override fun initView(savedInstanceState: Bundle?) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._42sdp)))
         adapter = SearchAdapter(mutableListOf()){ position, click, clickView ->
             when(click){
                 0->{

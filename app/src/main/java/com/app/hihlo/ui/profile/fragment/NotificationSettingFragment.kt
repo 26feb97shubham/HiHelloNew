@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -88,6 +90,8 @@ class NotificationSettingFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentNotificationSettingBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(R.dimen.dp_60)))
 
         notificationData = Preferences.getCustomModelPreference<NotificationsTypeModel>(
             requireContext(),

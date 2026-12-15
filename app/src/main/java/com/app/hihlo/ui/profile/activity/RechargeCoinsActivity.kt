@@ -1,4 +1,6 @@
 package com.app.hihlo.ui.profile.activity
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.marginBelowStatusBar
 import androidx.lifecycle.lifecycleScope
 import android.app.Activity
 import android.content.Intent
@@ -82,6 +84,8 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.headerLayout.marginBelowStatusBar(binding.headerLayout.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
 //        binding = ActivityRechargeCoinsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         loginResponse = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload ?: LoginPayload()

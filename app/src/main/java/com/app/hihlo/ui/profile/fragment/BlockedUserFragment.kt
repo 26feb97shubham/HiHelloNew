@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -66,6 +67,8 @@ class BlockedUserFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
        binding = FragmentBlockedUserBinding.inflate(layoutInflater)
+       // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+       binding.root.keepBelowStatusBar()
         return binding.root
     }
     private fun getSelectedUser(click: Int, userId: String, view: View) {

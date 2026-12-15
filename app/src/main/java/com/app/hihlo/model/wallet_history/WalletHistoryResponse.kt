@@ -42,7 +42,13 @@ data class WalletHistoryResponse(
             // Optional extras for Transaction History subtitles ("Gift received - Heart",
             // "Recharge - Rs 100"). Null when the backend does not send them.
             @SerializedName(value = "gift_name", alternate = ["giftName", "gift_title"]) val gift_name: String? = null,
-            @SerializedName(value = "amount", alternate = ["price", "paid_amount"]) val amount: String? = null
+            @SerializedName(value = "amount", alternate = ["price", "paid_amount"]) val amount: String? = null,
+            // Optional extras for the Earnings page (Ajay 2026-12-15). Null until the backend sends them:
+            // call_type "audio" / "video" on call rows, call duration in seconds (or "hh:mm:ss"),
+            // and gift_context "story" on gifts sent from a story.
+            @SerializedName(value = "call_type", alternate = ["callType"]) val call_type: String? = null,
+            @SerializedName(value = "call_duration", alternate = ["callDuration", "duration", "duration_seconds"]) val call_duration: String? = null,
+            @SerializedName(value = "gift_context", alternate = ["giftContext", "gift_type", "context"]) val gift_context: String? = null
         )
 
         data class Pagination(

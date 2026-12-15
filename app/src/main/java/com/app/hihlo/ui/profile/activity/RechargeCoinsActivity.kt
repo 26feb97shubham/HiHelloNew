@@ -43,6 +43,11 @@ import org.json.JSONObject
 
 
 class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , PaymentResultListener {
+    companion object {
+        /** Open the Withdraw page right away (Earnings page "Withdraw" button). */
+        const val EXTRA_OPEN_WITHDRAW = "open_withdraw"
+    }
+
 
 //    private  lateinit var binding: ActivityRechargeCoinsBinding
 
@@ -94,21 +99,31 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.withdraw.isVisible = loginResponse?.isCreator==1
         viewModel.hitWalletHistoryDataApi("Bearer "+ loginResponse?.authToken)
         viewModelRecharge.hitRechargeCoinsApi()
+        // Earnings page "Withdraw": open the Withdraw page straight away; Back from it closes
+        // this screen too, so the user lands on Earnings again.
+        if (intent.getBooleanExtra(EXTRA_OPEN_WITHDRAW, false) && savedInstanceState == null) {
+            openWithdraw(intent.getIntExtra("totalCoins", 0))
+            supportFragmentManager.addOnBackStackChangedListener {
+                if (supportFragmentManager.backStackEntryCount == 0) finish()
+            }
+        }
+    }
+
+    private fun openWithdraw(coins: Int) {
+        val fragment = WithdrawCoinsFragment()
+        val bundle = Bundle()
+        bundle.putInt("totalCoins", coins)
+        fragment.arguments = bundle
+
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, fragment)
+            .addToBackStack(null)
+            .commit()
     }
 
     
     private fun onClick() {
-        binding.withdraw.setOnClickListener {
-            val fragment = WithdrawCoinsFragment()
-            val bundle = Bundle()
-            bundle.putInt("totalCoins", currentCoins ?: 0)
-            fragment.arguments = bundle
-
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, fragment)
-                .addToBackStack(null)
-                .commit()
-        }
+        binding.withdraw.setOnClickListener { openWithdraw(currentCoins ?: 0) }
         binding.backButton.setOnClickListener {
             onBackPressed()
         }

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Earnings > Top supporters row. Measured on Ajay's 738px shot: row 37sdp, rank badge 12sdp
+    (gold / silver / bronze, tint set in code), DP 26sdp with live-status dot, name 12.4sp SemiBold
+    + blue tick, coins 11.5sp Bold gold. Divider runs from the name to the card edge, not above row 1.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:id="@+id/vDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="@dimen/_55sdp"
+            android:layout_marginEnd="@dimen/_10sdp"
+            android:background="#29282E" />
+
+        <LinearLayout
+            android:id="@+id/llRow"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_36sdp"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_5sdp"
+            android:paddingEnd="@dimen/_11sdp">
+
+            <TextView
+                android:id="@+id/tvRank"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:background="@drawable/bg_er_circle"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:textColor="#1C1606"
+                android:textSize="8.5sp"
+                tools:backgroundTint="#FFCB33"
+                tools:text="1" />
+
+            <FrameLayout
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_5sdp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivDp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/profile_placeholder"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
+
+                <ImageView
+                    android:id="@+id/ivStatus"
+                    android:layout_width="@dimen/_6sdp"
+                    android:layout_height="@dimen/_6sdp"
+                    android:layout_gravity="bottom|end"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone"
+                    tools:src="@drawable/online_status_green"
+                    tools:visibility="visible" />
+            </FrameLayout>
+
+            <!-- Name wraps its text; the blue tick is its end drawable (set in code), so it sits
+                 right after the name and a long name ellipsizes before the coins. -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_7sdp"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/tvName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:compoundDrawablePadding="@dimen/_4sdp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="12.4sp"
+                    tools:text="Shachish Singh" />
+            </FrameLayout>
+
+            <ImageView
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_marginStart="@dimen/_6sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/coin_icon" />
+
+            <TextView
+                android:id="@+id/tvCoins"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#FFC838"
+                android:textSize="11.5sp"
+                tools:text="850" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

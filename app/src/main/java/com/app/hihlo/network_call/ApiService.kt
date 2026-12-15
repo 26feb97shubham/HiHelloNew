@@ -487,8 +487,12 @@ interface ApiService {
         @Body request: SendGiftRequest,
     ): SendGiftResponse
 
+    /** page is optional: null leaves it off the URL (the old single-page call). Earnings pages through it. */
     @GET("wallet-history")
-    suspend fun walletHistory(@Header("Authorization") token: String): WalletHistoryResponse
+    suspend fun walletHistory(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int? = null,
+    ): WalletHistoryResponse
 
     /** Call Availability. NOT LIVE on the server yet: only called when CallAvailabilityApi.READY is true. */
     @GET("call-availability")

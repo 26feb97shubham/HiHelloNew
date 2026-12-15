@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Earnings > Breakdown card (Audio calls / Video calls / Gifts / Story gifts), included 4 times.
+    Measured on Ajay's 738px shot (1sdp = 2.46px, 2.02px per sp): card 48sdp tall, 19sdp icon circle,
+    title 10.3sp Medium, coins 13.8sp Bold, sub 8.4sp grey right aligned. Icon, tint and text set in code.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_txn_card"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/_8sdp"
+        android:paddingTop="@dimen/_7sdp"
+        android:paddingEnd="@dimen/_8sdp"
+        android:paddingBottom="@dimen/_5sdp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/flIcon"
+                android:layout_width="@dimen/_19sdp"
+                android:layout_height="@dimen/_19sdp"
+                android:background="@drawable/bg_er_circle">
+
+                <ImageView
+                    android:id="@+id/ivIcon"
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/ic_er_phone" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#F2F1F6"
+                android:textSize="10.3sp"
+                tools:text="Audio calls" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_3sdp"
+            android:baselineAligned="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_marginStart="@dimen/_minus1sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/coin_icon" />
+
+            <TextView
+                android:id="@+id/tvCoins"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="13.8sp"
+                tools:text="1,200" />
+
+            <TextView
+                android:id="@+id/tvSub"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="end"
+                android:paddingBottom="@dimen/_2sdp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#96959D"
+                android:textSize="8.4sp"
+                tools:text="42 min talk" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

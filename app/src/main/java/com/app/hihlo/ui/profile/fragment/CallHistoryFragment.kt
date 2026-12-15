@@ -39,7 +39,7 @@ class CallHistoryFragment : Fragment() {
 
     private lateinit var binding: FragmentCallHistoryBinding
     private val viewModel: CallHistoryViewModel by viewModels()
-    private val adapter = AdapterCallHistory()
+    private lateinit var pages: com.app.hihlo.ui.calls.CallFilterPager<AdapterCallHistory>
 
     private enum class Filter(val api: String) { ALL("all"), INCOMING("incoming"), OUTGOING("outgoing"), MISSED("missed") }
     private var filter = Filter.ALL
@@ -56,10 +56,19 @@ class CallHistoryFragment : Fragment() {
         binding.root.padForSystemBars()
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
 
-        binding.rvCalls.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvCalls.adapter = adapter
-        adapter.onCallClick = { com.app.hihlo.ui.calls.CallDetailBottomSheet.show(this, it) }
-        EmptyState.bind(binding.emptyState, R.drawable.ic_sd_call_history, R.string.empty_calls_title, R.string.empty_calls_subtitle)
+        // Ajay 2026-12-15: swipe left / right between the chips, like the Chats tabs.
+        pages = com.app.hihlo.ui.calls.CallFilterPager(
+            pager = binding.callsPager,
+            pageCount = Filter.values().size,
+            makeAdapter = {
+                AdapterCallHistory().also { a ->
+                    a.onCallClick = { com.app.hihlo.ui.calls.CallDetailBottomSheet.show(this, it) }
+                }
+            },
+            listPaddingH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._11sdp),
+            bindEmpty = { EmptyState.bind(it, R.drawable.ic_sd_call_history, R.string.empty_calls_title, R.string.empty_calls_subtitle) },
+            onPageSelected = { selectFilter(Filter.values()[it], fromSwipe = true) }
+        )
 
         chips().forEach { (chip, f) -> chip.setOnClickListener { selectFilter(f) } }
         stretchChipsToEdges()
@@ -103,12 +112,12 @@ class CallHistoryFragment : Fragment() {
         binding.chipMissed to Filter.MISSED
     )
 
-    private fun selectFilter(f: Filter) {
+    private fun selectFilter(f: Filter, fromSwipe: Boolean = false) {
         filter = f
+        if (!fromSwipe) pages.show(f.ordinal)
         chips().forEach { (chip, cf) ->
             chip.setBackgroundResource(if (cf == f) R.drawable.bg_txn_chip_selected else R.drawable.bg_txn_chip)
         }
-        render()
     }
 
     private fun showSummary(s: CallHistoryResponse.Summary?) {
@@ -123,22 +132,25 @@ class CallHistoryFragment : Fragment() {
 
     private fun render() {
         if (!::binding.isInitialized) return
-        val shown = calls.filter {
-            when (filter) {
-                Filter.ALL -> true
-                Filter.INCOMING -> !CallInfo.isOutgoing(it) && !CallInfo.isMissed(it)
-                Filter.OUTGOING -> CallInfo.isOutgoing(it)
-                Filter.MISSED -> CallInfo.isMissed(it)
-            }
-        }.map { it to CallInfo.date(it) }.sortedByDescending { it.second?.time ?: Long.MIN_VALUE }
+        // Every chip is its own page, so every page's list is filled (swipe shows it at once).
+        Filter.values().forEach { f ->
+            val shown = calls.filter {
+                when (f) {
+                    Filter.ALL -> true
+                    Filter.INCOMING -> !CallInfo.isOutgoing(it) && !CallInfo.isMissed(it)
+                    Filter.OUTGOING -> CallInfo.isOutgoing(it)
+                    Filter.MISSED -> CallInfo.isMissed(it)
+                }
+            }.map { it to CallInfo.date(it) }.sortedByDescending { it.second?.time ?: Long.MIN_VALUE }
 
-        val items = mutableListOf<CallItem>()
-        shown.groupBy { TxnInfo.dayLabel(it.second) }.forEach { (label, group) ->
-            items += CallItem.Header(label)
-            group.forEachIndexed { i, (c, _) -> items += CallItem.Row(c, first = i == 0, last = i == group.lastIndex) }
+            val items = mutableListOf<CallItem>()
+            shown.groupBy { TxnInfo.dayLabel(it.second) }.forEach { (label, group) ->
+                items += CallItem.Header(label)
+                group.forEachIndexed { i, (c, _) -> items += CallItem.Row(c, first = i == 0, last = i == group.lastIndex) }
+            }
+            pages.adapter(f.ordinal).submit(items)
+            pages.setEmpty(f.ordinal, loaded && items.isEmpty())
         }
-        adapter.submit(items)
-        binding.emptyState.root.isVisible = loaded && items.isEmpty()
     }
 
     /** Chips fill the row from the card's left edge to its right edge (as on Transaction History). */

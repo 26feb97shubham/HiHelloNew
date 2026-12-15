@@ -2632,6 +2632,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             .getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)
             ?.payload?.authToken
         val assetType = MultipartUtils.resolveAssetType(mediaFiles)
+        val appContext = requireContext().applicationContext
         startBackgroundUpload("status", previewOf(mediaFiles)) { onProgress ->
             val response = ApiRepository().addStoryApiMultiPart(
                 authToken,
@@ -2640,8 +2641,13 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 mediaFiles,
                 onProgress
             )
+            val ok = response.status == 1 && response.code == 200
+            // Story Settings > Save to phone (phone-only setting).
+            if (ok) com.app.hihlo.utils.StorySettingsPrefs.saveUploadedStoryIfWanted(
+                appContext, mediaFiles.firstOrNull(), assetType == "V"
+            )
             BackgroundUploadManager.Outcome(
-                success = response.status == 1 && response.code == 200,
+                success = ok,
                 message = response.message
             )
         }

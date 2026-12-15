@@ -173,7 +173,7 @@ class ProfileSettingFragment : Fragment() {
 
     /**
      * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
-     * page is not built yet (My Interests, Story Settings, Earnings,
+     * page is not built yet (My Interests, Earnings,
      * Safety Center, Hihlo Plus) show a "coming soon" message.
      */
     private fun setUpRows() {
@@ -201,7 +201,9 @@ class ProfileSettingFragment : Fragment() {
         drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
         drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
         drawerRow(b.rowInterests, R.drawable.ic_story_caption_hash, "My Interests", isNew = true) { comingSoon("My Interests") }
-        drawerRow(b.rowStorySettings, R.drawable.ic_sd_story_settings, "Story Settings", isNew = true) { comingSoon("Story Settings") }
+        drawerRow(b.rowStorySettings, R.drawable.ic_sd_story_settings, "Story Settings", isNew = true) {
+            navigateTo(R.id.storySettingsFragment)
+        }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true

@@ -75,6 +75,8 @@ object PostOptionsMenu {
     /**
      * Your own post / clip (Ajay reference 2026-12-09, labels in English):
      * Edit, Pin to profile, Save, Share, Turn off commenting, Delete (pink).
+     * [commentsOff] = commenting is off now: the row reads "Turn on commenting" with the plain
+     * comment icon (Instagram, Ajay 2026-12-15).
      */
     fun showOwn(
         anchor: View,
@@ -84,6 +86,7 @@ object PostOptionsMenu {
         isSaved: Boolean = false,
         onShare: () -> Unit = {},
         onTurnOffComments: () -> Unit = {},
+        commentsOff: Boolean = false,
         onDelete: () -> Unit,
         onClosed: () -> Unit = {}
     ): PopupWindow = showRows(
@@ -93,7 +96,8 @@ object PostOptionsMenu {
             Row(R.drawable.ic_opt_pin, "Pin to profile", action = onPin),
             Row(R.drawable.ic_opt_save, if (isSaved) "Remove from saved" else "Save", action = onSave),
             Row(R.drawable.ic_opt_share, "Share", action = onShare),
-            Row(R.drawable.ic_opt_comments_off, "Turn off commenting", action = onTurnOffComments),
+            if (commentsOff) Row(R.drawable.ic_opt_comments_on, "Turn on commenting", action = onTurnOffComments)
+            else Row(R.drawable.ic_opt_comments_off, "Turn off commenting", action = onTurnOffComments),
             Row(R.drawable.ic_opt_delete, "Delete", danger = true, action = onDelete)
         ),
         onClosed
@@ -103,8 +107,18 @@ object PostOptionsMenu {
         val ctx = anchor.context
         val dm = ctx.resources.displayMetrics
         fun dp(v: Float) = (v * dm.uiDensity).toInt()
-        // Wide enough for "Turn off commenting" + chevron.
-        val menuWidthDp = if (rows.any { it.label.length > 15 }) 236f else 214f
+        val font = ResourcesCompat.getFont(ctx, R.font.app_font_semibold)
+        // Wide enough for the longest label + chevron. Ajay's 2026-12-15 shot showed only
+        // "Turn off" (the word "commenting" wrapped out of the one-line row at 236), so the
+        // card now grows to fit the measured label.
+        val labelPaint = android.text.TextPaint().apply {
+            typeface = font ?: Typeface.DEFAULT_BOLD
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15.5f, dm)
+        }
+        val longest = rows.maxOfOrNull { labelPaint.measureText(it.label) } ?: 0f
+        // Row: 16 pad + 24 icon + 16 gap + label + 8 + 18 chevron + 12 pad.
+        val fitDp = (longest + 2f) / dm.uiDensity + 16f + 24f + 16f + 8f + 18f + 12f
+        val menuWidthDp = maxOf(if (rows.any { it.label.length > 15 }) 236f else 214f, fitDp)
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -125,7 +139,6 @@ object PostOptionsMenu {
         var picked = false
         popup.setOnDismissListener { if (!picked) onClosed() }
 
-        val font = ResourcesCompat.getFont(ctx, R.font.app_font_semibold)
         rows.forEachIndexed { i, r ->
             val icon = r.icon; val label = r.label; val action = r.action
             val isLast = i == rows.lastIndex

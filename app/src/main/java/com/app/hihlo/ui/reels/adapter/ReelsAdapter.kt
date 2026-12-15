@@ -1316,6 +1316,11 @@ class ReelAdapter(
         currentViewHolder?.sideOptionAdapter?.updateCommentCount()
     }
 
+    /** Comments turned off / on for the clip on screen (Ajay 2026-12-15): redraw its rail. */
+    fun refreshCommentsOff() {
+        currentViewHolder?.sideOptionAdapter?.notifyDataSetChanged()
+    }
+
     fun updateCommentCount(position: Int, count: Int){
         reels[position].commentsCount = count
         currentViewHolder?.sideOptionAdapter?.updateCommentCountDeleted(count)

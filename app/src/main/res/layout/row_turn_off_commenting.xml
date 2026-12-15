@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Turn off commenting" switch on every upload caption page (Post, Clip / Video, Thought;
+     Ajay 2026-12-15, like Instagram). Sits between the caption box and Upload. Icon = the
+     three-line menu's comments-off icon, text like the "Caption" label, the app's own switch
+     (Search Filters). Wired by CommentsOff.bindCaptionRow. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rowCommentsOff"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/_30sdp"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/ivCommentsOff"
+        android:layout_width="@dimen/_17sdp"
+        android:layout_height="@dimen/_17sdp"
+        android:src="@drawable/ic_opt_comments_off" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tvCommentsOff"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_9sdp"
+        android:layout_weight="1"
+        android:fontFamily="@font/app_font_semibold"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Turn off commenting"
+        android:textColor="@color/white"
+        android:textSize="15.5sp" />
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switchCommentsOff"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:thumb="@drawable/sf_switch_thumb"
+        app:switchMinWidth="@dimen/_24sdp"
+        app:track="@drawable/sf_switch_track" />
+
+</LinearLayout>

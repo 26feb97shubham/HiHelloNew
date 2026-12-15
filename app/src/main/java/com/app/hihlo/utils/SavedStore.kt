@@ -77,6 +77,7 @@ object SavedStore {
             isLiked = isLiked,
             likesCount = likesCount,
             commentsCount = commentsCount,
+            isCommentOff = isCommentOff,
             caption = caption,
             created_at = created_at,
             creator_name = c?.name,

@@ -128,6 +128,7 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
                 assetUrl = data.asset_url ?: "",
                 caption = data.caption ?: "",
                 commentsCount = data.commentsCount ?: 0,
+                isCommentOff = data.isCommentOff,
                 isLiked = data.isLiked ?: data.isPostLiked ?: 0,
                 isFollowing = 0,
                 createdAt = data.created_at ?: "",

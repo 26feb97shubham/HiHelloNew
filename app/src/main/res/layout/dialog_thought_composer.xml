@@ -138,7 +138,7 @@
         android:layout_marginTop="@dimen/_8sdp"
         android:layout_marginBottom="@dimen/_8sdp"
         android:background="@drawable/bg_thought_composer_card"
-        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
+        app:layout_constraintBottom_toTopOf="@id/rowCommentsOff"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/thoughtDivider" />
@@ -155,7 +155,7 @@
         android:overScrollMode="never"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical"
-        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
+        app:layout_constraintBottom_toTopOf="@id/rowCommentsOff"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/thoughtDivider">
@@ -220,6 +220,18 @@
             android:layout_width="@dimen/_17sdp"
             android:layout_height="@dimen/_17sdp" />
     </LinearLayout>
+
+    <!-- Turn off commenting (Ajay 2026-12-15), same row as the Post / Clip caption pages. -->
+    <include
+        android:id="@+id/rowCommentsOff"
+        layout="@layout/row_turn_off_commenting"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/_30sdp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginBottom="@dimen/_6sdp"
+        app:layout_constraintBottom_toTopOf="@id/btnThoughtUpload"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <!-- Upload at the bottom, same button as the Post / Story caption pages -->
     <com.google.android.material.button.MaterialButton

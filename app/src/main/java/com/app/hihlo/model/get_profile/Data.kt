@@ -18,6 +18,9 @@ data class Data(
     val thumbnail: String?=null,
     var isPostLiked: Int?=null,
     var commentsCount: Int?=null,
+    // Comments turned off by the owner (Ajay 2026-12-15); null = not sent by the server yet.
+    @SerializedName("isCommentOff", alternate = ["is_comment_off", "commentsOff", "comments_off", "isCommentsOff"])
+    var isCommentOff: Int? = null,
     @SerializedName(value = "likesCount", alternate = ["likes_count", "like_count", "total_likes"])
     var likesCount: Int?=null,
     var viewsCount: Int?=null,

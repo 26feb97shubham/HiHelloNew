@@ -63,6 +63,13 @@ class ApiRepository {
             search = search
         )
 
+    /** Comments off / on for your own post or clip (backend not live yet, CommentsOff.API_READY). */
+    suspend fun updateCommentSettingApi(token: String, targetType: String, targetId: Int, off: Boolean) =
+        service.updateCommentSetting(
+            token,
+            com.app.hihlo.model.comments_off.CommentSettingRequest(targetType, targetId, if (off) 1 else 0)
+        )
+
     /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
     suspend fun toggleRepostApi(token: String, targetType: String, targetId: Int) =
         service.toggleRepost(token, com.app.hihlo.model.repost.ToggleRepostRequest(targetType, targetId))
@@ -126,7 +133,8 @@ class ApiRepository {
                 MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
             } else {
                 mediaFiles.map { MultipartUtils.mediaPart(it) }
-            }
+            },
+            isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
         )
     }
 
@@ -134,7 +142,8 @@ class ApiRepository {
     suspend fun addThoughtApi(token: String, caption: String) = service.addThought(
         token,
         MultipartUtils.text("T"),
-        MultipartUtils.text(caption)
+        MultipartUtils.text(caption),
+        com.app.hihlo.utils.CommentsOff.uploadPart()
     )
     suspend fun addReelApi(token: String, request: AddPostRequest) = service.addReel(token, request)
     suspend fun addReelApiMultiPart(
@@ -155,7 +164,8 @@ class ApiRepository {
                 MultipartUtils.mediaPartsWithProgress(mediaFiles, onProgress = onProgress)
             } else {
                 mediaFiles.map { MultipartUtils.mediaPart(it) }
-            }
+            },
+            isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
         )
     }
 

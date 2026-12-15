@@ -41,6 +41,10 @@ data class Post(
     var repostsCount: Int? = null,
     @SerializedName("isReposted", alternate = ["is_reposted"])
     var isReposted: Int? = null,
+    // Comments turned off by the owner (Ajay 2026-12-15). Null = the server doesn't send it yet;
+    // CommentsOff then falls back to what was set on this phone.
+    @SerializedName("isCommentOff", alternate = ["is_comment_off", "commentsOff", "comments_off", "isCommentsOff"])
+    var isCommentOff: Int? = null,
     var selectedImageIndex: Int? = 0,
     var selectedImageUrl: String? = null
 ): Parcelable

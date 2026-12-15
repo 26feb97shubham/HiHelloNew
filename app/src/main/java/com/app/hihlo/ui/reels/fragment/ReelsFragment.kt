@@ -779,6 +779,22 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             com.app.hihlo.utils.PostOptionsMenu.showOwn(
                 view,
                 onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
+                // Turn off / on commenting (Ajay 2026-12-15): rail comment row + bar follow.
+                onTurnOffComments = {
+                    val r = reel ?: return@showOwn
+                    activity?.let { act ->
+                        com.app.hihlo.utils.CommentsOff.toggleFromMenu(
+                            act, commentsKind(), r.id, commentsOffFor(r)
+                        ) { now ->
+                            r.isCommentOff = if (now) 1 else 0
+                            if (_binding != null) {
+                                adapter.refreshCommentsOff()
+                                updateCommentBar(binding.viewPager.currentItem)
+                            }
+                        }
+                    }
+                },
+                commentsOff = reel?.let { commentsOffFor(it) } ?: false,
                 onDelete = { confirmDeleteClip(reelId.toString()) }
             )
             return
@@ -2262,6 +2278,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 putParcelable("comments", payload)
                 putParcelableArrayList("stories", ArrayList(viewModel2.stories))
                 putParcelable("myStory", viewModel2.myStory)
+                // Comments turned off on this clip (Ajay 2026-12-15): no input box.
+                putBoolean("comments_off", currentReel?.let { commentsOffFor(it) } ?: false)
                 putBoolean("start_expanded", startExpanded)
                 putBoolean("is_more_mode", isMoreMode)
                 // "Add comment..." bar tapped: open with the comment box focused, like Instagram.
@@ -2553,9 +2571,28 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             requireContext(), LOGIN_DATA
         )?.payload?.userId
         val isOwnReel = reel != null && reel.creatorId == myUserId
+        // Comments turned off (Ajay 2026-12-15): the bar stays (no jump) and only says so.
+        if (reel != null && commentsOffFor(reel)) {
+            binding.viewCommentsContainer.isVisible = false
+            binding.addCommentPill.isVisible = true
+            binding.addCommentPill.text = "Comments are turned off"
+            binding.addCommentPill.isClickable = false
+            binding.addCommentPill.setOnClickListener(null)
+            return
+        }
+        binding.addCommentPill.text = "Add comment\u2026"
+        binding.addCommentPill.setOnClickListener { openCommentsFromBar(focusInput = true) }
         binding.viewCommentsContainer.isVisible = isOwnReel
         binding.addCommentPill.isVisible = !isOwnReel
     }
+
+    /** A Home video opened here is a POST; everything else on this screen is a clip (REEL). */
+    private fun commentsKind(): String =
+        if (from == "homeVideo") com.app.hihlo.utils.CommentsOff.KIND_POST
+        else com.app.hihlo.utils.CommentsOff.KIND_REEL
+
+    private fun commentsOffFor(reel: Reel): Boolean =
+        com.app.hihlo.utils.CommentsOff.isOff(context, commentsKind(), reel.id, reel.isCommentOff)
 
     private fun getSystemNavigationBarHeight(): Int {
         val insets = ViewCompat.getRootWindowInsets(binding.root)

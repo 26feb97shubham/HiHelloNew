@@ -49,8 +49,27 @@ class SideOptionsAdapter(
     private var pendingLikeAnimation = false
     private var pendingRepostAnimation = false
 
+    /** Comments turned off on this clip (Ajay 2026-12-15): the comment row is removed. */
+    fun commentsOffHere(context: android.content.Context): Boolean =
+        com.app.hihlo.utils.CommentsOff.isOff(
+            context,
+            if (from == "homeVideo") com.app.hihlo.utils.CommentsOff.KIND_POST
+            else com.app.hihlo.utils.CommentsOff.KIND_REEL,
+            reels_id,
+            repostReel?.isCommentOff
+        )
+
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.apply {
+            // Comments off: the comment row takes no room, like Instagram's rail.
+            run {
+                val off = position == REEL_SIDE_ROW_COMMENT && commentsOffHere(root.context)
+                root.visibility = if (off) View.GONE else View.VISIBLE
+                root.layoutParams?.let { lp ->
+                    val want = if (off) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+                    if (lp.height != want) { lp.height = want; root.layoutParams = lp }
+                }
+            }
 
             when (position) {
                 REEL_SIDE_ROW_LIKE -> {

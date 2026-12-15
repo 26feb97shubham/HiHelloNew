@@ -102,7 +102,9 @@ object BackgroundUploadManager {
         val uploadType: String,
         val convert: (suspend (onProgress: (Int) -> Unit) -> File)?,
         val upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> Outcome,
-        val preview: Preview?
+        val preview: Preview?,
+        /** Caption page "Turn off commenting" switch at the time the job was queued. */
+        val commentsOff: Boolean = false
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -168,7 +170,10 @@ object BackgroundUploadManager {
         upload: suspend (convertedFile: File?, onProgress: (Int) -> Unit) -> Outcome
     ): Boolean {
         val appContext = context.applicationContext
-        val job = Job(uploadType, convert, upload, preview)
+        val job = Job(
+            uploadType, convert, upload, preview,
+            commentsOff = com.app.hihlo.utils.CommentsOff.takeDraft() && uploadType != "status"
+        )
         if (Looper.myLooper() == Looper.getMainLooper()) {
             enqueue(appContext, job)
         } else {
@@ -260,6 +265,16 @@ object BackgroundUploadManager {
     }
 
     private suspend fun runJob(appContext: Context, job: Job): Outcome {
+        // Jobs run one at a time, so the add-post / post-reels call of this job reads it.
+        com.app.hihlo.utils.CommentsOff.runningUpload = job.commentsOff
+        try {
+            return runJobInner(appContext, job)
+        } finally {
+            com.app.hihlo.utils.CommentsOff.runningUpload = null
+        }
+    }
+
+    private suspend fun runJobInner(appContext: Context, job: Job): Outcome {
         var failedWhileConverting = false
         var preview = job.preview
         // Set once the whole file of any attempt reached the server.

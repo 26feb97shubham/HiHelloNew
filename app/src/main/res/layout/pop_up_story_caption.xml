@@ -196,7 +196,7 @@
                     android:background="@drawable/bg_story_caption_box"
                     android:clickable="true"
                     android:focusable="true"
-                    app:layout_constraintBottom_toTopOf="@id/btnUpload"
+                    app:layout_constraintBottom_toTopOf="@id/rowCommentsOff"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvCaptionLabel">
@@ -252,6 +252,18 @@
                     </LinearLayout>
                 </FrameLayout>
 
+
+        <!-- Turn off commenting (Ajay 2026-12-15). Hidden for Story in code. -->
+        <include
+            android:id="@+id/rowCommentsOff"
+            layout="@layout/row_turn_off_commenting"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/_30sdp"
+            android:layout_marginHorizontal="@dimen/_12sdp"
+            android:layout_marginBottom="@dimen/_6sdp"
+            app:layout_constraintBottom_toTopOf="@id/btnUpload"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUpload"

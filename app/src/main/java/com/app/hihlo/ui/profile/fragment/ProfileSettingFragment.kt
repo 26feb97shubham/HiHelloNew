@@ -173,7 +173,7 @@ class ProfileSettingFragment : Fragment() {
 
     /**
      * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
-     * page is not built yet (Call Availability, My Interests, Story Settings, Earnings,
+     * page is not built yet (My Interests, Story Settings, Earnings,
      * Safety Center, Hihlo Plus) show a "coming soon" message.
      */
     private fun setUpRows() {
@@ -188,7 +188,7 @@ class ProfileSettingFragment : Fragment() {
             navigateTo(R.id.callHistoryFragment)
         }
         drawerRow(b.rowCallAvailability, R.drawable.ic_sd_call_availability, "Call Availability", isNew = true) {
-            comingSoon("Call Availability")
+            navigateTo(R.id.callAvailabilityFragment)
         }
         drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
             navigateTo(R.id.notificationSettingFragment)

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chats Call History row (Ajay screenshot 2026-12-15): DP 34sdp + dot, name (red + "(2)" for
+    missed), [arrow][phone/video] "12m 30s . 4:15 pm", coins (+ green / - red), round call-back
+    button (teal = audio, pink = video). Divider from the name to the right edge.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_49sdp"
+        android:background="?attr/selectableItemBackground">
+
+        <FrameLayout
+            android:id="@+id/dpFrame"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:layout_marginStart="@dimen/_11sdp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="#2A2930"
+                app:cardCornerRadius="@dimen/_17sdp"
+                app:cardElevation="0dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop" />
+            </androidx.cardview.widget.CardView>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivDot"
+                android:layout_width="@dimen/_7sdp"
+                android:layout_height="@dimen/_7sdp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="@dimen/_1sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
+                android:src="@drawable/online_status_green"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/btnCall"
+            android:layout_width="@dimen/_26sdp"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginEnd="@dimen/_12sdp"
+            android:background="@drawable/bg_cx_call_audio"
+            android:contentDescription="Call"
+            android:padding="@dimen/_7sdp"
+            android:src="@drawable/ic_cx_phone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="#59CBDD" />
+
+        <LinearLayout
+            android:id="@+id/llCoins"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/_16sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/btnCall"
+            app:layout_constraintTop_toTopOf="@id/llName"
+            app:layout_constraintBottom_toBottomOf="@id/llName"
+            tools:visibility="visible">
+
+            <ImageView
+                android:layout_width="@dimen/_7sdp"
+                android:layout_height="@dimen/_7sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/star_amount" />
+
+            <TextView
+                android:id="@+id/tvCoins"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:textColor="#4FC36D"
+                android:textSize="11sp"
+                tools:text="+250" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/llName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginEnd="@dimen/_6sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toTopOf="@id/llSub"
+            app:layout_constraintEnd_toStartOf="@id/llCoins"
+            app:layout_constraintStart_toEndOf="@id/dpFrame"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed">
+
+            <TextView
+                android:id="@+id/tvName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                tools:text="Shachish Singh" />
+
+            <ImageView
+                android:id="@+id/ivTick"
+                android:layout_width="@dimen/_10sdp"
+                android:layout_height="@dimen/_10sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_verified_badge" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/llSub"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btnCall"
+            app:layout_constraintStart_toStartOf="@id/llName"
+            app:layout_constraintTop_toBottomOf="@id/llName">
+
+            <ImageView
+                android:id="@+id/ivDirection"
+                android:layout_width="@dimen/_6sdp"
+                android:layout_height="@dimen/_6sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cx_arrow_down_left" />
+
+            <ImageView
+                android:id="@+id/ivType"
+                android:layout_width="@dimen/_7sdp"
+                android:layout_height="@dimen/_7sdp"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cx_phone"
+                app:tint="#9C9BA0" />
+
+            <TextView
+                android:id="@+id/tvSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#9C9BA0"
+                android:textSize="11sp"
+                tools:text="12m 30s &#183; 4:15 pm" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/vDivider"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginEnd="@dimen/_11sdp"
+            android:background="#1C1C1E"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/llName" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</layout>

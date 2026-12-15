@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Message request chat: profile block at the top of the chat (Ajay screenshot 2026-12-15,
+    738px shot, 1sdp = 2.46px). Shown only while the chat is an unaccepted request.
+    Non-ASCII only as entities (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/requestProfileRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/_19sdp"
+        android:paddingBottom="@dimen/_14sdp">
+
+        <FrameLayout
+            android:layout_width="@dimen/_50sdp"
+            android:layout_height="@dimen/_50sdp">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="#2A2930"
+                app:cardCornerRadius="@dimen/_25sdp"
+                app:cardElevation="0dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivReqDp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop" />
+            </androidx.cardview.widget.CardView>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivReqDot"
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:src="@drawable/online_status_green" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_7sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvReqName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                tools:text="Gretchen Alexander" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivReqTick"
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:src="@drawable/ic_verified_badge"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvReqUsername"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#8AB4E8"
+            android:textSize="10sp"
+            tools:text="\@gretchenalexander" />
+
+        <LinearLayout
+            android:id="@+id/llReqCity"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cx_pin"
+                app:tint="#98979C" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvReqCity"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#98979C"
+                android:textSize="10sp"
+                tools:text="Delhi, India" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvReqCounts"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:fontFamily="@font/app_font_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#E0DFE4"
+            android:textSize="10sp"
+            tools:text="128 Followers &#183; 42 Posts" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvReqFollow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#7A797E"
+            android:textSize="9.5sp"
+            tools:text="You don&#8217;t follow each other" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/btnReqViewProfile"
+            android:layout_width="@dimen/_71sdp"
+            android:layout_height="@dimen/_19sdp"
+            android:layout_marginTop="@dimen/_9sdp"
+            android:background="@drawable/bg_cx_gray_pill"
+            android:fontFamily="@font/app_font_semibold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="View profile"
+            android:textColor="@color/white"
+            android:textSize="11sp" />
+    </LinearLayout>
+</layout>

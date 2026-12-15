@@ -64,6 +64,9 @@ class AdapterCallHistory : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val items = mutableListOf<CallItem>()
 
+    /** Row tap: opens the call detail sheet (Ajay screenshot 2026-12-15). */
+    var onCallClick: ((Call) -> Unit)? = null
+
     fun submit(list: List<CallItem>) {
         items.clear()
         items.addAll(list)
@@ -92,6 +95,7 @@ class AdapterCallHistory : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private fun bindRow(b: ItemCallHistoryRowBinding, item: CallItem.Row) {
         val c = item.call
+        b.root.setOnClickListener { onCallClick?.invoke(c) }
         b.root.setBackgroundResource(
             when {
                 item.first && item.last -> R.drawable.bg_txn_card

@@ -47,6 +47,8 @@ import com.app.hihlo.ui.calling.activity.OldOutgoingCallActivity
 import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
 import com.app.hihlo.ui.calling.activity.SingleVideoCallActivity
 import com.app.hihlo.ui.calling.view_model.CallStateViewModel
+import com.app.hihlo.ui.chat.ChatArchive
+import com.app.hihlo.ui.chat.ChatListRules
 import com.app.hihlo.ui.chat.adapter.AdapterChatList
 import com.app.hihlo.ui.chat.adapter.ChatListViewPagerAdapter
 import com.app.hihlo.ui.chat.view_model.RecentChatListViewModel
@@ -71,12 +73,14 @@ import kotlin.math.abs
 class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     private val viewModel: RecentChatListViewModel by viewModels()
     private lateinit var viewPagerAdapter: ChatListViewPagerAdapter
-    var isInboxSelected = true
+    /** Requests tab is showing (chats opened from it are message requests). */
+    val isInboxSelected: Boolean get() = tabPos != ChatListViewPagerAdapter.PAGE_REQUESTS
     var recentList: List<RecentChat> = emptyList()
     var requestUsersList: List<RecentChat> = emptyList()
-    private var halfWidth = 0
-    private var isRightSelected = false
     var deletedUserId = ""
+    private val myId: Int? by lazy {
+        Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId
+    }
     private val authToken: String? by lazy {
         Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
     }
@@ -98,17 +102,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     private val searchTextWatcher = object : TextWatcher {
         override fun afterTextChanged(s: Editable?) {
             binding.crossButton.isVisible = binding.searchEdittext.getString().isNotEmpty()
-            val query = s.toString().trim()
-            val currentPosition = binding.viewPager.currentItem
-            val filteredList = if (currentPosition == 0) {
-                searchChats(query)
-            } else {
-                searchRequestChats(query)
-            }
-            Log.i("TAG", "Search query: $query, Tab: $currentPosition, Filtered list size: ${filteredList.size}")
-            filteredList.forEach { Log.i("TAG", "Filtered item: ${it.userDetails?.username}") }
-            viewPagerAdapter.searching = query.isNotEmpty()
-            viewPagerAdapter.updateList(filteredList, currentPosition)
+            refreshPages()
         }
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -117,23 +111,18 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
             super.onPageSelected(position)
-            isInboxSelected = position == 0
-            // Clear search and reset list
-            binding.searchEdittext.setText("")
-            val listToShow = if (position == 0) RTVariable.chat_recentList else RTVariable.chat_requestUsersList
-            viewPagerAdapter.updateList(listToShow, position)
-            if (position == 0) {
-                moveSelectorToLeft()
-            } else {
-                moveSelectorToRight()
-            }
-            Log.d("MyFragment", "Page changed to: $position")
+            tabPos = position
+            if (binding.searchEdittext.getString().isNotEmpty()) binding.searchEdittext.setText("")
+            selectChip(position)
+            // Archived rows swipe left to unarchive, so the pager does not take side swipes there.
+            binding.viewPager.isUserInputEnabled = position != ChatListViewPagerAdapter.PAGE_ARCHIVED
         }
     }
 
     override fun initView(savedInstanceState: Bundle?) {
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
-        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp)))
+        // Chats header (Ajay screenshot 2026-12-15) sits 4sdp under the status bar: nothing reserved.
+        binding.root.keepBelowStatusBar()
 
     }
 
@@ -151,25 +140,27 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
     }
 
-    fun onLongTap(click: Int, position: Int, data: RecentChat, view: View) {
-        val popup = if (isInboxSelected) {
+    fun onLongTap(click: Int, position: Int, data: RecentChat, view: View, page: Int) {
+        val popup = if (page != ChatListViewPagerAdapter.PAGE_REQUESTS) {
+            val archived = page == ChatListViewPagerAdapter.PAGE_ARCHIVED ||
+                ChatArchive.isArchived(requireContext(), myId, data)
             ReusablePopup(
                 context = requireContext(),
                 anchorView = view,
-                onOption1Click = {
+                onOption1Click = { setArchived(data, !archived) },
+                onOption2Click = {
                     viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
                 },
-                onOption2Click = {
-                    openDeleteCompleteConfirmationDialog(data.chatId.toString())
-                },
-                {},
-                {},
-                "Move to Request",
-                "<font color='#FF0000'>Delete</font>",
-                "Cancel",
-                option1ImageRes = R.drawable.move_to_request,
-                option2ImageRes = R.drawable.delete,
-                option3ImageRes = R.drawable.cancel,
+                onOption3Click = { openDeleteCompleteConfirmationDialog(data.chatId.toString()) },
+                onOption4Click = {},
+                option1Text = if (archived) "Unarchive" else "Archive",
+                option2Text = "Move to Request",
+                option3Text = "<font color='#FF0000'>Delete</font>",
+                option4Text = "Cancel",
+                option1ImageRes = R.drawable.ic_cx_archive,
+                option2ImageRes = R.drawable.move_to_request,
+                option3ImageRes = R.drawable.delete,
+                option4ImageRes = R.drawable.cancel,
                 alignEnd = false
             )
         } else {
@@ -192,25 +183,93 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         popup.show()
     }
 
-    fun searchChats(query: String): List<RecentChat> {
-        return RTVariable.chat_recentList.filter { chat ->
-            val username = chat.userDetails?.username
-            val name = chat.userDetails?.name
-            Log.i("TAG", "Checking chat: id=${chat.chatId}, username=$username, name=$name, query=$query")
-            (username?.contains(query, ignoreCase = true) == true) ||
-                    (name?.contains(query, ignoreCase = true) == true)
-        }.also {
-            Log.i("TAG", "searchChats: Input list size=${RTVariable.chat_recentList.size}, Filtered size=${it.size}")
+    /** Archive / unarchive (kept on this phone until the server has an archive field, see ChatArchive). */
+    private fun setArchived(chat: RecentChat, archived: Boolean) {
+        ChatArchive.setArchived(requireContext(), myId, chat.chatId, archived)
+        Toast.makeText(requireContext(), if (archived) "Chat archived" else "Chat unarchived", Toast.LENGTH_SHORT).show()
+        refreshPages()
+    }
+
+    /**
+     * Works out every tab from the two server lists (inbox, request) + the search text:
+     * All = inbox without archived, Unread = unread inbox chats (not archived),
+     * Archived = archived inbox chats, Requests = request list. Chip counts follow.
+     */
+    private fun refreshPages() {
+        if (!::viewPagerAdapter.isInitialized || view == null) return
+        val ctx = requireContext()
+        val query = binding.searchEdittext.getString().trim()
+        fun matches(chat: RecentChat) = query.isEmpty() ||
+            chat.userDetails?.username?.contains(query, ignoreCase = true) == true ||
+            chat.userDetails?.name?.contains(query, ignoreCase = true) == true
+
+        val inbox = RTVariable.chat_recentList
+        val (archived, active) = inbox.partition { ChatArchive.isArchived(ctx, myId, it) }
+        val unread = active.filter { ChatListRules.isUnread(it, myId) }
+        val requests = RTVariable.chat_requestUsersList
+
+        viewPagerAdapter.searching = query.isNotEmpty()
+        viewPagerAdapter.updateList(active.filter(::matches), ChatListViewPagerAdapter.PAGE_ALL)
+        viewPagerAdapter.updateList(unread.filter(::matches), ChatListViewPagerAdapter.PAGE_UNREAD)
+        viewPagerAdapter.updateList(archived.filter(::matches), ChatListViewPagerAdapter.PAGE_ARCHIVED)
+        viewPagerAdapter.updateList(requests.filter(::matches), ChatListViewPagerAdapter.PAGE_REQUESTS)
+
+        showCount(binding.chipUnreadCount, unread.size)
+        showCount(binding.chipRequestsCount, requests.size)
+        binding.llChatChips.requestLayout()
+    }
+
+    private fun showCount(badge: android.widget.TextView, count: Int) {
+        badge.isVisible = count > 0
+        badge.text = if (count > 99) "99+" else count.toString()
+    }
+
+    private fun chips(): List<Triple<View, android.widget.TextView, android.widget.TextView?>> = listOf(
+        Triple(binding.chipAll, binding.chipAllText, null),
+        Triple(binding.chipUnread, binding.chipUnreadText, binding.chipUnreadCount),
+        Triple(binding.chipArchived, binding.chipArchivedText, null),
+        Triple(binding.chipRequests, binding.chipRequestsText, binding.chipRequestsCount)
+    )
+
+    /** Selected chip = blue gradient; its badge turns white with a blue number (screenshots). */
+    private fun selectChip(page: Int) {
+        chips().forEachIndexed { i, (chip, _, badge) ->
+            val selected = i == page
+            chip.setBackgroundResource(if (selected) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
+            badge?.setBackgroundResource(if (selected) R.drawable.bg_cx_badge_white else R.drawable.bg_cx_badge)
+            badge?.setTextColor(if (selected) android.graphics.Color.parseColor("#3D8FF6") else android.graphics.Color.WHITE)
         }
     }
 
-    fun searchRequestChats(query: String): List<RecentChat> {
-        return RTVariable.chat_requestUsersList.filter { chat ->
-            val username = chat.userDetails?.username
-            Log.i("TAG", "Checking request chat: id=${chat.chatId}, username=$username, query=$query")
-            username?.contains(query, ignoreCase = true) == true
-        }.also {
-            Log.i("TAG", "searchRequestChats: Input list size=${RTVariable.chat_requestUsersList.size}, Filtered size=${it.size}")
+    /** Chips fill the row from edge to edge: natural width + an equal share of the spare space. */
+    private fun stretchChipsToEdges() {
+        val row = binding.llChatChips
+        row.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val available = v.width - v.paddingStart - v.paddingEnd
+            if (available <= 0) return@addOnLayoutChangeListener
+            val items = chips().map { it.first }
+            val natural = items.map { chip ->
+                chip.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.makeMeasureSpec(v.height, View.MeasureSpec.EXACTLY))
+                chip.measuredWidth.let { w ->
+                    // measuredWidth includes any width we set before: measure the content instead.
+                    val group = chip as ViewGroup
+                    var content = chip.paddingStart + chip.paddingEnd
+                    for (c in 0 until group.childCount) {
+                        val child = group.getChildAt(c)
+                        if (child.visibility == View.GONE) continue
+                        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+                        content += child.measuredWidth + lp.marginStart + lp.marginEnd
+                    }
+                    if (content > 0) content else w
+                }
+            }
+            val gaps = items.sumOf { (it.layoutParams as ViewGroup.MarginLayoutParams).marginEnd }
+            val spare = (available - gaps - natural.sum()).coerceAtLeast(0)
+            val each = spare / items.size
+            var left = spare - each * items.size
+            val widths = natural.map { it + each + if (left > 0) { left--; 1 } else 0 }
+            if (items.mapIndexed { i, c -> c.layoutParams.width == widths[i] }.all { it }) return@addOnLayoutChangeListener
+            v.post { items.forEachIndexed { i, chip -> chip.layoutParams = chip.layoutParams.apply { width = widths[i] } } }
         }
     }
 
@@ -229,8 +288,10 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         RTVariable.chat_recentList.forEach { chat ->
                             Log.i("TAG", "Recent chat: id=${chat.chatId}, username=${chat.userDetails?.username}")
                         }
-                        viewPagerAdapter.markLoaded(0)
-                        viewPagerAdapter.updateList(RTVariable.chat_recentList, 0)
+                        viewPagerAdapter.markLoaded(ChatListViewPagerAdapter.PAGE_ALL)
+                        viewPagerAdapter.markLoaded(ChatListViewPagerAdapter.PAGE_UNREAD)
+                        viewPagerAdapter.markLoaded(ChatListViewPagerAdapter.PAGE_ARCHIVED)
+                        refreshPages()
                         viewModel.isLoaded = true
                         if (UserPreference.CHAT_PUSH_NOTIFICATION_ID?.isNotEmpty() == true) {
                             val targetChatId = UserPreference.CHAT_PUSH_NOTIFICATION_ID?.toInt()
@@ -272,11 +333,10 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         RTVariable.chat_requestUsersList.forEach { chat ->
                             Log.i("TAG", "Request chat: id=${chat.chatId}, username=${chat.userDetails?.username}")
                         }
-                        viewPagerAdapter.markLoaded(1)
-                        viewPagerAdapter.updateList(RTVariable.chat_requestUsersList, 1)
+                        viewPagerAdapter.markLoaded(ChatListViewPagerAdapter.PAGE_REQUESTS)
+                        refreshPages()
                         viewModel.isLoaded = true
                         RTVariable.IS_CHAT_LOADED = true
-                        binding.requestButton.text = "Request(${RTVariable.chat_requestUsersList.size})"
                     } else {
                         Toast.makeText(requireContext(), it.data?.message ?: "", Toast.LENGTH_SHORT).show()
                     }
@@ -297,11 +357,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get delete success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1 && it.data.code == 200) {
-                        if (isInboxSelected) {
-                            viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-                        } else {
-                            viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
-                        }
+                        viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
+                        viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
                         viewModel.deleteChat(
                             sender = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(),
                             receiver = deletedUserId,
@@ -323,9 +380,6 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get handle request success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1 && it.data.code == 200) {
-//                        moveSelectorToLeft()
-                        isInboxSelected = true
-                        setSelectedTab(true)
                         viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
                         viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
 
@@ -421,8 +475,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.searchEdittext.addTextChangedListener(searchTextWatcher)
-        viewPagerAdapter = ChatListViewPagerAdapter(RTVariable.chat_recentList, RTVariable.chat_requestUsersList, ::onLongTap) { click, position, data, view ->
-            Log.i("TAG", "initView: click=$click, position=$position, data=$data")
+        viewPagerAdapter = ChatListViewPagerAdapter(::onLongTap, onItemSelected = { click, position, data, view, page ->
+            Log.i("TAG", "initView: click=$click, position=$position, page=$page")
             when (click) {
                 0 -> {
                     data.userDetails?.let {
@@ -438,12 +492,19 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         }
                     }
                 }
+                AdapterChatList.CLICK_DECLINE -> {
+                    // Decline a request = delete the chat (same call as "Delete from both sides").
+                    openDeleteCompleteConfirmationDialog(data.chatId.toString())
+                }
+                AdapterChatList.CLICK_ACCEPT -> {
+                    viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "accept")
+                }
                 1 -> {
                     Log.i("TAG", "setObserver: ${UserPreference.CHAT_PUSH_NOTIFICATION_ID}")
                     data.userDetails?.let {
                         val bundle = Bundle().apply {
                             putParcelable("userDetail", it)
-                            putString("from", if (isInboxSelected) TYPE_INBOX else TYPE_REQUEST)
+                            putString("from", if (page != ChatListViewPagerAdapter.PAGE_REQUESTS) TYPE_INBOX else TYPE_REQUEST)
                             putString("chatId", data.chatId.toString())
                         }
                         findNavController().navigate(R.id.action_chatListFragment_to_chatFragment, bundle)
@@ -451,7 +512,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 }
                 2 -> {
                     Log.i("TAG", "IMAGE CLICKED:")
-                    if (statusListGlobal.isEmpty()) {
+                    if (!::statusListGlobal.isInitialized || statusListGlobal.isEmpty()) {
                         return@ChatListViewPagerAdapter
                     }
                     val location = IntArray(2)
@@ -475,9 +536,9 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     requireActivity().overridePendingTransition(0, 0)
                 }
             }
-        }
+        }, onSwipeUnarchive = { chat -> setArchived(chat, false) })
         binding.viewPager.adapter = viewPagerAdapter
-        binding.viewPager.offscreenPageLimit = 2
+        binding.viewPager.offscreenPageLimit = 3
         binding.viewPager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
         // Home-feed swipe feel (Ajay): no extra drag resistance, crooked swipes still switch tabs.
         com.app.hihlo.utils.SwipePager.attach(binding.viewPager)
@@ -493,32 +554,14 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         setObserver()
         observeOngoingCall()
         callLayoutListener()
-        binding.switchContainer.post {
-            halfWidth = binding.switchContainer.width / 2
-            binding.viewSelector.layoutParams = binding.viewSelector.layoutParams.apply {
-                width = halfWidth
-            }
-            binding.viewSelector.requestLayout()
-
-            if (!isInboxSelected) {
-                binding.viewSelector.translationX = halfWidth.toFloat()
-            }
-
-            onClick()
-            setupSwipeGesture()
-        }
+        onClick()
+        stretchChipsToEdges()
+        selectChip(binding.viewPager.currentItem)
         requireActivity().supportFragmentManager.setFragmentResultListener("self", viewLifecycleOwner) { _, _ ->
             Log.i("TAG", "onViewCreated: chatIconTap")
             if(::viewPagerAdapter.isInitialized){
-                var tapOption = ""
-                if(tabPos == 0){
-                    tapOption = "inbox"
-                }else{
-                    tapOption = "request"
-                }
-                UserDataManager.saveChatFromOtherScrollPosition(binding.root.context, tapOption, 1)
-                val rv = binding.viewPager.getChildAt(tabPos) as RecyclerView
-                viewPagerAdapter.scrollToTop(rv, tabPos, true)
+                val rv = binding.viewPager.getChildAt(0) as? RecyclerView
+                if (rv != null) viewPagerAdapter.scrollToTop(rv, tabPos, true)
             }
         }
         requireActivity().supportFragmentManager.setFragmentResultListener("other", viewLifecycleOwner) { _, _ ->
@@ -529,8 +572,6 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 //                viewPagerAdapter.scrollToTop(rv, tabPos, true)
 //            }
         }
-        isInboxSelected = true
-        setSelectedTab(true)
         if(!RTVariable.IS_CHAT_LOADED){
             viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
             viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
@@ -539,21 +580,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
         if(RTVariable.IS_CHAT_LOADED){
             // Lists already came from the server this session: empty means really empty.
-            viewPagerAdapter.markLoaded(0)
-            viewPagerAdapter.markLoaded(1)
-//            var tabSel = ""
-//            if(tabPos==0){
-//                tabSel = "inbox"
-//            }else{
-//                tabSel = "request"
-//            }
-//            UserDataManager.saveChatScrollPosition(
-//                binding.root.context,
-//                tabSel,
-//                0 // store as int
-//            )
-            viewPagerAdapter.updateList(RTVariable.chat_recentList, 0)
-            viewPagerAdapter.updateList(RTVariable.chat_requestUsersList, 1)
+            for (page in 0 until ChatListViewPagerAdapter.PAGE_COUNT) viewPagerAdapter.markLoaded(page)
+            refreshPages()
         }
         if(!RTVariable.IS_CHAT_LOADED) {
             viewModel6.hitStatusDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, "0")
@@ -736,89 +764,18 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 
     private fun onClick() {
         binding.apply {
-            inboxButton.setOnClickListener {
-                searchEdittext.setText("")
-                viewPager.currentItem = 0
-                moveSelectorToLeft()
-            }
-            requestButton.setOnClickListener {
-                searchEdittext.setText("")
-                viewPager.currentItem = 1
-                moveSelectorToRight()
-            }
-            crossButton.setOnClickListener {
-                searchEdittext.setText("")
-            }
-        }
-    }
-
-    private fun setupSwipeGesture() {
-        val gestureDetector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
-            private val SWIPE_THRESHOLD = 100
-            private val SWIPE_VELOCITY_THRESHOLD = 100
-            override fun onDown(e: MotionEvent): Boolean = true
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                val diffX = e2.x - (e1?.x ?: 0f)
-                val diffY = e2.y - (e1?.y ?: 0f)
-                if (kotlin.math.abs(diffX) > kotlin.math.abs(diffY) &&
-                    kotlin.math.abs(diffX) > SWIPE_THRESHOLD &&
-                    kotlin.math.abs(velocityX) > SWIPE_VELOCITY_THRESHOLD
-                ) {
-                    if (diffX > 0) { // Right swipe
-                        moveSelectorToLeft()
-                    } else { // Left swipe
-                        moveSelectorToRight()
-                    }
-                    return true
+            chips().forEachIndexed { page, (chip, _, _) ->
+                chip.setOnClickListener {
+                    if (viewPager.currentItem != page) viewPager.setCurrentItem(page, true)
                 }
-                return false
             }
-        })
-
-        binding.root.setOnTouchListener { _, event ->
-            gestureDetector.onTouchEvent(event)
-        }
-    }
-
-    private fun moveSelectorToLeft() {
-        binding.viewSelector.animate()
-            .translationX(0f)
-            .setDuration(200)
-            .start()
-        isInboxSelected = true
-        isRightSelected = false
-        setSelectedTab(true)
-    }
-
-    private fun moveSelectorToRight() {
-        binding.viewSelector.animate()
-            .translationX(halfWidth.toFloat())
-            .setDuration(200)
-            .start()
-        isInboxSelected = false
-        isRightSelected = true
-        setSelectedTab(false)
-    }
-
-    private fun setSelectedTab(isInboxSelected: Boolean) {
-        binding.apply {
-            Log.i("TAG", "setSelectedTab: $isInboxSelected")
-            Log.i("TAG", "setSelectedTab: recentList size=${RTVariable.chat_recentList.size}")
-            if (isInboxSelected) {
-                tabPos = 0
-//                if (recentList.isEmpty()) viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-                inboxButton.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.theme)
-                requestButton.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.black_303030)
-            } else {
-                tabPos = 1
-//                if (requestUsersList.isEmpty()) viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
-                requestButton.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.theme)
-                inboxButton.backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.black_303030)
+            crossButton.setOnClickListener { searchEdittext.setText("") }
+            btnCallHistory.setOnClickListener {
+                try {
+                    findNavController().navigate(R.id.chatCallHistoryFragment)
+                } catch (e: Exception) {
+                    Log.e("ChatList", "open call history failed", e)
+                }
             }
         }
     }

@@ -20,6 +20,7 @@ import com.google.gson.annotations.SerializedName
  *         "refunded": true | false,                          // coins given back (failed call)
  *         "duration_seconds": 750,
  *         "coins": 250,                                      // + earned, - spent, 0 = nothing / refunded
+ *         "rate_per_min": 20,                                // coins per minute charged for this call
  *         "started_at": "2026-12-15T10:45:00.000Z",          // UTC, like wallet-history created_at
  *         "other_user": { "id": 7, "name": "...", "username": "...", "profile_image": "...", "is_verified": 1 }
  *       }],
@@ -56,6 +57,8 @@ data class CallHistoryResponse(
         val refunded: Boolean? = null,
         @SerializedName("duration_seconds") val durationSeconds: Long? = null,
         val coins: Long? = null,
+        /** Coins per minute for this call (call detail sheet "Rate" row). Hidden when not sent. */
+        @SerializedName("rate_per_min", alternate = ["ratePerMin", "rate", "call_rate"]) val ratePerMin: Long? = null,
         @SerializedName("started_at") val startedAt: String? = null,
         @SerializedName("other_user") val otherUser: OtherUser? = null
     )
@@ -65,6 +68,8 @@ data class CallHistoryResponse(
         val name: String? = null,
         val username: String? = null,
         @SerializedName("profile_image") val profileImage: String? = null,
-        @SerializedName("is_verified") val isVerified: Int? = null
+        @SerializedName("is_verified") val isVerified: Int? = null,
+        /** "1" online, "2" offline, "3" busy (same values as user_live_status elsewhere). */
+        @SerializedName("user_live_status", alternate = ["live_status", "liveStatus"]) val liveStatus: String? = null
     )
 }

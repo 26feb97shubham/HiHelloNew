@@ -123,6 +123,7 @@ import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.MediaUtils.uriToFile
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.padForSystemBars
 import com.app.hihlo.utils.ReusableAudioVideoPopup
 import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.getLength
@@ -152,6 +153,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var isRequestMessageSent = false
     private var isEditPredefinedChatSelected = false
     private var chatId = ""
+    /** "audio" / "video" when opened by Call again: start that call once coins are loaded. */
+    private var pendingAutoCall: String? = null
+    /** Unaccepted message request (Ajay screenshot 2026-12-15): profile block + Accept panel. */
+    private var requestMode = false
     private var callerName = ""
     private var callerImage = ""
     private var selectedPredefinedChatId = ""
@@ -203,6 +208,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         callerName = otherUserDetails?.name ?: ""
         callerImage = otherUserDetails?.profileImage ?: ""
         setupUi()
+        pendingAutoCall = arguments?.getString("autoCall")
+        arguments?.remove("autoCall")
+        setupRequestMode()
 //        setBottomBarPadding()
         chatEdittextListener()
 //        binding.predefinedTextRecycler.adapter = AdapterPredefinedMessageHorizontal(listOf<PredefinedChatsResponse.Payload>(PredefinedChatsResponse.Payload(predefined_chat = "Hi", id = 0), PredefinedChatsResponse.Payload(predefined_chat = "Hlo", id = 1)), ::getSelectedPredefinedChat)
@@ -414,45 +422,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         val popup = ReusableAudioVideoPopup(
             context = requireContext(),
             anchorView = view, // show popup below this item
-            onAudioClick = {
-                if (isAudioEnable){
-                    if ((totalAvailableCoins ?: 0) > MIN_COINS_FOR_AUDIO){
-                        sendMessage(
-                            (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
-                            otherUserId.toString(),
-                            otherUserDetails?.name ?: "" ,
-                            otherUserDetails?.profileImage ?: "",
-                            MediaType.CALL.name,
-                            "Audio Call",
-                            "0",
-                            "0")
-                        viewModel.hitGenerateAgoraTokenDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, channelName = UUID.randomUUID().toString(), calleeId = createrId, uid = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), "audio", sender_id = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString())
-                    }else{
-                        Toast.makeText(requireContext(), "You need atleast $MIN_COINS_FOR_AUDIO coins to make an Audio Call.", Toast.LENGTH_SHORT).show()
-                    }
-                }else{
-
-                }
-            },
-            onVideoClick = {
-                if (isVideoEnable){
-                    if ((totalAvailableCoins ?: 0) > MIN_COINS_FOR_VIDEO){
-                        sendMessage(
-                            (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
-                            otherUserId.toString(),
-                            otherUserDetails?.name ?: "" ,
-                            otherUserDetails?.profileImage ?: "",
-                            MediaType.CALL.name,
-                            "Video Call",
-                            "0",
-                            "0")
-                        viewModel.hitGenerateAgoraTokenDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, channelName = UUID.randomUUID().toString(), calleeId = createrId, uid = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), "video", sender_id = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString())
-                    }else{
-                        Toast.makeText(requireContext(), "You need atleast $MIN_COINS_FOR_VIDEO coins to make a Video Call.", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                //viewModel.hitDeletePredefinedChatApi(token =  "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, message.id.toString())
-            },
+            onAudioClick = { if (isAudioEnable) startCall(video = false, createrId = createrId) },
+            onVideoClick = { if (isVideoEnable) startCall(video = true, createrId = createrId) },
             alignEnd = false,
             audioAlpha = if (isAudioEnable) 1f else 0.5f,
             videoAlpha = if (isVideoEnable) 1f else 0.5f,
@@ -460,6 +431,51 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             videoCallText = if (isVideoEnable) "Video Call     ${otherUserDetails?.video_call_charges} " else "Video Call    \uD83D\uDEAB"
         )
         popup.show()
+    }
+
+    /** Starts an audio / video call (same steps the call popup always used). */
+    private fun startCall(video: Boolean, createrId: String) {
+        val myIdStr = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString()
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+        val min = if (video) MIN_COINS_FOR_VIDEO else MIN_COINS_FOR_AUDIO
+        if ((totalAvailableCoins ?: 0) > min) {
+            sendMessage(
+                (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
+                otherUserId.toString(),
+                otherUserDetails?.name ?: "",
+                otherUserDetails?.profileImage ?: "",
+                MediaType.CALL.name,
+                if (video) "Video Call" else "Audio Call",
+                "0",
+                "0")
+            viewModel.hitGenerateAgoraTokenDataApi(token, channelName = UUID.randomUUID().toString(), calleeId = createrId, uid = myIdStr, if (video) "video" else "audio", sender_id = myIdStr)
+        } else {
+            Toast.makeText(
+                requireContext(),
+                if (video) "You need atleast $min coins to make a Video Call." else "You need atleast $min coins to make an Audio Call.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    /**
+     * "Call again" from Call History (call detail sheet / Chats Call History): the chat opens and
+     * the call starts once the coin balance is known, with the same checks as the call button.
+     */
+    private fun startPendingAutoCall() {
+        val type = pendingAutoCall ?: return
+        pendingAutoCall = null
+        val video = type == "video"
+        when {
+            otherUserDetails?.blockStatus?.isBlocked == 1 -> Unit
+            otherUserDetails?.user_live_status != "1" ->
+                Toast.makeText(requireContext(), "User is offline now.", Toast.LENGTH_SHORT).show()
+            amICreator != 1 && isOtherUserCreator != 1 ->
+                Toast.makeText(requireContext(), "You can not call to a user.", Toast.LENGTH_SHORT).show()
+            (if (video) otherUserDetails?.notificationSettings?.video_call else otherUserDetails?.notificationSettings?.audio_call) != "1" ->
+                Toast.makeText(requireContext(), if (video) "Video calls are turned off by this user." else "Audio calls are turned off by this user.", Toast.LENGTH_SHORT).show()
+            else -> startCall(video, otherUserId.toString())
+        }
     }
 
     fun openDeletePredefinedChatConfirmationDialog(message: PredefinedChatsResponse.Payload, view: View) {
@@ -489,6 +505,177 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         )
         popup.show()
     }
+    // ── Message request chat (Ajay screenshot 2026-12-15) ─────────────────────────────────────
+
+    private fun setupRequestMode() {
+        requestMode = from == "request"
+        val panel = binding.requestPanel
+        val prof = binding.requestProfile
+        panel.tvPanelName.text = "${otherUserDetails?.name?.takeIf { it.isNotBlank() } ?: otherUserDetails?.username.orEmpty()}?"
+        panel.btnPanelAccept.setOnClickListener {
+            if (chatId.isBlank() || chatId == "null") {
+                Toast.makeText(requireContext(), "Could not accept this request, please reopen the chat.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            viewModel.hitHandleMessageRequestDataApi(authHeader(), chatId = chatId, action = "accept")
+        }
+        panel.btnPanelDelete.setOnClickListener { confirmDeleteRequest() }
+        panel.btnPanelBlock.setOnClickListener { openBlockFlagSheet("block") }
+        panel.btnPanelReport.setOnClickListener { openBlockFlagSheet("flag") }
+        prof.btnReqViewProfile.setOnClickListener { binding.viewProfile.performClick() }
+        // Panel stays above the phone's nav buttons (shared helper, PR 162).
+        panel.root.padForSystemBars(top = false, bottom = true)
+        if (!requestMode) return  // normal chats keep their layout exactly as before
+        bindRequestProfile(otherUserDetails)
+        applyRequestMode()
+        loadRequestProfileCounts()
+    }
+
+    private fun authHeader() = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
+
+    /** Shows / hides everything that differs in a request chat. */
+    private fun applyRequestMode() {
+        val on = requestMode
+        binding.apply {
+            requestPanel.root.isVisible = on
+            requestProfile.root.isVisible = on
+            defaultProfileBlock.isVisible = !on
+            horizontalLine.isVisible = on
+            callIcon.isVisible = !on
+            if (on) {
+                backButton.setImageResource(R.drawable.ic_cx_arrow_left)
+                userLocation.text = "Message request"
+                userLocation.setTextColor(android.graphics.Color.parseColor("#EC5DA6"))
+                bottomLayout.isVisible = false
+                sendButton.isVisible = false
+                recordAudioButton.isVisible = false
+                predefinedTextRecycler.isVisible = false
+                // Last messages must not hide behind the panel.
+                requestPanel.root.post {
+                    if (!requestMode) return@post
+                    scrollView.clipToPadding = false
+                    scrollView.setPadding(0, 0, 0, requestPanel.root.height)
+                }
+            } else {
+                backButton.setImageResource(R.drawable.back_button_pink_small)
+                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(otherUserDetails?.city + ", " + otherUserDetails?.country)
+                userLocation.setTextColor(android.graphics.Color.WHITE)
+                scrollView.setPadding(0, 0, 0, 0)
+                if (otherUserDetails?.blockStatus?.isBlocked != 1) {
+                    bottomLayout.isVisible = true
+                    onEmptyChatBox()
+                }
+            }
+        }
+    }
+
+    private fun bindRequestProfile(user: com.app.hihlo.model.get_profile.UserDetailsX?) {
+        val prof = binding.requestProfile
+        Glide.with(requireContext()).load(user?.profileImage ?: user?.profile_image)
+            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(prof.ivReqDp)
+        prof.ivReqDot.setImageResource(if (user?.user_live_status == "1") R.drawable.online_status_green else R.drawable.offline_status_red)
+        prof.tvReqName.text = user?.name?.takeIf { it.isNotBlank() } ?: user?.username.orEmpty()
+        prof.ivReqTick.isVisible = user?.isCreator == 1
+        prof.tvReqUsername.text = user?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }.orEmpty()
+        prof.tvReqUsername.isVisible = !user?.username.isNullOrBlank()
+        val city = com.app.hihlo.utils.PlaceName.pretty(listOfNotNull(user?.city, user?.country)
+            .filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(", "))
+        prof.tvReqCity.text = city
+        prof.llReqCity.isVisible = city.isNotBlank()
+        val followers = user?.followers_count
+        val posts = user?.posts_count
+        prof.tvReqCounts.isVisible = followers != null || posts != null
+        prof.tvReqCounts.text = listOfNotNull(
+            followers?.let { "$it ${if (it == 1) "Follower" else "Followers"}" },
+            posts?.let { "$it ${if (it == 1) "Post" else "Posts"}" }
+        ).joinToString("  \u00B7  ")
+        // Follow line: "follows you" needs is_follower from the server; without it we only say
+        // what we know (never claim they don't follow you).
+        val iFollow = user?.is_following == 1
+        val theyFollow = user?.is_follower
+        prof.tvReqFollow.text = when {
+            iFollow && theyFollow == 1 -> "You follow each other"
+            iFollow -> "You follow them"
+            theyFollow == 1 -> "Follows you"
+            theyFollow == 0 -> "You don\u2019t follow each other"
+            else -> "You don\u2019t follow them"
+        }
+    }
+
+    /** Followers / posts counts come from profile-detail (recent-chats does not send them). */
+    private fun loadRequestProfileCounts() {
+        val id = otherUserId.takeIf { it > 0 } ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val res = RetrofitBuilder.apiService.getOtherUserProfile(authHeader(), id.toString(), "1", "1")
+                if (res.status == 1 && view != null) {
+                    val full = res.payload.userDetails
+                    bindRequestProfile(full.copy(
+                        profileImage = full.profileImage ?: full.profile_image ?: otherUserDetails?.profileImage,
+                        user_live_status = full.user_live_status ?: otherUserDetails?.user_live_status
+                    ))
+                }
+            } catch (e: Exception) {
+                Log.e("ChatFragment", "request profile load failed", e)
+            }
+        }
+    }
+
+    private fun onRequestAccepted() {
+        requestMode = false
+        from = "inbox"
+        arguments?.putString("from", "inbox")
+        RTVariable.IS_CHAT_LOADED = false
+        applyRequestMode()
+        viewModel.hitReadMessagesApi(authHeader(), otherUserId.toString(), null)
+        Toast.makeText(requireContext(), "Request accepted", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Delete = same as Chats "Delete from both sides": delete-chats + the chat's messages. */
+    private fun confirmDeleteRequest() {
+        showCustomDialogWithBinding(requireContext(), "Delete this message request?",
+            onYes = {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        val res = RetrofitBuilder.apiService.deleteRecentChat(authHeader(), SaveRecentChatRequest(toUserId = chatId))
+                        if (res.status == 1) {
+                            viewModel.deleteChat(
+                                sender = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(),
+                                receiver = otherUserId.toString(),
+                                Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: ""
+                            )
+                            RTVariable.IS_CHAT_LOADED = false
+                            findNavController().popBackStack()
+                        } else {
+                            Toast.makeText(requireContext(), res.message ?: "Could not delete", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "Could not delete, check your connection", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onNo = {}
+        )
+    }
+
+    /** Block / Report with the app's existing reason sheet (block-user / flag-user). */
+    private fun openBlockFlagSheet(screen: String) {
+        val sheet = BlockFlagBottomSheet()
+        sheet.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", otherUserId.toString())
+        }
+        sheet.onBlockSuccessful = {
+            sheet.dismiss()
+            if (screen == "block") {
+                RTVariable.IS_CHAT_LOADED = false
+                otherUserDetails?.blockStatus?.iBlockedThem = 1
+                if (view != null) findNavController().popBackStack()
+            }
+        }
+        sheet.show(requireActivity().supportFragmentManager, if (screen == "block") "BlockBottomSheet" else "FlagBottomSheet")
+    }
+
     override fun onDestroyView() {
         keyboardLayoutListener?.let { listener ->
             rootView?.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
@@ -513,7 +700,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             delay(500)
             viewModel.hitCoinDetailsApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
             viewModel.hitCheckChatHistoryApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString())
-            viewModel.hitReadMessagesApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString(), /*if (chatId.isEmpty()) otherUserId.toString() else */null )
+            // Request chats: "They won't know you've seen it until you accept" -> read on Accept.
+            if (!requestMode) {
+                viewModel.hitReadMessagesApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString(), /*if (chatId.isEmpty()) otherUserId.toString() else */null )
+            }
         }
         viewModel.getEditPredefinedChatLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
@@ -611,6 +801,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                     Log.e("TAG", "check chat history success: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         isRequestMessageSent=true
+                        if (requestMode) onRequestAccepted()
                     }else{
 //                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }
@@ -700,6 +891,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                     Log.e("TAG", "coins details success: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         totalAvailableCoins = it.data.payload.coins
+                        startPendingAutoCall()
                     }else{
 //                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }

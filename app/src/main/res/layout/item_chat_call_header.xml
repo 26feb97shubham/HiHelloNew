@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chats Call History date label ("Today", "Yesterday", "12 Dec 2026"). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <TextView
+        android:id="@+id/tvDay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/app_font_semibold"
+        android:includeFontPadding="false"
+        android:paddingStart="@dimen/_13sdp"
+        android:paddingTop="@dimen/_14sdp"
+        android:paddingBottom="@dimen/_4sdp"
+        android:textColor="#949398"
+        android:textSize="10.5sp" />
+</layout>

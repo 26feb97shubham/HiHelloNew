@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Call again" / Call Availability "Save": pink gradient (as Rate & Review Submit), fully round. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:endColor="#AA0960" android:startColor="#D51577" android:type="linear" />
+    <corners android:radius="@dimen/_50sdp" />
+</shape>

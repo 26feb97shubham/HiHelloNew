@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Call Availability switch knob (Call Settings knob, 17sdp): white when on, light grey when off, 1sdp inside the track. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="@android:color/transparent" />
+                    <size android:width="@dimen/_17sdp" android:height="@dimen/_17sdp" />
+                </shape>
+            </item>
+            <item android:top="@dimen/_1sdp" android:bottom="@dimen/_1sdp"
+                android:left="@dimen/_1sdp" android:right="@dimen/_1sdp">
+                <shape android:shape="oval">
+                    <solid android:color="#FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="@android:color/transparent" />
+                    <size android:width="@dimen/_17sdp" android:height="@dimen/_17sdp" />
+                </shape>
+            </item>
+            <item android:top="@dimen/_1sdp" android:bottom="@dimen/_1sdp"
+                android:left="@dimen/_1sdp" android:right="@dimen/_1sdp">
+                <shape android:shape="oval">
+                    <solid android:color="#C8C8D0" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

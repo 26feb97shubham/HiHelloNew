@@ -182,5 +182,11 @@
     <string name="empty_requests_title">No message requests</string>
     <string name="empty_requests_subtitle">When someone you don\'t follow messages you,\nit will show up here.</string>
     <string name="empty_calls_title">No calls yet</string>
+    <string name="empty_unread_title">You\'re all caught up</string>
+    <string name="empty_unread_subtitle">Chats with new messages\nwill show up here.</string>
+    <string name="empty_archived_title">No archived chats</string>
+    <string name="empty_archived_subtitle">Long-press a chat in All and tap Archive\nto hide it from your chat list.</string>
+    <string name="chats_archived_hint">Archived chats are hidden from All. Swipe left to unarchive.</string>
+    <string name="chats_requests_hint">Messages from people you don\'t follow.</string>
     <string name="empty_calls_subtitle">Your audio and video calls will\nshow up here.</string>
 </resources>

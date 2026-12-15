@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selected chip / Accept pill / day circle: light blue to blue, fully round. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#5DBBFF" android:endColor="#3D8FF6" android:type="linear" />
+    <corners android:radius="@dimen/_50sdp" />
+</shape>

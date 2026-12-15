@@ -1,0 +1,540 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Call Availability page (Settings drawer > Call Availability), built to Ajay's screenshot
+    (2026-12-15). 738px shot: 1sdp = 2.46px, ~2.02px per sp. Header like Call History /
+    Call Settings (round ring back button), cards #1F1E24, blue gradient selections, green
+    switches (Call Settings family), pink Save pinned at the bottom.
+    What is saved where: see CallAvailabilityFragment. Non-ASCII only as entities (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.CallAvailabilityFragment">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Call Availability"
+                android:textColor="@color/white"
+                android:textSize="17sp" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="Choose when people can call you"
+            android:textColor="#B4B3B8"
+            android:textSize="10.5sp" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/_12sdp">
+
+                <!-- Available for calls -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:background="@drawable/bg_cx_card"
+                    android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/rowAvailable"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_41sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/_8sdp"
+                android:paddingEnd="@dimen/_10sdp">
+
+                <FrameLayout
+                    android:layout_width="@dimen/_24sdp"
+                    android:layout_height="@dimen/_24sdp"
+                    android:background="@drawable/bg_cx_icon_green">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_11sdp"
+                        android:layout_height="@dimen/_11sdp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_phone"
+                        app:tint="#2BD14C" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvAvailTitle"
+                        style="@style/CallAvailCardTitle"
+                        android:text="Available for calls" />
+
+                    <TextView
+                        android:id="@+id/tvAvailSub"
+                        style="@style/CallAvailCardSub"
+                        android:text="Turn off to stop all incoming calls" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvAvailOn"
+                    style="@style/CallAvailOnText"
+                    android:text="On" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swAvailable"
+                    style="@style/CallAvailSwitch" />
+            </LinearLayout>
+                </LinearLayout>
+
+                <!-- STATUS -->
+                <TextView
+                    style="@style/CallAvailSection"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="STATUS" />
+
+                <LinearLayout
+                    android:id="@+id/llStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_33sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/segAvailable"
+                        style="@style/CallAvailSegment">
+
+                        <View
+                            android:id="@+id/dotAvailable"
+                            android:layout_width="@dimen/_6sdp"
+                            android:layout_height="@dimen/_6sdp"
+                            android:background="@drawable/bg_cx_dot_green" />
+
+                        <TextView
+                            style="@style/CallAvailSegmentText"
+                            android:text="Available" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/segBusy"
+                        style="@style/CallAvailSegment"
+                        android:layout_marginHorizontal="@dimen/_6sdp">
+
+                        <View
+                            android:layout_width="@dimen/_6sdp"
+                            android:layout_height="@dimen/_6sdp"
+                            android:background="@drawable/bg_cx_dot_orange" />
+
+                        <TextView
+                            style="@style/CallAvailSegmentText"
+                            android:text="Busy" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/segDnd"
+                        style="@style/CallAvailSegment">
+
+                        <View
+                            android:layout_width="@dimen/_6sdp"
+                            android:layout_height="@dimen/_6sdp"
+                            android:background="@drawable/bg_cx_dot_red" />
+
+                        <TextView
+                            style="@style/CallAvailSegmentText"
+                            android:text="Do not disturb" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="Busy and Do not disturb send callers a short message."
+                    android:textColor="#9C9BA0"
+                    android:textSize="9.5sp" />
+
+                <!-- CALL HOURS -->
+                <TextView
+                    style="@style/CallAvailSection"
+                    android:layout_marginTop="@dimen/_13sdp"
+                    android:text="CALL HOURS" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_cx_card"
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/_8sdp">
+
+            <LinearLayout
+                android:id="@+id/rowHours"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_41sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/_8sdp"
+                android:paddingEnd="@dimen/_10sdp">
+
+                <FrameLayout
+                    android:layout_width="@dimen/_24sdp"
+                    android:layout_height="@dimen/_24sdp"
+                    android:background="@drawable/bg_cx_icon_blue">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_11sdp"
+                        android:layout_height="@dimen/_11sdp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_clock"
+                        app:tint="#5DBBFF" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvHoursTitle"
+                        style="@style/CallAvailCardTitle"
+                        android:text="Only during set hours" />
+
+                    <TextView
+                        android:id="@+id/tvHoursSub"
+                        style="@style/CallAvailCardSub"
+                        android:text="Calls outside these hours are blocked" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvHoursOn"
+                    style="@style/CallAvailOnText"
+                    android:text="On" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swHours"
+                    style="@style/CallAvailSwitch" />
+            </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_9sdp"
+                        android:background="#2F2E35" />
+
+                    <LinearLayout
+                        android:id="@+id/llDays"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_26sdp"
+                        android:layout_marginHorizontal="@dimen/_11sdp"
+                        android:layout_marginTop="@dimen/_7sdp"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/day0" style="@style/CallAvailDay" android:text="M" />
+                        <TextView android:id="@+id/day1" style="@style/CallAvailDay" android:text="T" />
+                        <TextView android:id="@+id/day2" style="@style/CallAvailDay" android:text="W" />
+                        <TextView android:id="@+id/day3" style="@style/CallAvailDay" android:text="T" />
+                        <TextView android:id="@+id/day4" style="@style/CallAvailDay" android:text="F" />
+                        <TextView android:id="@+id/day5" style="@style/CallAvailDay" android:text="S" />
+                        <TextView android:id="@+id/day6" style="@style/CallAvailDay" android:layout_marginEnd="0dp" android:text="S" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/llTimes"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_28sdp"
+                        android:layout_marginHorizontal="@dimen/_11sdp"
+                        android:layout_marginTop="@dimen/_9sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/boxFrom"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_cx_time_box"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="@dimen/_7sdp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/app_font_regular"
+                                    android:includeFontPadding="false"
+                                    android:text="From"
+                                    android:textColor="#9C9BA0"
+                                    android:textSize="9.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvFrom"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/_3sdp"
+                                    android:fontFamily="@font/app_font_bold"
+                                    android:includeFontPadding="false"
+                                    android:textColor="@color/white"
+                                    android:textSize="13.5sp"
+                                    tools:text="10:00 AM" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_9sdp"
+                                android:layout_height="@dimen/_9sdp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_cx_clock"
+                                app:tint="#9C9BA0" />
+                        </LinearLayout>
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_8sdp"
+                            android:layout_height="@dimen/_8sdp"
+                            android:layout_marginHorizontal="@dimen/_5sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_cx_arrow_right"
+                            app:tint="#9C9BA0" />
+
+                        <LinearLayout
+                            android:id="@+id/boxTo"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_cx_time_box"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="@dimen/_7sdp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/app_font_regular"
+                                    android:includeFontPadding="false"
+                                    android:text="To"
+                                    android:textColor="#9C9BA0"
+                                    android:textSize="9.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvTo"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/_3sdp"
+                                    android:fontFamily="@font/app_font_bold"
+                                    android:includeFontPadding="false"
+                                    android:textColor="@color/white"
+                                    android:textSize="13.5sp"
+                                    tools:text="11:00 PM" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_9sdp"
+                                android:layout_height="@dimen/_9sdp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_cx_clock"
+                                app:tint="#9C9BA0" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- WHO CAN CALL ME -->
+                <TextView
+                    style="@style/CallAvailSection"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="WHO CAN CALL ME" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/whoEveryone"
+                        style="@style/CallAvailWho"
+                        android:text="Everyone" />
+
+                    <TextView
+                        android:id="@+id/whoFollowers"
+                        style="@style/CallAvailWho"
+                        android:layout_marginHorizontal="@dimen/_6sdp"
+                        android:text="Followers" />
+
+                    <TextView
+                        android:id="@+id/whoFollowing"
+                        style="@style/CallAvailWho"
+                        android:text="Following" />
+                </LinearLayout>
+
+                <!-- AUTO-REPLY -->
+                <TextView
+                    style="@style/CallAvailSection"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="AUTO-REPLY" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_cx_card"
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/_8sdp">
+
+            <LinearLayout
+                android:id="@+id/rowReply"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_41sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/_8sdp"
+                android:paddingEnd="@dimen/_10sdp">
+
+                <FrameLayout
+                    android:layout_width="@dimen/_24sdp"
+                    android:layout_height="@dimen/_24sdp"
+                    android:background="@drawable/bg_cx_icon_teal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_11sdp"
+                        android:layout_height="@dimen/_11sdp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_message_circle"
+                        app:tint="#38C6C6" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvReplyTitle"
+                        style="@style/CallAvailCardTitle"
+                        android:text="Send auto-reply" />
+
+                    <TextView
+                        android:id="@+id/tvReplySub"
+                        style="@style/CallAvailCardSub"
+                        android:text="When you are busy or unavailable" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvReplyOn"
+                    style="@style/CallAvailOnText"
+                    android:text="On" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swReply"
+                    style="@style/CallAvailSwitch" />
+            </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/etReply"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_11sdp"
+                        android:background="@drawable/bg_cx_message_box"
+                        android:fontFamily="@font/app_font_regular"
+                        android:gravity="center_vertical"
+                        android:hint="Write a short message"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="120"
+                        android:minHeight="@dimen/_19sdp"
+                        android:paddingHorizontal="@dimen/_7sdp"
+                        android:paddingVertical="@dimen/_4sdp"
+                        android:textColor="#D0CFD4"
+                        android:textColorHint="#6F6E74"
+                        android:textCursorDrawable="@color/white"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_33sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:layout_marginBottom="@dimen/_15sdp"
+            android:background="@drawable/bg_cx_pink_pill"
+            android:fontFamily="@font/app_font_semibold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="Save"
+            android:textColor="@color/white"
+            android:textSize="14.5sp" />
+    </LinearLayout>
+</layout>

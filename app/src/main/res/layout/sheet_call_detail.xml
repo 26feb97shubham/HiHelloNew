@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Call detail bottom sheet (tap a Call History row), built to Ajay's screenshot (2026-12-15).
+    738px shot: 1sdp = 2.46px, ~2.02px per sp. Sheet #1C1B21 with round top corners, handle,
+    DP + status dot, name, "Incoming video call" (green), info card, Report call / Call again.
+    Flush to the screen bottom through the shared SheetChrome (every BottomSheetDialogFragment).
+    Non-ASCII only as entities (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_cx_sheet"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/_24sdp">
+
+        <View
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_2sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:background="@drawable/bg_cx_handle" />
+
+        <FrameLayout
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
+            android:layout_marginTop="@dimen/_8sdp">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="#2A2930"
+                app:cardCornerRadius="@dimen/_19sdp"
+                app:cardElevation="0dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivDp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop" />
+            </androidx.cardview.widget.CardView>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivDot"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginBottom="@dimen/_2sdp"
+                android:src="@drawable/online_status_green"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_9sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="14.5sp"
+                tools:text="Shachish Singh" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivTick"
+                android:layout_width="@dimen/_10sdp"
+                android:layout_height="@dimen/_10sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:src="@drawable/ic_verified_badge"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvKind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:fontFamily="@font/app_font_medium"
+            android:includeFontPadding="false"
+            android:textColor="#4CB86A"
+            android:textSize="10sp"
+            tools:text="Incoming video call" />
+
+        <!-- Info card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_12sdp"
+            android:background="@drawable/bg_cx_card_on_sheet"
+            android:orientation="vertical">
+
+            <LinearLayout style="@style/CallDetailRow">
+
+                <TextView
+                    style="@style/CallDetailLabel"
+                    android:text="Date &amp; time" />
+
+                <TextView
+                    android:id="@+id/tvDateTime"
+                    style="@style/CallDetailValue"
+                    tools:text="Today, 4:15 pm" />
+            </LinearLayout>
+
+            <View style="@style/CallDetailDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowDuration"
+                style="@style/CallDetailRow">
+
+                <TextView
+                    style="@style/CallDetailLabel"
+                    android:text="Duration" />
+
+                <TextView
+                    android:id="@+id/tvDuration"
+                    style="@style/CallDetailValue"
+                    tools:text="12 min 30 sec" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/divRate"
+                style="@style/CallDetailDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowRate"
+                style="@style/CallDetailRow">
+
+                <TextView
+                    style="@style/CallDetailLabel"
+                    android:text="Rate" />
+
+                <TextView
+                    android:id="@+id/tvRate"
+                    style="@style/CallDetailValue"
+                    tools:text="20 coins / min" />
+            </LinearLayout>
+
+            <View style="@style/CallDetailDivider" />
+
+            <LinearLayout style="@style/CallDetailRow">
+
+                <TextView
+                    style="@style/CallDetailLabel"
+                    android:text="Status" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    style="@style/CallDetailValue"
+                    android:textColor="#4CB86A"
+                    tools:text="Completed" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/divCoins"
+                style="@style/CallDetailDivider" />
+
+            <LinearLayout
+                android:id="@+id/rowCoins"
+                style="@style/CallDetailRow"
+                android:layout_height="@dimen/_27sdp">
+
+                <TextView
+                    android:id="@+id/tvCoinsLabel"
+                    style="@style/CallDetailLabel"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:text="You earned"
+                    android:textColor="@color/white"
+                    android:textSize="11sp" />
+
+                <ImageView
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/star_amount" />
+
+                <TextView
+                    android:id="@+id/tvCoins"
+                    style="@style/CallDetailValue"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textColor="#3BBA63"
+                    android:textSize="16sp"
+                    tools:text="+250" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Report call / Call again -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_28sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_13sdp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/btnReport"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_cx_report"
+                android:fontFamily="@font/app_font_semibold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="Report call"
+                android:textColor="#EB7778"
+                android:textSize="11.5sp" />
+
+            <LinearLayout
+                android:id="@+id/btnCallAgain"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_cx_pink_pill"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivCallAgain"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_cx_video" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:includeFontPadding="false"
+                    android:text="Call again"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</layout>

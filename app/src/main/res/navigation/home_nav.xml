@@ -394,6 +394,16 @@
         android:label="CallHistoryFragment"
         tools:layout="@layout/fragment_call_history" />
     <fragment
+        android:id="@+id/chatCallHistoryFragment"
+        android:name="com.app.hihlo.ui.calls.ChatCallHistoryFragment"
+        android:label="ChatCallHistoryFragment"
+        tools:layout="@layout/fragment_chat_call_history" />
+    <fragment
+        android:id="@+id/callAvailabilityFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.CallAvailabilityFragment"
+        android:label="CallAvailabilityFragment"
+        tools:layout="@layout/fragment_call_availability" />
+    <fragment
         android:id="@+id/accountSettingsFragment"
         android:name="com.app.hihlo.ui.profile.fragment.AccountSettingsFragment"
         android:label="AccountSettingsFragment"

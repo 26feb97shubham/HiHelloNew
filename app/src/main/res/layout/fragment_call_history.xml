@@ -146,29 +146,12 @@
                 android:text="Missed" />
         </LinearLayout>
 
-        <FrameLayout
+        <!-- One page per chip: swipe left / right to change the chip, like Chats (CallFilterPager). -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/callsPager"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvCalls"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:overScrollMode="never"
-                android:paddingHorizontal="@dimen/_11sdp"
-                android:paddingBottom="@dimen/_12sdp"
-                android:scrollbars="none" />
-
-            <include
-                android:id="@+id/emptyState"
-                layout="@layout/layout_empty_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginBottom="@dimen/_40sdp"
-                android:visibility="gone" />
-        </FrameLayout>
+            android:layout_weight="1"
+            android:overScrollMode="never" />
     </LinearLayout>
 </layout>

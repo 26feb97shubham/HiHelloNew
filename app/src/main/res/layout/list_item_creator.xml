@@ -91,7 +91,11 @@
 
             </LinearLayout>
 
+            <!-- Bottom name pill. Ajay (2026-12-14): the name shows at most 16 letters, then
+                 dots, and the blue tick always sits right after it (CreatorAdapter caps the
+                 name and sizes the pill to the tile). The pin is centred on the city line. -->
             <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/creatorPill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_2sdp"
@@ -125,53 +129,78 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/dp_6"
+                    android:orientation="vertical"
                     app:layout_constraintBottom_toBottomOf="@+id/cv_creator_pic"
                     app:layout_constraintStart_toEndOf="@+id/cv_creator_pic"
                     app:layout_constraintTop_toTopOf="@+id/cv_creator_pic">
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tv_creator_name"
+                    <!-- Name + tick on one line: the tick is a sibling right after the name,
+                         so the dots never push it out of the pill. -->
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:includeFontPadding="false"
-                        android:maxWidth="@dimen/_62sdp"
-                        android:maxLines="1"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:text="Mayank Kumar" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/verifiedNameTick"
-                        android:layout_width="@dimen/_8sdp"
-                        android:layout_height="@dimen/_8sdp"
-                        android:layout_marginStart="@dimen/_2sdp"
-                        android:src="@drawable/ic_verified_badge"
-                        app:layout_constraintBottom_toBottomOf="@id/tv_creator_name"
-                        app:layout_constraintStart_toEndOf="@+id/tv_creator_name"
-                        app:layout_constraintTop_toTopOf="@id/tv_creator_name" />
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tv_creator_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:singleLine="true"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/creator_tile_name_text"
+                            tools:text="Mayank Kumar" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tv_creator_location"
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/verifiedNameTick"
+                            android:layout_width="@dimen/_8sdp"
+                            android:layout_height="@dimen/_8sdp"
+                            android:layout_marginStart="@dimen/_2sdp"
+                            android:src="@drawable/ic_verified_badge" />
+
+                    </LinearLayout>
+
+                    <!-- Pin + "City, Country": both centred on the same line. -->
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:fontFamily="@font/app_font_bold"
-                        android:maxLines="1"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@+id/tv_creator_name"
-                        tools:text="Jaipur, India" />
+                        android:layout_marginTop="1dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/iv_creator_location_pin"
+                            android:layout_width="@dimen/creator_tile_pin"
+                            android:layout_height="@dimen/creator_tile_pin"
+                            android:layout_gravity="center_vertical"
+                            android:src="@drawable/ic_location_pin"
+                            app:tint="@color/white" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tv_creator_location"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginStart="2.4dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/white"
+                            android:textSize="12.5sp"
+                            tools:text="Jaipur, India" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

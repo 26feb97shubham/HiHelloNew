@@ -602,4 +602,7 @@
     <dimen name="dp_599">@dimen/_461sdp</dimen>
     <dimen name="dp_600">@dimen/_462sdp</dimen>
     <dimen name="dp_700">@dimen/_538sdp</dimen>
+    <!-- Search creator tile name pill (Ajay 2026-12-14): 16 letters + dots + tick fit. -->
+    <dimen name="creator_tile_name_text">12sp</dimen>
+    <dimen name="creator_tile_pin">10dp</dimen>
 </resources>

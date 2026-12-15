@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.become_creater
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -74,6 +75,8 @@ class PhoneOtpFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentPhoneOtpBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar()
         initViews()
         return binding.root
     }

@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.signUpToHome
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.text.Editable
@@ -28,6 +30,8 @@ class OtpFragment :
     private var countDownTimer: CountDownTimer? = null
 
     override fun onInitDataBinding(viewBinding: FragmentOtpBinding) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        viewBinding.root.keepBelowStatusBar(viewBinding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._31sdp)))
         viewBinding.otp.setText("")
         arguments?.let {
             from = it.getString("from").toString()

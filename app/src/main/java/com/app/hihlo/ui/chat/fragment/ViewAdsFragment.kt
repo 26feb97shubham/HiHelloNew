@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.chat.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import android.util.Log
 import androidx.fragment.app.Fragment
@@ -31,6 +33,8 @@ class ViewAdsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentViewAdsBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)))
         onClick()
         return binding.root
     }

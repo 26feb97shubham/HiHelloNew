@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.become_creater
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import com.app.hihlo.utils.UiScale
 import GridSpacingItemDecoration
 import android.app.Activity.RESULT_OK
@@ -61,6 +62,8 @@ class AddYourPhotoFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentAddYourPhotoBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar()
         setupRecyclerView()
         initViews()
         return  binding.root

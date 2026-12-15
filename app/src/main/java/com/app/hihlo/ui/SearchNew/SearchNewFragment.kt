@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.SearchNew
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import androidx.activity.OnBackPressedCallback
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -358,6 +360,8 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
     }
 
     override fun initView(savedInstanceState: Bundle?) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp)))
         isSearchStarted = false
 
         val layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)

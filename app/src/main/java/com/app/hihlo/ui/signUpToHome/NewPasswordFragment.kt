@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.signUpToHome
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.text.method.HideReturnsTransformationMethod
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.NavOptions
@@ -19,6 +21,8 @@ class NewPasswordFragment : BaseNewFragment<FragmentNewPasswordBinding, SignUpTo
     private var data: SignUpRequest? = null
 
     override fun onInitDataBinding(viewBinding: FragmentNewPasswordBinding) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        viewBinding.root.keepBelowStatusBar(viewBinding.root.statusReserve(resources.getDimensionPixelSize(R.dimen.dp_20)))
         mViewModel.mPasswordLiveData.value = ""
         mViewModel.mConfirmPasswordLiveData.value = ""
         arguments?.let {

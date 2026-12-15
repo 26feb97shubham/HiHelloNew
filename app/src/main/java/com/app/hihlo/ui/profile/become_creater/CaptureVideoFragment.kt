@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.become_creater
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -71,6 +72,8 @@ class CaptureVideoFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         binding = FragmentCaptureVideoBinding.inflate(inflater, container, false)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar()
         return binding.root
     }
 

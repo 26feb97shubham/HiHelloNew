@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.become_creater
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -23,6 +24,8 @@ class VerificationStatusFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         binding = FragmentVerificationStatusBinding.inflate(layoutInflater)
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar()
         initViews()
         return binding.root
     }

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.fragment
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.content.Context
@@ -108,16 +109,8 @@ class ContactUsFragment : Fragment() {
 
     private fun initViews() {
         binding.apply {
-            val baseTopPadding = llMain.paddingTop
-            ViewCompat.setOnApplyWindowInsetsListener(llMain) { root, insets ->
-                root.setPadding(
-                    root.paddingLeft,
-                    baseTopPadding + insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
-                    root.paddingRight,
-                    root.paddingBottom
-                )
-                insets
-            }
+            // Status bar space: shared helper (utils/SystemBarPadding.kt), same look as before.
+            llMain.keepBelowStatusBar()
             attachImageView.setOnClickListener {
 //                val bottomSheetFragment = UploadMediaBottomSheet.newInstance("contactUs").apply {
 //                    onGallerySelected = {

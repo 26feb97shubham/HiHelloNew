@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.signUpToHome
 
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -22,16 +23,8 @@ class TermsConditionsFragment :
     private var screenFrom = ""
 
     override fun onInitDataBinding(viewBinding: FragmentTermsConditionsBinding) {
-        val baseTopPadding = viewBinding.root.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(viewBinding.root) { root, insets ->
-            root.setPadding(
-                root.paddingLeft,
-                baseTopPadding + insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
-                root.paddingRight,
-                root.paddingBottom
-            )
-            insets
-        }
+        // Status bar space: shared helper (utils/SystemBarPadding.kt), same look as before.
+        viewBinding.root.keepBelowStatusBar()
         arguments?.let {
             screenFrom = it.getString("screen").toString()
         }

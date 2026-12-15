@@ -1,5 +1,7 @@
 package com.app.hihlo.ui.chat.fragment
 
+import com.app.hihlo.utils.statusReserve
+import com.app.hihlo.utils.keepBelowStatusBar
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -130,6 +132,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     }
 
     override fun initView(savedInstanceState: Bundle?) {
+        // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp)))
 
     }
 

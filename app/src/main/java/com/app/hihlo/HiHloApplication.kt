@@ -31,7 +31,10 @@ class HiHloApplication : Application(), LifecycleObserver {
         override fun onFragmentStarted(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) {
             val dialog = (f as? androidx.fragment.app.DialogFragment)?.dialog
             if (dialog is com.google.android.material.bottomsheet.BottomSheetDialog) {
-                com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
+                // The comment sheet already lays itself out edge-to-edge with its own keyboard /
+                // nav bar handling: it only gets the colour strip.
+                val ownInsets = f is com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+                com.app.hihlo.utils.SheetChrome.flushToBottom(dialog, extendWindow = !ownInsets)
             }
         }
     }

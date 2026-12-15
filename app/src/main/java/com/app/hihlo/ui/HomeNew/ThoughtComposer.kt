@@ -103,8 +103,11 @@ object ThoughtComposer {
             v.setPadding(0, bars.top, 0, bars.bottom)
             v.findViewById<View>(R.id.thoughtScroll)?.let { sc ->
                 val upload = v.findViewById<View>(R.id.btnThoughtUpload)
-                val under = (upload?.height ?: 0) + (upload?.let {
+                // The "Turn off commenting" row sits on Upload and is covered with it.
+                val row = v.findViewById<View>(R.id.rowCommentsOff)
+                fun h(x: View?) = (x?.height ?: 0) + (x?.let {
                     (it.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin } ?: 0)
+                val under = h(upload) + h(row)
                 sc.setPadding(0, 0, 0, maxOf(0, ime.bottom - bars.bottom - under))
                 (sc as? ViewGroup)?.clipToPadding = false
             }
@@ -125,6 +128,8 @@ object ThoughtComposer {
         val chipIcon = view.findViewById<ImageView>(R.id.ivThoughtAudience)
         val chipText = view.findViewById<TextView>(R.id.tvThoughtAudience)
         val menu = view.findViewById<LinearLayout>(R.id.thoughtAudienceMenu)
+        // "Turn off commenting" switch (Ajay 2026-12-15), sent with the Thought.
+        com.app.hihlo.utils.CommentsOff.bindCaptionRow(view.findViewById(R.id.rowCommentsOff))
 
         // Who is posting
         val me = Preferences.getCustomModelPreference<LoginResponse>(activity, LOGIN_DATA)?.payload

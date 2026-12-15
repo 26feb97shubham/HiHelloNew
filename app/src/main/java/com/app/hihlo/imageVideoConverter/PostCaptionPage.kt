@@ -108,6 +108,9 @@ class PostCaptionPage private constructor(
         com.app.hihlo.utils.DialogBack.handle(dialog) { goBack() }
         dialog.setOnDismissListener { release() }
 
+        // "Turn off commenting" switch (Ajay 2026-12-15), sent with the upload.
+        com.app.hihlo.utils.CommentsOff.bindCaptionRow(view.findViewById(R.id.rowCommentsOff))
+
         btnUpload.setOnClickListener {
             if (!btnUpload.isEnabled) return@setOnClickListener
             stopPlayback()
@@ -205,7 +208,9 @@ class PostCaptionPage private constructor(
         box.post {
             val d = activity.resources.displayMetrics.uiDensity
             val loc = IntArray(2); val up = IntArray(2)
-            box.getLocationOnScreen(loc); btnUpload.getLocationOnScreen(up)
+            // Room ends at the "Turn off commenting" row above Upload (Ajay 2026-12-15).
+            val below = view.findViewById<View>(R.id.rowCommentsOff)?.takeIf { it.visibility == View.VISIBLE } ?: btnUpload
+            box.getLocationOnScreen(loc); below.getLocationOnScreen(up)
             val room = up[1] - (16 * d).toInt() - loc[1]
             val want = minOf((200 * d).toInt(), room).coerceAtLeast((88 * d).toInt())
             if (box.layoutParams.height != want) box.layoutParams = box.layoutParams.apply { height = want }

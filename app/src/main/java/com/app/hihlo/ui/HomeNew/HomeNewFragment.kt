@@ -806,6 +806,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             thumbnail = thumbnail,
             caption = caption ?: "",
             commentsCount = commentsCount ?: 0,
+            isCommentOff = isCommentOff,
             isLiked = isLiked ?: 0,
             isFollowing = is_follow ?: 0,
             createdAt = created_at ?: "",
@@ -1179,7 +1180,24 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             onSave = { toggleSavedPost(post); updateActiveVideo() },
             isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
             onShare = { sharePost(post.asset_url.toString()) },
-            onTurnOffComments = { updateActiveVideo() },
+            // Turn off / on commenting (Ajay 2026-12-15): hides the comment button on this post.
+            onTurnOffComments = {
+                updateActiveVideo()
+                val off = com.app.hihlo.utils.CommentsOff.isOff(
+                    context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
+                )
+                activity?.let { act ->
+                    com.app.hihlo.utils.CommentsOff.toggleFromMenu(
+                        act, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, off
+                    ) { now ->
+                        post.isCommentOff = if (now) 1 else 0
+                        if (_binding != null) postAdapter.refreshPost(post)
+                    }
+                }
+            },
+            commentsOff = com.app.hihlo.utils.CommentsOff.isOff(
+                context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
+            ),
             onDelete = { openDeletePostConfirmationDialog(postId) },
             onClosed = { updateActiveVideo() }
         )
@@ -2025,6 +2043,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putParcelable("comments", payload)
                     putParcelableArrayList("stories", ArrayList(viewModel.stories ?: emptyList()))
                     putParcelable("myStory", viewModel.myStory)
+                    // Comments turned off on this post (Ajay 2026-12-15): no input box.
+                    putBoolean("comments_off", com.app.hihlo.utils.CommentsOff.isOff(
+                        context, com.app.hihlo.utils.CommentsOff.KIND_POST, RTVariable.POST_ID.toIntOrNull(), null
+                    ))
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }

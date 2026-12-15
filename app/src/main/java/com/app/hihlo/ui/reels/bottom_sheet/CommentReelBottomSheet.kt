@@ -667,6 +667,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Comments turned off by the owner (Ajay 2026-12-15): after the normal setup, the
+        // emoji row, DP, input and gift/send give way to one grey line, like Instagram.
+        if (arguments?.getBoolean("comments_off") == true) view.post { showCommentsTurnedOff() }
         activity?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 dismissAllowingStateLoss()
@@ -1404,6 +1407,32 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    private fun showCommentsTurnedOff() {
+        val bar = view?.findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.bottomLayout) ?: return
+        if (bar.findViewWithTag<View>("comments_off_note") != null) return
+        for (i in 0 until bar.childCount) {
+            val c = bar.getChildAt(i)
+            if (c.id != R.id.bottomTopDivider) c.visibility = View.GONE
+        }
+        val d = resources.displayMetrics.uiDensity
+        val note = android.widget.TextView(requireContext()).apply {
+            tag = "comments_off_note"
+            id = View.generateViewId()
+            text = "Comments are turned off"
+            setTextColor(android.graphics.Color.parseColor("#A8A8A8"))
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_regular)
+            setPadding(0, (12 * d).toInt(), 0, (12 * d).toInt())
+        }
+        bar.addView(note, androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topToBottom = R.id.bottomTopDivider
+            startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+        })
     }
 
     var onGiftAction: (() -> Unit)? = null

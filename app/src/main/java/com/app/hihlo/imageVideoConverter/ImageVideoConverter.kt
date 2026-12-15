@@ -2640,6 +2640,13 @@ class ImageVideoConverter : AppCompatActivity() {
         val captionBox = dialogView.findViewById<View>(R.id.captionBox)
         val btnUpload = dialogView.findViewById<AppCompatButton>(R.id.btnUpload)
 
+        // "Turn off commenting" (Ajay 2026-12-15): Post and Video / Clip uploads only. Story
+        // replies are DMs, so the row is hidden there and nothing is sent.
+        dialogView.findViewById<View>(R.id.rowCommentsOff)?.let { row ->
+            row.visibility = if (isStory) View.GONE else View.VISIBLE
+            com.app.hihlo.utils.CommentsOff.bindCaptionRow(row)
+        }
+
         tvTitle.text = when {
             isStory -> "New Story"
             isVideoUpload() -> "New Video"
@@ -2684,7 +2691,10 @@ class ImageVideoConverter : AppCompatActivity() {
                         border.layoutParams = lp
                     }
                     val box = dialogView.findViewById<View>(R.id.captionBox)
-                    val up = dialogView.findViewById<View>(R.id.btnUpload)
+                    // Room ends at the "Turn off commenting" row when it shows (Ajay 2026-12-15).
+                    val up = dialogView.findViewById<View>(R.id.rowCommentsOff)
+                        ?.takeIf { it.visibility == View.VISIBLE }
+                        ?: dialogView.findViewById<View>(R.id.btnUpload)
                     box?.post {
                         if (up == null) return@post
                         val a = IntArray(2); val b = IntArray(2)

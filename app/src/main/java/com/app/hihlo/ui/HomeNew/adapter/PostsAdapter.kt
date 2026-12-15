@@ -1300,6 +1300,13 @@ class PostsAdapter(
                     }
                 likesCount.text = RTVariable.formatCount(post.likesCount ?: 0)
                 commentsCount.text = RTVariable.formatCount(post.commentsCount ?: 0)
+                // Comments turned off by the owner (Ajay 2026-12-15): like Instagram, the
+                // comment button and count are gone for everyone, owner included.
+                val commentsOff = com.app.hihlo.utils.CommentsOff.isOff(
+                    root.context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
+                )
+                btnComment.visibility = if (commentsOff) View.GONE else View.VISIBLE
+                commentsCount.visibility = if (commentsOff) View.GONE else View.VISIBLE
                 bindRepost(post)
                 likeImage.setImageResource(
                     if (post.isLiked == 1) R.drawable.ic_heart_filled_pink else R.drawable.ic_heart_outline_white

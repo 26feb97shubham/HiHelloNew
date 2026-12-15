@@ -121,6 +121,13 @@ interface ApiService {
         @Body request: com.app.hihlo.model.repost.ToggleRepostRequest,
     ): com.app.hihlo.model.repost.ToggleRepostResponse
 
+    /** Turn commenting off / on for your own post or clip. Backend NOT live yet (CommentsOff.API_READY). */
+    @POST("update-comment-setting")
+    suspend fun updateCommentSetting(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.comments_off.CommentSettingRequest,
+    ): com.app.hihlo.model.comments_off.CommentSettingResponse
+
     @POST("set-cover-photo")
     suspend fun setRemoveCoverApi(
         @Header("Authorization") token: String,
@@ -306,6 +313,8 @@ interface ApiService {
         @Part("postHeightSize") postHeightSize: RequestBody,
         @Part thumbnail: MultipartBody.Part,
         @Part media: List<MultipartBody.Part>,
+        /** "1" = comments turned off at upload. Null = part not sent (Retrofit skips it). */
+        @Part("isCommentOff") isCommentOff: RequestBody? = null,
     ): CommonResponse
 
     @POST("add-post")
@@ -321,6 +330,7 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Part("assetType") assetType: RequestBody,
         @Part("caption") caption: RequestBody,
+        @Part("isCommentOff") isCommentOff: RequestBody? = null,
     ): CommonResponse
 
     @Multipart
@@ -331,6 +341,7 @@ interface ApiService {
         @Part("caption") caption: RequestBody,
         @Part thumbnail: MultipartBody.Part,
         @Part media: List<MultipartBody.Part>,
+        @Part("isCommentOff") isCommentOff: RequestBody? = null,
     ): CommonResponse
 
     @POST("post-reels")

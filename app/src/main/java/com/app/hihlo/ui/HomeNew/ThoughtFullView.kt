@@ -276,6 +276,9 @@ object ThoughtFullView {
             likes.text = binding.likesCount.text
             likes.setTextColor(binding.likesCount.currentTextColor)
             comments.text = binding.commentsCount.text
+            // Comments turned off (Ajay 2026-12-15): hidden here too, like the feed row.
+            comment.first.visibility = binding.btnComment.visibility
+            comments.visibility = binding.commentsCount.visibility
             reposts.text = binding.repostCount.text
             reposts.setTextColor(binding.repostCount.currentTextColor)
         }

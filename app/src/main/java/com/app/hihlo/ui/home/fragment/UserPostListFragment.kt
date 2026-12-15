@@ -241,6 +241,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             is_follow = if (user_id != null && user_id == myId) 1 else if (RTVariable.USER_IS_FOLLOWING) 1 else 0,
             likesCount = likesCount,
             commentsCount = commentsCount,
+            isCommentOff = isCommentOff,
             caption = caption,
             created_at = created_at,
             id = id,
@@ -886,6 +887,10 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putParcelable("comments", payload)
                     putParcelableArrayList("stories", ArrayList(viewModel5.stories ?: emptyList()))
                     putParcelable("myStory", viewModel5.myStory)
+                    // Comments turned off on this post (Ajay 2026-12-15): no input box.
+                    putBoolean("comments_off", com.app.hihlo.utils.CommentsOff.isOff(
+                        context, com.app.hihlo.utils.CommentsOff.KIND_POST, RTVariable.POST_ID.toIntOrNull(), null
+                    ))
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }
@@ -1235,7 +1240,24 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             onSave = { toggleSavedPost(post); resumeFeedVideo() },
             isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
             onShare = { sharePost(post.asset_url.toString()) },
-            onTurnOffComments = { resumeFeedVideo() },
+            // Turn off / on commenting (Ajay 2026-12-15): hides the comment button on this post.
+            onTurnOffComments = {
+                resumeFeedVideo()
+                val off = com.app.hihlo.utils.CommentsOff.isOff(
+                    context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
+                )
+                activity?.let { act ->
+                    com.app.hihlo.utils.CommentsOff.toggleFromMenu(
+                        act, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, off
+                    ) { now ->
+                        post.isCommentOff = if (now) 1 else 0
+                        if (_binding != null) adapter?.refreshPost(post)
+                    }
+                }
+            },
+            commentsOff = com.app.hihlo.utils.CommentsOff.isOff(
+                context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
+            ),
             onDelete = { openDeletePostConfirmationDialog(post.id.toString()) },
             onClosed = { resumeFeedVideo() }
         )

@@ -342,6 +342,31 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         applyPlaceholder(tab)
         ProcessDialog.dismissDialog(true)
         finishRefresh(tab)
+        logLayout(tab)
+    }
+
+    /**
+     * Ajay 2026-12-15: same account shows the list on one phone and not on another. Writes the
+     * page's real sizes and state to logcat (tag FOLLOW_LIST) once the rows are laid out, so the
+     * failing phone tells us whether the rows are there but hidden/zero-size, or never arrived.
+     */
+    private fun logLayout(tab: String) {
+        val b = _binding ?: return
+        b.root.postDelayed({
+            val bb = _binding ?: return@postDelayed
+            val pg = page(tab)
+            val rv = pg?.findViewById<RecyclerView>(R.id.pageRecycler)
+            val dm = resources.displayMetrics
+            Log.d("FOLLOW_LIST", "$tab layout: sdk=${android.os.Build.VERSION.SDK_INT} " +
+                "device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+                "screen=${dm.widthPixels}x${dm.heightPixels} dpi=${dm.densityDpi} font=${resources.configuration.fontScale} " +
+                "root=${bb.root.width}x${bb.root.height} padTop=${bb.root.paddingTop} " +
+                "pager=${bb.followersPager.width}x${bb.followersPager.height} item=${bb.followersPager.currentItem} " +
+                "page=${pg?.width}x${pg?.height} shown=${pg?.isShown} " +
+                "list=${rv?.width}x${rv?.height} padBottom=${rv?.paddingBottom} children=${rv?.childCount} " +
+                "rows=${(if (tab == "following") followingAdapter else followersAdapter).itemCount} " +
+                "navStrip=${bb.navBarStrip.height}")
+        }, 600)
     }
     private fun finishRefresh(tab: String) {
         page(tab)?.findViewById<com.scwang.smart.refresh.layout.SmartRefreshLayout>(R.id.pageRefresh)?.finishRefresh()

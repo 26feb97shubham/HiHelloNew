@@ -58,8 +58,15 @@ class CreatorAdapter(
 
             creator.creatorDetail?.let { creatorDetail ->
                 // Robust image extraction
+                // Ajay 2026-12-15: cover ONLY from creatorDetail.cover_photo (same field the
+                // profile page uses). getNewCreatorsList also marks an OLD cover post
+                // (image_type "cover_photo" / is_cover true, from the old set-cover-photo route)
+                // as display_image; that is not the user's cover any more and the profile never
+                // shows it, so it is never shown here either: the tile falls back to the DP.
+                val oldCoverPost = creator.is_cover == true ||
+                    creator.image_type?.trim().equals("cover_photo", ignoreCase = true)
                 val mainImage: Any? = cover?.first ?: when {
-                    !creator.display_image.isNullOrBlank() -> creator.display_image
+                    !oldCoverPost && !creator.display_image.isNullOrBlank() -> creator.display_image
                     !creatorDetail.profile_image.isNullOrBlank() -> creatorDetail.profile_image
                     else -> null
                 }?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }

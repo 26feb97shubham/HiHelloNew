@@ -158,6 +158,27 @@ object CoverSync {
     }
 
     /**
+     * Cover ratios measured from the picture itself, by URL (Ajay 2026-12-15: the APIs send
+     * cover_ratio null / "" for now). Kept for the app session so a tile measured once
+     * gets the right height straight away on the next bind.
+     */
+    private val measuredRatios = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+    fun measuredRatio(url: String?): Float? = url?.let { measuredRatios[it] }
+
+    /** Saves the picture's height / width, snapped to the cropper's 1:1, 3:4 or 5:7. */
+    fun rememberMeasured(url: String, width: Int, height: Int): Float? {
+        if (width <= 0 || height <= 0) return null
+        val snapped = snapRatio(height.toFloat() / width)
+        measuredRatios[url] = snapped
+        return snapped
+    }
+
+    /** Nearest of 1:1, 3:4, 5:7 (height / width). Covers are always cropped to one of these. */
+    fun snapRatio(hw: Float): Float =
+        listOf(1f, 4f / 3f, 7f / 5f).minByOrNull { kotlin.math.abs(it - hw) }!!
+
+    /**
      * height / width from the server's cover_ratio. Accepts "1:1", "3:4", "5:7" (width:height,
      * also with / or x and spaces) or a plain number. Covers are square to tall (1:1 to 5:7), so
      * a number below 1 is width / height ("0.75" = 3:4) and above 1 is height / width

@@ -179,7 +179,16 @@ class AdapterChatList(
     }
 
     fun updateList(list: List<RecentChat>) {
+        val old = chats
         chats = list
+        // One chat gone (archived / unarchived by swipe or menu): animate just that row out.
+        if (old.size == list.size + 1) {
+            val gone = old.indexOfFirst { o -> list.none { it.chatId == o.chatId } }
+            if (gone >= 0 && old.filterIndexed { i, _ -> i != gone }.map { it.chatId } == list.map { it.chatId }) {
+                notifyItemRemoved(gone)
+                return
+            }
+        }
         @Suppress("NotifyDataSetChanged")
         notifyDataSetChanged()
     }

@@ -71,7 +71,7 @@
     <color name="settings_back_circle">#1F1E24</color>
     <color name="settings_divider">#26252A</color>
     <color name="settings_chevron">#7C7B80</color>
-    <color name="settings_username_blue">#9CC2EF</color>
-    <color name="settings_location_grey">#A09FA5</color>
+    <color name="settings_username_blue">#B4D3FA</color>
+    <color name="settings_location_grey">#B3B2B7</color>
     <color name="settings_logout_red">#EA3C3E</color>
 </resources>

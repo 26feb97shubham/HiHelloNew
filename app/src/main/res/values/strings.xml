@@ -181,4 +181,6 @@
     <string name="empty_inbox_subtitle">Start a conversation with people you follow.\nYour chats will show up here.</string>
     <string name="empty_requests_title">No message requests</string>
     <string name="empty_requests_subtitle">When someone you don\'t follow messages you,\nit will show up here.</string>
+    <string name="empty_calls_title">No calls yet</string>
+    <string name="empty_calls_subtitle">Your audio and video calls will\nshow up here.</string>
 </resources>

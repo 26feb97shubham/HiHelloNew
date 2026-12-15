@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Call History date label above a group card ("Today", "Yesterday", "12 Dec 2026"). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <TextView
+        android:id="@+id/tvDay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/_2sdp"
+        android:paddingTop="@dimen/_11sdp"
+        android:paddingBottom="@dimen/_6sdp"
+        android:fontFamily="@font/app_font_regular"
+        android:includeFontPadding="false"
+        android:textColor="#B8B7BC"
+        android:textSize="10.8sp" />
+</layout>

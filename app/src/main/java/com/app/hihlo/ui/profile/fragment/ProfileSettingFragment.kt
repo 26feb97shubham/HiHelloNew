@@ -2,6 +2,13 @@ package com.app.hihlo.ui.profile.fragment
 
 import com.app.hihlo.utils.uiDensity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import androidx.core.content.ContextCompat
+import com.app.hihlo.databinding.ItemSettingsDrawerRowBinding
+import com.app.hihlo.preferences.UserPreference
+import com.app.hihlo.ui.profile.activity.TransactionHistoryActivity
+import com.app.hihlo.utils.NotificationServerField
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -156,51 +163,134 @@ class ProfileSettingFragment : Fragment() {
                     findNavController().popBackStack()
                 }
             }
-            tvUpdate.setOnClickListener {
-//                showCustomCoinDialog()
-            }
-            clCallChargeMain.setOnClickListener {
-                // Full Call Settings page (Ajay screenshot 2026-12-15) replaces the old picker dialog.
-                navigateTo(R.id.callSettingsFragment)
-            }
-            clLogoutMain.setOnClickListener {
-                navigateTo(R.id.logoutDialogFragment)
-            }
-            clBlockedUserMain.setOnClickListener {
-                navigateTo(R.id.blockedUserFragment)
-            }
-            clNotificationMain.setOnClickListener {
-                navigateTo(R.id.notificationSettingFragment)
-            }
-            clDeleteAccountMain.setOnClickListener {
-                navigateTo(R.id.deleteConfirmationFragment)
-            }
-            clPasswordMain.setOnClickListener {
-                navigateTo(R.id.changePasswordFragment)
-            }
-            clRateUsMain.setOnClickListener {
-                navigateTo(R.id.rateUsFragment)
-            }
-            clInfoMain.setOnClickListener {
-                navigateTo(R.id.infoFragment)
-            }
-            cardAmount.setOnClickListener {
-                val intent = Intent(requireActivity(), RechargeCoinsActivity::class.java)
-                startActivity(intent)
-            }
-            clWalletMain.setOnClickListener {
-                val intent = Intent(requireActivity(), RechargeCoinsActivity::class.java)
-                startActivity(intent)
-            }
-            clShareUs.setOnClickListener {
-                shareApp()
-            }
-            clShareUsMain.setOnClickListener {
-                shareApp()
-            }
+            cardAmount.setOnClickListener { openWallet() }
+            llHihloPlus.setOnClickListener { comingSoon("Hihlo Plus") }
+            tvUpgrade.setOnClickListener { comingSoon("Hihlo Plus") }
+        }
+        setUpRows()
+        tvAppVersionText()
+    }
 
+    /**
+     * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
+     * page is not built yet (Call Availability, My Interests, Story Settings, Earnings,
+     * Safety Center, Hihlo Plus) show a "coming soon" message.
+     */
+    private fun setUpRows() {
+        val b = binding
+        drawerRow(b.rowVerification, R.drawable.ic_verified_badge, "Verification", first = true) {
+            onVerificationClick?.invoke() ?: navigateTo(R.id.benifitsOfCreatersFragment)
+        }
+        drawerRow(b.rowCallSettings, R.drawable.call_settings_drawable, "Call Settings", iconSdp = 17) {
+            navigateTo(R.id.callSettingsFragment)
+        }
+        drawerRow(b.rowCallHistory, R.drawable.ic_sd_call_history, "Call History", isNew = true) {
+            navigateTo(R.id.callHistoryFragment)
+        }
+        drawerRow(b.rowCallAvailability, R.drawable.ic_sd_call_availability, "Call Availability", isNew = true) {
+            comingSoon("Call Availability")
+        }
+        drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
+            navigateTo(R.id.notificationSettingFragment)
+        }
+        drawerRow(b.rowAccountSettings, R.drawable.ic_sd_account_settings, "Account Settings") {
+            navigateTo(R.id.accountSettingsFragment)
+        }
+
+        drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { openMyProfileTab(0) }
+        drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
+        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
+        drawerRow(b.rowInterests, R.drawable.ic_story_caption_hash, "My Interests", isNew = true) { comingSoon("My Interests") }
+        drawerRow(b.rowStorySettings, R.drawable.ic_sd_story_settings, "Story Settings", isNew = true) { comingSoon("Story Settings") }
+
+        drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
+        b.rowWallet.llValue.isVisible = true
+        b.rowWallet.tvValue.text = "--"
+        drawerRow(b.rowBuyCoins, R.drawable.ic_sd_buy_coins, "Buy Coins", isNew = true) { openWallet() }
+        drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) { comingSoon("Earnings") }
+        drawerRow(b.rowWalletHistory, R.drawable.ic_sd_wallet_history, "Wallet History") {
+            startActivity(Intent(requireActivity(), TransactionHistoryActivity::class.java))
+        }
+
+        drawerRow(b.rowHelp, R.drawable.ic_sd_help, "Help & Support", first = true) { navigateTo(R.id.faqFragment) }
+        drawerRow(b.rowSafety, R.drawable.ic_sd_safety, "Safety Center", isNew = true) { comingSoon("Safety Center") }
+        drawerRow(b.rowReport, R.drawable.ic_sd_report, "Report a Problem") { navigateTo(R.id.contactUsFragment) }
+        drawerRow(b.rowRateUs, R.drawable.ic_sd_rate, "Rate Us") { navigateTo(R.id.rateUsFragment) }
+        drawerRow(b.rowInfo, R.drawable.ic_sd_info, "Info & Terms") { navigateTo(R.id.infoFragment) }
+
+        drawerRow(b.rowLogout, R.drawable.ic_sd_logout, "Logout", first = true) { navigateTo(R.id.logoutDialogFragment) }
+        val red = ContextCompat.getColor(requireContext(), R.color.settings_logout_red)
+        b.rowLogout.tvTitle.setTextColor(red)
+        b.rowLogout.ivIcon.imageTintList = ColorStateList.valueOf(red)
+    }
+
+    private fun drawerRow(
+        row: ItemSettingsDrawerRowBinding,
+        icon: Int,
+        title: String,
+        first: Boolean = false,
+        isNew: Boolean = false,
+        iconSdp: Int = 16,
+        onClick: () -> Unit
+    ) {
+        row.ivIcon.setImageResource(icon)
+        if (iconSdp != 16) {
+            val size = resources.getDimensionPixelSize(
+                if (iconSdp == 17) com.intuit.sdp.R.dimen._17sdp else com.intuit.sdp.R.dimen._16sdp
+            )
+            row.ivIcon.layoutParams = row.ivIcon.layoutParams.apply { width = size; height = size }
+        }
+        row.tvTitle.text = title
+        row.tvNew.isVisible = isNew
+        row.vDivider.isVisible = !first
+        row.clRow.setOnClickListener { onClick() }
+    }
+
+    private var onVerificationClick: (() -> Unit)? = null
+
+    /** Verification status pill: Pending amber, Verified green, Rejected red, none = no pill. */
+    private fun setVerificationPill(text: String?, bg: String = "#453207", fg: String = "#F5D473") {
+        val pill = binding.rowVerification.tvPill
+        pill.isVisible = text != null
+        if (text == null) return
+        pill.text = text
+        pill.backgroundTintList = ColorStateList.valueOf(Color.parseColor(bg))
+        pill.setTextColor(Color.parseColor(fg))
+    }
+
+    private fun openWallet() {
+        startActivity(Intent(requireActivity(), RechargeCoinsActivity::class.java))
+    }
+
+    private fun comingSoon(what: String) {
+        Toast.makeText(requireContext(), "$what is coming soon", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Thoughts / Saved / Reposts open the matching tab of my own profile. */
+    private fun openMyProfileTab(tab: Int) {
+        UserPreference.pendingProfileTab = tab
+        val homeActivity = activity as? HomeActivity
+        if (homeActivity?.isDrawerOpen() == true) homeActivity.closeSettingsDrawer()
+        if (homeActivity != null) {
+            homeActivity.profileSelect()
+            homeActivity.supportFragmentManager.setFragmentResult("profile_open_tab", Bundle())
+        } else {
+            navigateTo(R.id.profileFragment)
         }
     }
+
+    private fun tvAppVersionText() {
+        val name = try {
+            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
+        } catch (e: Exception) { null }
+        binding.tvAppVersion.text = "Hihlo  v" + (name ?: "").substringBefore("-")
+    }
+
+    private fun formatCoins(raw: Any?): String {
+        val n = raw?.toString()?.trim()?.toDoubleOrNull() ?: return raw?.toString() ?: "--"
+        return java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n.toLong())
+    }
+
     private fun navigateTo(actionId: Int, bundle: Bundle? = null) {
         val homeActivity = activity as? HomeActivity
         if (homeActivity?.isDrawerOpen() == true) {
@@ -259,6 +349,8 @@ class ProfileSettingFragment : Fragment() {
                         if (it.data.code == 200){
                             isAudioEnable = it.data.payload.audioCall=="1"
                             isVideoEnable = it.data.payload.videoCall=="1"
+                            // Pushes follow the server switches without opening the Notifications page.
+                            NotificationServerField.cache(requireContext(), it.data.payload)
                         }else{
                         }
                     }else{
@@ -326,16 +418,7 @@ class ProfileSettingFragment : Fragment() {
     }
 
     private fun setUserDetail() {
-        setPasswordLayoutVisibility()
         getProfileApi()
-    }
-
-    private fun setPasswordLayoutVisibility() {
-        if (Preferences.getStringPreference(requireContext(), LOGIN_TYPE)=="G"){
-            binding.clPasswordMain.visibility = View.GONE
-        }else{
-            binding.clPasswordMain.visibility = View.VISIBLE
-        }
     }
 
     private fun getUserToCreatorStatusDataApi() {
@@ -371,6 +454,10 @@ class ProfileSettingFragment : Fragment() {
                                     else -> ""
                                 }
                                 tvName.text = it.data.payload.userDetails.name
+                                // Posts | Followers | Following (Ajay 2026-12-15)
+                                tvPostsCount.text = (it.data.payload.userDetails.posts_count ?: 0).toString()
+                                tvFollowersCount.text = (it.data.payload.userDetails.followers_count ?: 0).toString()
+                                tvFollowingCount.text = (it.data.payload.userDetails.following_count ?: 0).toString()
                                 // Blue tick after the name when verified (Ajay 2026-12-14).
                                 ivNameTick.isVisible = Preferences.getCustomModelPreference<LoginResponse>(
                                     requireContext(), LOGIN_DATA
@@ -437,7 +524,9 @@ class ProfileSettingFragment : Fragment() {
                     Log.e("TAG", "Reels success: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
                         if (it.data.code == 200){
-                            binding.totalCoins.text = it.data.payload.coins.toString()
+                            val coins = formatCoins(it.data.payload.coins)
+                            binding.totalCoins.text = coins
+                            binding.rowWallet.tvValue.text = coins
                         }else{
 //                            Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
                         }
@@ -607,8 +696,8 @@ class ProfileSettingFragment : Fragment() {
         binding.apply {
             when (creatorStatus) {
                 "Accepted" -> {
-                    binding.tvVerification.text = "Verified"
-                    clVerification.setOnClickListener {
+                    setVerificationPill("Verified", "#123A20", "#4BCA6F")
+                    onVerificationClick = {
                         val homeActivity = activity as? HomeActivity
                         if (homeActivity?.isDrawerOpen() == true) {
                             homeActivity.closeSettingsDrawer()
@@ -639,9 +728,9 @@ class ProfileSettingFragment : Fragment() {
                 }
 
                 "Rejected" -> {
-                    binding.tvVerification.text = "Rejected"
+                    setVerificationPill("Rejected", "#48151C", "#FD575B")
 
-                    clVerification.setOnClickListener {
+                    onVerificationClick = {
                         val bundle = Bundle().apply {
                             putString("status", "Rejected")
                             putString("reject_reason", rejectReason)
@@ -651,8 +740,8 @@ class ProfileSettingFragment : Fragment() {
                 }
 
                 "Pending" -> {
-                    binding.tvVerification.text = "Request Pending"
-                    clVerification.setOnClickListener {
+                    setVerificationPill("Pending")
+                    onVerificationClick = {
                         val homeActivity = activity as? HomeActivity
                         if (homeActivity?.isDrawerOpen() == true) {
                             homeActivity.closeSettingsDrawer()
@@ -671,8 +760,8 @@ class ProfileSettingFragment : Fragment() {
                 }
 
                 "No request" -> {
-                    binding.tvVerification.text = "Become A Creator"
-                    clVerification.setOnClickListener {
+                    setVerificationPill(null)
+                    onVerificationClick = {
                         navigateTo(R.id.benifitsOfCreatersFragment)
                     }
                 }

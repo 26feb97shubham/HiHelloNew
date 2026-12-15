@@ -95,23 +95,16 @@ class MyFirebaseService : FirebaseMessagingService() {
         else{
 
         }
-        var notificationData = Preferences.getCustomModelPreference<NotificationsTypeModel>(this, NOTIFICATION_TOGGLE) ?: NotificationsTypeModel()
-        Log.i("TAG", "onMessageReceived: "+notificationData)
-        if(notificationData.general == true && (notificationType=="like"||notificationType=="comment"||notificationType=="login")){
-            showNotificationNormal(title, message, data)
-        }else if(notificationData.general == true && notificationType=="message"){
-            if(UserPreference.isChatFragmentOpen=="0"){
+        // Notifications page switches (Ajay 2026-12-15): NotificationPrefs keeps the server values
+        // (cached by NotificationSettingFragment) plus the on-device-only rows. Same push types as
+        // before are shown; each one now follows its own switch, and Pause all hides them all.
+        val shownTypes = setOf("like", "comment", "login", "message", "follow", "display")
+        if (notificationType in shownTypes &&
+            NotificationPrefs.shouldShow(this, notificationType, callType)
+        ) {
+            if (notificationType != "message" || UserPreference.isChatFragmentOpen == "0") {
                 showNotificationNormal(title, message, data)
             }
-        }
-        else if (notificationData.following == true &&notificationType=="follow"){
-            showNotificationNormal(title, message, data)
-        }else if(notificationData.audioCall == true && notificationType=="display" && callType=="audio"){
-            showNotificationNormal(title, message, data)
-        } else if(notificationData.videoCall == true && notificationType=="display" && callType=="video"){
-            showNotificationNormal(title, message, data)
-        }else{
-//            showNotificationNormal(title, message, data)
         }
     }
     private fun callEnd() {
@@ -145,23 +138,14 @@ class MyFirebaseService : FirebaseMessagingService() {
     }
 
     private fun showNotificationNormal(title: String, message: String, data: Map<String, String>) {
-        val channelId = "default_channel_id"
-        val channelName =  data["channelName"] ?: "Default Channel"
-
         var notificationId  = 456
 
         val notificationManager =
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
-        // Android 8.0+ requires a notification channel
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId, channelName, NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Default notification channel"
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
+        // Channel follows the Sound / Vibration switches on the Notifications page.
+        val channelId = NotificationPrefs.ensureChannel(this, notificationManager)
+        val channelName = data["channelName"] ?: "Default Channel"
 
         val agoraToken = data["agoraToken"] ?: ""
         val callerId = data["callerId"] ?: ""
@@ -219,6 +203,13 @@ class MyFirebaseService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+        // Below Android 8 there are no channels: apply Sound / Vibration on the notification itself.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            var defaults = NotificationCompat.DEFAULT_LIGHTS
+            if (NotificationPrefs.get(this, NotificationPrefs.Key.SOUND)) defaults = defaults or NotificationCompat.DEFAULT_SOUND
+            if (NotificationPrefs.get(this, NotificationPrefs.Key.VIBRATION)) defaults = defaults or NotificationCompat.DEFAULT_VIBRATE
+            builder.setDefaults(defaults)
+        }
 
         notificationManager.notify(System.currentTimeMillis().toInt(), builder.build())
     }

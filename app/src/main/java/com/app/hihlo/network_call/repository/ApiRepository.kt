@@ -448,6 +448,7 @@ class ApiRepository {
     ) = service.readMessages(token, chatId, anotherUserId)
 
     suspend fun getNotificationSettingsApi(token: String) = service.getNotificationSettings(token)
+    suspend fun getCallHistoryApi(token: String, type: String, page: Int) = service.getCallHistory(token, type, page)
     suspend fun getPostCommentsApi(
         token: String, postId: String,
         page: String? = null,

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One Settings drawer row (Ajay screenshots 2026-12-15, 738px wide: 1sdp = 2.46px, ~2.02px per sp).
+    Icon column 16sdp at 5sdp, title at 28sdp, optional NEW badge after the title, optional trailing
+    status pill (Verification) or coin value (Wallet), grey chevron. The divider sits on TOP of the
+    row (hidden on the first row of a card). Texts / icons are set in ProfileSettingFragment.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/llRowRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:id="@+id/vDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="@dimen/_28sdp"
+            android:layout_marginEnd="@dimen/_6sdp"
+            android:background="@color/settings_divider" />
+
+        <LinearLayout
+            android:id="@+id/clRow"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_34sdp"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="@dimen/_21sdp"
+                android:layout_height="match_parent">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivIcon"
+                    android:layout_width="@dimen/_16sdp"
+                    android:layout_height="@dimen/_16sdp"
+                    android:layout_gravity="center_vertical|end"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_7sdp"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="14.8sp"
+                />
+
+            <TextView
+                android:id="@+id/tvNew"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_10sdp"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:background="@drawable/bg_sd_new_badge"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_3sdp"
+                android:text="NEW"
+                android:textColor="@color/white"
+                android:textSize="7.3sp"
+                android:visibility="gone" />
+
+            <View
+                android:id="@+id/vSpacer"
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvPill"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_marginEnd="@dimen/_3sdp"
+                android:background="@drawable/bg_sd_pill"
+                android:fontFamily="@font/app_font_medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/_3sdp"
+                android:textSize="8.3sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/llValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_marginEnd="@dimen/_5sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/star_amount" />
+
+                <TextView
+                    android:id="@+id/tvValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_2sdp"
+                    android:fontFamily="@font/app_font_medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="#FDD446"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivChevron"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_marginEnd="@dimen/_4sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_settings_row_chevron" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Call History opened from the Chats header button, built to Ajay's screenshot (2026-12-15).
+    A second design next to Settings > Call History (PR 171); both read the same GET call-history
+    (CallHistoryApi.READY). 738px shot: 1sdp = 2.46px, ~2.02px per sp.
+    Non-ASCII only as entities (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.calls.ChatCallHistoryFragment">
+
+        <!-- Header: back, phone icon + "Call History", round three-dot button -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_22sdp"
+                android:layout_height="@dimen/_22sdp"
+                android:layout_marginStart="@dimen/_9sdp"
+                android:contentDescription="Back"
+                android:padding="@dimen/_5sdp"
+                android:src="@drawable/ic_cx_arrow_left" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_14sdp"
+                android:layout_height="@dimen/_14sdp"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cx_phone_incoming" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_weight="1"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Call History"
+                android:textColor="@color/white"
+                android:textSize="19.5sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnMore"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginEnd="@dimen/_12sdp"
+                android:background="@drawable/bg_cx_round_button"
+                android:contentDescription="More"
+                android:padding="@dimen/_7sdp"
+                android:src="@drawable/ic_cx_dots_vertical" />
+        </LinearLayout>
+
+        <!-- "Search calls" pill -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_28sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:background="@drawable/bg_cx_search"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_12sdp"
+            android:paddingEnd="@dimen/_10sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_10sdp"
+                android:layout_height="@dimen/_10sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cx_search"
+                app:tint="#98979F" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_7sdp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:fontFamily="@font/app_font_regular"
+                android:hint="Search calls"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:textColor="@color/white"
+                android:textColorHint="#98979F"
+                android:textCursorDrawable="@color/white"
+                android:textSize="13.5sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivClear"
+                android:layout_width="@dimen/_14sdp"
+                android:layout_height="@dimen/_14sdp"
+                android:contentDescription="Clear"
+                android:src="@drawable/cross_button_white"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- All / Missed / Incoming / Outgoing / Audio / Video (scrolls sideways) -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_11sdp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingHorizontal="@dimen/_11sdp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/chipAll"
+                    style="@style/ChatsChip"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="All" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chipMissed"
+                    style="@style/ChatsChip"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="Missed" />
+
+                    <TextView
+                        android:id="@+id/chipMissedCount"
+                        style="@style/ChatsChipBadge"
+                        android:text="0" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chipIncoming"
+                    style="@style/ChatsChip"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="Incoming" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chipOutgoing"
+                    style="@style/ChatsChip"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="Outgoing" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chipAudio"
+                    style="@style/ChatsChip"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="Audio" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chipVideo"
+                    style="@style/ChatsChip"
+                    android:layout_marginEnd="0dp"
+                    android:paddingHorizontal="@dimen/_8sdp">
+
+                    <TextView
+                        style="@style/ChatsChipText"
+                        android:text="Video" />
+                </LinearLayout>
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCalls"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingBottom="@dimen/_12sdp"
+                android:scrollbars="none" />
+
+            <include
+                android:id="@+id/emptyState"
+                layout="@layout/layout_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="@dimen/_40sdp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+</layout>

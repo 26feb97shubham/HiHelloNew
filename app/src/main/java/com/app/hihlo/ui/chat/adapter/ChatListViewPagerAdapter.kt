@@ -1,251 +1,189 @@
 package com.app.hihlo.ui.chat.adapter
 
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
 import com.app.hihlo.databinding.ChatListViewPagerAdapterBinding
 import com.app.hihlo.model.get_recent_chat.response.RecentChat
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.utils.ScrollKeys
 import com.app.hihlo.utils.UserDataManager
 
+/**
+ * Chats tab pages (Ajay screenshots 2026-12-15): 0 All, 1 Unread, 2 Archived, 3 Requests.
+ * The fragment works out each page's list ([updateList]); this adapter shows it, the hint line,
+ * the empty state, and keeps each page's scroll position.
+ */
 class ChatListViewPagerAdapter(
-    private var items: List<RecentChat>,
-    private var requestList: List<RecentChat>,
-    private val onLongTap: (click: Int, position: Int, data: RecentChat, view: View) -> Unit,
-    private val onItemSelected: (click: Int, position: Int, data: RecentChat, view: View) -> Unit,
+    private val onLongTap: (click: Int, position: Int, data: RecentChat, view: View, page: Int) -> Unit,
+    private val onItemSelected: (click: Int, position: Int, data: RecentChat, view: View, page: Int) -> Unit,
+    /** Archived page: row swiped left = unarchive. */
+    private val onSwipeUnarchive: (RecentChat) -> Unit,
 ) : RecyclerView.Adapter<ChatListViewPagerAdapter.PageViewHolder>() {
 
-    private val scrollHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var scrollRunnable: Runnable? = null
+    companion object {
+        const val PAGE_ALL = 0
+        const val PAGE_UNREAD = 1
+        const val PAGE_ARCHIVED = 2
+        const val PAGE_REQUESTS = 3
+        const val PAGE_COUNT = 4
 
-    /** Inbox / Request lists have come back from the server at least once (empty state rule). */
-    private val loaded = booleanArrayOf(false, false)
+        private val SCROLL_KEYS = arrayOf(ScrollKeys.INBOX, ScrollKeys.UNREAD, ScrollKeys.ARCHIVED, ScrollKeys.REQUEST)
+    }
+
+    private val lists: Array<List<RecentChat>> = Array(PAGE_COUNT) { emptyList() }
+
+    /** Page's list has come back from the server at least once (empty state rule). */
+    private val loaded = BooleanArray(PAGE_COUNT)
 
     /** A search is typed: an empty result is "no match", not an empty inbox. */
     var searching = false
 
-    fun markLoaded(position: Int) {
-        if (position in loaded.indices) loaded[position] = true
-    }
+    private val adapters = arrayOfNulls<AdapterChatList>(PAGE_COUNT)
 
-    private var inboxAdapter: AdapterChatList? = null
-    private var requestAdapter: AdapterChatList? = null
+    fun markLoaded(page: Int) {
+        if (page in loaded.indices) loaded[page] = true
+    }
 
     inner class PageViewHolder(val binding: ChatListViewPagerAdapterBinding) :
         RecyclerView.ViewHolder(binding.root) {
         var listenerAttached = false
         var isRestoring = false
         var restorationListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+        var swipeHelper: ItemTouchHelper? = null
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder {
-        return PageViewHolder(
-            ChatListViewPagerAdapterBinding.inflate(
-                LayoutInflater.from(parent.context), parent, false
-            )
-        )
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder =
+        PageViewHolder(ChatListViewPagerAdapterBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-    override fun getItemCount() = 2
+    override fun getItemCount() = PAGE_COUNT
 
     override fun onBindViewHolder(holder: PageViewHolder, position: Int) {
-
-        val isInbox = position == 0
-        val list = if (isInbox) items else requestList
+        val page = position
+        val list = lists[page]
         val binding = holder.binding
 
-        Log.d("DATA_CHECK", "TAB=${if (isInbox) "INBOX" else "REQUEST"} SIZE=${list.size}")
-
-        // 🔥 FIX: Delay binding until layout ready
         binding.root.post {
-
-            // Empty state (Ajay 2026-12-14): only once this tab's list has loaded, and not
-            // for a search that matched nothing.
-            binding.chatListRecycler.isVisible = list.isNotEmpty()
-            val tab = if (isInbox) 0 else 1
-            binding.emptyState.root.isVisible = list.isEmpty() && loaded[tab] && !searching
             val res = binding.root.resources
+
+            // Hint line (Archived / Requests), as in the screenshots.
+            binding.tvPageHint.isVisible = page == PAGE_ARCHIVED || page == PAGE_REQUESTS
+            if (page == PAGE_ARCHIVED) binding.tvPageHint.setText(R.string.chats_archived_hint)
+            if (page == PAGE_REQUESTS) binding.tvPageHint.setText(R.string.chats_requests_hint)
+
+            binding.chatListRecycler.isVisible = list.isNotEmpty()
+            binding.emptyState.root.isVisible = list.isEmpty() && loaded[page] && !searching
+            val (icon, title, sub) = when (page) {
+                PAGE_UNREAD -> Triple(R.drawable.ic_nav_chat_filled, R.string.empty_unread_title, R.string.empty_unread_subtitle)
+                PAGE_ARCHIVED -> Triple(R.drawable.ic_cx_archive, R.string.empty_archived_title, R.string.empty_archived_subtitle)
+                PAGE_REQUESTS -> Triple(R.drawable.ic_empty_requests, R.string.empty_requests_title, R.string.empty_requests_subtitle)
+                else -> Triple(R.drawable.ic_nav_chat_filled, R.string.empty_inbox_title, R.string.empty_inbox_subtitle)
+            }
             com.app.hihlo.ui.common.EmptyState.size(
                 binding.emptyState,
-                res.getDimensionPixelSize(com.app.hihlo.R.dimen.empty_chat_circle),
-                res.getDimensionPixelSize(if (isInbox) com.app.hihlo.R.dimen.empty_chat_icon else com.app.hihlo.R.dimen.empty_request_icon_w),
-                res.getDimensionPixelSize(if (isInbox) com.app.hihlo.R.dimen.empty_chat_icon else com.app.hihlo.R.dimen.empty_request_icon_h)
+                res.getDimensionPixelSize(R.dimen.empty_chat_circle),
+                res.getDimensionPixelSize(if (page == PAGE_REQUESTS) R.dimen.empty_request_icon_w else R.dimen.empty_chat_icon),
+                res.getDimensionPixelSize(if (page == PAGE_REQUESTS) R.dimen.empty_request_icon_h else R.dimen.empty_chat_icon)
             )
-            if (isInbox) {
-                com.app.hihlo.ui.common.EmptyState.bind(
-                    binding.emptyState, com.app.hihlo.R.drawable.ic_nav_chat_filled,
-                    com.app.hihlo.R.string.empty_inbox_title, com.app.hihlo.R.string.empty_inbox_subtitle
-                )
-            } else {
-                com.app.hihlo.ui.common.EmptyState.bind(
-                    binding.emptyState, com.app.hihlo.R.drawable.ic_empty_requests,
-                    com.app.hihlo.R.string.empty_requests_title, com.app.hihlo.R.string.empty_requests_subtitle
-                )
-            }
+            com.app.hihlo.ui.common.EmptyState.bind(binding.emptyState, icon, title, sub)
 
-            setupRecycler(holder, list, isInbox)
+            setupRecycler(holder, list, page)
         }
     }
 
-    private fun setupRecycler(
-        holder: PageViewHolder,
-        list: List<RecentChat>,
-        isInbox: Boolean
-    ) {
+    private fun setupRecycler(holder: PageViewHolder, list: List<RecentChat>, page: Int) {
         val binding = holder.binding
-
-        // LayoutManager once
         if (binding.chatListRecycler.layoutManager == null) {
             binding.chatListRecycler.layoutManager = LinearLayoutManager(binding.root.context)
         }
 
-        // ALWAYS new adapter
         val adapter = AdapterChatList(
             list,
             { pos, click, view ->
                 val data = list.getOrNull(pos) ?: return@AdapterChatList
-                onItemSelected(click, pos, data, view)
+                onItemSelected(click, pos, data, view, page)
             },
             { pos, click, view ->
                 val data = list.getOrNull(pos) ?: return@AdapterChatList
-                onLongTap(click, pos, data, view)
+                onLongTap(click, pos, data, view, page)
             },
             binding.root,
-            isInbox
+            isRequests = page == PAGE_REQUESTS
         )
         binding.chatListRecycler.adapter = adapter
-        if (isInbox) {
-            inboxAdapter = adapter
-        } else {
-            requestAdapter = adapter
+        adapters[page] = adapter
+
+        // Archived page: swipe a row left to unarchive (hint line says so).
+        if (page == PAGE_ARCHIVED && holder.swipeHelper == null) {
+            val helper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+                override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder) = false
+                override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
+                    val current = adapters[PAGE_ARCHIVED]?.chats ?: return
+                    current.getOrNull(vh.bindingAdapterPosition)?.let(onSwipeUnarchive)
+                }
+            })
+            helper.attachToRecyclerView(binding.chatListRecycler)
+            holder.swipeHelper = helper
         }
 
-        // ==========================
-        // ✅ RESTORE SCROLL – ABSOLUTE + ULTRA STABLE
-        // ==========================
-        val key = if (isInbox) ScrollKeys.INBOX else ScrollKeys.REQUEST
+        // Restore scroll (absolute scrollY, per page).
+        val key = SCROLL_KEYS[page]
         val savedScrollY = UserDataManager.getChatScrollPosition(binding.root.context, key)
-
         if (holder.restorationListener == null) {
             holder.isRestoring = true
-
             val observer = binding.chatListRecycler.viewTreeObserver
-
             val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
                 override fun onGlobalLayout() {
-                    if (observer.isAlive) {
-                        observer.removeOnGlobalLayoutListener(this)
-                    }
+                    if (observer.isAlive) observer.removeOnGlobalLayoutListener(this)
                     holder.restorationListener = null
                     binding.nestedScrollView.scrollTo(0, savedScrollY)
                     holder.isRestoring = false
-                    // Extra delay so all item heights (images, text wrapping) are final
-//                    binding.nestedScrollView.postDelayed({
-//                        val child = binding.nestedScrollView.getChildAt(0) ?: return@postDelayed
-//                        val maxScroll = child.height - binding.nestedScrollView.height
-//
-//                        val targetScroll = when {
-//                            savedScrollY <= 0 -> 0
-//                            maxScroll <= 0 -> 0
-//                            else -> savedScrollY.coerceAtMost(maxScroll)
-//                        }
-//
-//                        binding.nestedScrollView.scrollTo(0, targetScroll)
-//
-//                        Log.d(
-//                            "SCROLL",
-//                            "✅ RESTORED = $targetScroll (saved=$savedScrollY, max=$maxScroll)"
-//                        )
-//
-//                        holder.isRestoring = false
-//                    }, 50)   // 50ms = very reliable for chat lists
                 }
             }
-
             holder.restorationListener = listener
             observer.addOnGlobalLayoutListener(listener)
         }
 
-        // ==========================
-        // ✅ SAVE SCROLL – NOW SAVES ABSOLUTE scrollY
-        // ==========================
         if (!holder.listenerAttached) {
             holder.listenerAttached = true
-
             binding.nestedScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
                 if (holder.isRestoring) return@setOnScrollChangeListener
-
                 val child = binding.nestedScrollView.getChildAt(0) ?: return@setOnScrollChangeListener
-                val maxScroll = child.height - binding.nestedScrollView.height
-                if (maxScroll <= 0) return@setOnScrollChangeListener
-
-                val saveKey = if (isInbox) ScrollKeys.INBOX else ScrollKeys.REQUEST
-
-                UserDataManager.saveChatScrollPosition(
-                    binding.root.context,
-                    saveKey,
-                    scrollY   // ← ABSOLUTE scrollY (no percent)
-                )
-
-                Log.i("SCROLL", "💾 Saved scrollY = $scrollY")
+                if (child.height - binding.nestedScrollView.height <= 0) return@setOnScrollChangeListener
+                UserDataManager.saveChatScrollPosition(binding.root.context, SCROLL_KEYS[page], scrollY)
             }
         }
     }
 
-    // ==========================
-    // ✅ UPDATE DATA
-    // ==========================
-    fun updateList(newList: List<RecentChat>, position: Int) {
-        if (position == 0) {
-            items = newList
-            notifyItemChanged(0)
-        } else {
-            requestList = newList
-            notifyItemChanged(1)
-        }
+    fun updateList(newList: List<RecentChat>, page: Int) {
+        if (page !in lists.indices) return
+        lists[page] = newList
+        notifyItemChanged(page)
     }
 
-    fun updateStory(stories_List: List<Story>){
-        inboxAdapter?.updateStories(stories_List)
-        requestAdapter?.updateStories(stories_List)
+    fun updateStory(stories: List<Story>) {
+        adapters.forEach { it?.updateStories(stories) }
     }
 
-    fun scrollToTop(recyclerView: RecyclerView, tabPosition: Int, isTrue: Boolean) {
+    fun scrollToTop(recyclerView: RecyclerView, page: Int, isTrue: Boolean) {
         if (!isTrue) return
-
         recyclerView.post {
-            val holder = recyclerView.findViewHolderForAdapterPosition(tabPosition) as? PageViewHolder
+            val holder = recyclerView.findViewHolderForAdapterPosition(page) as? PageViewHolder
                 ?: run {
-                    // retry if holder not ready yet
-                    recyclerView.post { scrollToTop(recyclerView, tabPosition, isTrue) }
+                    recyclerView.post { scrollToTop(recyclerView, page, isTrue) }
                     return@post
                 }
-
             val binding = holder.binding
-            val isInbox = tabPosition == 0
-            val key = if (isInbox) ScrollKeys.INBOX else ScrollKeys.REQUEST
-
             holder.isRestoring = true
-
-            // Force top + ensure layout is ready
             binding.nestedScrollView.post {
-                UserDataManager.saveChatFromOtherScrollPosition(
-                    binding.root.context,
-                    key,
-                    0
-                )
+                UserDataManager.saveChatFromOtherScrollPosition(binding.root.context, SCROLL_KEYS[page], 0)
                 binding.nestedScrollView.scrollTo(0, 0)
-
-                // ✅ NOW SAVE WITH THE SAME METHOD & KEY as normal scrolling
-
-                Log.d("SCROLL", "⬆️ ScrollToTop + SAVED 0 for ${if (isInbox) "INBOX" else "REQUEST"}")
-
                 holder.isRestoring = false
             }
         }

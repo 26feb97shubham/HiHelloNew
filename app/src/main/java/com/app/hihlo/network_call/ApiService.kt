@@ -490,6 +490,19 @@ interface ApiService {
     @GET("wallet-history")
     suspend fun walletHistory(@Header("Authorization") token: String): WalletHistoryResponse
 
+    /** Call Availability. NOT LIVE on the server yet: only called when CallAvailabilityApi.READY is true. */
+    @GET("call-availability")
+    suspend fun getCallAvailability(
+        @Header("Authorization") token: String,
+    ): com.app.hihlo.model.call_availability.CallAvailabilityResponse
+
+    /** Call Availability save. NOT LIVE on the server yet (CallAvailabilityApi.READY). */
+    @POST("update-call-availability")
+    suspend fun updateCallAvailability(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.call_availability.CallAvailability,
+    ): com.app.hihlo.model.call_availability.CallAvailabilityResponse
+
     /** Call History list. NOT LIVE on the server yet: only called when CallHistoryApi.READY is true. */
     @GET("call-history")
     suspend fun getCallHistory(

@@ -58,6 +58,7 @@ class CallHistoryFragment : Fragment() {
 
         binding.rvCalls.layoutManager = LinearLayoutManager(requireContext())
         binding.rvCalls.adapter = adapter
+        adapter.onCallClick = { com.app.hihlo.ui.calls.CallDetailBottomSheet.show(this, it) }
         EmptyState.bind(binding.emptyState, R.drawable.ic_sd_call_history, R.string.empty_calls_title, R.string.empty_calls_subtitle)
 
         chips().forEach { (chip, f) -> chip.setOnClickListener { selectFilter(f) } }

@@ -173,7 +173,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical">
+                <!-- Message request profile block (Ajay screenshot 2026-12-15), request chats only. -->
+                <include
+                    android:id="@+id/requestProfile"
+                    layout="@layout/layout_message_request_profile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
                 <LinearLayout
+                    android:id="@+id/defaultProfileBlock"
                     android:paddingBottom="@dimen/_8sdp"
                     android:layout_marginTop="@dimen/_77sdp"
                     android:gravity="center_horizontal"
@@ -718,6 +726,17 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/app_font_regular"
             android:textSize="16sp"/>
+
+        <!-- Message request panel (Ajay screenshot 2026-12-15): replaces the message box until accepted. -->
+        <include
+            android:id="@+id/requestPanel"
+            layout="@layout/layout_message_request_panel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
 <!--        <androidx.appcompat.widget.AppCompatImageView-->
 <!--            android:id="@+id/recordAudioButton"-->

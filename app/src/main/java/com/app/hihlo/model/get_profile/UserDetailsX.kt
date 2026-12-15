@@ -36,6 +36,9 @@ data class UserDetailsX(
     var profileImage: String?=null,
     val reels_count: Int?=null,
     val is_following: Int?=null,
+    /** 1 = this person follows me. Optional: used by the message request profile block. */
+    @SerializedName("is_follower", alternate = ["isFollower", "follows_you", "followsYou", "follows_me"])
+    val is_follower: Int?=null,
     val is_seen: Int?=null,
     val role: String?=null,
     var user_live_status: String?=null,

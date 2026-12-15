@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chats tab, Chats Call History, call detail sheet, message request and Call Availability
+    styles, measured on Ajay's 738px-wide screenshots (2026-12-15): 1sdp = 2.46px, ~2.02px per sp.
+-->
+<resources>
+
+    <!-- Chats filter chip (All / Unread / Archived / Requests). Width is set in code. -->
+    <style name="ChatsChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginEnd">@dimen/_4sdp</item>
+        <item name="android:background">@drawable/bg_cx_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">@dimen/_9sdp</item>
+    </style>
+
+    <style name="ChatsChipText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/app_font_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Blue count badge on a chip; hidden in code when the count is 0. -->
+    <style name="ChatsChipBadge">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/_10sdp</item>
+        <item name="android:layout_marginStart">@dimen/_3sdp</item>
+        <item name="android:minWidth">@dimen/_10sdp</item>
+        <item name="android:background">@drawable/bg_cx_badge</item>
+        <item name="android:fontFamily">@font/app_font_bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingHorizontal">@dimen/_2sdp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- Call Availability section label (STATUS, CALL HOURS ...). -->
+    <style name="CallAvailSection">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/_13sdp</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#9C9BA0</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+
+    <style name="CallAvailCardTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="CallAvailCardSub">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/_4sdp</item>
+        <item name="android:fontFamily">@font/app_font_regular</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">#9C9BA0</item>
+        <item name="android:textSize">10.5sp</item>
+    </style>
+
+    <style name="CallAvailOnText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">@dimen/_5sdp</item>
+        <item name="android:fontFamily">@font/app_font_bold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#34C85A</item>
+        <item name="android:textSize">11.5sp</item>
+    </style>
+
+    <!-- Green switch, same track/thumb as Call Settings (PR 170), a little bigger here. -->
+    <style name="CallAvailSwitch">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:thumb">@drawable/cx_switch_thumb</item>
+        <item name="track">@drawable/cx_switch_track</item>
+        <item name="switchMinWidth">@dimen/_31sdp</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <!-- STATUS segment (Available / Busy / Do not disturb). -->
+    <style name="CallAvailSegment">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_cx_segment</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="CallAvailSegmentText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/_5sdp</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- WHO CAN CALL ME pill. -->
+    <style name="CallAvailWho">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_cx_chip</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Day pill M T W T F S S. -->
+    <style name="CallAvailDay">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">@dimen/_4sdp</item>
+        <item name="android:background">@drawable/bg_cx_day</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Call detail sheet info row. -->
+    <style name="CallDetailRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/_26sdp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">@dimen/_11sdp</item>
+    </style>
+
+    <style name="CallDetailLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">@font/app_font_regular</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#9998A0</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="CallDetailValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">10.5sp</item>
+    </style>
+
+    <style name="CallDetailDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginHorizontal">@dimen/_11sdp</item>
+        <item name="android:background">#25242A</item>
+    </style>
+</resources>

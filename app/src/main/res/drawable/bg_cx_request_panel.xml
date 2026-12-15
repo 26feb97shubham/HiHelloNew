@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Message request bottom panel: #18171D, round top corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#18171D" />
+    <corners android:topLeftRadius="@dimen/_12sdp" android:topRightRadius="@dimen/_12sdp" />
+</shape>

@@ -38,6 +38,17 @@
     <!-- Ajay 2026-12-14: bottom-of-screen fade (bg_nav_base_fade) ends at 30% black at the
          phone's own buttons (70% transparent there); 100% transparent at the capsule top. -->
     <color name="nav_base_fade_bottom">#4D000000</color>
+    <!-- Ajay 2026-12-15: Home top buttons (Settings, Hihlo pill, bell) and the bottom tab capsule
+         use a dark NAVY gradient instead of pure black (black did not show on dark content).
+         Colours sampled from his screenshot: capsule ~#1C2437, selected pill ~#495062.
+         Top buttons use the same gradient at 80% (CC) so 20% of the feed shows through. -->
+    <color name="nav_navy_top">#FF262F47</color>
+    <color name="nav_navy_bottom">#FF1A2033</color>
+    <color name="nav_navy_rim">#26FFFFFF</color>
+    <color name="nav_navy_pill">#FF495062</color>
+    <color name="header_navy_top">#CC262F47</color>
+    <color name="header_navy_bottom">#CC1A2033</color>
+    <color name="header_navy_rim">#1FFFFFFF</color>
     <color name="gray_646464">#646464</color>
     <color name="blue_329AF0">#329AF0</color>
     <color name="red">#F20707</color>

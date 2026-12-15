@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home: pill behind the Hihlo logo + chevron (opens Choose feed). Ajay 2026-12-12: exactly the
-     same dark glass as the settings + bell circles (bg_home_header_icon_glass: #A3000000 fill,
-     #12FFFFFF 0.8dp edge, same ripple), only shaped as a pill so the logo fits. -->
+<!-- Home: pill behind the Hihlo logo + chevron (opens Choose feed). Ajay 2026-12-15: same NAVY
+     gradient at 80% as the Settings + bell circles (bg_home_header_icon_glass), 20% of the feed
+     shows through, same edge and ripple, pill shape radius 16sdp. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="#33FFFFFF">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#A3000000" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/header_navy_top"
+                android:endColor="@color/header_navy_bottom"
+                android:type="linear" />
             <corners android:radius="@dimen/_16sdp" />
-            <stroke android:width="0.8dp" android:color="#12FFFFFF" />
+            <stroke android:width="0.8dp" android:color="@color/header_navy_rim" />
         </shape>
     </item>
 </ripple>

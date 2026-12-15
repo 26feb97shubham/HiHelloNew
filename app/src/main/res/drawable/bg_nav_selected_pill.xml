@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Selected bottom-nav tab (Ajay 2026-12-13): GRAY rounded pill on the black bar, like Instagram's
-     lighter-than-bar highlight. 40x25sdp (measured from Ajay's screenshots), fully round ends. -->
+<!-- Selected bottom-nav tab pill, 40x25sdp, fully round ends. Ajay 2026-12-15: lighter SLATE pill
+     on the navy capsule (sampled from his screenshot). On Clips the old gray pill is used
+     (bg_nav_selected_pill_clips, set in HomeActivity.applyNavBarStyle). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/nav_selected_pill" />
+    <solid android:color="@color/nav_navy_pill" />
     <corners android:radius="@dimen/_13sdp" />
 </shape>

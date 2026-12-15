@@ -104,6 +104,15 @@ data class Creator(
     @com.google.gson.annotations.SerializedName("cover_ratio", alternate = ["coverRatio"])
     val cover_ratio: String? = null,
 ) {
-    /** Server cover URL (cover_photo, else cover_image) with https://, or null. */
-    fun coverUrl(): String? = com.app.hihlo.utils.CoverSync.coverUrl(cover_photo, cover_image)
+    /**
+     * Server cover URL with https://, or null. Real response (2026-12-15): it is in
+     * creatorDetail.cover_photo; the creator's own cover_photo / cover_image are fallbacks.
+     */
+    fun coverUrl(): String? =
+        com.app.hihlo.utils.CoverSync.coverUrl(creatorDetail?.cover_photo, creatorDetail?.cover_image)
+            ?: com.app.hihlo.utils.CoverSync.coverUrl(cover_photo, cover_image)
+
+    /** cover_ratio from creatorDetail first, then the creator; null / "" = unknown. */
+    fun coverRatio(): String? = creatorDetail?.cover_ratio?.takeIf { it.isNotBlank() }
+        ?: cover_ratio?.takeIf { it.isNotBlank() }
 }

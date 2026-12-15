@@ -40,7 +40,7 @@ class CreatorAdapter(
             // Ajay (2026-12-09): a user with a cover photo shows that cover, in a box of the
             // cover's own ratio (1:1, 3:4 or 5:7), instead of their latest post / clip.
             // Own cover: kept on this phone (CoverStore). Others: only once the backend
-            // sends cover_photo (+ cover_ratio, Ajay 2026-12-14); without one they keep the latest post.
+            // sends creatorDetail.cover_photo (Ajay 2026-12-15); without one they keep the latest post.
             val cover = coverFor(context, creator)
             val layoutParams = binding.root.layoutParams
             layoutParams.height = if (cover != null) {
@@ -70,7 +70,44 @@ class CreatorAdapter(
                     else -> null
                 }?.split(",")?.firstOrNull()?.trim()
 
-                if (mainImage != null) {
+                val coverUrl = cover?.first as? String
+                if (coverUrl != null && com.app.hihlo.utils.CoverSync.parseRatio(creator.coverRatio()) == null) {
+                    // Server cover with no cover_ratio: load it WITHOUT a Glide crop (a crop would
+                    // bake the tile size into the bitmap and hide the real ratio), read the
+                    // picture's own size, and fit the tile to 1:1 / 3:4 / 5:7. ivImage's
+                    // centerCrop scaleType still fills the tile on screen.
+                    val creatorId = creator.creator_id
+                    Glide.with(root.context)
+                        .load(coverUrl)
+                        .dontTransform()
+                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .listener(object : com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> {
+                            override fun onLoadFailed(
+                                e: com.bumptech.glide.load.engine.GlideException?, model: Any?,
+                                target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?,
+                                isFirstResource: Boolean
+                            ): Boolean = false
+
+                            override fun onResourceReady(
+                                resource: android.graphics.drawable.Drawable?, model: Any?,
+                                target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?,
+                                dataSource: com.bumptech.glide.load.DataSource?, isFirstResource: Boolean
+                            ): Boolean {
+                                val r = resource ?: return false
+                                val known = com.app.hihlo.utils.CoverSync.measuredRatio(coverUrl)
+                                val ratio = com.app.hihlo.utils.CoverSync
+                                    .rememberMeasured(coverUrl, r.intrinsicWidth, r.intrinsicHeight) ?: return false
+                                if (known == ratio) return false
+                                // Still showing this creator? Then resize the tile to the cover's ratio.
+                                root.post {
+                                    val pos = holderPositionOf(creatorId)
+                                    if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION) notifyItemChanged(pos)
+                                }
+                                return false
+                            }
+                        })
+                        .into(ivImage)
+                } else if (mainImage != null) {
                     Glide.with(root.context)
                         .load(mainImage)
                         .centerCrop()
@@ -180,10 +217,20 @@ class CreatorAdapter(
                 ?.takeIf { com.app.hihlo.utils.CoverSync.preferLocal(context, myId, it, creator.coverUrl()) }
                 ?.let { return it.file to it.ratio.coerceIn(1f, 1.4f) }
         }
-        // getNewCreatorsList: cover_photo (cover_image = old name), https:// added when missing.
+        // getNewCreatorsList (real response 2026-12-15): creatorDetail.cover_photo, https://
+        // added when missing. cover_ratio is "" for now, so the height comes from the picture
+        // once it is loaded (see bind), 1:1 until then.
         val remote = creator.coverUrl() ?: return null
-        val ratio = com.app.hihlo.utils.CoverSync.parseRatio(creator.cover_ratio) ?: 1f
+        val ratio = com.app.hihlo.utils.CoverSync.parseRatio(creator.coverRatio())
+            ?: com.app.hihlo.utils.CoverSync.measuredRatio(remote) ?: 1f
         return remote to ratio.coerceIn(1f, 1.4f)
+    }
+
+    /** Adapter position of a creator in the list, or NO_POSITION. */
+    private fun holderPositionOf(creatorId: Int?): Int {
+        if (creatorId == null) return androidx.recyclerview.widget.RecyclerView.NO_POSITION
+        val i = creatorList.indexOfFirst { it.creator_id == creatorId }
+        return if (i >= 0) i else androidx.recyclerview.widget.RecyclerView.NO_POSITION
     }
 
     fun Int.dpToPx(context: Context): Int {

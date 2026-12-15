@@ -140,6 +140,7 @@ class ProfileSettingFragment : Fragment() {
         binding.apply {
             val openProfileListener = View.OnClickListener {
                 val homeActivity = activity as? HomeActivity
+                rememberDrawerForProfile(homeActivity)
                 if (homeActivity?.isDrawerOpen() == true) {
                     homeActivity.closeSettingsDrawer()
                 }
@@ -274,6 +275,7 @@ class ProfileSettingFragment : Fragment() {
     private fun openMyProfileTab(tab: Int) {
         UserPreference.pendingProfileTab = tab
         val homeActivity = activity as? HomeActivity
+        rememberDrawerForProfile(homeActivity)
         if (homeActivity?.isDrawerOpen() == true) homeActivity.closeSettingsDrawer()
         if (homeActivity != null) {
             homeActivity.profileSelect()
@@ -281,6 +283,13 @@ class ProfileSettingFragment : Fragment() {
         } else {
             navigateTo(R.id.profileFragment)
         }
+    }
+
+    /** Back from my profile reopens the drawer, unless the drawer was opened on my profile itself. */
+    private fun rememberDrawerForProfile(homeActivity: HomeActivity?) {
+        if (homeActivity == null) return
+        if (homeActivity.getNavController().currentDestination?.id == R.id.profileFragment) return
+        homeActivity.rememberDrawerForBack(R.id.profileFragment)
     }
 
     private fun tvAppVersionText() {
@@ -297,6 +306,7 @@ class ProfileSettingFragment : Fragment() {
 
     private fun navigateTo(actionId: Int, bundle: Bundle? = null) {
         val homeActivity = activity as? HomeActivity
+        homeActivity?.rememberDrawerForBack(actionId)
         if (homeActivity?.isDrawerOpen() == true) {
             homeActivity.closeSettingsDrawer()
         }
@@ -703,6 +713,7 @@ class ProfileSettingFragment : Fragment() {
                     setVerificationPill("Verified", "#123A20", "#4BCA6F")
                     onVerificationClick = {
                         val homeActivity = activity as? HomeActivity
+                        homeActivity?.rememberDrawerForBack(R.id.becomeCreatorStatusFragment)
                         if (homeActivity?.isDrawerOpen() == true) {
                             homeActivity.closeSettingsDrawer()
                         }
@@ -747,6 +758,7 @@ class ProfileSettingFragment : Fragment() {
                     setVerificationPill("Pending")
                     onVerificationClick = {
                         val homeActivity = activity as? HomeActivity
+                        homeActivity?.rememberDrawerForBack(R.id.becomeCreatorStatusFragment)
                         if (homeActivity?.isDrawerOpen() == true) {
                             homeActivity.closeSettingsDrawer()
                         }

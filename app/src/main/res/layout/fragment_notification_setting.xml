@@ -78,10 +78,6 @@
                     android:orientation="vertical">
 
                     <include
-                        android:id="@+id/rowPauseAll"
-                        layout="@layout/item_notification_setting_row" />
-
-                    <include
                         android:id="@+id/rowGeneral"
                         layout="@layout/item_notification_setting_row" />
                 </LinearLayout>
@@ -229,6 +225,24 @@
 
                     <include
                         android:id="@+id/rowVibration"
+                        layout="@layout/item_notification_setting_row" />
+                </LinearLayout>
+
+                <!-- Ajay 2026-12-15: Pause all sits last, just above Notification history. -->
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:text="PAUSE NOTIFICATIONS" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowPauseAll"
                         layout="@layout/item_notification_setting_row" />
                 </LinearLayout>
 

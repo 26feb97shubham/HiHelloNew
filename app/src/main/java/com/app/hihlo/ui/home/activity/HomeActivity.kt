@@ -186,7 +186,41 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         binding.drawerLayout.isDrawerOpen(GravityCompat.START) ||
         binding.drawerLayout.isDrawerOpen(GravityCompat.END)
 
-    fun openSettingsDrawer(arg:Bundle?=null,gravity: Int = GravityCompat.START) {
+    // Ajay 2026-12-15: the Settings drawer stays open until he closes it. A page opened from a
+    // drawer row closes it while the page is shown; when Back (arrow or system) returns to the
+    // page that was under the drawer, the drawer is shown again at once, without the slide.
+    private var drawerReturnEntry: androidx.navigation.NavBackStackEntry? = null
+    private var drawerReturnGravity: Int = GravityCompat.START
+    private var drawerOpenedDestId: Int = 0
+    private val tabRootIds = setOf(
+        R.id.homeNewFragment, R.id.searchNewFragment, R.id.chatListFragment,
+        R.id.reelsFragment, R.id.profileFragment
+    )
+
+    /** Call from a drawer row right before it closes the drawer and opens destId. */
+    fun rememberDrawerForBack(destId: Int) {
+        if (!isDrawerOpen()) return
+        drawerReturnGravity =
+            if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) GravityCompat.END else GravityCompat.START
+        drawerReturnEntry = navController.currentBackStackEntry
+        drawerOpenedDestId = destId
+    }
+
+    private fun checkDrawerReturn(destId: Int) {
+        val base = drawerReturnEntry ?: return
+        val current = navController.currentBackStackEntry
+        if (current === base) {
+            drawerReturnEntry = null
+            openSettingsDrawer(null, drawerReturnGravity, animate = false)
+        } else if (base.lifecycle.currentState == Lifecycle.State.DESTROYED ||
+            (destId in tabRootIds && destId != drawerOpenedDestId)
+        ) {
+            // He left by another route (bottom tab etc.): don't pop the drawer up later.
+            drawerReturnEntry = null
+        }
+    }
+
+    fun openSettingsDrawer(arg:Bundle?=null,gravity: Int = GravityCompat.START, animate: Boolean = true) {
         if (gravity == GravityCompat.START) {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
                 binding.drawerLayout.closeDrawer(GravityCompat.END)
@@ -208,7 +242,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 // New creator verification API - every drawer open
                 (existingFragment as? ProfileSettingFragment)?.refreshCreatorVerificationStatus()
             }
-            binding.drawerLayout.openDrawer(GravityCompat.START)
+            binding.drawerLayout.openDrawer(GravityCompat.START, animate)
         } else {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
                 binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -222,7 +256,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                     .replace(R.id.settingsDrawerContainerEnd, fragment, "SettingsDrawerFragmentEnd")
                     .commitAllowingStateLoss()
             }
-            binding.drawerLayout.openDrawer(GravityCompat.END)
+            binding.drawerLayout.openDrawer(GravityCompat.END, animate)
         }
     }
 
@@ -839,6 +873,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             // is pictured as the profile opens and shown on Back until it is rebuilt.
             val prevDest = lastDestinationId
             lastDestinationId = destination.id
+            checkDrawerReturn(destination.id)
             com.app.hihlo.utils.ProfileTapCover.onDestination(
                 this, prevDest, destination.id, R.id.profileFragment, profileOriginIds
             )

@@ -246,11 +246,14 @@ class ApiRepository {
         self: String,
         other: String,
         otherUserId: String,
-    ) = service.getFollowingList(
-        token,
-        if (self.isEmpty()) null else self,
-        if (other.isEmpty()) null else other,
-        if (otherUserId.isEmpty()) null else otherUserId,
+    ) = com.app.hihlo.model.following_list.FollowListParser.parse(
+        service.getFollowingListRaw(
+            token,
+            if (self.isEmpty()) null else self,
+            if (other.isEmpty()) null else other,
+            if (otherUserId.isEmpty()) null else otherUserId,
+        ),
+        "followingList"
     )
 
     suspend fun getFollowersListApi(
@@ -258,11 +261,14 @@ class ApiRepository {
         self: String,
         other: String,
         otherUserId: String,
-    ) = service.getFollowersList(
-        token,
-        if (self.isEmpty()) null else self,
-        if (other.isEmpty()) null else other,
-        if (otherUserId.isEmpty()) null else otherUserId,
+    ) = com.app.hihlo.model.following_list.FollowListParser.parse(
+        service.getFollowersListRaw(
+            token,
+            if (self.isEmpty()) null else self,
+            if (other.isEmpty()) null else other,
+            if (otherUserId.isEmpty()) null else otherUserId,
+        ),
+        "followersList"
     )
 
     suspend fun getFollowUserApi(token: String, request: FollowRequest) =

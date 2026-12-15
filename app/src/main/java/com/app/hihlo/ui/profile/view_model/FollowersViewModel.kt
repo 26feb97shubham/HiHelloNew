@@ -33,7 +33,7 @@ class FollowersViewModel :ViewModel() {
                         )
                     )
                 } catch (ex: Exception) {
-                    followersLiveData.postValue(Resources.error(ex.localizedMessage, null))
+                    followersLiveData.postValue(Resources.error(ex.localizedMessage ?: ex.toString(), null))
 
                 }
             }
@@ -62,7 +62,7 @@ class FollowersViewModel :ViewModel() {
                         )
                     )
                 } catch (ex: Exception) {
-                    followingListLiveData.postValue(Resources.error(ex.localizedMessage, null))
+                    followingListLiveData.postValue(Resources.error(ex.localizedMessage ?: ex.toString(), null))
 
                 }
             }
@@ -91,7 +91,7 @@ class FollowersViewModel :ViewModel() {
                         )
                     )
                 } catch (ex: Exception) {
-                    followUserLiveData.postValue(Resources.error(ex.localizedMessage, null))
+                    followUserLiveData.postValue(Resources.error(ex.localizedMessage ?: ex.toString(), null))
 
                 }
             }
@@ -118,7 +118,7 @@ class FollowersViewModel :ViewModel() {
                         )
                     )
                 } catch (ex: Exception) {
-                    unfollowUserLiveData.postValue(Resources.error(ex.localizedMessage, null))
+                    unfollowUserLiveData.postValue(Resources.error(ex.localizedMessage ?: ex.toString(), null))
 
                 }
             }

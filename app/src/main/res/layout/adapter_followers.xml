@@ -28,8 +28,8 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/userImageCardView"
-                android:layout_width="@dimen/_42sdp"
-                android:layout_height="@dimen/_42sdp"
+                android:layout_width="@dimen/_44sdp"
+                android:layout_height="@dimen/_44sdp"
                 android:background="@drawable/gredient_circle"
                 android:padding="@dimen/_3sdp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -38,10 +38,10 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/inner_card"
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
+                    android:layout_width="@dimen/_37sdp"
+                    android:layout_height="@dimen/_37sdp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="@dimen/_42sdp"
+                    app:cardCornerRadius="@dimen/_44sdp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -90,7 +90,7 @@
                     android:maxLines="1"
                     android:text="Label"
                     android:textColor="@color/white"
-                    android:textSize="12.5sp"
+                    android:textSize="13.1sp"
                     app:layout_constrainedWidth="true"
                     app:layout_constraintEnd_toStartOf="@+id/verifiedNameTick"
                     app:layout_constraintHorizontal_bias="0"

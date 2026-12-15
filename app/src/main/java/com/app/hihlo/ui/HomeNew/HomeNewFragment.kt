@@ -700,7 +700,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             }
 
                             PostsAdapter.PostClickAction.GIFT -> {
-                                activeVideoHolder?.pauseVideo()
+                                // Video keeps playing behind the gift sheet and after it closes
+                                // (Ajay 2026-12-15, like comments). The Thought "Read full" hold
+                                // (SinglePlayback.hold) still pauses media when gift is opened there.
 
                                 val postId = post.id ?: 0
                                 val creatorId = post.user_id ?: 0

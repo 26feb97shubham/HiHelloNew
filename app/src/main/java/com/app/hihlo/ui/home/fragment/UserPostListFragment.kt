@@ -296,7 +296,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                 ) { getSendUnFollow(post.user_id.toString(), position) }
             }
             PostsAdapter.PostClickAction.GIFT -> {
-                activeFeedHolder?.pauseVideo()
+                // Video keeps playing behind the gift sheet (Ajay 2026-12-15, same as Home).
                 openCoinsBottomSheet(
                     post.id ?: 0,
                     post.user_id ?: 0,

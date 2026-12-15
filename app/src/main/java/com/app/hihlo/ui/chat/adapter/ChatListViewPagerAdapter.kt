@@ -5,7 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
@@ -23,8 +22,11 @@ import com.app.hihlo.utils.UserDataManager
 class ChatListViewPagerAdapter(
     private val onLongTap: (click: Int, position: Int, data: RecentChat, view: View, page: Int) -> Unit,
     private val onItemSelected: (click: Int, position: Int, data: RecentChat, view: View, page: Int) -> Unit,
-    /** Archived page: row swiped left = unarchive. */
-    private val onSwipeUnarchive: (RecentChat) -> Unit,
+    /**
+     * Row swiped left: All / Unread = archive (true), Archived = unarchive (false).
+     * Archive is kept on this phone only until the backend has an archive API (see ChatArchive).
+     */
+    private val onSwipeArchive: (chat: RecentChat, archive: Boolean) -> Unit,
 ) : RecyclerView.Adapter<ChatListViewPagerAdapter.PageViewHolder>() {
 
     companion object {
@@ -33,6 +35,9 @@ class ChatListViewPagerAdapter(
         const val PAGE_ARCHIVED = 2
         const val PAGE_REQUESTS = 3
         const val PAGE_COUNT = 4
+
+        /** notifyItemChanged payload: rebind the SAME page holder (no change-animation swap). */
+        private const val PAYLOAD_LIST = "list"
 
         private val SCROLL_KEYS = arrayOf(ScrollKeys.INBOX, ScrollKeys.UNREAD, ScrollKeys.ARCHIVED, ScrollKeys.REQUEST)
     }
@@ -56,7 +61,9 @@ class ChatListViewPagerAdapter(
         var listenerAttached = false
         var isRestoring = false
         var restorationListener: ViewTreeObserver.OnGlobalLayoutListener? = null
-        var swipeHelper: ItemTouchHelper? = null
+        var swipeAttached = false
+        /** Page this holder shows now (holders can be re-bound to another page). */
+        var page = -1
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder =
@@ -64,8 +71,14 @@ class ChatListViewPagerAdapter(
 
     override fun getItemCount() = PAGE_COUNT
 
+    override fun onBindViewHolder(holder: PageViewHolder, position: Int, payloads: MutableList<Any>) {
+        // Same holder for a list update, so the row swipe and its "animate out" stay on this page.
+        onBindViewHolder(holder, position)
+    }
+
     override fun onBindViewHolder(holder: PageViewHolder, position: Int) {
         val page = position
+        holder.page = page
         val list = lists[page]
         val binding = holder.binding
 
@@ -103,33 +116,41 @@ class ChatListViewPagerAdapter(
             binding.chatListRecycler.layoutManager = LinearLayoutManager(binding.root.context)
         }
 
-        val adapter = AdapterChatList(
-            list,
-            { pos, click, view ->
-                val data = list.getOrNull(pos) ?: return@AdapterChatList
-                onItemSelected(click, pos, data, view, page)
-            },
-            { pos, click, view ->
-                val data = list.getOrNull(pos) ?: return@AdapterChatList
-                onLongTap(click, pos, data, view, page)
-            },
-            binding.root,
-            isRequests = page == PAGE_REQUESTS
-        )
-        binding.chatListRecycler.adapter = adapter
+        // One row adapter per page, kept: a new list is handed over (removed row animates out)
+        // instead of a new adapter, which would cut the swipe animation short.
+        val existing = binding.chatListRecycler.adapter as? AdapterChatList
+        val adapter = if (existing != null && existing.isRequests == (page == PAGE_REQUESTS)) {
+            existing.also { it.updateList(list) }
+        } else {
+            AdapterChatList(
+                list,
+                { pos, click, view ->
+                    val rows = adapters[holder.page]?.chats ?: return@AdapterChatList
+                    val data = rows.getOrNull(pos) ?: return@AdapterChatList
+                    onItemSelected(click, pos, data, view, holder.page)
+                },
+                { pos, click, view ->
+                    val rows = adapters[holder.page]?.chats ?: return@AdapterChatList
+                    val data = rows.getOrNull(pos) ?: return@AdapterChatList
+                    onLongTap(click, pos, data, view, holder.page)
+                },
+                binding.root,
+                isRequests = page == PAGE_REQUESTS
+            ).also { binding.chatListRecycler.adapter = it }
+        }
+        adapters.indices.forEach { if (adapters[it] === adapter && it != page) adapters[it] = null }
         adapters[page] = adapter
 
-        // Archived page: swipe a row left to unarchive (hint line says so).
-        if (page == PAGE_ARCHIVED && holder.swipeHelper == null) {
-            val helper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
-                override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder) = false
-                override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
-                    val current = adapters[PAGE_ARCHIVED]?.chats ?: return
-                    current.getOrNull(vh.bindingAdapterPosition)?.let(onSwipeUnarchive)
-                }
-            })
-            helper.attachToRecyclerView(binding.chatListRecycler)
-            holder.swipeHelper = helper
+        // Optional row swipe, off for now so the tab swipe wins (pages: ChatRowSwipe.ROW_SWIPE_PAGES).
+        // The helper reads the holder's current page on every gesture.
+        if (!holder.swipeAttached) {
+            holder.swipeAttached = true
+            com.app.hihlo.ui.chat.ChatRowSwipe.attach(
+                binding.chatListRecycler,
+                pageOf = { holder.page },
+                rowsOf = { adapters.getOrNull(holder.page)?.chats },
+                onSwiped = { chat, archive -> onSwipeArchive(chat, archive) }
+            )
         }
 
         // Restore scroll (absolute scrollY, per page).
@@ -164,7 +185,7 @@ class ChatListViewPagerAdapter(
     fun updateList(newList: List<RecentChat>, page: Int) {
         if (page !in lists.indices) return
         lists[page] = newList
-        notifyItemChanged(page)
+        notifyItemChanged(page, PAYLOAD_LIST)
     }
 
     fun updateStory(stories: List<Story>) {

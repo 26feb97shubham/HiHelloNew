@@ -114,8 +114,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             tabPos = position
             if (binding.searchEdittext.getString().isNotEmpty()) binding.searchEdittext.setText("")
             selectChip(position)
-            // Archived rows swipe left to unarchive, so the pager does not take side swipes there.
-            binding.viewPager.isUserInputEnabled = position != ChatListViewPagerAdapter.PAGE_ARCHIVED
+            // Tab swipe stays on for every page, Archived too (it was off there, Ajay 2026-12-15:
+            // tabs didn't swipe from Archived). Unarchive = long-press a chat > Unarchive.
         }
     }
 
@@ -536,7 +536,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     requireActivity().overridePendingTransition(0, 0)
                 }
             }
-        }, onSwipeUnarchive = { chat -> setArchived(chat, false) })
+        }, onSwipeArchive = { chat, archive -> setArchived(chat, archive) })
         binding.viewPager.adapter = viewPagerAdapter
         binding.viewPager.offscreenPageLimit = 3
         binding.viewPager.orientation = ViewPager2.ORIENTATION_HORIZONTAL

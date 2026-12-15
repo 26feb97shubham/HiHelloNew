@@ -272,6 +272,8 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             override fun onPageSelected(position: Int) {
                 screenCheck = if (position == 1) "following" else "followers"
                 showTabProgress(position.toFloat())
+                _binding?.noDataFoundPlaceholder?.isVisible = false
+                logLayout(screenCheck)
             }
         })
     }
@@ -282,6 +284,26 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
     private val failed = mutableMapOf<String, Boolean>()
     /** One quiet automatic retry per tab before the failure text is shown. */
     private val retried = mutableSetOf<String>()
+    /** Last failure reason per tab (exception / server answer), shown small under the failure text. */
+    private val lastError = mutableMapOf<String, String>()
+
+    /**
+     * Ajay 2026-12-15: the failing phone is not his (no adb), so the reason must be readable
+     * from a screenshot. Big title, then the check in small grey text. Only used in the
+     * failure / odd cases, the normal page is unchanged.
+     */
+    private fun withCheck(title: String, check: String): CharSequence {
+        val sb = android.text.SpannableStringBuilder(title).append("\n\n")
+        val start = sb.length
+        sb.append(check.trim())
+        sb.setSpan(android.text.style.RelativeSizeSpan(0.5f), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(android.text.style.ForegroundColorSpan(TAB_GREY), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
+    }
+
+    private fun deviceLine(): String =
+        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (${android.os.Build.VERSION.SDK_INT})"
     private fun applyPlaceholder(tab: String) {
         val pg = page(tab) ?: return
         val count = (if (tab == "following") followingAdapter else followersAdapter).itemCount
@@ -289,7 +311,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         val empty = loaded[tab] == true && count == 0
         pg.findViewById<TextView>(R.id.pagePlaceholder).apply {
             text = when {
-                showFail -> "Couldn't load list\nPull down to try again"
+                showFail -> withCheck("Couldn't load list\nPull down to try again", "${lastError[tab].orEmpty()}\n${deviceLine()}")
                 tab == "following" -> "No Following"
                 else -> "No Followers"
             }
@@ -321,6 +343,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     retried.remove(tab)
                 } else {
                     Log.e("FOLLOW_LIST", "$tab: server said status=${data?.status} code=${data?.code} message=${data?.message}")
+                    lastError[tab] = "server: status ${data?.status}, code ${data?.code}, ${data?.message.orEmpty()}".take(160)
                     failed[tab] = true
                     if (!data?.message.isNullOrBlank()) Toast.makeText(requireContext(), data?.message, Toast.LENGTH_SHORT).show()
                 }
@@ -335,6 +358,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     }
                     return
                 }
+                lastError[tab] = res.message.orEmpty().take(160)
                 failed[tab] = true
                 Toast.makeText(requireContext(), res.message ?: "Couldn't load list", Toast.LENGTH_SHORT).show()
             }
@@ -350,6 +374,40 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
      * page's real sizes and state to logcat (tag FOLLOW_LIST) once the rows are laid out, so the
      * failing phone tells us whether the rows are there but hidden/zero-size, or never arrived.
      */
+    /**
+     * Rows arrived but the list is not really on screen (zero / tiny size, nothing drawn), or
+     * the server sent 0 rows while the profile counts say there are some: shows the check in
+     * small text over the page so a screenshot from the failing phone tells why. Hidden otherwise.
+     */
+    private fun showOddCheck(tab: String, pg: View?, rv: RecyclerView?) {
+        val bb = _binding ?: return
+        val currentTab = if (bb.followersPager.currentItem == 1) "following" else "followers"
+        if (tab != currentTab) return
+        val rows = (if (tab == "following") followingAdapter else followersAdapter).itemCount
+        val expected = if (tab == "following") args.followingCount.toIntOrNull() else args.followersCount.toIntOrNull()
+        val minH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp)
+        val problem = when {
+            rows > 0 && (rv == null || pg?.isShown != true) -> "rows $rows but list page not on screen"
+            rows > 0 && rv != null && rv.height < minH -> "rows $rows but list height ${rv.height}px"
+            rows > 0 && rv != null && rv.childCount == 0 -> "rows $rows but 0 drawn (list ${rv.width}x${rv.height})"
+            loaded[tab] == true && rows == 0 && (expected ?: 0) > 0 -> "server sent 0 rows, profile says $expected"
+            else -> null
+        }
+        val check = bb.noDataFoundPlaceholder
+        if (problem == null) {
+            check.isVisible = false
+            return
+        }
+        val pager = bb.followersPager
+        check.textSize = 10f
+        check.setTextColor(TAB_GREY)
+        check.translationZ = 100f
+        check.text = "Check: $problem\n${com.app.hihlo.model.following_list.FollowListParser.lastInfo[if (tab == "following") "followingList" else "followersList"].orEmpty()}\n" +
+            "pager ${pager.width}x${pager.height}, screen ${resources.displayMetrics.widthPixels}x${resources.displayMetrics.heightPixels}, " +
+            "font ${resources.configuration.fontScale}\n${deviceLine()}"
+        check.isVisible = true
+    }
+
     private fun logLayout(tab: String) {
         val b = _binding ?: return
         b.root.postDelayed({
@@ -366,6 +424,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 "list=${rv?.width}x${rv?.height} padBottom=${rv?.paddingBottom} children=${rv?.childCount} " +
                 "rows=${(if (tab == "following") followingAdapter else followersAdapter).itemCount} " +
                 "navStrip=${bb.navBarStrip.height}")
+            showOddCheck(tab, pg, rv)
         }, 600)
     }
     private fun finishRefresh(tab: String) {

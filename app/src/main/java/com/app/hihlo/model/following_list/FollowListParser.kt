@@ -36,6 +36,9 @@ object FollowListParser {
 
     class FollowListException(message: String) : Exception(message)
 
+    /** Short summary of the last answer per list ("http 200, status 1, code 200, rows 9/9"), for the on-screen check. */
+    val lastInfo = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     fun parse(response: Response<ResponseBody>, listKey: String): FollowingListResponse {
         val text = (if (response.isSuccessful) response.body() else response.errorBody())?.string().orEmpty()
         val root: JsonObject = try {
@@ -43,7 +46,8 @@ object FollowListParser {
         } catch (e: Exception) {
             null
         } ?: throw FollowListException(
-            if (response.isSuccessful) "Server sent an unreadable answer" else "Server error ${response.code()}"
+            (if (response.isSuccessful) "unreadable answer" else "server error") +
+                " (http ${response.code()}): " + text.take(80).replace("\n", " ")
         )
 
         val status = intOf(root.get("status")) ?: 0
@@ -58,6 +62,8 @@ object FollowListParser {
             if (row == null) Log.e(TAG, "$listKey row $index skipped: $el") else rows.add(row)
         }
         Log.d(TAG, "$listKey: http=${response.code()} status=$status code=$code rows=${rows.size}/${array?.size() ?: 0}")
+        lastInfo[listKey] = "http ${response.code()}, status $status, code $code, rows ${rows.size}/${array?.size() ?: 0}" +
+            (if (array == null) ", no $listKey in answer" else "")
 
         return FollowingListResponse(
             code = code,

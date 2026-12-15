@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Story Settings page (Settings drawer > Story Settings), built to Ajay's screenshot (2026-12-15).
+    Measured on his 738px-wide shot (1sdp = 2.45px). Same header as Notifications / Call Settings
+    (ringed round back button + centred title) plus a grey subtitle. Rows come from
+    item_story_setting_row.xml and are filled in StorySettingsFragment. Status bar / nav bar padding
+    is added in code (SystemBarPadding.kt). Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/llMain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.StorySettingsFragment">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/backButton"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Story Settings"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+        </FrameLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_14sdp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center_horizontal"
+                    android:includeFontPadding="false"
+                    android:text="Control who sees and interacts with your stories"
+                    android:textColor="#B4B3B8"
+                    android:textSize="9.9sp" />
+
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:text="WHO CAN SEE YOUR STORY" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowAudience"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowHideFrom"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowCloseFriends"
+                        layout="@layout/item_story_setting_row" />
+                </LinearLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:text="REPLIES &amp; GIFTS" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowReplies"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowReactions"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowGifts"
+                        layout="@layout/item_story_setting_row" />
+                </LinearLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:text="SHARING" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowSharing"
+                        layout="@layout/item_story_setting_row" />
+                </LinearLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:text="SAVE &amp; ARCHIVE" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowArchive"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowSaveToPhone"
+                        layout="@layout/item_story_setting_row" />
+                </LinearLayout>
+                <TextView
+                    style="@style/NotificationSettingsLabel"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:text="VIEWERS" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:background="@drawable/bg_ns_card"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/rowShowViewers"
+                        layout="@layout/item_story_setting_row" />
+
+                    <include
+                        android:id="@+id/rowHideViewCount"
+                        layout="@layout/item_story_setting_row" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

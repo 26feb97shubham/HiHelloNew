@@ -309,6 +309,11 @@
         android:label="BlockedUserFragment"
         tools:layout="@layout/fragment_blocked_user" />
     <fragment
+        android:id="@+id/storySettingsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.StorySettingsFragment"
+        android:label="StorySettingsFragment"
+        tools:layout="@layout/fragment_story_settings" />
+    <fragment
         android:id="@+id/notificationSettingFragment"
         android:name="com.app.hihlo.ui.profile.fragment.NotificationSettingFragment"
         android:label="NotificationSettingFragment"

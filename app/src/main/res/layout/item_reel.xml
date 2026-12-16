@@ -89,8 +89,8 @@
 
         <!-- Paused state (Ajay screenshot 2026-12-16): big play button in the centre of the clip
              and the speaker button under it (28sdp, about 7% bigger than before, 22sdp lower
-             gap). The top Space is as tall as speaker + gap so the play button stays exactly at
-             the centre. The rotate button is no longer in this stack: it sits at the bottom left
+             gap). The 22sdp top Space puts the play button 14sdp above the clip centre and the
+             speaker 43sdp below it, as measured on his screenshot. The rotate button is no longer in this stack: it sits at the bottom left
              (rotateButton below). The LinearLayout itself is not clickable, so taps around the
              buttons still pause / play through videoTouchArea. -->
         <LinearLayout
@@ -108,7 +108,7 @@
 
             <Space
                 android:layout_width="1dp"
-                android:layout_height="@dimen/_50sdp" />
+                android:layout_height="@dimen/_22sdp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteUnmuteIcon"

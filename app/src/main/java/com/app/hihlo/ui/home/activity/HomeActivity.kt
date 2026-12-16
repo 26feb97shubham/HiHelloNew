@@ -823,6 +823,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     fun homeClick() {
+        com.app.hihlo.utils.ClipSizeLog.d("tab tap homeClick")
         updateBottomBarState(R.id.homeNewFragment)
         UserDataManager.setHomeLoaded(this, true)
         RTVariable.ISOTHERCLICKED = false
@@ -852,6 +853,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     fun chatClick() {
+        com.app.hihlo.utils.ClipSizeLog.d("tab tap chatClick")
         updateBottomBarState(R.id.chatListFragment)
         UserDataManager.setGetBackToHome(binding.root.context, true)
         UserDataManager.setHomeLoaded(this, false)
@@ -881,6 +883,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     fun reelsClick() {
+        com.app.hihlo.utils.ClipSizeLog.d("tab tap reelsClick")
         updateBottomBarState(R.id.reelsFragment)
         UserDataManager.setGetBackToHome(binding.root.context, true)
         UserDataManager.setHomeLoaded(this, false)
@@ -913,6 +916,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     fun searchClick() {
+        com.app.hihlo.utils.ClipSizeLog.d("tab tap searchClick")
         updateBottomBarState(R.id.searchNewFragment)
         UserDataManager.setGetBackToHome(binding.root.context, true)
         UserDataManager.setHomeLoaded(this, false)
@@ -940,6 +944,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     fun profileClick() {
+        com.app.hihlo.utils.ClipSizeLog.d("tab tap profileClick")
         updateBottomBarState(R.id.profileFragment)
         profileSelect()
     }
@@ -986,6 +991,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             // is pictured as the profile opens and shown on Back until it is rebuilt.
             val prevDest = lastDestinationId
             lastDestinationId = destination.id
+            com.app.hihlo.utils.ClipSizeLog.d("destination ${destination.label}")
             checkDrawerReturn(destination.id)
             com.app.hihlo.utils.ProfileTapCover.onDestination(
                 this, prevDest, destination.id, R.id.profileFragment, profileOriginIds
@@ -1062,7 +1068,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (overlayBar == null) { setOverlayBar(on); return }
         if (overlayBar == on) { pendingOverlayBar = null; return }
         pendingOverlayBar = on
-        Log.d("HihloClipSize", "page area change waits for page swap: fullScreen=$on")
+        com.app.hihlo.utils.ClipSizeLog.d("page area change waits for page swap: fullScreen=$on")
         val host = findViewById<View>(R.id.nav_host_fragment) ?: return
         host.removeCallbacks(pendingOverlayFallback)
         // Safety net if no new page view is made (same page kept): apply a little later.
@@ -1073,7 +1079,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         val on = pendingOverlayBar ?: return
         pendingOverlayBar = null
         findViewById<View>(R.id.nav_host_fragment)?.removeCallbacks(pendingOverlayFallback)
-        Log.d("HihloClipSize", "page area change applied with page swap: fullScreen=$on")
+        com.app.hihlo.utils.ClipSizeLog.d("page area change applied with page swap: fullScreen=$on")
         setOverlayBar(on)
     }
     private val overlayPadListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { padListsUnderBar() }
@@ -1088,6 +1094,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     fun setOverlayBar(on: Boolean) {
         if (overlayBar == on) return
         overlayBar = on
+        com.app.hihlo.utils.ClipSizeLog.d("page area fullScreen=$on")
         val host = findViewById<View>(R.id.nav_host_fragment) ?: return
         (host.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             if (on) {

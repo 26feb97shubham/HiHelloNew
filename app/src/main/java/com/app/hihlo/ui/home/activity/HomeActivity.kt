@@ -1158,6 +1158,32 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         walk(host)
     }
 
+    /** How many popups (e.g. the Thought Read-full view) currently want the tab bar hidden. */
+    private var overlayBarHolds = 0
+    /** True when an overlay hid the tab capsule + its strip (so only that hide is undone). */
+    private var overlayBarHidden = false
+
+    /**
+     * Ajay 2026-12-16: while a Thought is open in the Read-full view the bottom navigation bar
+     * (tab capsule + the strip under it) must not show; as soon as the Thought closes (close
+     * button, Back, tap outside) it comes back. Only fades the views (alpha), the layout and the
+     * page padding stay exactly as they are, so nothing behind jumps. Calls are counted, so each
+     * hold(true) must be matched by one hold(false).
+     */
+    fun holdBottomBarForOverlay(hold: Boolean) {
+        overlayBarHolds = (overlayBarHolds + if (hold) 1 else -1).coerceAtLeast(0)
+        val hide = overlayBarHolds > 0
+        if (hide == overlayBarHidden) return
+        // Pages without tabs have no bar to hide: leave their strip behind the phone buttons alone.
+        if (hide && !binding.clTabsContainer.isVisible) return
+        overlayBarHidden = hide
+        val target = if (hide) 0f else 1f
+        listOf<View>(binding.clTabsContainer, binding.navGlassStrip).forEach { v ->
+            v.animate().cancel()
+            v.animate().alpha(target).setDuration(150).start()
+        }
+    }
+
     fun animateShowBottomNav() {
         if (!binding.clBottomBar.isVisible || !binding.clTabsContainer.isVisible) {
             showNavigationView()

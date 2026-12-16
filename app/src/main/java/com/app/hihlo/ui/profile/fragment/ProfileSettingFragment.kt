@@ -333,9 +333,9 @@ class ProfileSettingFragment : Fragment() {
         val name = try {
             requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
         } catch (e: Exception) { null }
-        // TEMPORARY build check (Ajay 2026-12-16): "· c198" shows this build has the Clips
+        // TEMPORARY build check (Ajay 2026-12-16): "· c199" shows this build has the Clips
         // last-frame fix (PR 197). Remove with ClipSizeLog.
-        binding.tvAppVersion.text = "Hihlo  v" + (name ?: "").substringBefore("-") + "  · c198"
+        binding.tvAppVersion.text = "Hihlo  v" + (name ?: "").substringBefore("-") + "  · c199"
     }
 
     private fun formatCoins(raw: Any?): String {

@@ -1224,7 +1224,22 @@ class ReelAdapter(
 
         /** Applies [normalResizeMode] unless the clip is turned (turned = always FIT). */
         fun applyNormalResizeMode() {
-            if (!isRotated) playerView.resizeMode = normalResizeMode()
+            if (isRotated) return
+            val mode = normalResizeMode()
+            if (playerView.resizeMode != mode) {
+                Log.d("HihloClipSize", "clip $bindingAdapterPosition mode ${if (mode == androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM) "FILL" else "WHOLE"} card ${cardReelContainer.width}x${cardReelContainer.height} shown=${playerView.alpha > 0f}")
+            }
+            playerView.resizeMode = mode
+        }
+
+        init {
+            // Temporary check for Ajay's phone (logcat tag HihloClipSize): any change of the
+            // clip card's size after it is on screen is written here.
+            cardReelContainer.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+                if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
+                    Log.d("HihloClipSize", "clip $bindingAdapterPosition card ${or - ol}x${ob - ot} -> ${r - l}x${b - t}")
+                }
+            }
         }
 
         /** Picture area not readable at the tap: try again a few times, then re-fit once found. */

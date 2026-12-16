@@ -110,6 +110,21 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         navController = navHostFragment.navController
+        // Page area size changes (full screen vs above the tabs) land together with the page
+        // swap itself, never a frame before it (see applyPendingOverlayBar).
+        navHostFragment.childFragmentManager.registerFragmentLifecycleCallbacks(
+            object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: androidx.fragment.app.FragmentManager,
+                    f: androidx.fragment.app.Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?
+                ) {
+                    applyPendingOverlayBar()
+                }
+            },
+            false
+        )
         val loginPref = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)
         userImageUrl = loginPref?.payload?.profileImage?.trim()?.takeIf { it.isNotBlank() && it != "null" } ?: ""
         UserDataManager.setHomeLoaded(this, false)
@@ -980,7 +995,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 androidx.lifecycle.ViewModelProvider(this)[com.app.hihlo.ui.home.view_model.HomeViewModel::class.java]
                     .feedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
             }
-            setOverlayBar(
+            requestOverlayBar(
                 when (destination.id) {
                     R.id.homeNewFragment, R.id.chatListFragment, R.id.searchNewFragment -> true
                     R.id.profileFragment -> (arguments?.getString("isMyProfile") ?: "1") != "0"
@@ -1029,6 +1044,38 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     private var overlayBar: Boolean? = null
+    private var pendingOverlayBar: Boolean? = null
+    private val pendingOverlayFallback = Runnable { applyPendingOverlayBar() }
+
+    /**
+     * Ajay 2026-12-16 (bug: "Clips se doosre tab par jaate hi video pehle full screen, phir
+     * apne size"). The real cause: the page area is full screen on Home / Chat / Search /
+     * Profile (content runs under the floating tabs) but ends ABOVE the tabs on Clips. This
+     * size used to be switched in the destination listener, which runs the moment a tab is
+     * tapped, while the old page is still on screen: the page swap itself happens a frame or
+     * more later. So for those frames the Clips page was stretched to full screen (the video
+     * grew under the tabs), and then the new page came. Now the size changes in
+     * onFragmentViewCreated of the new page, inside the same page swap, so no frame ever shows
+     * the old page in the new size (both directions: leaving Clips and coming back).
+     */
+    private fun requestOverlayBar(on: Boolean) {
+        if (overlayBar == null) { setOverlayBar(on); return }
+        if (overlayBar == on) { pendingOverlayBar = null; return }
+        pendingOverlayBar = on
+        Log.d("HihloClipSize", "page area change waits for page swap: fullScreen=$on")
+        val host = findViewById<View>(R.id.nav_host_fragment) ?: return
+        host.removeCallbacks(pendingOverlayFallback)
+        // Safety net if no new page view is made (same page kept): apply a little later.
+        host.postDelayed(pendingOverlayFallback, 400)
+    }
+
+    private fun applyPendingOverlayBar() {
+        val on = pendingOverlayBar ?: return
+        pendingOverlayBar = null
+        findViewById<View>(R.id.nav_host_fragment)?.removeCallbacks(pendingOverlayFallback)
+        Log.d("HihloClipSize", "page area change applied with page swap: fullScreen=$on")
+        setOverlayBar(on)
+    }
     private val overlayPadListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { padListsUnderBar() }
 
     /**

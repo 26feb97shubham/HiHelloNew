@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications section title: Today / Yesterday / Earlier. In select mode the first section
+     also shows the "Select all" pill on the right (Ajay screenshots 2026-12-16). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="9dp">
+
+    <TextView
+        android:id="@+id/sectionTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start|center_vertical"
+        android:fontFamily="@font/app_font_bold"
+        android:includeFontPadding="false"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        tools:text="Today" />
+
+    <LinearLayout
+        android:id="@+id/selectAll"
+        android:layout_width="wrap_content"
+        android:layout_height="22dp"
+        android:layout_gravity="end|center_vertical"
+        android:background="@drawable/bg_nf_select_all"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="7dp"
+        android:paddingEnd="11dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/selectAllIcon"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:src="@drawable/ic_nf_ring_blue" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:text="Select all"
+            android:textColor="#4DA3F5"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+</FrameLayout>

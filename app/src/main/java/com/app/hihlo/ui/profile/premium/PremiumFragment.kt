@@ -120,12 +120,15 @@ class PremiumFragment : Fragment() {
         pill.translationX = f * (if (pill.width > 0) pill.width else
             resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._110sdp)).toFloat()
         b.pillPro.alpha = f
-        b.badgePlus.alpha = 1f - f
-        b.badgePro.alpha = f
-        b.headPlus.alpha = 1f - f
-        b.headPro.alpha = f
-        b.subPlus.alpha = 1f - f
-        b.subPro.alpha = f
+        // Texts never overlap: Plus fades out in the first half, Pro fades in in the second.
+        val outA = (1f - f * 2f).coerceIn(0f, 1f)
+        val inA = (f * 2f - 1f).coerceIn(0f, 1f)
+        b.badgePlus.alpha = outA
+        b.badgePro.alpha = inA
+        b.headPlus.alpha = outA
+        b.headPro.alpha = inA
+        b.subPlus.alpha = outA
+        b.subPro.alpha = inA
         val eval = android.animation.ArgbEvaluator()
         val on = Color.WHITE
         val off = Color.parseColor("#B4B3B9")

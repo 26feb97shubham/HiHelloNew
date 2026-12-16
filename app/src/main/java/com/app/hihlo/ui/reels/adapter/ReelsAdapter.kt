@@ -542,9 +542,7 @@ class ReelAdapter(
             } else {
                 // Video reel: ALWAYS load video thumbnail / preview frame into reelImageView with zoom/centerCrop
                 reelImageView.isVisible = true
-                // Size not known yet: the cover waits (black card) instead of showing in a
-                // guessed size (Ajay 2026-12-16). It appears as soon as the size is known.
-                reelImageView.alpha = if (coverWaits()) 0f else 1f
+                reelImageView.alpha = 1f
 
                 val loadVideoFrameThumbnail = {
                     Glide.with(itemView.context)
@@ -610,6 +608,7 @@ class ReelAdapter(
                         .asBitmap()
                         .load(thumbUrl)
                         .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .disallowHardwareConfig()
                         .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
                             override fun onLoadFailed(
                                 e: com.bumptech.glide.load.engine.GlideException?,
@@ -1168,7 +1167,7 @@ class ReelAdapter(
             // (it may still hold the previous clip's), go by the cover picture's shape, so
             // the first frame already sits in its posted size and never shrinks after.
             val shape = (if (ownSizeKnown) currentVideoShape() else null)
-                ?: savedVideoShape() ?: coverShape() ?: currentVideoShape() ?: return zoom
+                ?: savedVideoShape() ?: coverContentShape() ?: currentVideoShape() ?: return zoom
             val w = cardReelContainer.width
             val h = cardReelContainer.height
             if (w <= 0 || h <= 0 || shape.second <= 0f) return zoom
@@ -1241,28 +1240,79 @@ class ReelAdapter(
         fun fitCoverNow() {
             val shape = knownShape()
             applyFixedWidth(reelImageView, shape)
-            // After the box is set (same queue as applyFixedWidth's post): show the cover only
-            // when its final box is known; never while the video is already showing.
-            reelImageView.post {
-                if (reelImageView.isVisible && playerView.alpha < 1f && !isRotated) {
-                    reelImageView.alpha = if (coverWaits()) 0f else 1f
-                }
-            }
         }
 
         /** True for a video clip. Picture clips are their own cover and never wait. */
         private var isVideoReel = false
 
+        /**
+         * Best known picture shape: the player's own report, else the size read ahead or
+         * saved (ClipSizeProbe / ClipSizeCache), else the picture area inside the cover itself
+         * (black bars cut off). Ajay 2026-12-16: no black card while waiting, ever.
+         */
         private fun knownShape(): Pair<Float, Float>? =
             (if (ownSizeKnown) currentVideoShape() else null) ?: savedVideoShape()
+                ?: if (isVideoReel) coverContentShape() else null
 
         /**
-         * Ajay 2026-12-16 ("exact solution mobile end par"): while the clip's real size is
-         * not known, its cover is NOT shown (a guessed size could be wrong and jump). The card
-         * stays black until ClipSizeProbe (read ahead from the video's own file/playlist) or
-         * the player tells the size; then the cover and the video both appear in that box.
+         * Shape of the picture inside the cover, without black bars (a cover that is a frame
+         * of a 16:9 video saved in a tall picture has bars above and below). Null when the
+         * cover is not loaded.
          */
-        fun coverWaits(): Boolean = isVideoReel && knownShape() == null
+        private var contentShapeFor: android.graphics.drawable.Drawable? = null
+        private var contentShape: Pair<Float, Float>? = null
+
+        private fun coverContentShape(): Pair<Float, Float>? {
+            val d = reelImageView.drawable ?: return null
+            if (d === contentShapeFor) return contentShape
+            val found = findCoverContentShape(d)
+            contentShapeFor = d
+            contentShape = found
+            return found
+        }
+
+        private fun findCoverContentShape(d: android.graphics.drawable.Drawable): Pair<Float, Float>? {
+            val bmp = (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return coverShape()
+            val bw = bmp.width
+            val bh = bmp.height
+            if (bw <= 0 || bh <= 0) return null
+            val cols = 24
+            fun rowDark(y: Int): Boolean {
+                for (i in 0 until cols) {
+                    val c = bmp.getPixel((i * (bw - 1)) / (cols - 1), y)
+                    val l = (android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c)) / 3
+                    if (l > 18) return false
+                }
+                return true
+            }
+            fun colDark(x: Int, top: Int, bottom: Int): Boolean {
+                for (i in 0 until cols) {
+                    val y = top + (i * (bottom - top - 1).coerceAtLeast(0)) / (cols - 1)
+                    val c = bmp.getPixel(x, y)
+                    val l = (android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c)) / 3
+                    if (l > 18) return false
+                }
+                return true
+            }
+            return try {
+                val step = (bh / 200).coerceAtLeast(1)
+                var top = 0
+                while (top < bh / 2 && rowDark(top)) top += step
+                var bottom = bh
+                while (bottom > bh / 2 && rowDark(bottom - 1)) bottom -= step
+                val xs = (bw / 200).coerceAtLeast(1)
+                var left = 0
+                while (left < bw / 2 && colDark(left, top, bottom)) left += xs
+                var right = bw
+                while (right > bw / 2 && colDark(right - 1, top, bottom)) right -= xs
+                val w = (right - left).toFloat()
+                val h = (bottom - top).toFloat()
+                // Tiny or almost nothing cut: use the cover's own shape.
+                if (w < bw * 0.3f || h < bh * 0.3f) coverShape() else w to h
+            } catch (e: Exception) {
+                coverShape()
+            }
+        }
 
         /** ClipSizeProbe found this clip's size: place the cover (and video mode) in it now. */
         fun onSizeLearned() {
@@ -1428,7 +1478,7 @@ class ReelAdapter(
             if (isRotated) return
             reelImageView.animate().cancel()
             fitCoverNow()
-            reelImageView.alpha = if (coverWaits()) 0f else 1f
+            reelImageView.alpha = 1f
             reelImageView.isVisible = true
         }
 
@@ -1684,6 +1734,10 @@ class ReelAdapter(
         this.reels.clear()
         this.reels.addAll(list)
         notifyDataSetChanged()
+        // Read every clip's real size right away (tiny reads), so none shows in a guessed size.
+        attachedRecyclerView?.context?.let { ctx ->
+            com.app.hihlo.utils.ClipSizeProbe.probeReels(ctx, list.take(40)) { onProbeFound(it) }
+        }
     }
 
     fun updateReels(position: Int, isLike: Boolean) {
@@ -1865,13 +1919,15 @@ class ReelAdapter(
             val r = reels.getOrNull(i) ?: continue
             if (r.assetType == "I") continue
             val url = r.playback_url?.takeIf { it.isNotBlank() } ?: r.assetUrl
-            com.app.hihlo.utils.ClipSizeProbe.probe(ctx, url) { found ->
-                val rv = attachedRecyclerView ?: return@probe
-                for (c in 0 until rv.childCount) {
-                    val vh = rv.getChildViewHolder(rv.getChildAt(c)) as? ReelViewHolder ?: continue
-                    if (vh.sizeKeyOf() == found) vh.onSizeLearned()
-                }
-            }
+            com.app.hihlo.utils.ClipSizeProbe.probe(ctx, url) { onProbeFound(it) }
+        }
+    }
+
+    private fun onProbeFound(found: String) {
+        val rv = attachedRecyclerView ?: return
+        for (c in 0 until rv.childCount) {
+            val vh = rv.getChildViewHolder(rv.getChildAt(c)) as? ReelViewHolder ?: continue
+            if (vh.sizeKeyOf() == found) vh.onSizeLearned()
         }
     }
 

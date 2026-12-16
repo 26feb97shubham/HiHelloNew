@@ -53,6 +53,40 @@ object ClipSizeProbe {
         }
     }
 
+    /** Probes every video clip of [reels] (sizes are tiny reads). */
+    fun probeReels(ctx: Context, reels: List<com.app.hihlo.model.reel.response.Reel>, onFound: ((String) -> Unit)? = null) {
+        for (r in reels) {
+            if (r.assetType == "I") continue
+            probe(ctx, r.playback_url?.takeIf { it.isNotBlank() } ?: r.assetUrl, onFound)
+        }
+    }
+
+    /**
+     * Called once when the app opens (Home): fetches the first Clips page in the background
+     * and reads every clip's size, so even the first clip opened on the Clips tab already has
+     * its size known. Only the sizes are read, no video is downloaded.
+     */
+    fun warmUp(ctx: Context, token: String?) {
+        if (token.isNullOrBlank() || warmed) return
+        warmed = true
+        val app = ctx.applicationContext
+        Thread {
+            try {
+                val res = kotlinx.coroutines.runBlocking {
+                    com.app.hihlo.network_call.RetrofitBuilder.apiService.getReels(
+                        token = "Bearer $token", page = "1", limit = "10"
+                    )
+                }
+                val list = res.payload.reels ?: return@Thread
+                main.post { probeReels(app, list) }
+            } catch (e: Exception) {
+                ClipSizeLog.d("warmUp failed ${e.message}")
+            }
+        }.start()
+    }
+
+    @Volatile private var warmed = false
+
     private fun fromPlaylist(url: String): Pair<Float, Float>? {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 6000

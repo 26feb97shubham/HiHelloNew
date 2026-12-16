@@ -127,6 +127,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         )
         val loginPref = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)
         userImageUrl = loginPref?.payload?.profileImage?.trim()?.takeIf { it.isNotBlank() && it != "null" } ?: ""
+        // Clips: read the first clips' real sizes in the background now, so the Clips tab
+        // never shows a clip in a guessed size (Ajay 2026-12-16).
+        com.app.hihlo.utils.ClipSizeProbe.warmUp(this, loginPref?.payload?.authToken)
         UserDataManager.setHomeLoaded(this, false)
         UserDataManager.postCommentExpandState(this, false)
         navigationMenuClickListener()

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     One row of the Help & Support / Account Settings pages (Ajay screenshots 2026-12-16, 738px:
-    1sdp = 2.46px, ~2.02px per sp). Row 38sdp, icon 14sdp at 7sdp, title at 31sdp, grey value /
+    1sdp = 2.46px, ~2.02px per sp). Row 37sdp, icon 15sdp at 7sdp, title at 31sdp, grey value /
     DP / switch on the right, grey chevron. Divider on TOP of the row from the title start
     (hidden on a card's first row). Filled by utils/SettingsPageRows.kt.
 -->
@@ -21,17 +21,17 @@
     <LinearLayout
         android:id="@+id/spRow"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_38sdp"
+        android:layout_height="@dimen/_37sdp"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/_7sdp"
-        android:paddingEnd="@dimen/_8sdp">
+        android:paddingEnd="@dimen/_6sdp">
 
         <ImageView
             android:id="@+id/spIcon"
-            android:layout_width="@dimen/_14sdp"
-            android:layout_height="@dimen/_14sdp"
+            android:layout_width="@dimen/_15sdp"
+            android:layout_height="@dimen/_15sdp"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
@@ -39,9 +39,9 @@
             android:id="@+id/spTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_10sdp"
+            android:layout_marginStart="@dimen/_9sdp"
             android:ellipsize="end"
-            android:fontFamily="@font/app_font_medium"
+            android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/white"
@@ -63,7 +63,7 @@
             android:maxWidth="@dimen/_105sdp"
             android:maxLines="1"
             android:textColor="#9D9CA2"
-            android:textSize="12sp"
+            android:textSize="12.5sp"
             android:visibility="gone" />
 
         <FrameLayout
@@ -94,6 +94,7 @@
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/spSwitch"
             android:layout_width="wrap_content"
+            android:layout_marginEnd="@dimen/_4sdp"
             android:layout_height="wrap_content"
             android:thumb="@drawable/cs_switch_thumb"
             android:visibility="gone"
@@ -102,8 +103,8 @@
 
         <ImageView
             android:id="@+id/spChevron"
-            android:layout_width="@dimen/_8sdp"
-            android:layout_height="@dimen/_8sdp"
+            android:layout_width="@dimen/_10sdp"
+            android:layout_height="@dimen/_10sdp"
             android:layout_marginStart="@dimen/_5sdp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_settings_row_chevron" />

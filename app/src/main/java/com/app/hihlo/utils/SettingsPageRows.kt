@@ -45,15 +45,15 @@ class SettingsPageRows(private val container: LinearLayout) {
         }
         val tv = TextView(ctx).apply {
             text = label
-            textSize = 10.5f
+            textSize = 11.5f
             setTextColor(0xFF929197.toInt())
             includeFontPadding = false
             typeface = ResourcesCompat.getFont(ctx, R.font.app_font_medium)
         }
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginStart = sdp(com.intuit.sdp.R.dimen._4sdp)
-            topMargin = if (container.childCount == 0) sdp(com.intuit.sdp.R.dimen._8sdp) else sdp(com.intuit.sdp.R.dimen._13sdp)
-            bottomMargin = sdp(com.intuit.sdp.R.dimen._4sdp)
+            topMargin = if (container.childCount == 0) sdp(com.intuit.sdp.R.dimen._15sdp) else sdp(com.intuit.sdp.R.dimen._13sdp)
+            bottomMargin = sdp(com.intuit.sdp.R.dimen._1sdp)
         }
         container.addView(tv, lp)
     }

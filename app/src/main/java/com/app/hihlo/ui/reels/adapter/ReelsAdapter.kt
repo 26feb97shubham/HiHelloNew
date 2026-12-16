@@ -201,6 +201,7 @@ class ReelAdapter(
                 if (bindingAdapterPosition != currentPlayingPosition) return
                 // The shared player now reports THIS clip's own size.
                 if (videoSize.width > 0 && videoSize.height > 0) ownSizeKnown = true
+                com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition video size ${videoSize.width}x${videoSize.height}")
                 playerView.resizeMode = if (isRotated) {
                     androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 } else {
@@ -933,6 +934,7 @@ class ReelAdapter(
         }
 
         private fun setRotatedInternal(rotated: Boolean, animated: Boolean) {
+            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition rotate=$rotated animated=$animated")
             resetZoom(animated = false)
             playerView.animate().cancel()
             val lp = playerView.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
@@ -1197,6 +1199,7 @@ class ReelAdapter(
          * then the video is shown. Nothing on screen changes size.
          */
         fun revealVideo(sizeSure: Boolean = false) {
+            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition reveal sure=$sizeSure own=$ownSizeKnown card=${cardReelContainer.width}x${cardReelContainer.height}")
             hideLoader()
             if (!sizeSure && !ownSizeKnown) {
                 // Size not reported yet: onRenderedFirstFrame shows it. Safety net if the
@@ -1227,17 +1230,27 @@ class ReelAdapter(
             if (isRotated) return
             val mode = normalResizeMode()
             if (playerView.resizeMode != mode) {
-                Log.d("HihloClipSize", "clip $bindingAdapterPosition mode ${if (mode == androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM) "FILL" else "WHOLE"} card ${cardReelContainer.width}x${cardReelContainer.height} shown=${playerView.alpha > 0f}")
+                com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition mode ${playerView.resizeMode} -> $mode card ${cardReelContainer.width}x${cardReelContainer.height} own=$ownSizeKnown cover=${coverShape()} shown=${playerView.alpha > 0f}")
             }
             playerView.resizeMode = mode
         }
 
         init {
-            // Temporary check for Ajay's phone (logcat tag HihloClipSize): any change of the
-            // clip card's size after it is on screen is written here.
-            cardReelContainer.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
-                if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
-                    Log.d("HihloClipSize", "clip $bindingAdapterPosition card ${or - ol}x${ob - ot} -> ${r - l}x${b - t}")
+            // TEMPORARY (logcat tag HihloClipSize): every frame where anything that sizes this
+            // clip on screen differs from the frame before (card, video box, video picture
+            // area, cover picture scale, what is visible, zoom/rotate). See ClipSizeLog.
+            val contentFrame = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame)
+            com.app.hihlo.utils.ClipSizeLog.watchFrames(cardReelContainer, "clip") {
+                if (!itemView.isShown) "hidden"
+                else {
+                    val vs = exoPlayer.videoSize
+                    "pos=$bindingAdapterPosition cur=$currentPlayingPosition " +
+                        "card=${com.app.hihlo.utils.ClipSizeLog.size(cardReelContainer)} " +
+                        "player=${com.app.hihlo.utils.ClipSizeLog.size(playerView)} a=${playerView.alpha} sc=${playerView.scaleX} rot=${playerView.rotation} " +
+                        "mode=${playerView.resizeMode} video=${com.app.hihlo.utils.ClipSizeLog.size(contentFrame)} " +
+                        "vsize=${vs.width}x${vs.height} own=$ownSizeKnown " +
+                        "cover=${if (reelImageView.isVisible) "on a=${reelImageView.alpha}" else "off"} ${com.app.hihlo.utils.ClipSizeLog.matrixScale(reelImageView)} " +
+                        "rotated=$isRotated"
                 }
             }
         }
@@ -1747,6 +1760,7 @@ class ReelAdapter(
     }
 
     fun setVideoCardMargins(top: Int, bottomRequested: Int, left: Int, right: Int) {
+        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoCardMargins t=$top b=$bottomRequested l=$left r=$right")
         val bottom = bottomRequested.coerceAtLeast(videoBottomGapPx)
         val applyTo = { vh: ReelViewHolder ->
             val lp = vh.binding.cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
@@ -1788,6 +1802,7 @@ class ReelAdapter(
     }
 
     fun setVideoResizeMode(resizeMode: Int) {
+        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoResizeMode $resizeMode")
         currentResizeMode = resizeMode
         currentViewHolder?.takeIf { !it.isRotated }?.applyNormalResizeMode()
         val rv = attachedRecyclerView ?: return

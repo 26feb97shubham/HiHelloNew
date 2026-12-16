@@ -222,6 +222,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         RTVariable.bottom_page = 2
+        com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onViewCreated")
+        // TEMPORARY (HihloClipSize): page + pager size/position/scale every frame they change.
+        com.app.hihlo.utils.ClipSizeLog.watchFrames(binding.root, "ClipsPage") {
+            "root=${com.app.hihlo.utils.ClipSizeLog.size(binding.root)} pager=${com.app.hihlo.utils.ClipSizeLog.size(binding.viewPager)} " +
+                "sc=${binding.viewPager.scaleX} ty=${binding.viewPager.translationY} a=${binding.viewPager.alpha} item=${binding.viewPager.currentItem} " +
+                "resumed=${isResumed}"
+        }
         setObserver()
         viewPagerCallback()
         binding.swipeRefresh.applyCustomSpinner()
@@ -739,6 +746,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
 
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                com.app.hihlo.utils.ClipSizeLog.d("ClipsPage player video size ${videoSize.width}x${videoSize.height}")
                 val holder = getActiveHolder() ?: return
                 // A rotated clip must stay FIT (whole video). This listener used to force ZOOM on
                 // every size change (first frame, and each HLS quality switch), which cropped
@@ -2470,6 +2478,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     override fun onPause() {
+        com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onPause")
         stopProgressUpdates()
         val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {
@@ -2488,6 +2497,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     override fun onDestroyView() {
+        com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onDestroyView")
         stopProgressUpdates()
         if (::exoPlayer.isInitialized) {
             exoPlayer.release()
@@ -2497,6 +2507,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onResume() {
         super.onResume()
+        com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onResume")
         startProgressUpdates()
         if (RTVariable.IS_MEDIA_UPLOADED && from != "profile") {
             RTVariable.IS_MEDIA_UPLOADED = false

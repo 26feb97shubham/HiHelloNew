@@ -245,7 +245,7 @@ class ReelAdapter(
             override fun onRenderedFirstFrame() {
                 // The first frame is drawn only after the player reported this clip's size,
                 // so its final size is known here for sure.
-                if (bindingAdapterPosition == currentPlayingPosition) revealVideo(sizeSure = true)
+                if (bindingAdapterPosition == currentPlayingPosition) onFirstFrameRendered()
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -1206,8 +1206,43 @@ class ReelAdapter(
             playerView.removeCallbacks(revealFallback)
             applyNormalResizeMode()
             playerView.alpha = 1f
-            hideThumbnail()
-            if (usingLastFrame) LastFrame.clear()
+            removeCoverOnceDrawn()
+        }
+
+        /** True once the player has put a frame of this clip on this card's surface. */
+        private var frameRendered = false
+
+        /** Player: a frame of this clip is on this card's surface now. */
+        fun onFirstFrameRendered() {
+            frameRendered = true
+            revealVideo(sizeSure = true)
+        }
+
+        /**
+         * Ajay 2026-12-16 recording (5:05 PM), frame by frame: coming back to Clips the kept
+         * frame showed, then for 2 frames the picture went to ~55% and ~77% brightness and
+         * back: the cover was faded out on READY, before the video's surface had drawn
+         * anything, so for those frames neither was fully there ("halka sa blink").
+         * Now the cover stays fully on until the player has put a frame on the surface AND
+         * the screen has drawn it (two screen frames later); then the kept last frame (same
+         * pixels) is removed at once, any other cover fades over a video already drawn.
+         */
+        private fun removeCoverOnceDrawn() {
+            if (!frameRendered) return
+            val key = sizeKey
+            playerView.postOnAnimation {
+                playerView.postOnAnimation {
+                    if (sizeKey != key || playerView.alpha < 1f) return@postOnAnimation
+                    if (usingLastFrame) {
+                        reelImageView.animate().cancel()
+                        reelImageView.isVisible = false
+                        reelImageView.alpha = 0f
+                        LastFrame.clear()
+                    } else {
+                        hideThumbnail()
+                    }
+                }
+            }
         }
 
         /** URL this holder's clip is saved under in ClipSizeCache. */
@@ -1343,6 +1378,73 @@ class ReelAdapter(
             showLastFrame(f)
             reelImageView.alpha = 1f
             reelImageView.isVisible = true
+        }
+
+        /**
+         * NEXT-CLIP POSTER (Ajay 2026-12-16, 5:05 PM recording: on arriving at a clip its cover
+         * was another moment of the video, then the video's first frame replaced it, a visible
+         * change). While the current clip plays, a second silent player puts the NEXT clip's
+         * own first frame on this (still off-screen) card; that frame is kept as the cover in
+         * the exact video box. The clip then starts on that very frame: nothing changes.
+         */
+        var posterKey: String? = null
+            private set
+
+        fun attachPoster(p: androidx.media3.common.Player) {
+            posterKey = sizeKey
+            // Transparent shutter: until its frame is drawn the cover below stays seen (never black).
+            playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            playerView.player = p
+            playerView.isVisible = true
+            playerView.alpha = 1f // the card is off screen; it must draw to keep the frame
+        }
+
+        fun onPosterSize(w: Float, h: Float) {
+            if (w <= 0f || h <= 0f) return
+            com.app.hihlo.utils.ClipSizeCache.put(itemView.context, sizeKey, w, h)
+            val cw = cardReelContainer.width.toFloat()
+            val ch = cardReelContainer.height.toFloat()
+            playerView.resizeMode = if (fillsCard(w, h, cw, ch))
+                androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+
+        /** Poster frame drawn: keep it as this clip's cover. True when it was taken. */
+        fun takePoster(): Boolean {
+            if (posterKey == null || posterKey != sizeKey) return false
+            val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return false
+            if (tv.width <= 0 || tv.height <= 0 || !tv.isAvailable) return false
+            val bmp = try { tv.getBitmap(tv.width, tv.height) } catch (e: Exception) { null } ?: return false
+            val a = IntArray(2); val b = IntArray(2)
+            tv.getLocationInWindow(a)
+            reelImageView.getLocationInWindow(b)
+            val f = LastFrame(sizeKey, bmp, (a[0] - b[0]).toFloat(), (a[1] - b[1]).toFloat(),
+                tv.width * tv.scaleX, tv.height * tv.scaleY, reelImageView.width, reelImageView.height)
+            Glide.with(itemView.context).clear(reelImageView)
+            reelImageView.animate().cancel()
+            usingLastFrame = true
+            coverIsVideoFrame = true
+            reelImageView.setImageBitmap(f.bitmap)
+            showLastFrame(f)
+            reelImageView.alpha = 1f
+            reelImageView.isVisible = true
+            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition poster taken")
+            return true
+        }
+
+        /** This card already shows a kept frame of its own clip (poster or last frame). */
+        fun hasKeptFrame(): Boolean = usingLastFrame
+
+        /** Takes the silent poster player off this card (before it comes on screen). */
+        fun detachPoster(p: androidx.media3.common.Player) {
+            if (playerView.player === p) {
+                playerView.player = null
+                if (bindingAdapterPosition != currentPlayingPosition) {
+                    playerView.alpha = 0f
+                    playerView.isVisible = false
+                }
+            }
+            posterKey = null
         }
 
         /** True for a video clip. Picture clips are their own cover and never wait. */
@@ -1552,6 +1654,7 @@ class ReelAdapter(
 
         fun attachPlayer() {
             ownSizeKnown = false
+            frameRendered = false
             playerView.player = exoPlayer
             exoPlayer.removeListener(playerListener)
             exoPlayer.addListener(playerListener)

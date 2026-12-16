@@ -758,8 +758,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
             override fun onRenderedFirstFrame() {
                 val holder = getActiveHolder()
-                holder?.revealVideo(sizeSure = true)
+                holder?.onFirstFrameRendered()
                 startProgressUpdates()
+                // Current clip is on screen: now prepare the next clip's first frame.
+                binding.viewPager.post { makeNextPoster(binding.viewPager.currentItem + 1) }
             }
         })
     }
@@ -1078,6 +1080,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
+                // The silent poster player must be off every card before the real one moves.
+                stopPoster()
                 if (::commentsBottomSheetFragment.isInitialized && commentsBottomSheetFragment.isAdded && commentsBottomSheetFragment.isVisible) {
                     try {
                         commentsBottomSheetFragment.dismissAllowingStateLoss()
@@ -2500,8 +2504,82 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         super.onPause()
     }
 
+    // ---- Next-clip poster (see ReelViewHolder.attachPoster) ----
+    private var posterPlayer: ExoPlayer? = null
+    private var posterHolder: ReelAdapter.ReelViewHolder? = null
+    private var posterListener: Player.Listener? = null
+
+    private fun stopPoster() {
+        val p = posterPlayer ?: return
+        posterListener?.let { p.removeListener(it) }
+        posterListener = null
+        try { p.stop(); p.clearMediaItems() } catch (_: Exception) {}
+        posterHolder?.detachPoster(p)
+        posterHolder = null
+    }
+
+    private fun makeNextPoster(position: Int) {
+        if (_binding == null || !isAdded || !isResumed) return
+        val reel = currentReelsList.getOrNull(position) ?: return
+        if (reel.assetType == "I") return
+        val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView ?: return
+        val holder = rv.findViewHolderForAdapterPosition(position) as? ReelAdapter.ReelViewHolder ?: return
+        if (holder === adapter.currentViewHolder || holder.isRotated || holder.hasKeptFrame()) return
+        val url = reel.mediaUrl()
+        if (url.isBlank()) return
+        stopPoster()
+        val ctx = context ?: return
+        val p = posterPlayer ?: ExoPlayer.Builder(ctx)
+            .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(ctx))
+            .build().also { posterPlayer = it }
+        p.volume = 0f
+        p.playWhenReady = false
+        val validUrl = if (url.startsWith("http") || url.startsWith("file") || url.startsWith("content") || url.startsWith("/")) url else "https://$url"
+        val item = MediaItem.fromUri(validUrl)
+        val cacheFactory = VideoCacheManager.buildCacheDataSource(ctx)
+        val source = if (validUrl.contains(".m3u8")) {
+            androidx.media3.exoplayer.hls.HlsMediaSource.Factory(cacheFactory)
+                .setAllowChunklessPreparation(true)
+                .createMediaSource(item)
+        } else {
+            ProgressiveMediaSource.Factory(cacheFactory).createMediaSource(item)
+        }
+        posterHolder = holder
+        holder.attachPoster(p)
+        val l = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    holder.onPosterSize(videoSize.width * videoSize.pixelWidthHeightRatio, videoSize.height.toFloat())
+                }
+            }
+            override fun onRenderedFirstFrame() {
+                // Two screen frames so the TextureView has really drawn it, then keep it.
+                holder.playerView.postOnAnimation {
+                    holder.playerView.postOnAnimation {
+                        if (posterHolder === holder) {
+                            holder.takePoster()
+                            stopPoster()
+                        }
+                    }
+                }
+            }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                stopPoster()
+            }
+        }
+        posterListener = l
+        p.addListener(l)
+        p.setMediaSource(source)
+        p.prepare()
+        com.app.hihlo.utils.ClipSizeLog.d("poster start for $position")
+    }
+
     override fun onDestroyView() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onDestroyView")
+        stopPoster()
+        posterPlayer?.release()
+        posterPlayer = null
         stopProgressUpdates()
         if (::exoPlayer.isInitialized) {
             exoPlayer.release()

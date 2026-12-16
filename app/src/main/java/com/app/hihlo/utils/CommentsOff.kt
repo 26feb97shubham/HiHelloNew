@@ -31,8 +31,10 @@ import okhttp3.RequestBody
  *  - Posts and reels in home, profile, posts and reels responses carry is_comment_enabled
  *    (read through CommentEnabledAdapter into isCommentOff, 1 = off).
  *  - add-post / post-reels have NO comment field. So the caption page switch is applied right
- *    after the upload: the new id is read from the upload reply and toggle-comment-status is
- *    called. If the reply carries no id, the switch cannot be applied (logged).
+ *    after the upload with toggle-comment-status. The new id is read from the upload reply;
+ *    if the reply has none (or the server answered 5xx / timed out after the file arrived),
+ *    the newest own post / clip id in the profile API that is above the one seen just before
+ *    the upload is used. If nothing works the owner gets a toast to use the post menu.
  */
 object CommentsOff {
     private const val TAG = "CommentsOff"
@@ -151,31 +153,130 @@ object CommentsOff {
     /** add-post / post-reels have no comment field, so nothing is sent with the upload. */
     fun uploadPart(): RequestBody? = null
 
+    private val lastPending = java.util.concurrent.ConcurrentHashMap<String, Pending>()
+
     /**
-     * After an upload: if its caption page switch was ON, turn comments off on the new
-     * post / clip with toggle-comment-status. Never throws (the upload already succeeded).
+     * One upload whose caption page switch was ON. [newestBefore] = highest id of my own
+     * posts / clips just before the upload (null if that lookup failed); it lets us find the
+     * new item when the upload reply carries no id, or never came (5xx / timeout).
+     */
+    class Pending internal constructor(
+        val token: String,
+        val kind: String,
+        val newestBefore: Int?,
+    ) {
+        @Volatile internal var handled = false
+    }
+
+    /**
+     * Called by ApiRepository right before add-post / post-reels / Thought. Returns null when
+     * the switch is off (nothing to do, no extra call). Never throws.
+     */
+    suspend fun beforeUpload(token: String, kind: String): Pending? {
+        val off = runningUpload ?: uploadDraft
+        if (!off) return null
+        if (runningUpload == null) uploadDraft = false
+        // A newer upload of the same kind: an older late lookup must not grab its item.
+        lastPending[kind]?.handled = true
+        return Pending(token, kind, newestOwnId(token, kind)).also { lastPending[kind] = it }
+    }
+
+    /**
+     * After the upload answered: turn comments off on the new post / clip with
+     * toggle-comment-status. The id comes from the reply; if the reply has none, from my own
+     * profile list (the newest item above [Pending.newestBefore]). Never throws.
      */
     suspend fun applyAfterUpload(
-        token: String,
-        kind: String,
+        pending: Pending?,
         response: com.app.hihlo.model.common_response.CommonResponse
     ) {
-        val off = runningUpload ?: uploadDraft
-        if (!off) return
-        if (runningUpload == null) uploadDraft = false
+        pending ?: return
         if (response.status != 1) return
-        val id = newItemId(response.payload)
+        pending.handled = true
+        val id = newItemId(response.payload) ?: run {
+            Log.w(TAG, "upload reply has no id (${response.payload}), looking in profile")
+            findNewOwnItem(pending)
+        }
         if (id == null) {
-            Log.w(TAG, "upload reply has no id, comments stay on: ${response.payload}")
+            failed("couldn't find the new ${pending.kind} id")
             return
         }
-        try {
-            val res = ApiRepository().updateCommentSettingApi(token, kind, id, true)
-            Log.d(TAG, "after upload: toggle-comment-status $kind $id -> ${res.status} ${res.message}")
-            if (res.isSuccess()) recent[key(kind, id)] = true
-        } catch (e: Exception) {
-            Log.e(TAG, "after upload: toggle-comment-status $kind $id failed", e)
+        turnOffNew(pending, id)
+    }
+
+    /**
+     * The upload call threw (5xx / no answer). The server often saves the post anyway
+     * (long videos), so look for it a little later and turn comments off if it appeared.
+     */
+    fun uploadThrew(pending: Pending?, error: Throwable) {
+        pending ?: return
+        if (pending.handled || pending.newestBefore == null) return
+        // Only answers that come after the file reached the server (gateway 5xx, read
+        // timeout); a dropped connection is retried by the upload manager itself.
+        val unclear = (error is retrofit2.HttpException && error.code() in 500..599) ||
+                error is java.net.SocketTimeoutException
+        if (!unclear) return
+        scope.launch {
+            for (wait in longArrayOf(30_000L, 60_000L, 120_000L)) {
+                kotlinx.coroutines.delay(wait)
+                if (pending.handled) return@launch
+                val id = findNewOwnItem(pending) ?: continue
+                if (pending.handled) return@launch
+                pending.handled = true
+                Log.i(TAG, "upload answer was unclear, found new ${pending.kind} $id")
+                turnOffNew(pending, id)
+                return@launch
+            }
+            Log.w(TAG, "upload answer was unclear and no new ${pending.kind} appeared")
         }
+    }
+
+    private suspend fun turnOffNew(pending: Pending, id: Int) {
+        for (attempt in 1..3) {
+            try {
+                val res = ApiRepository().updateCommentSettingApi(pending.token, pending.kind, id, true)
+                Log.d(TAG, "after upload: toggle-comment-status ${pending.kind} $id -> ${res.status} ${res.message}")
+                if (res.isSuccess()) {
+                    recent[key(pending.kind, id)] = true
+                    com.app.hihlo.HiHloApplication.appContext?.let { prefs(it).edit().putBoolean(key(pending.kind, id), true).apply() }
+                    return
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "after upload: toggle-comment-status ${pending.kind} $id failed ($attempt)", e)
+            }
+            kotlinx.coroutines.delay(2_000L * attempt)
+        }
+        failed("toggle-comment-status refused for ${pending.kind} $id")
+    }
+
+    /** The upload is live but comments stay on: say so, so the owner can use the menu. */
+    private fun failed(why: String) {
+        Log.w(TAG, "comments not turned off after upload: $why")
+        val ctx = com.app.hihlo.HiHloApplication.appContext ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(
+                ctx,
+                "Uploaded, but commenting couldn't be turned off. Turn it off from the post's menu.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /** Highest id among my newest posts (or clips), from the profile API. */
+    private suspend fun newestOwnId(token: String, kind: String): Int? = try {
+        val p = ApiRepository().getProfileApi(token, "1", "10").payload
+        val list = if (kind == KIND_REEL) p.reels.data else p.posts.data
+        list.mapNotNull { it.id }.maxOrNull() ?: 0
+    } catch (e: Exception) {
+        Log.w(TAG, "profile lookup failed", e)
+        null
+    }
+
+    /** The item uploaded now: the newest own id above the one seen before the upload. */
+    private suspend fun findNewOwnItem(pending: Pending): Int? {
+        val before = pending.newestBefore ?: return null
+        val now = newestOwnId(pending.token, pending.kind) ?: return null
+        return now.takeIf { it > before }
     }
 
     /** The new post / reel id in an upload reply: payload.id, postId, reelId, or nested post / reel / data. */

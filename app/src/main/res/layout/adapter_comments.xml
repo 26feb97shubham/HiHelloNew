@@ -74,13 +74,13 @@
                     android:maxLines="1"
                     android:text="Abhaysharma"
                     android:textColor="@color/white"
-                    android:textSize="12.5sp" />
+                    android:textSize="13.75sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/verifiedNameTick"
-                    android:layout_width="@dimen/_10sdp"
-                    android:layout_height="@dimen/_10sdp"
-                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_1sdp"
                     android:src="@drawable/ic_verified_badge" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -132,7 +132,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_10sdp"
-                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_1sdp"
                 android:text="Nature at its best."
                 android:textColor="@color/white"
                 app:layout_constraintEnd_toEndOf="parent"

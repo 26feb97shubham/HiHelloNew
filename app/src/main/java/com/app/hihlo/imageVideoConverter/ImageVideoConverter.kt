@@ -1420,14 +1420,14 @@ class ImageVideoConverter : AppCompatActivity() {
             musicSheet.onMusicSelected = { musicName, streamUrl ->
                 customMusicUrl = streamUrl
                 Toast.makeText(this, "Playing: $musicName", Toast.LENGTH_SHORT).show()
+                addTextOverlay("🎵 $musicName", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
+                // Clip (Ajay 2026-12-16): the right-side tools work exactly as before; the
+                // top "Add audio" pill also shows the picked song's name.
                 if (isClipVideo) {
-                    // Clip (Ajay 2026-12-16): the song shows in the top pill, like the Post editor.
                     findViewById<TextView>(R.id.tvClipMusicPillName)?.apply {
                         text = musicName
                         isSelected = true
                     }
-                } else {
-                    addTextOverlay("🎵 $musicName", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
                 }
                 try {
                     statusMediaPlayer?.release()

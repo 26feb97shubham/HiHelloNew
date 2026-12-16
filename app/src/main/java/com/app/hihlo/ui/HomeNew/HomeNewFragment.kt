@@ -2047,8 +2047,14 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putParcelable("myStory", viewModel.myStory)
                     // Comments turned off on this post (Ajay 2026-12-15): no input box.
                     putBoolean("comments_off", com.app.hihlo.utils.CommentsOff.isOff(
-                        context, com.app.hihlo.utils.CommentsOff.KIND_POST, RTVariable.POST_ID.toIntOrNull(), null
+                        context, com.app.hihlo.utils.CommentsOff.KIND_POST,
+                        RTVariable.POST_ID.toIntOrNull() ?: commentPost?.id,
+                        commentPost?.takeIf { it.id == RTVariable.POST_ID.toIntOrNull() }?.isCommentOff
                     ))
+                    // "<Name> has turned off comments for this post." (Ajay 2026-12-16)
+                    putString("comments_off_owner", commentPost?.creatorDetail?.name?.takeIf { it.isNotBlank() }
+                        ?: commentPost?.creatorDetail?.username)
+                    putString("comments_off_kind", "post")
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
                 }

@@ -2285,6 +2285,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 putParcelable("myStory", viewModel2.myStory)
                 // Comments turned off on this clip (Ajay 2026-12-15): no input box.
                 putBoolean("comments_off", currentReel?.let { commentsOffFor(it) } ?: false)
+                // "<Name> has turned off comments for this clip." (Ajay 2026-12-16)
+                putString("comments_off_owner", currentReel?.creator?.let { c -> c.name.ifEmpty { c.username } })
+                putString("comments_off_kind", if (from == "homeVideo") "post" else "clip")
                 putBoolean("start_expanded", startExpanded)
                 putBoolean("is_more_mode", isMoreMode)
                 // "Add comment..." bar tapped: open with the comment box focused, like Instagram.
@@ -2581,8 +2584,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             binding.viewCommentsContainer.isVisible = false
             binding.addCommentPill.isVisible = true
             binding.addCommentPill.text = "Comments are turned off"
-            binding.addCommentPill.isClickable = false
-            binding.addCommentPill.setOnClickListener(null)
+            // Tap still opens the sheet (read the comments; it says turned off, no input).
+            binding.addCommentPill.isClickable = true
+            binding.addCommentPill.setOnClickListener { openCommentsFromBar(focusInput = false) }
             return
         }
         binding.addCommentPill.text = "Add comment\u2026"

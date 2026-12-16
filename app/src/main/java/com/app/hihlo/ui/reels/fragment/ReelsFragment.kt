@@ -2479,6 +2479,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onPause() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onPause")
+        // Keep the frame on screen so coming back shows exactly it (no cover, no resize).
+        if (::adapter.isInitialized) adapter.currentViewHolder?.captureLastFrame()
         stopProgressUpdates()
         val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {

@@ -262,6 +262,8 @@ class ReelAdapter(
         fun bind(reel: Reel, isCurrent: Boolean, adapter_position: Int) {
             sizeKey = reel.playback_url?.takeIf { it.isNotBlank() } ?: reel.assetUrl
             isVideoReel = reel.assetType != "I"
+            usingLastFrame = false
+            coverIsVideoFrame = false
             //RTVariable.REELS_POSITION = adapterPosition
             if (from=="profile"){
 //                addReelButton.alpha = 0.5f
@@ -597,42 +599,25 @@ class ReelAdapter(
                         .into(reelImageView)
                 }
 
-                val serverThumb = reel.thumbnail?.trim()
-                val thumbUrl = if (!serverThumb.isNullOrEmpty()) {
-                    serverThumb
+                // Cover order (Ajay 2026-12-16, "Instagram jaisa"): 1) the exact last frame this
+                // clip showed before the Clips tab was left (LastFrame), 2) Bunny Stream's own
+                // thumbnail.jpg, which is a frame OF THE VIDEO in the video's own shape, 3) the
+                // uploaded cover picture (may be another shape), 4) a frame read from the file.
+                coverIsVideoFrame = false
+                usingLastFrame = false
+                val last = LastFrame.takeFor(sizeKey)
+                if (last != null) {
+                    usingLastFrame = true
+                    coverIsVideoFrame = true
+                    reelImageView.setImageBitmap(last.bitmap)
+                    showLastFrame(last)
                 } else {
+                    val candidates = ArrayList<Pair<String, Boolean>>() // url to isVideoFrame
+                    bunnyThumbOf(reel.playback_url)?.let { candidates += it to true }
+                    reel.thumbnail?.trim()?.takeIf { it.isNotEmpty() && it != "null" }?.let { candidates += it to false }
                     com.app.hihlo.utils.CoverPhotoCache.getCover(itemView.context, reel.playback_url)
-                }
-                if (!thumbUrl.isNullOrEmpty()) {
-                    Glide.with(itemView.context)
-                        .asBitmap()
-                        .load(thumbUrl)
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .disallowHardwareConfig()
-                        .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
-                            override fun onLoadFailed(
-                                e: com.bumptech.glide.load.engine.GlideException?,
-                                model: Any?,
-                                target: com.bumptech.glide.request.target.Target<Bitmap>,
-                                isFirstResource: Boolean
-                            ): Boolean {
-                                itemView.post { loadVideoFrameThumbnail() }
-                                return true
-                            }
-                            override fun onResourceReady(
-                                resource: Bitmap,
-                                model: Any,
-                                target: com.bumptech.glide.request.target.Target<Bitmap>?,
-                                dataSource: com.bumptech.glide.load.DataSource,
-                                isFirstResource: Boolean
-                            ): Boolean {
-                                fitCover()
-                                return false
-                            }
-                        })
-                        .into(reelImageView)
-                } else {
-                    loadVideoFrameThumbnail()
+                        ?.takeIf { it.isNotBlank() }?.let { candidates += it to false }
+                    loadCoverFrom(candidates, 0) { loadVideoFrameThumbnail() }
                 }
 
                 if (isCurrent) {
@@ -1222,6 +1207,7 @@ class ReelAdapter(
             applyNormalResizeMode()
             playerView.alpha = 1f
             hideThumbnail()
+            if (usingLastFrame) LastFrame.clear()
         }
 
         /** URL this holder's clip is saved under in ClipSizeCache. */
@@ -1238,8 +1224,103 @@ class ReelAdapter(
          * that box, so the swap from cover to video changes nothing in size.
          */
         fun fitCoverNow() {
-            val shape = knownShape()
+            if (usingLastFrame) return
+            val shape = knownShape() ?: if (coverIsVideoFrame) coverShape() else null
             applyFixedWidth(reelImageView, shape)
+        }
+
+        /** The cover now showing is a frame of the video itself (same shape as the video). */
+        private var coverIsVideoFrame = false
+        /** The cover now showing is the exact last frame captured when the tab was left. */
+        private var usingLastFrame = false
+
+        private fun bunnyThumbOf(playback: String?): String? {
+            val clean = playback?.split(",")?.firstOrNull()?.trim()?.substringBefore("?") ?: return null
+            if (!clean.endsWith(".m3u8", ignoreCase = true) || !clean.startsWith("http")) return null
+            return clean.substringBeforeLast("/") + "/thumbnail.jpg"
+        }
+
+        /** Loads the first cover that works from [list]; all failed = a frame from the file. */
+        private fun loadCoverFrom(list: List<Pair<String, Boolean>>, i: Int, last: () -> Unit) {
+            val item = list.getOrNull(i)
+            if (item == null) { last(); return }
+            val key = sizeKey
+            Glide.with(itemView.context)
+                .asBitmap()
+                .load(item.first)
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .disallowHardwareConfig()
+                .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
+                    override fun onLoadFailed(
+                        e: com.bumptech.glide.load.engine.GlideException?,
+                        model: Any?,
+                        target: com.bumptech.glide.request.target.Target<Bitmap>,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        itemView.post { if (sizeKey == key) loadCoverFrom(list, i + 1, last) }
+                        return true
+                    }
+                    override fun onResourceReady(
+                        resource: Bitmap,
+                        model: Any,
+                        target: com.bumptech.glide.request.target.Target<Bitmap>?,
+                        dataSource: com.bumptech.glide.load.DataSource,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        coverIsVideoFrame = item.second
+                        if (item.second && resource.width > 0 && resource.height > 0 &&
+                            com.app.hihlo.utils.ClipSizeCache.get(itemView.context, key) == null
+                        ) {
+                            // A frame of the video: its size IS the video's shape.
+                            com.app.hihlo.utils.ClipSizeCache.put(itemView.context, key, resource.width.toFloat(), resource.height.toFloat())
+                        }
+                        fitCover()
+                        return false
+                    }
+                })
+                .into(reelImageView)
+        }
+
+        /**
+         * Shows the captured last frame exactly where it was on screen (same pixels, same
+         * place), like Instagram keeping the reel when you come back to the tab.
+         */
+        private fun showLastFrame(last: LastFrame) {
+            reelImageView.setPadding(0, 0, 0, 0)
+            reelImageView.scaleType = ImageView.ScaleType.MATRIX
+            val place = {
+                val m = android.graphics.Matrix()
+                val w = reelImageView.width
+                val h = reelImageView.height
+                if (w == last.cardW && h == last.cardH) {
+                    m.setScale(last.boxW / last.bitmap.width.toFloat(), last.boxH / last.bitmap.height.toFloat())
+                    m.postTranslate(last.boxX, last.boxY)
+                } else if (w > 0 && h > 0) {
+                    // Card changed size (should not happen): keep the box by the same rule.
+                    val s = minOf(w / last.boxW, h / last.boxH).coerceAtMost(1f)
+                    m.setScale(last.boxW * s / last.bitmap.width, last.boxH * s / last.bitmap.height)
+                    m.postTranslate((w - last.boxW * s) / 2f, (h - last.boxH * s) / 2f)
+                }
+                reelImageView.imageMatrix = m
+            }
+            if (reelImageView.width > 0) place() else reelImageView.doOnLayout { place() }
+        }
+
+        /**
+         * Tab left: keeps a copy of the frame on screen and where it sits in the card, so the
+         * card shows exactly that frame when the Clips page is opened again.
+         */
+        fun captureLastFrame() {
+            if (playerView.alpha < 1f || isRotated) return
+            val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return
+            if (tv.width <= 0 || tv.height <= 0) return
+            val bmp = try { tv.getBitmap(tv.width, tv.height) } catch (e: Exception) { null } ?: return
+            val a = IntArray(2); val b = IntArray(2)
+            tv.getLocationInWindow(a)
+            reelImageView.getLocationInWindow(b)
+            LastFrame.keep(LastFrame(sizeKey, bmp, (a[0] - b[0]).toFloat(), (a[1] - b[1]).toFloat(),
+                tv.width * tv.scaleX, tv.height * tv.scaleY, reelImageView.width, reelImageView.height))
+            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition last frame kept ${tv.width}x${tv.height}")
         }
 
         /** True for a video clip. Picture clips are their own cover and never wait. */

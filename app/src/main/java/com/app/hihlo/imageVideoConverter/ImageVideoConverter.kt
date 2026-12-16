@@ -2756,7 +2756,9 @@ class ImageVideoConverter : AppCompatActivity() {
         dialogView.findViewById<View>(R.id.previewBorder)?.let { border ->
             val fw = mediaContainer.width
             val fh = mediaContainer.height
-            val ratio = if (!isStory && !isVideoUpload() && fw > 0 && fh > 0) fw.toFloat() / fh else 9f / 16f
+            // Ajay 2026-12-16: EVERY video (Clip, Post video, Story) previews in a fixed 9:16
+            // frame, whatever its ratio; only post photos keep the post's own shape here.
+            val ratio = if (!isStory && !isVideoUpload() && !isVideoMedia && fw > 0 && fh > 0) fw.toFloat() / fh else 9f / 16f
             border.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     border.viewTreeObserver.removeOnPreDrawListener(this)
@@ -2810,8 +2812,12 @@ class ImageVideoConverter : AppCompatActivity() {
 
         // Cover: the current frame/photo with text and stickers baked in.
         val cover = buildStoryCover()
+        // Video: the whole edited frame sits inside the 9:16 card (fitCenter, black around a
+        // post video's 16:9 / 1:1 / 4:5 shape); a 9:16 frame fills it exactly as before.
+        if (isVideoMedia) ivImage.scaleType = ImageView.ScaleType.FIT_CENTER
         if (cover != null) ivImage.setImageBitmap(cover) else originalVideoUri?.let {
-            Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
+            if (isVideoMedia) Glide.with(this).asBitmap().load(it).fitCenter().into(ivImage)
+            else Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
         }
 
         // Video (reel): keep "Edit cover" from the old Video caption page.
@@ -2844,8 +2850,13 @@ class ImageVideoConverter : AppCompatActivity() {
                 liveFrame.layoutParams = FrameLayout.LayoutParams(fw, fh)
                 liveFrame.pivotX = 0f
                 liveFrame.pivotY = 0f
-                liveFrame.scaleX = previewCard.width / fw.toFloat()
-                liveFrame.scaleY = previewCard.height / fh.toFloat()
+                // One scale for both sides, centred: the edited frame keeps its shape inside
+                // the fixed 9:16 card (a post video's 16:9 frame is no longer stretched).
+                val s = minOf(previewCard.width / fw.toFloat(), previewCard.height / fh.toFloat())
+                liveFrame.scaleX = s
+                liveFrame.scaleY = s
+                liveFrame.translationX = (previewCard.width - fw * s) / 2f
+                liveFrame.translationY = (previewCard.height - fh * s) / 2f
                 storyPlayerView.scaleX = currentVideoScale
                 storyPlayerView.scaleY = currentVideoScale
                 storyPlayerView.translationX = videoTransX

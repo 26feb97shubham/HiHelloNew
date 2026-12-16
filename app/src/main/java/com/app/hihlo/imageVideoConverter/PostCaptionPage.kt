@@ -11,6 +11,8 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.FrameLayout
+import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
@@ -150,6 +152,21 @@ class PostCaptionPage private constructor(
     /** Card height in px once the pager has its size (-1 = fill the pager). */
     private var cardHeightPx = -1
 
+    /** Card width in px once the pager has its size (-1 = not known yet). */
+    private var cardWidthPx = -1
+
+    /**
+     * Ajay 2026-12-16: a single video always previews in a FIXED 9:16 frame, whatever the
+     * video's own ratio; the video sits inside it in the shape it will be posted in.
+     */
+    private val singleVideo: Boolean by lazy { items.singleOrNull()?.isVideo == true }
+
+    /** Shape the single video is posted in: the editor frame, else the clip's own ratio. */
+    private val singleVideoShape: Float by lazy {
+        (if (ratio > 0f) ratio else items.singleOrNull()?.let { mediaRatio(it) })
+            ?.takeIf { it > 0f } ?: (9f / 16f)
+    }
+
     private fun setupPager(startIndex: Int) {
         val dm = activity.resources.displayMetrics
         val gap = (12 * dm.uiDensity).toInt()
@@ -194,6 +211,7 @@ class PostCaptionPage private constructor(
         val sidePad = ((screenW - cardW) / 2f).toInt().coerceAtLeast(0)
         (pager.getChildAt(0) as? RecyclerView)?.setPadding(sidePad, 0, sidePad, 0)
         cardHeightPx = cardH.toInt()
+        cardWidthPx = cardW.toInt()
         // Ajay design 2026-12-12: one fixed preview area (the height of a full-width 4:3
         // card). Every ratio sits centred in it: wide ones (16:9) full width, tall ones
         // (4:5, 3:4, 5:7, 1:1) full area height. Caption always starts at the same place.
@@ -242,6 +260,8 @@ class PostCaptionPage private constructor(
     private val singleRatio: Float by lazy {
         // A video here is still the picked (uncropped) clip; its post shape is the ratio
         // chosen in the editor (Ajay 2026-12-12: video must look exactly like photos).
+        // Ajay 2026-12-16: one video = fixed 9:16 card (the video's shape sits inside it).
+        if (singleVideo) return@lazy 9f / 16f
         items.singleOrNull()?.let { if (it.isVideo && ratio > 0f) ratio else mediaRatio(it) }
             ?.takeIf { it > 0f } ?: (if (ratio > 0f) ratio else 1f)
     }
@@ -338,6 +358,7 @@ class PostCaptionPage private constructor(
             } else {
                 Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
             }
+            fitSingleVideoBox(holder)
             holder.image.visibility = View.VISIBLE
             holder.playerView.visibility = View.GONE
             holder.playerView.player = null
@@ -364,6 +385,33 @@ class PostCaptionPage private constructor(
 
         override fun onViewRecycled(holder: MediaHolder) {
             if (holder.playerView.player != null) holder.playerView.player = null
+        }
+    }
+
+    /**
+     * Single video: the 9:16 card stays black and the video (cover + player) gets a centred
+     * box in the shape it is posted in, fitted whole: a 16:9 video full width with black above
+     * and below, a 1:1 / 4:5 one full width, a 9:16 one fills the card. Size is set before the
+     * first draw from the known card size, so nothing jumps.
+     */
+    private fun fitSingleVideoBox(holder: MediaHolder) {
+        if (!singleVideo || cardWidthPx <= 0 || cardHeightPx <= 0) return
+        val pad = activity.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
+        val innerW = (cardWidthPx - 2 * pad).toFloat()
+        val innerH = (cardHeightPx - 2 * pad).toFloat()
+        if (innerW <= 0f || innerH <= 0f) return
+        val shape = singleVideoShape
+        var w = innerW
+        var h = w / shape
+        if (h > innerH) {
+            h = innerH
+            w = h * shape
+        }
+        for (v in listOf<View>(holder.image, holder.playerView)) {
+            val lp = v.layoutParams as? FrameLayout.LayoutParams ?: continue
+            if (lp.width != w.toInt() || lp.height != h.toInt() || lp.gravity != Gravity.CENTER) {
+                v.layoutParams = FrameLayout.LayoutParams(w.toInt(), h.toInt(), Gravity.CENTER)
+            }
         }
     }
 

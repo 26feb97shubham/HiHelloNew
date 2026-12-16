@@ -214,7 +214,10 @@ class ReelAdapter(
                     refitRotatedBox()
                 }
                 if (videoSize.width > 0 && videoSize.height > 0) {
-                    applyFixedWidth(reelImageView)
+                    currentVideoShape()?.let {
+                        com.app.hihlo.utils.ClipSizeCache.put(itemView.context, sizeKey, it.first, it.second)
+                    }
+                    fitCoverNow()
                 }
                 applyCornerRadiusToViewHolder(this@ReelViewHolder)
             }
@@ -257,6 +260,7 @@ class ReelAdapter(
 
         @OptIn(UnstableApi::class)
         fun bind(reel: Reel, isCurrent: Boolean, adapter_position: Int) {
+            sizeKey = reel.playback_url?.takeIf { it.isNotBlank() } ?: reel.assetUrl
             //RTVariable.REELS_POSITION = adapterPosition
             if (from=="profile"){
 //                addReelButton.alpha = 0.5f
@@ -1161,7 +1165,7 @@ class ReelAdapter(
             // (it may still hold the previous clip's), go by the cover picture's shape, so
             // the first frame already sits in its posted size and never shrinks after.
             val shape = (if (ownSizeKnown) currentVideoShape() else null)
-                ?: coverShape() ?: currentVideoShape() ?: return zoom
+                ?: savedVideoShape() ?: coverShape() ?: currentVideoShape() ?: return zoom
             val w = cardReelContainer.width
             val h = cardReelContainer.height
             if (w <= 0 || h <= 0 || shape.second <= 0f) return zoom
@@ -1174,7 +1178,7 @@ class ReelAdapter(
          * set the video to the same size before its first frame (no jump on open).
          */
         fun fitCover() {
-            applyFixedWidth(reelImageView)
+            fitCoverNow()
             // Posted: Glide sets the drawable only after its listener returns.
             reelImageView.post {
                 if (bindingAdapterPosition == currentPlayingPosition) applyNormalResizeMode()
@@ -1216,6 +1220,24 @@ class ReelAdapter(
             applyNormalResizeMode()
             playerView.alpha = 1f
             hideThumbnail()
+        }
+
+        /** URL this holder's clip is saved under in ClipSizeCache. */
+        private var sizeKey: String? = null
+
+        /** The clip's own picture shape, as saved the first time it played (null = never played). */
+        private fun savedVideoShape(): Pair<Float, Float>? =
+            com.app.hihlo.utils.ClipSizeCache.get(itemView.context, sizeKey)
+
+        /**
+         * Ajay 2026-12-16 recording: the cover of an old 16:9 clip is a 9:16 picture, so it
+         * filled the whole card and then the video faded in smaller. The cover is now drawn in
+         * the box the VIDEO will use (its own shape, by the same fill/whole rule), cropped to
+         * that box, so the swap from cover to video changes nothing in size.
+         */
+        fun fitCoverNow() {
+            val shape = (if (ownSizeKnown) currentVideoShape() else null) ?: savedVideoShape()
+            applyFixedWidth(reelImageView, shape)
         }
 
         /** Shape of the loaded cover picture, or null while it is not loaded. */
@@ -1373,7 +1395,7 @@ class ReelAdapter(
             // The cover isn't turned with the video; don't lay it over a rotated clip.
             if (isRotated) return
             reelImageView.animate().cancel()
-            applyFixedWidth(reelImageView)
+            fitCoverNow()
             reelImageView.alpha = 1f
             reelImageView.isVisible = true
         }
@@ -1827,9 +1849,63 @@ class ReelAdapter(
             return r in 0.85f..1.18f
         }
 
-        fun applyFixedWidth(imageView: ImageView) {
+        /**
+         * [videoShape] = the clip's own picture shape when known: the cover is then drawn only
+         * inside the box the video will use (padding + cropToPadding), filling that box.
+         */
+        fun applyFixedWidth(imageView: ImageView, videoShape: Pair<Float, Float>? = null) {
             imageView.post {
                 val d = imageView.drawable ?: return@post
+                val fullW = imageView.width
+                val fullH = imageView.height
+                if (fullW > 0 && fullH > 0) {
+                    var padX = 0
+                    var padY = 0
+                    if (videoShape != null && videoShape.first > 0f && videoShape.second > 0f &&
+                        !fillsCard(videoShape.first, videoShape.second, fullW.toFloat(), fullH.toFloat())
+                    ) {
+                        // Same box AspectRatioFrameLayout FIT gives the video.
+                        val s = minOf(fullW / videoShape.first, fullH / videoShape.second)
+                        padX = ((fullW - videoShape.first * s) / 2f).toInt().coerceAtLeast(0)
+                        padY = ((fullH - videoShape.second * s) / 2f).toInt().coerceAtLeast(0)
+                    }
+                    if (imageView.paddingLeft != padX || imageView.paddingTop != padY ||
+                        imageView.paddingRight != padX || imageView.paddingBottom != padY
+                    ) {
+                        imageView.setPadding(padX, padY, padX, padY)
+                    }
+                    imageView.cropToPadding = true
+                    if (videoShape != null && (padX > 0 || padY > 0)) {
+                        // Fill the video's box (crop the cover to it).
+                        val vw = fullW - 2 * padX
+                        val vh = fullH - 2 * padY
+                        val dw = d.intrinsicWidth
+                        val dh = d.intrinsicHeight
+                        if (dw > 0 && dh > 0 && vw > 0 && vh > 0) {
+                            val sc = maxOf(vw.toFloat() / dw, vh.toFloat() / dh)
+                            imageView.scaleType = ImageView.ScaleType.MATRIX
+                            val m = android.graphics.Matrix()
+                            m.setScale(sc, sc)
+                            m.postTranslate(padX + (vw - dw * sc) * 0.5f, padY + (vh - dh * sc) * 0.5f)
+                            imageView.imageMatrix = m
+                            return@post
+                        }
+                    }
+                    if (videoShape != null) {
+                        // Screen-shaped video: it fills the card, so the cover fills it too.
+                        val dw = d.intrinsicWidth
+                        val dh = d.intrinsicHeight
+                        if (dw > 0 && dh > 0) {
+                            val sc = maxOf(fullW.toFloat() / dw, fullH.toFloat() / dh)
+                            imageView.scaleType = ImageView.ScaleType.MATRIX
+                            val m = android.graphics.Matrix()
+                            m.setScale(sc, sc)
+                            m.postTranslate((fullW - dw * sc) * 0.5f, (fullH - dh * sc) * 0.5f)
+                            imageView.imageMatrix = m
+                            return@post
+                        }
+                    }
+                }
                 val dwidth = d.intrinsicWidth
                 val dheight = d.intrinsicHeight
                 val vwidth = imageView.width - imageView.paddingLeft - imageView.paddingRight

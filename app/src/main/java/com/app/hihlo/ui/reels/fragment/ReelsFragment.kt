@@ -473,8 +473,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 holder.playerView.isVisible = true
                 holder.playerView.alpha = 0f
                 holder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 holder.attachPlayer()
+                // Posted size from the first frame (cover shape until the video reports its own).
+                holder.applyNormalResizeMode()
                 adapter.applyCornerRadiusToViewHolder(holder)
                 holder.updateMuteIcon()
                 holder.updateProgress(0f)
@@ -1127,8 +1128,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     newHolder.playerView.isVisible = true
                     newHolder.playerView.alpha = 0f
                     newHolder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    newHolder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     newHolder.attachPlayer()
+                    // Posted size from the first frame (cover shape until the video reports its own).
+                    newHolder.applyNormalResizeMode()
                     adapter.applyCornerRadiusToViewHolder(newHolder)
                     newHolder.updateMuteIcon()
                     newHolder.updateProgress(0f)
@@ -1142,8 +1144,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                             h.playerView.isVisible = true
                             h.playerView.alpha = 0f
                             h.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                            h.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                             h.attachPlayer()
+                            // Posted size from the first frame (cover shape until the video reports its own).
+                            h.applyNormalResizeMode()
                             adapter.applyCornerRadiusToViewHolder(h)
                             h.updateMuteIcon()
                             h.updateProgress(0f)
@@ -1696,8 +1699,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                                             holder.playerView.isVisible = true
                                             holder.playerView.alpha = 0f
                                             holder.playerView.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                            holder.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                             holder.attachPlayer()
+                                            // Posted size from the first frame (cover shape until the video reports its own).
+                                            holder.applyNormalResizeMode()
                                             adapter.applyCornerRadiusToViewHolder(holder)
                                             holder.updateMuteIcon()
                                             holder.updateProgress(0f)

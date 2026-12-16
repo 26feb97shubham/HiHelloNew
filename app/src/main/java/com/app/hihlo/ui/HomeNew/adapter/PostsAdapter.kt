@@ -1013,6 +1013,9 @@ class PostsAdapter(
                 p.pause()
                 p.removeListener(playerListener)
             }
+            // Ajay 2026-12-16 (no fluctuation): keep the last frame on screen while the
+            // player is taken away, so leaving Home never flashes the video box black.
+            binding.postVideo.setKeepContentOnPlayerReset(true)
             binding.postVideo.player = null
             FeedPlayer.owner = null
             if (currentViewHolder === this) currentViewHolder = null
@@ -1036,6 +1039,9 @@ class PostsAdapter(
                 p.removeListener(playerListener)
             }
             FeedPlayer.resetActive()
+            // Ajay 2026-12-16 (no fluctuation): keep the last frame on screen while the
+            // player is taken away, so leaving Home never flashes the video box black.
+            binding.postVideo.setKeepContentOnPlayerReset(true)
             binding.postVideo.player = null
             FeedPlayer.owner = null
             if (currentViewHolder === this) currentViewHolder = null

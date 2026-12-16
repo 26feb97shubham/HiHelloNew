@@ -198,6 +198,8 @@ class ReelAdapter(
         private val playerListener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (bindingAdapterPosition != currentPlayingPosition) return
+                // The shared player now reports THIS clip's own size.
+                if (videoSize.width > 0 && videoSize.height > 0) ownSizeKnown = true
                 playerView.resizeMode = if (isRotated) {
                     androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 } else {
@@ -531,7 +533,7 @@ class ReelAdapter(
                     .listener(object : com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> {
                         override fun onLoadFailed(e: com.bumptech.glide.load.engine.GlideException?, model: Any?, target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>, isFirstResource: Boolean): Boolean = false
                         override fun onResourceReady(resource: android.graphics.drawable.Drawable, model: Any, target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>?, dataSource: com.bumptech.glide.load.DataSource, isFirstResource: Boolean): Boolean {
-                            applyFixedWidth(reelImageView)
+                            fitCover()
                             return false
                         }
                     })
@@ -572,7 +574,7 @@ class ReelAdapter(
                                         .listener(object : com.bumptech.glide.request.RequestListener<Bitmap> {
                                             override fun onLoadFailed(e2: com.bumptech.glide.load.engine.GlideException?, m2: Any?, t2: com.bumptech.glide.request.target.Target<Bitmap>, f2: Boolean): Boolean = false
                                             override fun onResourceReady(res: Bitmap, m2: Any, t2: com.bumptech.glide.request.target.Target<Bitmap>?, d2: com.bumptech.glide.load.DataSource, f2: Boolean): Boolean {
-                                                applyFixedWidth(reelImageView)
+                                                fitCover()
                                                 return false
                                             }
                                         })
@@ -587,7 +589,7 @@ class ReelAdapter(
                                 dataSource: com.bumptech.glide.load.DataSource,
                                 isFirstResource: Boolean
                             ): Boolean {
-                                applyFixedWidth(reelImageView)
+                                fitCover()
                                 return false
                             }
                         })
@@ -622,7 +624,7 @@ class ReelAdapter(
                                 dataSource: com.bumptech.glide.load.DataSource,
                                 isFirstResource: Boolean
                             ): Boolean {
-                                applyFixedWidth(reelImageView)
+                                fitCover()
                                 return false
                             }
                         })
@@ -1159,12 +1161,38 @@ class ReelAdapter(
             if (currentResizeMode != zoom) return currentResizeMode
             // The shared player's shape belongs to the clip that is playing only.
             if (bindingAdapterPosition != currentPlayingPosition) return zoom
-            val shape = currentVideoShape() ?: return zoom
+            // Ajay 2026-12-16 (no fluctuation): until the player reports this clip's own size
+            // (it may still hold the previous clip's), go by the cover picture's shape, so
+            // the first frame already sits in its posted size and never shrinks after.
+            val shape = (if (ownSizeKnown) currentVideoShape() else null)
+                ?: coverShape() ?: currentVideoShape() ?: return zoom
             val w = cardReelContainer.width
             val h = cardReelContainer.height
             if (w <= 0 || h <= 0 || shape.second <= 0f) return zoom
-            val r = (shape.first / shape.second) / (w.toFloat() / h)
-            return if (r in 0.85f..1.18f) zoom else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+            return if (fillsCard(shape.first, shape.second, w.toFloat(), h.toFloat())) zoom
+            else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+
+        /**
+         * Cover picture loaded: size it by the clip rule and, for the clip that is starting,
+         * set the video to the same size before its first frame (no jump on open).
+         */
+        fun fitCover() {
+            applyFixedWidth(reelImageView)
+            // Posted: Glide sets the drawable only after its listener returns.
+            reelImageView.post {
+                if (bindingAdapterPosition == currentPlayingPosition) applyNormalResizeMode()
+            }
+        }
+
+        /** True once the shared player has reported this clip's own size (reset on attach). */
+        private var ownSizeKnown = false
+
+        /** Shape of the loaded cover picture, or null while it is not loaded. */
+        private fun coverShape(): Pair<Float, Float>? {
+            val d = reelImageView.drawable ?: return null
+            if (d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return null
+            return d.intrinsicWidth.toFloat() to d.intrinsicHeight.toFloat()
         }
 
         /** Applies [normalResizeMode] unless the clip is turned (turned = always FIT). */
@@ -1261,6 +1289,7 @@ class ReelAdapter(
         }
 
         fun attachPlayer() {
+            ownSizeKnown = false
             playerView.player = exoPlayer
             exoPlayer.removeListener(playerListener)
             exoPlayer.addListener(playerListener)
@@ -1733,6 +1762,13 @@ class ReelAdapter(
         /** Largest pinch zoom on a Clip. */
         private const val MAX_ZOOM = 4f
 
+        /** A picture within 15% of the card's own shape fills it; any other shape is shown whole. */
+        fun fillsCard(srcW: Float, srcH: Float, cardW: Float, cardH: Float): Boolean {
+            if (srcW <= 0f || srcH <= 0f || cardW <= 0f || cardH <= 0f) return true
+            val r = (srcW / srcH) / (cardW / cardH)
+            return r in 0.85f..1.18f
+        }
+
         fun applyFixedWidth(imageView: ImageView) {
             imageView.post {
                 val d = imageView.drawable ?: return@post
@@ -1742,10 +1778,14 @@ class ReelAdapter(
                 val vheight = imageView.height - imageView.paddingTop - imageView.paddingBottom
                 if (dwidth <= 0 || dheight <= 0 || vwidth <= 0 || vheight <= 0) return@post
 
-                // Zoom to fill container (exact match for PlayerView RESIZE_MODE_ZOOM)
+                // Same rule as the video (normalResizeMode): a screen-shaped cover fills the card
+                // (RESIZE_MODE_ZOOM), any other shape is shown whole (RESIZE_MODE_FIT). It used
+                // to always fill, so a 16:9 clip opened zoomed in and then shrank when the
+                // video started (Ajay 2026-12-16, "shuru mein badi, phir chhoti").
                 val scaleX = vwidth.toFloat() / dwidth.toFloat()
                 val scaleY = vheight.toFloat() / dheight.toFloat()
-                val scale = maxOf(scaleX, scaleY)
+                val fill = fillsCard(dwidth.toFloat(), dheight.toFloat(), vwidth.toFloat(), vheight.toFloat())
+                val scale = if (fill) maxOf(scaleX, scaleY) else minOf(scaleX, scaleY)
                 val dx = imageView.paddingLeft + (vwidth - dwidth * scale) * 0.5f
                 val dy = imageView.paddingTop + (vheight - dheight * scale) * 0.5f
 

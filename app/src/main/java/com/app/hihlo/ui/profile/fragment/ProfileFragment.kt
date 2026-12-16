@@ -151,12 +151,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             binding.viewPager.post {
                 when (UserPreference.selectedMediaToUpload) {
                     "post" -> {
-                        binding.viewPager.currentItem = 0
+                        binding.viewPager.setCurrentItem(0, false)
                         updateTabIndicators(0)
                         UserPreference.selectedMediaToUpload = ""
                     }
                     "reel" -> {
-                        binding.viewPager.currentItem = 1
+                        binding.viewPager.setCurrentItem(1, false)
                         updateTabIndicators(1)
                         UserPreference.selectedMediaToUpload = ""
                     }
@@ -1415,11 +1415,14 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         applyCover(userDetails)
         applyPendingProfileTab()
 
-        lifecycleScope.launch {
-            delay(300)
-            if (UserPreference.navigatedToMyProfile) {
+        // Ajay 2026-12-16 (no fluctuation): open straight on Clips, no 300 ms wait and no
+        // slide from Posts, so the page never jumps after it appears.
+        if (UserPreference.navigatedToMyProfile) {
+            binding.viewPager.post {
+                if (!isAdded || _binding == null) return@post
+                if (!UserPreference.navigatedToMyProfile) return@post
                 UserPreference.navigatedToMyProfile = false
-                binding.viewPager.currentItem = 1
+                binding.viewPager.setCurrentItem(1, false)
                 updateTabIndicators(1)
             }
         }
@@ -1428,16 +1431,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun setTabsClick() {
         binding.apply {
-            gallery.setOnClickListener {
-                if (viewPager.currentItem != 0) {
-                    viewPager.currentItem = 0
-                }
-            }
-            openReel.setOnClickListener {
-                if (viewPager.currentItem != 1) {
-                    viewPager.currentItem = 1
-                }
-            }
+            gallery.setOnClickListener { goToProfileTab(0) }
+            openReel.setOnClickListener { goToProfileTab(1) }
             addReel.setOnClickListener {
                 selectedBottomSheetType = "profile"
                 openUploadBottomSheet()
@@ -2330,6 +2325,18 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
              }*/
 
 
+    /**
+     * Tab tap (Ajay 2026-12-16, no fluctuation): slide only to the next tab. A tab two or
+     * three away opens straight away; sliding there flashed the pages in between (e.g. Posts
+     * to Reposts showed the Clips grid for a moment).
+     */
+    private fun goToProfileTab(target: Int) {
+        val pager = binding.viewPager
+        val current = pager.currentItem
+        if (current == target) return
+        pager.setCurrentItem(target, Math.abs(target - current) == 1)
+    }
+
     /** Shows the tab the Settings drawer asked for (own profile only), once the pager is ready. */
     private fun applyPendingProfileTab() {
         val tab = UserPreference.pendingProfileTab
@@ -2508,13 +2515,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         applyCover()
         // Reposts: page 2 (Ajay 2026-12-14). No reposts list API yet, so it shows its empty state.
         binding.repostTab.setOnClickListener {
-            val pager = binding.viewPager
-            if ((pager.adapter?.itemCount ?: 0) > 2 && pager.currentItem != 2) pager.currentItem = 2
+            if ((binding.viewPager.adapter?.itemCount ?: 0) > 2) goToProfileTab(2)
         }
         // Saved: your own saved posts (page 3 of the pager, own profile only).
         binding.savedTab.setOnClickListener {
-            val pager = binding.viewPager
-            if ((pager.adapter?.itemCount ?: 0) > 3 && pager.currentItem != 3) pager.currentItem = 3
+            if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
         }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 

@@ -15,8 +15,8 @@
 
         <ImageView
             android:id="@+id/pbIcon"
-            android:layout_width="@dimen/_10sdp"
-            android:layout_height="@dimen/_10sdp"
+            android:layout_width="@dimen/_12sdp"
+            android:layout_height="@dimen/_12sdp"
             android:layout_gravity="center"
             android:importantForAccessibility="no" />
     </FrameLayout>
@@ -33,11 +33,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/app_font_semibold"
+            android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/white"
-            android:textSize="14.5sp" />
+            android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/pbSub"
@@ -49,12 +49,12 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#9A9AA0"
-            android:textSize="12sp" />
+            android:textSize="9.5sp" />
     </LinearLayout>
 
     <ImageView
-        android:layout_width="@dimen/_9sdp"
-        android:layout_height="@dimen/_9sdp"
+        android:layout_width="@dimen/_10sdp"
+        android:layout_height="@dimen/_10sdp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_pm_tick" />
 </LinearLayout>

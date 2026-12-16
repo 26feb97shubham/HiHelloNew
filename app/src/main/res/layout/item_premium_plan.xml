@@ -22,7 +22,7 @@
             android:fontFamily="@font/app_font_medium"
             android:includeFontPadding="false"
             android:textColor="#DADADF"
-            android:textSize="14sp" />
+            android:textSize="10.5sp" />
 
         <TextView
             android:id="@+id/ppPrice"
@@ -32,7 +32,7 @@
             android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:textColor="@color/white"
-            android:textSize="22sp" />
+            android:textSize="17.5sp" />
 
         <TextView
             android:id="@+id/ppPerMonth"
@@ -42,7 +42,7 @@
             android:fontFamily="@font/app_font_regular"
             android:includeFontPadding="false"
             android:textColor="#9A9AA0"
-            android:textSize="12sp" />
+            android:textSize="9sp" />
     </LinearLayout>
 
     <ImageView
@@ -50,7 +50,7 @@
         android:layout_width="@dimen/_9sdp"
         android:layout_height="@dimen/_9sdp"
         android:layout_gravity="top|end"
-        android:layout_marginTop="@dimen/_4sdp"
+        android:layout_marginTop="@dimen/_9sdp"
         android:layout_marginEnd="@dimen/_4sdp"
         android:importantForAccessibility="no"
         android:visibility="invisible" />
@@ -65,6 +65,6 @@
         android:includeFontPadding="false"
         android:paddingHorizontal="@dimen/_4sdp"
         android:textColor="@color/white"
-        android:textSize="10sp"
+        android:textSize="8sp"
         android:visibility="invisible" />
 </FrameLayout>

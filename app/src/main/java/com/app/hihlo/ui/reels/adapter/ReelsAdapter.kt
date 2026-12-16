@@ -741,7 +741,10 @@ class ReelAdapter(
             reelProgressBar.animate().cancel()
             shadowLayerLayout.animate().cancel()
 
+            controlsShown = visible
+            if (!visible) rotateButton.visibility = View.GONE
             if (visible) {
+                updateRotateButton()
                 userDetailsLayout.visibility = View.VISIBLE
                 sideOptionsRecycler.visibility = View.VISIBLE
                 sideOptions.visibility = View.VISIBLE
@@ -891,6 +894,20 @@ class ReelAdapter(
         fun showPausedUi(show: Boolean) {
             if (show) updateMuteIcon()
             pausedOverlay.isVisible = show
+            updateRotateButton()
+        }
+
+        /** False while the Clip controls are hidden (setControlsVisibility(false)). */
+        private var controlsShown = true
+
+        /**
+         * Ajay 2026-12-16: the rotate button sits at the bottom left. Upright clip = expand
+         * arrows, only with the paused controls. Turned clip = collapse arrows in the same place,
+         * always showing, and a tap brings the normal Clip back.
+         */
+        private fun updateRotateButton() {
+            rotateButton.setImageResource(if (isRotated) R.drawable.ic_clip_collapse else R.drawable.ic_clip_expand)
+            rotateButton.isVisible = controlsShown && (isRotated || pausedOverlay.isVisible)
         }
 
         private fun speakerIcon(isMuted: Boolean): Int =
@@ -903,6 +920,7 @@ class ReelAdapter(
          */
         fun setRotated(rotated: Boolean) {
             setRotatedInternal(rotated, animated = false)
+            updateRotateButton()
         }
 
         /**
@@ -913,7 +931,10 @@ class ReelAdapter(
          * at the size it had before rotating (zoom was not reset, and resize mode was applied
          * before the new box was measured).
          */
-        fun toggleRotation() = setRotatedInternal(!isRotated, animated = true)
+        fun toggleRotation() {
+            setRotatedInternal(!isRotated, animated = true)
+            updateRotateButton()
+        }
 
         private fun setRotatedInternal(rotated: Boolean, animated: Boolean) {
             resetZoom(animated = false)

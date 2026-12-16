@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Dark round gradient behind the Clip paused-state rotate, play and speaker buttons.
-     Darker than before (Ajay 2026-12-09) so they read on bright videos. -->
+     Darker again (Ajay 2026-12-16, one step up from 2026-12-09) so they read on bright videos. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <gradient
-        android:centerColor="#8C000000"
-        android:endColor="#66000000"
+        android:centerColor="#A6000000"
+        android:endColor="#80000000"
         android:gradientRadius="50%p"
-        android:startColor="#A6000000"
+        android:startColor="#BF000000"
         android:type="radial" />
 </shape>

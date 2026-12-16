@@ -123,7 +123,11 @@ class ReelAdapter(
         fun showLoader() {
             if (loader.visibility == View.VISIBLE) return
             loader.removeCallbacks(showLoaderRunnable)
-            loader.postDelayed(showLoaderRunnable, LOADER_DELAY_MS)
+            // Ajay 2026-12-16 (c198: "blink ki jagah progress bar"): while a still picture of the
+            // clip is on the card (kept frame / first-frame poster / cover), nothing is shown
+            // over it, like Instagram; the spinner only appears after a long real stall.
+            val pictureShown = reelImageView.isVisible && reelImageView.alpha > 0f && reelImageView.drawable != null
+            loader.postDelayed(showLoaderRunnable, if (pictureShown) LOADER_DELAY_OVER_PICTURE_MS else LOADER_DELAY_MS)
         }
 
         fun hideLoader() {
@@ -2153,6 +2157,8 @@ class ReelAdapter(
     companion object {
         /** Buffering shorter than this shows only the thumbnail, no spinner. */
         private const val LOADER_DELAY_MS = 800L
+        /** Same, while a still picture of the clip is showing (only a real, long stall). */
+        private const val LOADER_DELAY_OVER_PICTURE_MS = 2500L
         /** Largest pinch zoom on a Clip. */
         private const val MAX_ZOOM = 4f
 

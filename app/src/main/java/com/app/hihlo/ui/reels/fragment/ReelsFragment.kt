@@ -761,7 +761,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 holder?.onFirstFrameRendered()
                 startProgressUpdates()
                 // Current clip is on screen: now prepare the next clip's first frame.
-                binding.viewPager.post { makeNextPoster(binding.viewPager.currentItem + 1) }
+                binding.viewPager.postDelayed({ if (_binding != null) makeNextPoster(binding.viewPager.currentItem + 1) }, 700)
             }
         })
     }
@@ -2529,8 +2529,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         if (url.isBlank()) return
         stopPoster()
         val ctx = context ?: return
+        // Tiny buffer: the poster needs only the first frame. It must not pull seconds of the
+        // next clip while the current one is still loading (that slowed the current clip).
         val p = posterPlayer ?: ExoPlayer.Builder(ctx)
-            .setLoadControl(com.app.hihlo.utils.MediaStreaming.chunkedLoadControl())
+            .setLoadControl(
+                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(500, 1000, 250, 250)
+                    .build()
+            )
             .setBandwidthMeter(com.app.hihlo.utils.MediaStreaming.bandwidthMeter(ctx))
             .build().also { posterPlayer = it }
         p.volume = 0f

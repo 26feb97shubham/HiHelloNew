@@ -144,6 +144,33 @@ class ImageVideoConverter : AppCompatActivity() {
      */
     private val isClipVideo: Boolean
         get() = isVideoMedia && !isStory && !isPostVideo && isVideoUpload()
+
+    /**
+     * Clip and Story videos (Ajay 2026-12-16, second note): uploaded in the video's OWN ratio,
+     * never inside a fixed 9:16 box with black bars, so the feed / Clips show it in that ratio
+     * and rotate works. What is uploaded = the part of the 9:16 frame the video covers
+     * ([visibleVideoRect]): the whole video when it is as wide as the frame (16:9 stays 16:9,
+     * 1:1 stays 1:1), or the zoomed part when the user pinches in. The caption page card takes
+     * the same ratio.
+     */
+    private val ownRatioVideo: Boolean
+        get() = isVideoMedia && !isPostVideo && (isStory || isVideoUpload())
+
+    /** Part of the 9:16 frame (mediaContainer px) the video covers on screen; null if unknown. */
+    private fun visibleVideoRect(): RectF? {
+        val cw = mediaContainer.width.toFloat()
+        val ch = mediaContainer.height.toFloat()
+        if (cw <= 0f || ch <= 0f || videoContentW <= 1f || videoContentH <= 1f) return null
+        val vw = videoContentW * currentVideoScale
+        val vh = videoContentH * currentVideoScale
+        val cx = cw / 2f + videoTransX
+        val cy = ch / 2f + videoTransY
+        val r = RectF(
+            maxOf(0f, cx - vw / 2f), maxOf(0f, cy - vh / 2f),
+            minOf(cw, cx + vw / 2f), minOf(ch, cy + vh / 2f)
+        )
+        return if (r.width() >= 2f && r.height() >= 2f) r else null
+    }
     private var drawView: StoryDrawView? = null
     private var moreToolsOpen = false
 
@@ -636,7 +663,7 @@ class ImageVideoConverter : AppCompatActivity() {
                             // Every video fills the 9:16 frame (Ajay), no black bars.
                             // Clip (Ajay 2026-12-16): starts as wide as the frame, whole video
                             // seen, black above / below; pinch in to fill.
-                            currentVideoScale = if (isClipVideo) fitWidthScale else fillScale
+                            currentVideoScale = if (ownRatioVideo) fitWidthScale else fillScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -1225,10 +1252,11 @@ class ImageVideoConverter : AppCompatActivity() {
                     // always fills the 9:16 frame; the overflow is cropped, no black bars.
                     // Clip (Ajay 2026-12-16): the Trim page shows the video in its own size
                     // (no zoom); the adjust page starts as wide as the 9:16 frame.
-                    val keepClipPlace = isClipVideo && currentStep != MediaStep.TRIM && cropVideoScale > 0f
+                    // Story video (own ratio): starts as wide as the frame too, whole video seen.
+                    val keepClipPlace = ownRatioVideo && currentStep != MediaStep.TRIM && cropVideoScale > 0f
                     currentVideoScale = when {
-                        !isClipVideo -> fillScale
-                        currentStep == MediaStep.TRIM -> 1f
+                        !ownRatioVideo -> fillScale
+                        isClipVideo && currentStep == MediaStep.TRIM -> 1f
                         keepClipPlace -> cropVideoScale
                         else -> fitWidthScale
                     }
@@ -2756,7 +2784,13 @@ class ImageVideoConverter : AppCompatActivity() {
         dialogView.findViewById<View>(R.id.previewBorder)?.let { border ->
             val fw = mediaContainer.width
             val fh = mediaContainer.height
-            val ratio = if (!isStory && !isVideoUpload() && fw > 0 && fh > 0) fw.toFloat() / fh else 9f / 16f
+            val ownRect = if (ownRatioVideo) visibleVideoRect() else null
+            val ratio = when {
+                // Clip / Story video (Ajay 2026-12-16): the card has the video's own ratio.
+                ownRect != null -> ownRect.width() / ownRect.height()
+                !isStory && !isVideoUpload() && fw > 0 && fh > 0 -> fw.toFloat() / fh
+                else -> 9f / 16f
+            }
             border.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     border.viewTreeObserver.removeOnPreDrawListener(this)
@@ -2844,8 +2878,13 @@ class ImageVideoConverter : AppCompatActivity() {
                 liveFrame.layoutParams = FrameLayout.LayoutParams(fw, fh)
                 liveFrame.pivotX = 0f
                 liveFrame.pivotY = 0f
-                liveFrame.scaleX = previewCard.width / fw.toFloat()
-                liveFrame.scaleY = previewCard.height / fh.toFloat()
+                // Clip / Story: the card shows only the uploaded part (video's own ratio).
+                val shown = (if (ownRatioVideo) visibleVideoRect() else null)
+                    ?: RectF(0f, 0f, fw.toFloat(), fh.toFloat())
+                liveFrame.scaleX = previewCard.width / shown.width()
+                liveFrame.scaleY = previewCard.height / shown.height()
+                liveFrame.translationX = -shown.left * liveFrame.scaleX
+                liveFrame.translationY = -shown.top * liveFrame.scaleY
                 storyPlayerView.scaleX = currentVideoScale
                 storyPlayerView.scaleY = currentVideoScale
                 storyPlayerView.translationX = videoTransX
@@ -2954,7 +2993,19 @@ class ImageVideoConverter : AppCompatActivity() {
         return try {
             if (isVideoMedia) {
                 val frame = (playerView.videoSurfaceView as? TextureView)?.bitmap ?: return null
-                compositeOverlaysOnFrame(frame).also {
+                val full = compositeOverlaysOnFrame(frame)
+                // Clip / Story: the cover has the uploaded video's own ratio.
+                val r = if (ownRatioVideo) visibleVideoRect() else null
+                val sx = full.width / mediaContainer.width.coerceAtLeast(1).toFloat()
+                val sy = full.height / mediaContainer.height.coerceAtLeast(1).toFloat()
+                val cut = if (r == null) full else try {
+                    val l = (r.left * sx).toInt().coerceIn(0, full.width - 1)
+                    val t = (r.top * sy).toInt().coerceIn(0, full.height - 1)
+                    Bitmap.createBitmap(full, l, t,
+                        (r.width() * sx).toInt().coerceIn(1, full.width - l),
+                        (r.height() * sy).toInt().coerceIn(1, full.height - t))
+                } catch (_: Exception) { full }
+                cut.also {
                     selectedCoverBitmap = it
                     saveCoverBitmapToCache(it)
                 }
@@ -3503,13 +3554,21 @@ class ImageVideoConverter : AppCompatActivity() {
         }
 
         // Same crop frame as the on-screen recorder: mediaContainer inset by 16dp.
+        // Clip / Story video: only the part the video covers, in the video's own ratio.
         val insetPx = cropInsetPx.toInt()
-        val cropW = (mediaContainer.width - 2 * insetPx)
-        val cropH = (mediaContainer.height - 2 * insetPx)
-        if (cropW <= 0 || cropH <= 0) return false
+        val ownRect = if (ownRatioVideo) visibleVideoRect() else null
+        val frameLeft = ownRect?.left ?: insetPx.toFloat()
+        val frameTop = ownRect?.top ?: insetPx.toFloat()
+        val cropWf = ownRect?.width() ?: (mediaContainer.width - 2 * insetPx).toFloat()
+        val cropHf = ownRect?.height() ?: (mediaContainer.height - 2 * insetPx).toFloat()
+        if (cropWf <= 0f || cropHf <= 0f) return false
+        val cropH = cropHf
 
         val outW = 1080
-        val k = outW.toFloat() / cropW
+        val k = outW.toFloat() / cropWf
+        // Video centre minus output centre, in screen px (0 when the frame is centred).
+        val offX = mediaContainer.width / 2f + videoTransX - (frameLeft + cropWf / 2f)
+        val offY = mediaContainer.height / 2f + videoTransY - (frameTop + cropHf / 2f)
         val outH = (((cropH * k).toInt()) / 2) * 2
 
         // Displayed (RESIZE_MODE_FIT) size of the video inside the PlayerView.
@@ -3534,7 +3593,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     val canvas = Canvas(bmp)
                     canvas.scale(k, k)
                     // Overlay positions are in mediaContainer coordinates.
-                    canvas.translate(-insetPx.toFloat(), -insetPx.toFloat())
+                    canvas.translate(-frameLeft, -frameTop)
                     overlayContainer.draw(canvas)
                 }
             } catch (e: Exception) {
@@ -3553,8 +3612,8 @@ class ImageVideoConverter : AppCompatActivity() {
             outHeight = outH,
             layout = Presentation.LAYOUT_SCALE_TO_FIT,
             scale = scale,
-            translateX = videoTransX * k,
-            translateY = videoTransY * k,
+            translateX = offX * k,
+            translateY = offY * k,
             colorMatrix = colorMatrix,
             overlayBitmap = overlayBitmap,
             clipStartMs = trimStartMs.coerceAtLeast(0L),
@@ -4364,7 +4423,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val baseScale = maxOf(w.toFloat() / bmpW, h.toFloat() / bmpH)
         // Clip (Ajay 2026-12-16): the cover is the frame exactly as placed in the 9:16 frame
         // (its on-screen size, black above / below), the same as the uploaded video.
-        val scale = if (isClipVideo && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
+        val scale = if (ownRatioVideo && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
             else baseScale * (if (isVideoMedia) currentVideoScale else 1f)
         val scaledW = bmpW * scale
         val scaledH = bmpH * scale

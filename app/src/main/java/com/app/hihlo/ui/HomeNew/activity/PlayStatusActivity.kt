@@ -939,8 +939,9 @@ class PlayStatusActivity : AppCompatActivity() {
             val player = storyPlayer()
             this.player = player
             if (binding.playerView.player !== player) binding.playerView.player = player
-            // Fill the 9:16 card; anything outside it is cropped.
-            binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            // Ajay 2026-12-16: a story video is uploaded in its own ratio (16:9 stays 16:9), so it
+            // is shown whole in its own ratio inside the card (FIT), never cropped to 9:16.
+            binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
             val rawUrl = story.asset_url ?: ""
             val validUrl = if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) "https://$rawUrl" else rawUrl
             val mediaItem = MediaItem.fromUri(validUrl.toUri())

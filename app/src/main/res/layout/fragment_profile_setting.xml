@@ -339,7 +339,7 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Hihlo Plus banner -->
+                    <!-- Hihlo Premium banner -->
                     <LinearLayout
                         android:id="@+id/llHihloPlus"
                         android:layout_width="match_parent"
@@ -378,7 +378,7 @@
                                 android:fontFamily="@font/app_font_bold"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="Hihlo Plus"
+                                android:text="Hihlo Premium"
                                 android:textColor="@color/white"
                                 android:textSize="12.5sp" />
 
@@ -429,14 +429,6 @@
                             layout="@layout/item_settings_drawer_row" />
 
                         <include
-                            android:id="@+id/rowCallHistory"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowCallAvailability"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
                             android:id="@+id/rowNotification"
                             layout="@layout/item_settings_drawer_row" />
 
@@ -467,14 +459,6 @@
                         <include
                             android:id="@+id/rowReposts"
                             layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowInterests"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowStorySettings"
-                            layout="@layout/item_settings_drawer_row" />
                     </LinearLayout>
 
                     <TextView
@@ -490,10 +474,6 @@
 
                         <include
                             android:id="@+id/rowWallet"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowBuyCoins"
                             layout="@layout/item_settings_drawer_row" />
 
                         <include
@@ -518,22 +498,6 @@
 
                         <include
                             android:id="@+id/rowHelp"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowSafety"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowReport"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowRateUs"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowInfo"
                             layout="@layout/item_settings_drawer_row" />
                     </LinearLayout>
 

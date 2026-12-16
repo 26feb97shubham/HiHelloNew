@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Call Settings tabs "Call Rates" / "Availability" (Ajay screenshots 2026-12-16, 738px shot):
+    bar 22.5sdp high, 11sdp side margins, ~1sdp inset, selected half = blue gradient pill.
+    Used on top of both Call Settings pages; see utils/CallSettingsTabs.kt.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/_22sdp"
+    android:layout_marginHorizontal="@dimen/_11sdp"
+    android:layout_marginTop="@dimen/_3sdp"
+    android:background="@drawable/bg_cs_tab_bar"
+    android:orientation="horizontal"
+    android:padding="@dimen/_1sdp">
+
+    <TextView
+        android:id="@+id/tabRates"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:fontFamily="@font/app_font_bold"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:text="Call Rates"
+        android:textColor="#B4B3B9"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tabAvailability"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:fontFamily="@font/app_font_bold"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:text="Availability"
+        android:textColor="#B4B3B9"
+        android:textSize="12sp" />
+</LinearLayout>
+</layout>

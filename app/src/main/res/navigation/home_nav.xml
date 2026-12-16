@@ -419,6 +419,11 @@
         android:label="AccountSettingsFragment"
         tools:layout="@layout/fragment_account_settings" />
     <fragment
+        android:id="@+id/helpSupportFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.HelpSupportFragment"
+        android:label="HelpSupportFragment"
+        tools:layout="@layout/fragment_account_settings" />
+    <fragment
         android:id="@+id/infoFragment"
         android:name="com.app.hihlo.ui.profile.fragment.InfoFragment"
         android:label="InfoFragment"

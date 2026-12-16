@@ -93,6 +93,7 @@ class CallAvailabilityFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.root.padForSystemBars()
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
+        com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = false)
 
         state.status = initialStatus()
         binding.etReply.setText(state.reply)

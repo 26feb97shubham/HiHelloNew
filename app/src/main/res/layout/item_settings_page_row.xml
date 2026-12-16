@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One row of the Help & Support / Account Settings pages (Ajay screenshots 2026-12-16, 738px:
+    1sdp = 2.46px, ~2.02px per sp). Row 38sdp, icon 14sdp at 7sdp, title at 31sdp, grey value /
+    DP / switch on the right, grey chevron. Divider on TOP of the row from the title start
+    (hidden on a card's first row). Filled by utils/SettingsPageRows.kt.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/spDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="@dimen/_31sdp"
+        android:layout_marginEnd="@dimen/_6sdp"
+        android:background="#2A292E" />
+
+    <LinearLayout
+        android:id="@+id/spRow"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_38sdp"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_7sdp"
+        android:paddingEnd="@dimen/_8sdp">
+
+        <ImageView
+            android:id="@+id/spIcon"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/spTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_10sdp"
+            android:ellipsize="end"
+            android:fontFamily="@font/app_font_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/spValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:ellipsize="end"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:maxWidth="@dimen/_105sdp"
+            android:maxLines="1"
+            android:textColor="#9D9CA2"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/spAvatarBox"
+            android:layout_width="@dimen/_25sdp"
+            android:layout_height="@dimen/_25sdp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/spAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <ImageView
+                android:id="@+id/spAvatarDot"
+                android:layout_width="@dimen/_6sdp"
+                android:layout_height="@dimen/_6sdp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="@dimen/_1sdp"
+                android:layout_marginBottom="@dimen/_1sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/online_status_green"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/spSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:thumb="@drawable/cs_switch_thumb"
+            android:visibility="gone"
+            app:track="@drawable/cs_switch_track"
+            xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+        <ImageView
+            android:id="@+id/spChevron"
+            android:layout_width="@dimen/_8sdp"
+            android:layout_height="@dimen/_8sdp"
+            android:layout_marginStart="@dimen/_5sdp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_settings_row_chevron" />
+    </LinearLayout>
+</LinearLayout>

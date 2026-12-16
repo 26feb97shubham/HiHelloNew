@@ -159,17 +159,17 @@ class ProfileSettingFragment : Fragment() {
                 }
             }
             cardAmount.setOnClickListener { openWallet() }
-            llHihloPlus.setOnClickListener { comingSoon("Hihlo Plus") }
-            tvUpgrade.setOnClickListener { comingSoon("Hihlo Plus") }
+            llHihloPlus.setOnClickListener { comingSoon("Hihlo Premium") }
+            tvUpgrade.setOnClickListener { comingSoon("Hihlo Premium") }
         }
         setUpRows()
         tvAppVersionText()
     }
 
     /**
-     * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
-     * page is not built yet (My Interests,
-     * Safety Center, Hihlo Plus) show a "coming soon" message.
+     * Rows of the drawer, ONLY the rows in Ajay's screenshot (2026-12-16). Story Settings, Blocked
+     * Users and Delete moved into Account Settings; FAQ, Report, Rate, Share, Info and Terms moved into
+     * Help & Support; Call Availability is a tab of Call Settings. Hihlo Premium is "coming soon".
      */
     private fun setUpRows() {
         val b = binding
@@ -178,12 +178,6 @@ class ProfileSettingFragment : Fragment() {
         }
         drawerRow(b.rowCallSettings, R.drawable.call_settings_drawable, "Call Settings", iconSdp = 17) {
             navigateTo(R.id.callSettingsFragment)
-        }
-        drawerRow(b.rowCallHistory, R.drawable.ic_sd_call_history, "Call History", isNew = true) {
-            navigateTo(R.id.callHistoryFragment)
-        }
-        drawerRow(b.rowCallAvailability, R.drawable.ic_sd_call_availability, "Call Availability", isNew = true) {
-            navigateTo(R.id.callAvailabilityFragment)
         }
         drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
             navigateTo(R.id.notificationSettingFragment)
@@ -195,15 +189,10 @@ class ProfileSettingFragment : Fragment() {
         drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { openMyProfileTab(0) }
         drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
         drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
-        drawerRow(b.rowInterests, R.drawable.ic_story_caption_hash, "My Interests", isNew = true) { comingSoon("My Interests") }
-        drawerRow(b.rowStorySettings, R.drawable.ic_sd_story_settings, "Story Settings", isNew = true) {
-            navigateTo(R.id.storySettingsFragment)
-        }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true
         b.rowWallet.tvValue.text = "--"
-        drawerRow(b.rowBuyCoins, R.drawable.ic_sd_buy_coins, "Buy Coins", isNew = true) { openWallet() }
         drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) {
             navigateTo(R.id.earningsFragment)
         }
@@ -211,11 +200,7 @@ class ProfileSettingFragment : Fragment() {
             startActivity(Intent(requireActivity(), TransactionHistoryActivity::class.java))
         }
 
-        drawerRow(b.rowHelp, R.drawable.ic_sd_help, "Help & Support", first = true) { navigateTo(R.id.faqFragment) }
-        drawerRow(b.rowSafety, R.drawable.ic_sd_safety, "Safety Center", isNew = true) { comingSoon("Safety Center") }
-        drawerRow(b.rowReport, R.drawable.ic_sd_report, "Report a Problem") { navigateTo(R.id.contactUsFragment) }
-        drawerRow(b.rowRateUs, R.drawable.ic_sd_rate, "Rate Us") { navigateTo(R.id.rateUsFragment) }
-        drawerRow(b.rowInfo, R.drawable.ic_sd_info, "Info & Terms") { navigateTo(R.id.infoFragment) }
+        drawerRow(b.rowHelp, R.drawable.ic_sd_help, "Help & Support", first = true) { navigateTo(R.id.helpSupportFragment) }
 
         drawerRow(b.rowLogout, R.drawable.ic_sd_logout, "Logout", first = true) { navigateTo(R.id.logoutDialogFragment) }
         val red = ContextCompat.getColor(requireContext(), R.color.settings_logout_red)

@@ -159,8 +159,14 @@ class ProfileSettingFragment : Fragment() {
                 }
             }
             cardAmount.setOnClickListener { openWallet() }
-            llHihloPlus.setOnClickListener { comingSoon("Hihlo Premium") }
-            tvUpgrade.setOnClickListener { comingSoon("Hihlo Premium") }
+            // Hihlo Premium page (Ajay 2026-12-16): banner and Upgrade / Manage open it.
+            val openPremium = View.OnClickListener {
+                val pro = com.app.hihlo.utils.Premium.current(requireContext()).tier == com.app.hihlo.utils.Premium.Tier.PRO
+                navigateTo(R.id.premiumFragment, Bundle().apply { putBoolean("open_pro", pro) })
+            }
+            llHihloPlus.setOnClickListener(openPremium)
+            tvUpgrade.setOnClickListener(openPremium)
+            bindPremiumBanner()
         }
         setUpRows()
         tvAppVersionText()
@@ -206,6 +212,31 @@ class ProfileSettingFragment : Fragment() {
         val red = ContextCompat.getColor(requireContext(), R.color.settings_logout_red)
         b.rowLogout.tvTitle.setTextColor(red)
         b.rowLogout.ivIcon.imageTintList = ColorStateList.valueOf(red)
+    }
+
+    /**
+     * Banner by subscription (Ajay screenshots 2026-12-16): none = "Hihlo Premium / Unlock premium
+     * features / Upgrade" (blue-purple-pink); Plus = "Hihlo [PLUS] / Active · Renews <date> /
+     * Manage" same colours; Pro = same in green. Subscription is not live yet (Premium.READY),
+     * so it always shows the first one for now.
+     */
+    private fun bindPremiumBanner() {
+        val b = binding
+        val state = com.app.hihlo.utils.Premium.current(requireContext())
+        val tier = state.tier
+        val none = tier == com.app.hihlo.utils.Premium.Tier.NONE
+        val pro = tier == com.app.hihlo.utils.Premium.Tier.PRO
+        b.tvPremiumTitle.text = if (none) "Hihlo Premium" else "Hihlo"
+        b.tvPremiumBadge.isVisible = !none
+        b.tvPremiumBadge.text = if (pro) "PRO" else "PLUS"
+        b.tvPremiumBadge.setBackgroundResource(if (pro) R.drawable.bg_pm_pro_badge_outlined else R.drawable.bg_pm_plus_badge_outlined)
+        b.tvPremiumSub.text = if (none) "Unlock premium features"
+            else "Active \u00B7 Renews " + (state.renewsOn ?: "")
+        b.llHihloPlus.setBackgroundResource(if (pro) R.drawable.bg_sd_pro_banner else R.drawable.bg_sd_plus_banner)
+        val accent = Color.parseColor(if (pro) "#13804F" else if (none) "#6C0357" else "#6C0357")
+        b.tvUpgrade.text = if (none) "Upgrade" else "Manage"
+        b.tvUpgrade.setTextColor(accent)
+        b.ivPremiumCrown.imageTintList = ColorStateList.valueOf(Color.parseColor(if (pro) "#1FA463" else "#8A2DC4"))
     }
 
     private fun drawerRow(

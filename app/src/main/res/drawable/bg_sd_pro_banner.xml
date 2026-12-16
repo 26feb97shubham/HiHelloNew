@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings drawer banner while Hihlo PRO is active: green to teal. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#45C76F" android:centerColor="#1EAF6E" android:endColor="#0D8F87" android:type="linear" />
+    <corners android:radius="@dimen/_9sdp" />
+</shape>

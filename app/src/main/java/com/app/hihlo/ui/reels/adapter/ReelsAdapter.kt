@@ -261,6 +261,7 @@ class ReelAdapter(
         @OptIn(UnstableApi::class)
         fun bind(reel: Reel, isCurrent: Boolean, adapter_position: Int) {
             sizeKey = reel.playback_url?.takeIf { it.isNotBlank() } ?: reel.assetUrl
+            isVideoReel = reel.assetType != "I"
             //RTVariable.REELS_POSITION = adapterPosition
             if (from=="profile"){
 //                addReelButton.alpha = 0.5f
@@ -541,7 +542,9 @@ class ReelAdapter(
             } else {
                 // Video reel: ALWAYS load video thumbnail / preview frame into reelImageView with zoom/centerCrop
                 reelImageView.isVisible = true
-                reelImageView.alpha = 1f
+                // Size not known yet: the cover waits (black card) instead of showing in a
+                // guessed size (Ajay 2026-12-16). It appears as soon as the size is known.
+                reelImageView.alpha = if (coverWaits()) 0f else 1f
 
                 val loadVideoFrameThumbnail = {
                     Glide.with(itemView.context)
@@ -1236,9 +1239,38 @@ class ReelAdapter(
          * that box, so the swap from cover to video changes nothing in size.
          */
         fun fitCoverNow() {
-            val shape = (if (ownSizeKnown) currentVideoShape() else null) ?: savedVideoShape()
+            val shape = knownShape()
             applyFixedWidth(reelImageView, shape)
+            // After the box is set (same queue as applyFixedWidth's post): show the cover only
+            // when its final box is known; never while the video is already showing.
+            reelImageView.post {
+                if (reelImageView.isVisible && playerView.alpha < 1f && !isRotated) {
+                    reelImageView.alpha = if (coverWaits()) 0f else 1f
+                }
+            }
         }
+
+        /** True for a video clip. Picture clips are their own cover and never wait. */
+        private var isVideoReel = false
+
+        private fun knownShape(): Pair<Float, Float>? =
+            (if (ownSizeKnown) currentVideoShape() else null) ?: savedVideoShape()
+
+        /**
+         * Ajay 2026-12-16 ("exact solution mobile end par"): while the clip's real size is
+         * not known, its cover is NOT shown (a guessed size could be wrong and jump). The card
+         * stays black until ClipSizeProbe (read ahead from the video's own file/playlist) or
+         * the player tells the size; then the cover and the video both appear in that box.
+         */
+        fun coverWaits(): Boolean = isVideoReel && knownShape() == null
+
+        /** ClipSizeProbe found this clip's size: place the cover (and video mode) in it now. */
+        fun onSizeLearned() {
+            fitCoverNow()
+            if (bindingAdapterPosition == currentPlayingPosition && !isRotated) applyNormalResizeMode()
+        }
+
+        fun sizeKeyOf(): String? = sizeKey
 
         /** Shape of the loaded cover picture, or null while it is not loaded. */
         private fun coverShape(): Pair<Float, Float>? {
@@ -1396,7 +1428,7 @@ class ReelAdapter(
             if (isRotated) return
             reelImageView.animate().cancel()
             fitCoverNow()
-            reelImageView.alpha = 1f
+            reelImageView.alpha = if (coverWaits()) 0f else 1f
             reelImageView.isVisible = true
         }
 
@@ -1618,6 +1650,7 @@ class ReelAdapter(
 
         applyCornerRadiusToViewHolder(holder)
         holder.bind(reel, isCurrent, position)
+        probeSizesAround(holder.itemView.context, position)
         if (!areControlsVisible) {
             holder.setControlsVisibility(false, animate = false)
         }
@@ -1820,6 +1853,25 @@ class ReelAdapter(
             val child = rv.getChildAt(i)
             val childVh = rv.getChildViewHolder(child) as? ReelViewHolder
             childVh?.setControlsVisibility(visible, animate)
+        }
+    }
+
+    /**
+     * Reads ahead the real picture size of the clip at [position] and the next few (and the
+     * one before), so their covers can be drawn in the video's own box before they show.
+     */
+    private fun probeSizesAround(ctx: android.content.Context, position: Int) {
+        for (i in (position - 1)..(position + 3)) {
+            val r = reels.getOrNull(i) ?: continue
+            if (r.assetType == "I") continue
+            val url = r.playback_url?.takeIf { it.isNotBlank() } ?: r.assetUrl
+            com.app.hihlo.utils.ClipSizeProbe.probe(ctx, url) { found ->
+                val rv = attachedRecyclerView ?: return@probe
+                for (c in 0 until rv.childCount) {
+                    val vh = rv.getChildViewHolder(rv.getChildAt(c)) as? ReelViewHolder ?: continue
+                    if (vh.sizeKeyOf() == found) vh.onSizeLearned()
+                }
+            }
         }
     }
 

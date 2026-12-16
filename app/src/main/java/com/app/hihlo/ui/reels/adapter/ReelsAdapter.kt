@@ -1311,16 +1311,38 @@ class ReelAdapter(
          * card shows exactly that frame when the Clips page is opened again.
          */
         fun captureLastFrame() {
-            if (playerView.alpha < 1f || isRotated) return
-            val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return
-            if (tv.width <= 0 || tv.height <= 0) return
-            val bmp = try { tv.getBitmap(tv.width, tv.height) } catch (e: Exception) { null } ?: return
+            val f = grabFrame() ?: return
+            LastFrame.keep(f)
+            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition last frame kept")
+        }
+
+        private fun grabFrame(): LastFrame? {
+            if (playerView.alpha < 1f || isRotated || playerView.player == null) return null
+            val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return null
+            if (tv.width <= 0 || tv.height <= 0 || !tv.isAvailable) return null
+            val bmp = try { tv.getBitmap(tv.width, tv.height) } catch (e: Exception) { null } ?: return null
             val a = IntArray(2); val b = IntArray(2)
             tv.getLocationInWindow(a)
             reelImageView.getLocationInWindow(b)
-            LastFrame.keep(LastFrame(sizeKey, bmp, (a[0] - b[0]).toFloat(), (a[1] - b[1]).toFloat(),
-                tv.width * tv.scaleX, tv.height * tv.scaleY, reelImageView.width, reelImageView.height))
-            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition last frame kept ${tv.width}x${tv.height}")
+            return LastFrame(sizeKey, bmp, (a[0] - b[0]).toFloat(), (a[1] - b[1]).toFloat(),
+                tv.width * tv.scaleX, tv.height * tv.scaleY, reelImageView.width, reelImageView.height)
+        }
+
+        /**
+         * Swiping away from this clip (Ajay 2026-12-16, "neeche scroll karte hai tab bhi"):
+         * before its video is taken off, the frame on screen becomes its cover, same pixels
+         * and same place, so the clip sliding out (and coming back) never changes size.
+         */
+        fun freezeLastFrame() {
+            val f = grabFrame() ?: return
+            Glide.with(itemView.context).clear(reelImageView)
+            reelImageView.animate().cancel()
+            usingLastFrame = true
+            coverIsVideoFrame = true
+            reelImageView.setImageBitmap(f.bitmap)
+            showLastFrame(f)
+            reelImageView.alpha = 1f
+            reelImageView.isVisible = true
         }
 
         /** True for a video clip. Picture clips are their own cover and never wait. */

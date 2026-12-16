@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clip rotate button while the clip is turned: two arrows pointing in to the centre from
+     the top-left and bottom-right (Ajay image 2026-12-16). Tap = back to the normal Clip. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3.5,3.5 L10.5,10.5 M10.5,4 L10.5,10.5 L4,10.5 M20.5,20.5 L13.5,13.5 M13.5,20 L13.5,13.5 L20,13.5"
+        android:strokeWidth="2.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

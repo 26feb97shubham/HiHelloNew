@@ -159,17 +159,23 @@ class ProfileSettingFragment : Fragment() {
                 }
             }
             cardAmount.setOnClickListener { openWallet() }
-            llHihloPlus.setOnClickListener { comingSoon("Hihlo Plus") }
-            tvUpgrade.setOnClickListener { comingSoon("Hihlo Plus") }
+            // Hihlo Premium page (Ajay 2026-12-16): banner and Upgrade / Manage open it.
+            val openPremium = View.OnClickListener {
+                val pro = com.app.hihlo.utils.Premium.current(requireContext()).tier == com.app.hihlo.utils.Premium.Tier.PRO
+                navigateTo(R.id.premiumFragment, Bundle().apply { putBoolean("open_pro", pro) })
+            }
+            llHihloPlus.setOnClickListener(openPremium)
+            tvUpgrade.setOnClickListener(openPremium)
+            bindPremiumBanner()
         }
         setUpRows()
         tvAppVersionText()
     }
 
     /**
-     * Rows of the drawer (Ajay screenshots 2026-12-15). Rows whose page exists open it; rows whose
-     * page is not built yet (My Interests,
-     * Safety Center, Hihlo Plus) show a "coming soon" message.
+     * Rows of the drawer, ONLY the rows in Ajay's screenshot (2026-12-16). Story Settings, Blocked
+     * Users and Delete moved into Account Settings; FAQ, Report, Rate, Share, Info and Terms moved into
+     * Help & Support; Call Availability is a tab of Call Settings. Hihlo Premium is "coming soon".
      */
     private fun setUpRows() {
         val b = binding
@@ -178,12 +184,6 @@ class ProfileSettingFragment : Fragment() {
         }
         drawerRow(b.rowCallSettings, R.drawable.call_settings_drawable, "Call Settings", iconSdp = 17) {
             navigateTo(R.id.callSettingsFragment)
-        }
-        drawerRow(b.rowCallHistory, R.drawable.ic_sd_call_history, "Call History", isNew = true) {
-            navigateTo(R.id.callHistoryFragment)
-        }
-        drawerRow(b.rowCallAvailability, R.drawable.ic_sd_call_availability, "Call Availability", isNew = true) {
-            navigateTo(R.id.callAvailabilityFragment)
         }
         drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
             navigateTo(R.id.notificationSettingFragment)
@@ -195,15 +195,10 @@ class ProfileSettingFragment : Fragment() {
         drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { openMyProfileTab(0) }
         drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
         drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
-        drawerRow(b.rowInterests, R.drawable.ic_story_caption_hash, "My Interests", isNew = true) { comingSoon("My Interests") }
-        drawerRow(b.rowStorySettings, R.drawable.ic_sd_story_settings, "Story Settings", isNew = true) {
-            navigateTo(R.id.storySettingsFragment)
-        }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true
         b.rowWallet.tvValue.text = "--"
-        drawerRow(b.rowBuyCoins, R.drawable.ic_sd_buy_coins, "Buy Coins", isNew = true) { openWallet() }
         drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) {
             navigateTo(R.id.earningsFragment)
         }
@@ -211,16 +206,37 @@ class ProfileSettingFragment : Fragment() {
             startActivity(Intent(requireActivity(), TransactionHistoryActivity::class.java))
         }
 
-        drawerRow(b.rowHelp, R.drawable.ic_sd_help, "Help & Support", first = true) { navigateTo(R.id.faqFragment) }
-        drawerRow(b.rowSafety, R.drawable.ic_sd_safety, "Safety Center", isNew = true) { comingSoon("Safety Center") }
-        drawerRow(b.rowReport, R.drawable.ic_sd_report, "Report a Problem") { navigateTo(R.id.contactUsFragment) }
-        drawerRow(b.rowRateUs, R.drawable.ic_sd_rate, "Rate Us") { navigateTo(R.id.rateUsFragment) }
-        drawerRow(b.rowInfo, R.drawable.ic_sd_info, "Info & Terms") { navigateTo(R.id.infoFragment) }
+        drawerRow(b.rowHelp, R.drawable.ic_sd_help, "Help & Support", first = true) { navigateTo(R.id.helpSupportFragment) }
 
         drawerRow(b.rowLogout, R.drawable.ic_sd_logout, "Logout", first = true) { navigateTo(R.id.logoutDialogFragment) }
         val red = ContextCompat.getColor(requireContext(), R.color.settings_logout_red)
         b.rowLogout.tvTitle.setTextColor(red)
         b.rowLogout.ivIcon.imageTintList = ColorStateList.valueOf(red)
+    }
+
+    /**
+     * Banner by subscription (Ajay screenshots 2026-12-16): none = "Hihlo Premium / Unlock premium
+     * features / Upgrade" (blue-purple-pink); Plus = "Hihlo [PLUS] / Active · Renews <date> /
+     * Manage" same colours; Pro = same in green. Subscription is not live yet (Premium.READY),
+     * so it always shows the first one for now.
+     */
+    private fun bindPremiumBanner() {
+        val b = binding
+        val state = com.app.hihlo.utils.Premium.current(requireContext())
+        val tier = state.tier
+        val none = tier == com.app.hihlo.utils.Premium.Tier.NONE
+        val pro = tier == com.app.hihlo.utils.Premium.Tier.PRO
+        b.tvPremiumTitle.text = if (none) "Hihlo Premium" else "Hihlo"
+        b.tvPremiumBadge.isVisible = !none
+        b.tvPremiumBadge.text = if (pro) "PRO" else "PLUS"
+        b.tvPremiumBadge.setBackgroundResource(if (pro) R.drawable.bg_pm_pro_badge_outlined else R.drawable.bg_pm_plus_badge_outlined)
+        b.tvPremiumSub.text = if (none) "Unlock premium features"
+            else "Active \u00B7 Renews " + (state.renewsOn ?: "")
+        b.llHihloPlus.setBackgroundResource(if (pro) R.drawable.bg_sd_pro_banner else R.drawable.bg_sd_plus_banner)
+        val accent = Color.parseColor(if (pro) "#13804F" else if (none) "#6C0357" else "#6C0357")
+        b.tvUpgrade.text = if (none) "Upgrade" else "Manage"
+        b.tvUpgrade.setTextColor(accent)
+        b.ivPremiumCrown.imageTintList = ColorStateList.valueOf(Color.parseColor(if (pro) "#1FA463" else "#8A2DC4"))
     }
 
     private fun drawerRow(
@@ -292,7 +308,21 @@ class ProfileSettingFragment : Fragment() {
         }
     }
 
-    /** Settings tap opens the drawer from the top (Ajay 2026-12-15). */
+    /** Where the list is scrolled now (kept when a row opens a page). */
+    fun currentScroll(): Int =
+        if (::binding.isInitialized) binding.scrollView.scrollY else viewModel2.scrollPosition
+
+    /**
+     * Back from a page opened by a row: the drawer shows at the same place it was left
+     * (Ajay 2026-12-16). Set before the drawer is drawn, so nothing jumps.
+     */
+    fun restoreScroll(y: Int) {
+        viewModel2.scrollPosition = y
+        if (!::binding.isInitialized) return
+        binding.scrollView.scrollTo(0, y)
+    }
+
+    /** Settings tap (fresh open) starts from the top (Ajay 2026-12-15, still true). */
     fun scrollToTop() {
         viewModel2.scrollPosition = 0
         if (!::binding.isInitialized) return

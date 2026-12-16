@@ -37,6 +37,7 @@ import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.home.adapter.AdapterNotification
+import com.app.hihlo.ui.home.adapter.NotificationPagesAdapter
 import com.app.hihlo.ui.home.bottom_sheet.NotificationActorsBottomSheet
 import com.app.hihlo.ui.home.view_model.NotificationViewModel
 import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
@@ -52,11 +53,21 @@ import kotlinx.coroutines.Runnable
 
 //changes applied to AdapterNotification,NotificationViewModel,AdapterLikedUsers,GetNotificationListResponse
 // replaced LikedUsersBottomSheet with NotificationActorsBottomSheet
-class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
+class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), AdapterNotification.SelectHost {
 
     private val viewModel: NotificationViewModel by viewModels()
     private val profileViewModel: GetProfileViewModel by viewModels()
-    private lateinit var adapter: AdapterNotification
+    /** One list per tab: 0 All, 1 Following, 2 Likes, 3 Comments, 4 Gifts, 5 Reposts. */
+    private lateinit var pageAdapters: List<AdapterNotification>
+    private lateinit var pagesAdapter: NotificationPagesAdapter
+
+    // ---- select mode (Ajay 2026-12-16): long-press any row, then tap to pick; Select all; delete.
+    private var inSelectMode = false
+    override val selectMode get() = inSelectMode
+    private val selectedKeys = LinkedHashSet<String>()
+    private val backInSelectMode = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = exitSelectMode()
+    }
 
     private val items = mutableListOf<Notif>()
     private var currentPage = 1
@@ -93,14 +104,27 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
     override fun initView(savedInstanceState: Bundle?) {
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
         binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._46sdp)))
-        adapter = AdapterNotification(
-            onRowClick = ::onRowClicked,
-            onFollowClick = ::onFollowClicked,
-            onProfileClick = ::openProfile,
-            onOthersClick = ::onOthersClicked
-        )
-        binding.notificationRecycler.adapter = adapter
-        adapter.setItems(items)
+        pageAdapters = List(AdapterNotification.TAB_COUNT) {
+            AdapterNotification(
+                onRowClick = ::onRowClicked,
+                onFollowClick = ::onFollowClicked,
+                onProfileClick = ::openProfile,
+                onOthersClick = ::onOthersClicked,
+                host = this
+            )
+        }
+        pagesAdapter = NotificationPagesAdapter(pageAdapters) {
+            if (canLoadMore && !isRequesting) loadPage(currentPage + 1)
+        }
+        // A new page view (e.g. back from a profile) starts out of select mode.
+        inSelectMode = false
+        selectedKeys.clear()
+        pagesAdapter.loaded = items.isNotEmpty()
+        setupPagesAndChips()
+        showItems()
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backInSelectMode)
+        binding.closeSelectButton.setOnClickListener { exitSelectMode() }
+        binding.deleteSelectedButton.setOnClickListener { deleteSelected() }
 
         profileViewModel.hitProfileDataApi(token, "1", "100")
 
@@ -109,8 +133,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         binding.swipeRefresh.applyCustomSpinner()
         binding.swipeRefresh.setOnRefreshListener { loadPage(1) }
 
-        setupSwipeToDelete()
-        setupPagination()
+        // Row swipe-to-delete removed: a sideways swipe now changes the tab (like Chats).
+        // Delete = long-press + delete button (select mode).
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
         binding.settingsButton.setOnClickListener { navigateTo(R.id.notificationSettingFragment) }
 
@@ -145,17 +169,6 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         viewModel.hitNotificationListDataApi(token, PAGE_SIZE.toString(), page.toString())
     }
 
-    private fun setupPagination() {
-        binding.notificationRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                val lm = rv.layoutManager as? LinearLayoutManager ?: return
-                if (canLoadMore && !isRequesting && lm.findLastVisibleItemPosition() >= adapter.itemCount - 4) {
-                    loadPage(currentPage + 1)
-                }
-            }
-        })
-    }
-
     private fun observe() {
         profileViewModel.getProfileLiveData().observe(viewLifecycleOwner) {
             if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
@@ -186,7 +199,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
                         if (currentPage == 1) items.clear()
                         val seen = items.map { n -> n.rowKey }.toHashSet()
                         items.addAll(body.payload.filter { n -> seen.add(n.rowKey) })
-                        adapter.setItems(items)
+                        pagesAdapter.loaded = true
+                        showItems()
                         seedFollowStateCacheFromItems()
                         RTVariable.notificationListGlobal.clear()
                         RTVariable.notificationListGlobal.addAll(items)
@@ -255,7 +269,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
                 if (deleteAllRequested && it.data?.status == 1 && it.data.code == 200) {
                     deleteAllRequested = false
                     items.clear()
-                    adapter.setItems(items)
+                    exitSelectMode()
+                    showItems()
                     RTVariable.notificationListGlobal.clear()
                     RTVariable.IS_NOTIFICATION_LOADED = false
                     updateEmptyState()
@@ -278,10 +293,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         }
     }
 
+    /** Each tab shows its own "No notifications yet"; settings (with Delete all) always shows. */
     private fun updateEmptyState() {
-        val empty = items.isEmpty()
-        binding.noNotificationFoundPlaceholder.isVisible = empty
-        binding.settingsButton.isVisible = !empty
+        if (_binding == null) return
+        binding.noNotificationFoundPlaceholder.isVisible = false
+        if (::pagesAdapter.isInitialized) {
+            pagesAdapter.loaded = true
+            pagesAdapter.refreshEmpty()
+        }
     }
 
     private fun onRowClicked(n: Notif) {
@@ -454,12 +473,12 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         followStateByUserId[n.sender_id] = action == 1
         if (action == 1) {
             viewModel.hitFollowUserDataApi(token, FollowRequest(following_id = targetId))
-            adapter.replace(n.copy(isFollow = 1))
+            replaceItem(n.copy(isFollow = 1))
         } else {
             val name = n.actors?.firstOrNull()?.name ?: n.title
             UnfollowUserDialog.show(requireContext(), name, n.profile_image) {
                 viewModel.hitUnfollowUserDataApi(token, FollowRequest(unfollowId = targetId))
-                adapter.replace(n.copy(isFollow = 2))
+                replaceItem(n.copy(isFollow = 2))
             }
         }
     }
@@ -492,52 +511,120 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
         viewModel.hitDeleteNotificationDataApi(token)
     }
 
-    private fun setupSwipeToDelete() {
-        val cb = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
-            private val bg = ColorDrawable(Color.parseColor("#FF2D55"))
-            private val icon = ContextCompat.getDrawable(requireContext(), R.drawable.delete_icon)
+    // ---------------------------------------------------------------- tabs + chips
 
-            override fun onMove(
-                rv: RecyclerView,
-                vh: RecyclerView.ViewHolder,
-                t: RecyclerView.ViewHolder
-            ) = false
+    private fun chips(): List<View> = with(binding) {
+        listOf(chipAll, chipFollowing, chipLikes, chipComments, chipGifts, chipReposts)
+    }
 
-            override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
-                val pos = vh.bindingAdapterPosition
-                if (pos == RecyclerView.NO_POSITION) return
-                val removed = adapter.removeAt(pos) ?: return
-                items.removeAll { it.rowKey == removed.rowKey }
-                RTVariable.notificationListGlobal.remove(removed)
-                viewModel.hitDeleteNotificationDataApi(token, removed.id.toString())
-                updateEmptyState()
-            }
-
-            override fun onChildDraw(
-                c: Canvas, rv: RecyclerView, vh: RecyclerView.ViewHolder,
-                dX: Float, dY: Float, state: Int, active: Boolean
-            ) {
-                val v = vh.itemView
-                if (dX < 0) {
-                    val left = (v.right + dX).toInt()
-                    bg.setBounds(left, v.top, v.right, v.bottom)
-                    bg.draw(c)
-                    icon?.let {
-                        val d = resources.displayMetrics.uiDensity
-                        val size = (22 * d).toInt()
-                        val margin = (18 * d).toInt()
-                        val top = v.top + (v.height - size) / 2
-                        val r = v.right - margin
-                        if (left < r - size) {
-                            it.setBounds(r - size, top, r, top + size)
-                            it.draw(c)
-                        }
-                    }
-                }
-                super.onChildDraw(c, rv, vh, dX, dY, state, active)
+    private fun setupPagesAndChips() {
+        val pager = binding.notificationPager
+        pager.adapter = pagesAdapter
+        // All six pages stay built, so a swipe never shows a page laying itself out.
+        pager.offscreenPageLimit = AdapterNotification.TAB_COUNT - 1
+        chips().forEachIndexed { i, chip ->
+            chip.setOnClickListener {
+                val cur = pager.currentItem
+                if (cur != i) pager.setCurrentItem(i, kotlin.math.abs(i - cur) == 1)
             }
         }
-        ItemTouchHelper(cb).attachToRecyclerView(binding.notificationRecycler)
+        pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = selectChip(position)
+        })
+        selectChip(pager.currentItem)
+    }
+
+    /** Selected chip = blue gradient (Chats look) and scrolled into view. */
+    private fun selectChip(page: Int) {
+        val list = chips()
+        list.forEachIndexed { i, chip ->
+            chip.setBackgroundResource(if (i == page) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
+        }
+        val chip = list.getOrNull(page) ?: return
+        val scroll = binding.chipScroll
+        scroll.post {
+            if (_binding == null) return@post
+            val pad = (12 * resources.displayMetrics.density).toInt()
+            val left = chip.left - pad
+            val right = chip.right + pad - scroll.width
+            when {
+                left < scroll.scrollX -> scroll.smoothScrollTo(left.coerceAtLeast(0), 0)
+                right > scroll.scrollX -> scroll.smoothScrollTo(right, 0)
+            }
+        }
+    }
+
+    /** Fills every tab from [items]. */
+    private fun showItems() {
+        if (!::pageAdapters.isInitialized) return
+        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab) }) }
+        pagesAdapter.refreshEmpty()
+    }
+
+    private fun replaceItem(updated: Notif) {
+        val i = items.indexOfFirst { it.rowKey == updated.rowKey }
+        if (i >= 0) {
+            items[i] = updated
+            showItems()
+        }
+    }
+
+    // ---------------------------------------------------------------- select mode
+
+    override fun isSelected(item: Notif) = item.rowKey in selectedKeys
+
+    override fun onLongPress(item: Notif) {
+        if (!inSelectMode) {
+            inSelectMode = true
+            backInSelectMode.isEnabled = true
+        }
+        selectedKeys.add(item.rowKey)
+        selectionChanged()
+    }
+
+    override fun onToggle(item: Notif) {
+        if (!selectedKeys.remove(item.rowKey)) selectedKeys.add(item.rowKey)
+        selectionChanged()
+    }
+
+    override fun onSelectAll(items: List<Notif>) {
+        val keys = items.map { it.rowKey }
+        if (keys.isNotEmpty() && selectedKeys.containsAll(keys)) selectedKeys.removeAll(keys.toSet())
+        else selectedKeys.addAll(keys)
+        selectionChanged()
+    }
+
+    private fun exitSelectMode() {
+        if (!selectMode && selectedKeys.isEmpty()) return
+        inSelectMode = false
+        selectedKeys.clear()
+        backInSelectMode.isEnabled = false
+        selectionChanged()
+    }
+
+    private fun selectionChanged() {
+        if (_binding == null) return
+        binding.normalHeader.isVisible = !selectMode
+        binding.selectHeader.isVisible = selectMode
+        binding.selectedCountText.text = "${selectedKeys.size} selected"
+        binding.deleteSelectedButton.alpha = if (selectedKeys.isEmpty()) 0.4f else 1f
+        binding.swipeRefresh.setEnableRefresh(!selectMode)
+        pageAdapters.forEach { it.refreshSelection() }
+    }
+
+    /**
+     * Deletes the picked rows: removed from the list at once, then one notification-delete
+     * call per row (the backend has no many-at-once delete yet).
+     */
+    private fun deleteSelected() {
+        if (selectedKeys.isEmpty()) return
+        val gone = items.filter { it.rowKey in selectedKeys }
+        items.removeAll { it.rowKey in selectedKeys }
+        RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
+        gone.forEach { viewModel.hitDeleteNotificationDataApi(token, it.id.toString()) }
+        exitSelectMode()
+        showItems()
+        updateEmptyState()
     }
 
     private fun List<Data>.toReelList(): List<Reel> = map { d ->

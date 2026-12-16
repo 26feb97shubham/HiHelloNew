@@ -87,11 +87,12 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/sideOptionsRecycler" />
 
-        <!-- Paused state (Ajay reference 2026-12-09): rotate icon, big play button and a
-             speaker button stacked in the centre; hidden while the clip plays. There is no
-             other always-visible mute button. Declared after videoTouchArea so it gets taps;
-             the LinearLayout itself is not clickable, so taps around the buttons still pause /
-             play through videoTouchArea. -->
+        <!-- Paused state (Ajay screenshot 2026-12-16): big play button in the centre of the clip
+             and the speaker button under it (28sdp, about 7% bigger than before, 22sdp lower
+             gap). The 22sdp top Space puts the play button 14sdp above the clip centre and the
+             speaker 43sdp below it, as measured on his screenshot. The rotate button is no longer in this stack: it sits at the bottom left
+             (rotateButton below). The LinearLayout itself is not clickable, so taps around the
+             buttons still pause / play through videoTouchArea. -->
         <LinearLayout
             android:id="@+id/pausedOverlay"
             android:layout_width="wrap_content"
@@ -105,20 +106,14 @@
             app:layout_constraintStart_toStartOf="@id/cardReelContainer"
             app:layout_constraintTop_toTopOf="@id/cardReelContainer">
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/rotateButton"
-                android:layout_width="@dimen/_26sdp"
-                android:layout_height="@dimen/_26sdp"
-                android:background="@drawable/bg_clip_overlay_circle"
-                android:contentDescription="@string/clip_rotate"
-                android:padding="@dimen/_5sdp"
-                android:src="@drawable/ic_clip_rotate" />
+            <Space
+                android:layout_width="1dp"
+                android:layout_height="@dimen/_22sdp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteUnmuteIcon"
                 android:layout_width="@dimen/_43sdp"
                 android:layout_height="@dimen/_43sdp"
-                android:layout_marginTop="@dimen/_7sdp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_play"
                 android:padding="@dimen/_12sdp"
@@ -126,15 +121,34 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/muteVolumeButton"
-                android:layout_width="@dimen/_26sdp"
-                android:layout_height="@dimen/_26sdp"
-                android:layout_marginTop="@dimen/_7sdp"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_28sdp"
+                android:layout_marginTop="@dimen/_22sdp"
                 android:background="@drawable/bg_clip_overlay_circle"
                 android:contentDescription="@string/clip_sound"
                 android:padding="@dimen/_6sdp"
                 android:src="@drawable/un_mute_icon"
                 app:tint="@color/white" />
         </LinearLayout>
+
+        <!-- Rotate button (Ajay screenshot 2026-12-16): bottom left, just above the name / DP row.
+             Expand arrows (ic_clip_expand) while the clip is upright and paused; once the clip
+             is turned it shows the collapse arrows (ic_clip_collapse) in the same place, all
+             the time, and a tap brings the normal Clip back. Shown from ReelsAdapter. -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/rotateButton"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:layout_marginStart="@dimen/_22sdp"
+            android:layout_marginBottom="@dimen/_22sdp"
+            android:background="@drawable/bg_clip_overlay_circle"
+            android:contentDescription="@string/clip_rotate"
+            android:elevation="@dimen/_6sdp"
+            android:padding="@dimen/_7sdp"
+            android:src="@drawable/ic_clip_expand"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/userDetailsLayout"
+            app:layout_constraintStart_toStartOf="parent" />
 
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guidelineHalf"

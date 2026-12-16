@@ -1013,6 +1013,9 @@ class PostsAdapter(
                 p.pause()
                 p.removeListener(playerListener)
             }
+            // Ajay 2026-12-16 (no fluctuation): keep the last frame on screen while the
+            // player is taken away, so leaving Home never flashes the video box black.
+            binding.postVideo.setKeepContentOnPlayerReset(true)
             binding.postVideo.player = null
             FeedPlayer.owner = null
             if (currentViewHolder === this) currentViewHolder = null
@@ -1036,6 +1039,9 @@ class PostsAdapter(
                 p.removeListener(playerListener)
             }
             FeedPlayer.resetActive()
+            // Ajay 2026-12-16 (no fluctuation): keep the last frame on screen while the
+            // player is taken away, so leaving Home never flashes the video box black.
+            binding.postVideo.setKeepContentOnPlayerReset(true)
             binding.postVideo.player = null
             FeedPlayer.owner = null
             if (currentViewHolder === this) currentViewHolder = null
@@ -1300,13 +1306,11 @@ class PostsAdapter(
                     }
                 likesCount.text = RTVariable.formatCount(post.likesCount ?: 0)
                 commentsCount.text = RTVariable.formatCount(post.commentsCount ?: 0)
-                // Comments turned off by the owner (Ajay 2026-12-15): like Instagram, the
-                // comment button and count are gone for everyone, owner included.
-                val commentsOff = com.app.hihlo.utils.CommentsOff.isOff(
-                    root.context, com.app.hihlo.utils.CommentsOff.KIND_POST, post.id, post.isCommentOff
-                )
-                btnComment.visibility = if (commentsOff) View.GONE else View.VISIBLE
-                commentsCount.visibility = if (commentsOff) View.GONE else View.VISIBLE
+                // Comments turned off (Ajay 2026-12-16, replaces the 12-15 hide): the comment
+                // button and count always stay, so old comments can still be read; the sheet
+                // itself says "Comments are turned off" and has no input.
+                btnComment.visibility = View.VISIBLE
+                commentsCount.visibility = View.VISIBLE
                 bindRepost(post)
                 likeImage.setImageResource(
                     if (post.isLiked == 1) R.drawable.ic_heart_filled_pink else R.drawable.ic_heart_outline_white

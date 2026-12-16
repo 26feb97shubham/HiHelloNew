@@ -84,6 +84,7 @@ class CallSettingsFragment : Fragment() {
         setUpCard(binding.cardVideo, video, isVideo = true)
 
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
+        com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = true)
         binding.btnSave.setOnClickListener { save() }
 
         setObservers()

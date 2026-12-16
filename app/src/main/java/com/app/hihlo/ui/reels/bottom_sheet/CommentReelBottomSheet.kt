@@ -667,9 +667,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // Comments turned off by the owner (Ajay 2026-12-15): after the normal setup, the
-        // emoji row, DP, input and gift/send give way to one grey line, like Instagram.
-        if (arguments?.getBoolean("comments_off") == true) view.post { showCommentsTurnedOff() }
+        // Comments turned off by the owner (Ajay 2026-12-16 screenshots): DP + a locked
+        // "Comments are turned off" pill + gift; nothing can be typed. Set after the normal setup.
+        if (commentsOff) view.post { showCommentsTurnedOff() }
         activity?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 dismissAllowingStateLoss()
@@ -1070,10 +1070,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 )
             },
             onReplySelected = { commentId ->
-                isReplySelected = true
-                this.commentId = commentId.toString()
-                binding.commentReplyEdittext.setHint("Reply to comment...")
-                CommonUtils.openKeyboard(binding.commentReplyEdittext)
+                if (commentsOff) {
+                    android.widget.Toast.makeText(requireContext(), "Comments are turned off", android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    isReplySelected = true
+                    this.commentId = commentId.toString()
+                    binding.commentReplyEdittext.setHint("Reply to comment...")
+                    CommonUtils.openKeyboard(binding.commentReplyEdittext)
+                }
             },
             onProfileSelected = { user_id ->
                 openUserProfile(user_id)
@@ -1137,7 +1141,12 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         fun syncNoComments() {
             val b = _binding ?: return
             val more = arguments?.getBoolean("is_more_mode", false) == true
-            b.llNoComments.visibility = if (!more && adapter.itemCount == 0) View.VISIBLE else View.GONE
+            val empty = !more && adapter.itemCount == 0
+            // Comments off (Ajay 2026-12-16): none yet = crossed bubble message; some = they stay
+            // listed with a small lock pill under the title.
+            setVis(b.llNoComments, empty && !commentsOff)
+            setVis(b.llCommentsOff, empty && commentsOff)
+            setVis(b.llCommentsOffPill, !more && !empty && commentsOff)
         }
         adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
             override fun onChanged() = syncNoComments()
@@ -1248,7 +1257,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             }
             keepHintOneLine(binding.commentReplyEdittext)
             syncPlainBar()
-            if (arguments?.getBoolean("focus_input", false) == true) {
+            // Before the first frame, so the normal box is never seen first (no jump).
+            if (commentsOff) showCommentsTurnedOff()
+            if (arguments?.getBoolean("focus_input", false) == true && !commentsOff) {
                 binding.commentReplyEdittext.postDelayed({
                     _binding?.let { CommonUtils.openKeyboard(it.commentReplyEdittext) }
                 }, 250)
@@ -1409,30 +1420,38 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    /** Comments turned off on this post / clip (owner's switch; read once when the sheet opens). */
+    private val commentsOff: Boolean
+        get() = arguments?.getBoolean("comments_off") == true
+
+    /**
+     * Comments turned off (Ajay screenshots 2026-12-16): the bar keeps the DP and the gift, the
+     * input becomes a filled pill with a lock and "Comments are turned off" (no typing, no emoji
+     * row, no Send). The empty state names the owner: "<Name> has turned off comments for this
+     * post." (Clips say "clip").
+     */
     private fun showCommentsTurnedOff() {
-        val bar = view?.findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.bottomLayout) ?: return
-        if (bar.findViewWithTag<View>("comments_off_note") != null) return
-        for (i in 0 until bar.childCount) {
-            val c = bar.getChildAt(i)
-            if (c.id != R.id.bottomTopDivider) c.visibility = View.GONE
-        }
-        val d = resources.displayMetrics.uiDensity
-        val note = android.widget.TextView(requireContext()).apply {
-            tag = "comments_off_note"
-            id = View.generateViewId()
-            text = "Comments are turned off"
-            setTextColor(android.graphics.Color.parseColor("#A8A8A8"))
-            textSize = 14f
-            gravity = android.view.Gravity.CENTER
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_regular)
-            setPadding(0, (12 * d).toInt(), 0, (12 * d).toInt())
-        }
-        bar.addView(note, androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topToBottom = R.id.bottomTopDivider
-            startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-        })
+        val b = _binding ?: return
+        val owner = arguments?.getString("comments_off_owner")?.takeIf { it.isNotBlank() }
+            ?: arguments?.getString("creator_name")?.takeIf { it.isNotBlank() }
+        val what = arguments?.getString("comments_off_kind") ?: "post"
+        b.tvCommentsOffSub.text =
+            if (owner != null) "$owner has turned off comments for this $what."
+            else "Comments have been turned off for this $what."
+        b.commentReplyEdittext.clearFocus()
+        b.commentReplyEdittext.isEnabled = false
+        setVis(b.commentReplyEdittext, false)
+        setVis(b.sendButton, false)
+        setVis(b.llQuickEmojis, false)
+        setVis(b.ivCommentSend, false)
+        setVis(b.flRightAction, true)
+        setVis(b.ivCommentGift, true)
+        setVis(b.userImageCardView, true)
+        setVis(b.ivCommentsOffLock, true)
+        setVis(b.tvCommentsOffInput, true)
+        b.llEditComment.setBackgroundResource(R.drawable.bg_comments_off_input)
+        b.llEditComment.setOnClickListener(null)
+        b.llEditComment.isClickable = false
     }
 
     var onGiftAction: (() -> Unit)? = null
@@ -1597,6 +1616,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private fun syncPlainBar() {
         val b = _binding ?: return
         if (arguments?.getBoolean("is_more_mode", false) == true) return
+        if (commentsOff) return
         // Same bar on posts and Clips (Ajay 2026-12-11).
         val hasText = !b.commentReplyEdittext.text.isNullOrBlank()
         barHasText = hasText

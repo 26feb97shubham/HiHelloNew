@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plan card selected on Hihlo Plus: blue to pink edge, dark purple inside. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><gradient android:angle="0" android:startColor="#3D6FF0" android:endColor="#E0177A" android:type="linear" /><corners android:radius="@dimen/_7sdp" /></shape></item>
+    <item android:left="1.5dp" android:top="1.5dp" android:right="1.5dp" android:bottom="1.5dp"><shape android:shape="rectangle"><solid android:color="#1E162D" /><corners android:radius="@dimen/_6sdp" /></shape></item>
+</layer-list>

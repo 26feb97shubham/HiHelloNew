@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Notification row (Ajay screenshots 2026-12-16): dark navy card, DP (or two stacked DPs for
+     "X and N others") with the type badge cut into its bottom-right, text, and on the right the
+     Following pill / post picture / gift tile. Select mode shows the round check at the left. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
@@ -7,167 +10,205 @@
 
     </data>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/notificationItemLayout"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/_12sdp"
-        android:paddingVertical="@dimen/_8sdp"
-        android:background="?attr/selectableItemBackground">
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="5.5dp">
 
-        <!-- User Profile Avatar with Action Badge -->
-        <FrameLayout
-            android:id="@+id/avatarContainer"
-            android:layout_width="@dimen/_37sdp"
-            android:layout_height="@dimen/_37sdp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent">
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/notificationItemLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_nf_card"
+            android:minHeight="46dp"
+            android:paddingStart="9dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="3dp"
+            android:paddingBottom="4dp">
 
-            <!-- Single Avatar View -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardSingleAvatar"
-                android:layout_width="@dimen/_34sdp"
-                android:layout_height="@dimen/_34sdp"
-                android:layout_gravity="center"
-                app:cardCornerRadius="@dimen/_17sdp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/transparent">
+            <!-- Select mode only: round check (blue when selected, grey ring when not). -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivSelect"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:layout_marginEnd="9dp"
+                android:src="@drawable/ic_nf_check_off"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
+            <FrameLayout
+                android:id="@+id/avatarContainer"
+                android:layout_width="42dp"
+                android:layout_height="39dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toEndOf="@id/ivSelect"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_goneMarginStart="0dp">
+
+                <!-- One person: 39dp round DP. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/notificationIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="39dp"
+                    android:layout_height="39dp"
+                    android:layout_gravity="start|center_vertical"
                     android:scaleType="centerCrop"
                     android:src="@drawable/profile_placeholder" />
-            </androidx.cardview.widget.CardView>
 
-            <!-- Dual Overlapping Avatars View (when 2+ distinct users in club) -->
-            <FrameLayout
-                android:id="@+id/layoutDualAvatar"
-                android:layout_width="@dimen/_37sdp"
-                android:layout_height="@dimen/_37sdp"
-                android:visibility="gone">
-
-                <!-- Avatar 1 (First/Primary User, top-start) -->
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cardDualAvatar1"
-                    android:layout_width="@dimen/_25sdp"
-                    android:layout_height="@dimen/_25sdp"
-                    android:layout_gravity="top|start"
-                    app:cardCornerRadius="@dimen/_12sdp"
-                    app:cardElevation="0dp"
-                    app:cardBackgroundColor="@color/transparent">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivDualAvatar1"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/profile_placeholder" />
-                </androidx.cardview.widget.CardView>
-
-                <!-- Avatar 2 (Second User, bottom-end with dark ring separation) -->
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cardDualAvatar2"
-                    android:layout_width="@dimen/_25sdp"
-                    android:layout_height="@dimen/_25sdp"
-                    android:layout_gravity="bottom|end"
-                    app:cardCornerRadius="@dimen/_12sdp"
-                    app:cardElevation="@dimen/_2sdp"
-                    app:cardBackgroundColor="@color/black">
+                <!-- "X and N others": second person behind (top right), first in front
+                     (bottom left) with a card-colour ring. -->
+                <FrameLayout
+                    android:id="@+id/layoutDualAvatar"
+                    android:layout_width="41dp"
+                    android:layout_height="39dp"
+                    android:visibility="gone">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivDualAvatar2"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_margin="1.5dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="top|end"
                         android:scaleType="centerCrop"
                         android:src="@drawable/profile_placeholder" />
-                </androidx.cardview.widget.CardView>
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_gravity="bottom|start"
+                        android:background="@drawable/bg_nf_dp_ring"
+                        android:padding="2dp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivDualAvatar1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/profile_placeholder" />
+                    </FrameLayout>
+                </FrameLayout>
+
+                <!-- Type badge (follow / like / comment / gift / repost): line icon with a
+                     fine card-colour cut, on the DP's bottom right. -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/notificationTypeIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="bottom|end"
+                    android:src="@drawable/ic_nb_like" />
             </FrameLayout>
 
-            <!-- Action Badge Icon (Heart / Comment / Follow / Gift) -->
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/notificationTypeIcon"
-                android:layout_width="@dimen/dp_22"
-                android:layout_height="@dimen/dp_22"
-                android:layout_gravity="bottom|end"
-                android:background="@drawable/badge_icon_bg"
-                android:padding="@dimen/_2sdp"
-                android:src="@drawable/ic_notif_badge_like" />
-        </FrameLayout>
+            <LinearLayout
+                android:id="@+id/textBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="5dp"
+                android:orientation="vertical"
+                android:paddingVertical="3dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
+                app:layout_constraintStart_toEndOf="@id/avatarContainer"
+                app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Notification Message -->
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/description"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_6sdp"
-            android:layout_marginEnd="@dimen/_6sdp"
-            android:ellipsize="end"
-            android:fontFamily="@font/app_font_regular"
-            android:lineSpacingExtra="2dp"
-            android:textColor="@color/white"
-            android:textSize="16sp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
-            app:layout_constraintStart_toEndOf="@id/avatarContainer"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Vickey liked your reel. 1d" />
-
-        <!-- Trailing Section (Follow Button OR Post/Reel Thumbnail) -->
-        <FrameLayout
-            android:id="@+id/trailingContainer"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/btnFollow"
-                android:layout_width="@dimen/_22sdp"
-                android:layout_height="@dimen/_22sdp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_follow_user"
-                android:scaleType="fitCenter"
-                android:visibility="gone" />
-
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardPostThumbnail"
-                android:layout_width="@dimen/_34sdp"
-                android:layout_height="@dimen/_34sdp"
-                app:cardCornerRadius="@dimen/_5sdp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/transparent"
-                android:visibility="gone">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivPostThumbnail"
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/description"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/placeholder_image" />
-            </androidx.cardview.widget.CardView>
-        </FrameLayout>
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="2.3dp"
+                    android:textColor="@color/white"
+                    android:textSize="13.5sp"
+                    tools:text="Funny Bunny liked your post. 3h" />
 
-        <!-- Hidden legacy fields for compatibility -->
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+                <!-- Gift rows: "N coins received" in yellow with the coin. -->
+                <LinearLayout
+                    android:id="@+id/coinsRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/time"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:src="@drawable/coin_icon" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/coinsText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:includeFontPadding="false"
+                        android:textColor="#FFC83D"
+                        android:textSize="12sp"
+                        tools:text="1 coin received" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/trailingContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <!-- Follow rows: Following (grey) / Follow (blue) pill. -->
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/btnFollow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="25dp"
+                    android:layout_marginEnd="1dp"
+                    android:background="@drawable/bg_nf_following"
+                    android:fontFamily="@font/app_font_bold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:minWidth="73dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Following"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
+                <!-- Likes / comments / reposts: the post's picture. -->
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardPostThumbnail"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="1dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="#26252D"
+                    app:cardCornerRadius="4dp"
+                    app:cardElevation="0dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivPostThumbnail"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop" />
+                </androidx.cardview.widget.CardView>
+
+                <!-- Gifts: the gift picture on a dark tile. -->
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/giftTile"
+                    android:layout_width="39dp"
+                    android:layout_height="39dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/bg_nf_gift_tile"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:textSize="19sp"
+                    android:visibility="gone"
+                    tools:text="🌹" />
+            </FrameLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </FrameLayout>
 </layout>

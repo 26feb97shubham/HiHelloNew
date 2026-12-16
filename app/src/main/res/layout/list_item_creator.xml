@@ -149,16 +149,17 @@
                 </androidx.cardview.widget.CardView>
 
                 <!-- Online (green) / offline (red) dot on the DP rim, bottom right: the ONLY
-                     online status on the tile (Ajay's screenshot). -->
+                     online status on the tile (Ajay's screenshot). Ajay 2026-12-16: was too
+                     small (6sdp), now 9sdp, 1.5x, still on the rim. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/iv_creator_online_dot"
-                    android:layout_width="@dimen/_6sdp"
-                    android:layout_height="@dimen/_6sdp"
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
                     android:elevation="@dimen/dp_2"
                     android:src="@drawable/online_status_green"
                     app:layout_constraintCircle="@id/cv_creator_pic"
                     app:layout_constraintCircleAngle="135"
-                    app:layout_constraintCircleRadius="@dimen/_11sdp" />
+                    app:layout_constraintCircleRadius="@dimen/_10sdp" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"

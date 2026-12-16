@@ -339,7 +339,7 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Hihlo Plus banner -->
+                    <!-- Hihlo Premium banner -->
                     <LinearLayout
                         android:id="@+id/llHihloPlus"
                         android:layout_width="match_parent"
@@ -357,6 +357,7 @@
                             android:background="@drawable/bg_sd_white_circle">
 
                             <ImageView
+                                android:id="@+id/ivPremiumCrown"
                                 android:layout_width="@dimen/_11sdp"
                                 android:layout_height="@dimen/_11sdp"
                                 android:layout_gravity="center"
@@ -372,17 +373,41 @@
                             android:layout_weight="1"
                             android:orientation="vertical">
 
-                            <TextView
+                            <!-- "Hihlo Premium", or "Hihlo" + PLUS / PRO badge when subscribed
+                                 (Ajay screenshots 2026-12-16; set in ProfileSettingFragment). -->
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/app_font_bold"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:text="Hihlo Plus"
-                                android:textColor="@color/white"
-                                android:textSize="12.5sp" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvPremiumTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/app_font_bold"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:text="Hihlo Premium"
+                                    android:textColor="@color/white"
+                                    android:textSize="12.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvPremiumBadge"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="@dimen/_11sdp"
+                                    android:layout_marginStart="@dimen/_4sdp"
+                                    android:fontFamily="@font/app_font_bold"
+                                    android:gravity="center"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="@dimen/_4sdp"
+                                    android:textColor="@color/white"
+                                    android:textSize="7.5sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
 
                             <TextView
+                                android:id="@+id/tvPremiumSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/_3sdp"
@@ -429,14 +454,6 @@
                             layout="@layout/item_settings_drawer_row" />
 
                         <include
-                            android:id="@+id/rowCallHistory"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowCallAvailability"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
                             android:id="@+id/rowNotification"
                             layout="@layout/item_settings_drawer_row" />
 
@@ -467,14 +484,6 @@
                         <include
                             android:id="@+id/rowReposts"
                             layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowInterests"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowStorySettings"
-                            layout="@layout/item_settings_drawer_row" />
                     </LinearLayout>
 
                     <TextView
@@ -490,10 +499,6 @@
 
                         <include
                             android:id="@+id/rowWallet"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowBuyCoins"
                             layout="@layout/item_settings_drawer_row" />
 
                         <include
@@ -518,22 +523,6 @@
 
                         <include
                             android:id="@+id/rowHelp"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowSafety"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowReport"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowRateUs"
-                            layout="@layout/item_settings_drawer_row" />
-
-                        <include
-                            android:id="@+id/rowInfo"
                             layout="@layout/item_settings_drawer_row" />
                     </LinearLayout>
 

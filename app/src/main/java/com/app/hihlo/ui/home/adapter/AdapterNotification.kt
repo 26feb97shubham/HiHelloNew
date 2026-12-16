@@ -1,249 +1,386 @@
 package com.app.hihlo.ui.home.adapter
 
-import com.app.hihlo.utils.uiDensity
 import android.graphics.Color
 import android.graphics.Typeface
-import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
-import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
-import android.view.Gravity
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterNotificationBinding
 import com.app.hihlo.model.notification.response.GetNotificationListResponse.Payload
+import com.app.hihlo.utils.GiftCatalog
 import com.app.hihlo.utils.TimeUtils
 import com.bumptech.glide.Glide
+import java.util.Calendar
 
+/**
+ * One Notifications tab (Ajay screenshots 2026-12-16): Today / Yesterday / Earlier sections,
+ * dark navy row cards, DP with the type badge cut into its corner (two stacked DPs for
+ * "X and N others"), Following pill / post picture / gift tile on the right, yellow coins line
+ * on gift rows. Long-press starts select mode ([SelectHost]); then a tap selects.
+ */
 class AdapterNotification(
     private val onRowClick: (Payload) -> Unit,
     private val onFollowClick: (Payload, Int) -> Unit,
     private val onProfileClick: (Int?) -> Unit,
-    private val onOthersClick: (Payload) -> Unit
-) : RecyclerView.Adapter<AdapterNotification.ItemViewHolder>() {
+    private val onOthersClick: (Payload) -> Unit,
+    private val host: SelectHost
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    /** Select mode lives in the fragment (shared by all tabs). */
+    interface SelectHost {
+        val selectMode: Boolean
+        fun isSelected(item: Payload): Boolean
+        fun onLongPress(item: Payload)
+        fun onToggle(item: Payload)
+        /** "Select all" on this tab: selects every row of [items], or clears them if all are. */
+        fun onSelectAll(items: List<Payload>)
+    }
+
+    private sealed class Row {
+        abstract val key: String
+        data class Header(val title: String, val first: Boolean) : Row() { override val key get() = "h_$title" }
+        data class Item(val item: Payload) : Row() { override val key get() = item.rowKey }
+    }
+
+    private val rows = mutableListOf<Row>()
     private val items = mutableListOf<Payload>()
 
-    init { setHasStableIds(false) }
-
     fun setItems(newItems: List<Payload>) {
-        val old = items.toList()
-        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize() = old.size
-            override fun getNewListSize() = newItems.size
-            override fun areItemsTheSame(o: Int, n: Int) = old[o].rowKey == newItems[n].rowKey
-            override fun areContentsTheSame(o: Int, n: Int) = old[o] == newItems[n]
-        })
         items.clear()
         items.addAll(newItems)
+        val newRows = buildRows(newItems)
+        val old = rows.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = newRows.size
+            override fun areItemsTheSame(o: Int, n: Int) = old[o].key == newRows[n].key
+            override fun areContentsTheSame(o: Int, n: Int) = old[o] == newRows[n]
+        })
+        rows.clear()
+        rows.addAll(newRows)
         diff.dispatchUpdatesTo(this)
     }
 
-    fun getItem(position: Int): Payload? = items.getOrNull(position)
+    fun itemsShown(): List<Payload> = items.toList()
 
-    fun removeAt(position: Int): Payload? {
-        if (position !in items.indices) return null
-        val removed = items.removeAt(position)
-        notifyItemRemoved(position)
-        return removed
-    }
+    /** Select mode or selection changed: redraw only the checks / outlines / Select all pill. */
+    fun refreshSelection() = notifyItemRangeChanged(0, rows.size, PAYLOAD_SELECTION)
 
-    fun replace(updated: Payload) {
-        val i = items.indexOfFirst { it.rowKey == updated.rowKey }
-        if (i >= 0) {
-            items[i] = updated
-            notifyItemChanged(i)
-        }
-    }
-
-    fun rawCount() = items.size
-
-    override fun getItemCount() = items.size
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ItemViewHolder(
-        AdapterNotificationBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-    )
-
-    override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
-        val item = items[position]
-        val ctx = holder.itemView.context
-        val b = holder.binding
-        val type = item.notification_type.orEmpty().uppercase()
-
-        val timeText = TimeUtils.getNotificationRelativeTime(
-            item.last_activity_at ?: item.created_at ?: ""
-        )
-
-        val raw = item.message.orEmpty()
-        val spannable = SpannableStringBuilder(raw)
-
-        // We use a capture group () to isolate ONLY the "9 others" part
-        val othersRegex = Regex("and\\s+(\\d+\\s+others?)", RegexOption.IGNORE_CASE)
-        othersRegex.find(raw)?.let { match ->
-            val highlight = ContextCompat.getColor(ctx, R.color.light_theme)
-
-            // Get the specific group (the number and the word "others")
-            val othersGroup = match.groups[1]
-            if (othersGroup != null) {
-                val start = othersGroup.range.first
-                val end = othersGroup.range.last + 1
-
-                spannable.setSpan(
-                    object : ClickableSpan() {
-                        override fun onClick(widget: View) = onOthersClick(item)
-                        override fun updateDrawState(ds: TextPaint) {
-                            ds.color = highlight
-                            ds.isUnderlineText = false
-                            ds.typeface = Typeface.create(ds.typeface, Typeface.BOLD)
-                        }
-                    },
-                    start,
-                    end,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+    private fun buildRows(list: List<Payload>): List<Row> {
+        val today = Calendar.getInstance()
+        val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+        fun sameDay(a: Calendar, b: Calendar) =
+            a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+        val groups = linkedMapOf("Today" to mutableListOf<Payload>(), "Yesterday" to mutableListOf(), "Earlier" to mutableListOf())
+        list.forEach { n ->
+            val date = TimeUtils.parseDate(n.last_activity_at ?: n.created_at)
+            val c = date?.let { d -> Calendar.getInstance().apply { time = d } }
+            val bucket = when {
+                c == null -> "Earlier"
+                sameDay(c, today) -> "Today"
+                sameDay(c, yesterday) -> "Yesterday"
+                else -> "Earlier"
             }
+            groups.getValue(bucket).add(n)
         }
+        val out = mutableListOf<Row>()
+        groups.forEach { (title, group) ->
+            if (group.isEmpty()) return@forEach
+            out.add(Row.Header(title, out.isEmpty()))
+            group.forEach { out.add(Row.Item(it)) }
+        }
+        return out
+    }
 
-        spannable.append(" ")
-        val timeStart = spannable.length
-        spannable.append(timeText)
-        spannable.setSpan(
-            ForegroundColorSpan(Color.parseColor("#8E8E93")),
-            timeStart,
-            spannable.length,
-            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
+    override fun getItemCount() = rows.size
 
-        b.description.text = com.app.hihlo.utils.ClipWording.of(spannable)
-        b.description.movementMethod = LinkMovementMethod.getInstance()
+    override fun getItemViewType(position: Int) = if (rows[position] is Row.Header) TYPE_HEADER else TYPE_ITEM
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_HEADER) {
+            HeaderViewHolder(inflater.inflate(R.layout.item_notification_section, parent, false))
+        } else {
+            ItemViewHolder(AdapterNotificationBinding.inflate(inflater, parent, false))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_SELECTION }) {
+            when (val row = rows[position]) {
+                is Row.Header -> bindHeader(holder as HeaderViewHolder, row)
+                is Row.Item -> bindSelection(holder as ItemViewHolder, row.item)
+            }
+            return
+        }
+        onBindViewHolder(holder, position)
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = rows[position]) {
+            is Row.Header -> bindHeader(holder as HeaderViewHolder, row)
+            is Row.Item -> bindItem(holder as ItemViewHolder, row.item)
+        }
+    }
+
+    private fun bindHeader(h: HeaderViewHolder, row: Row.Header) {
+        h.title.text = row.title
+        val show = row.first && host.selectMode
+        h.selectAll.isVisible = show
+        if (show) {
+            val all = items.isNotEmpty() && items.all { host.isSelected(it) }
+            h.selectAllIcon.setImageResource(if (all) R.drawable.ic_nf_check_on else R.drawable.ic_nf_ring_blue)
+            h.selectAll.setOnClickListener { host.onSelectAll(items.toList()) }
+        }
+    }
+
+    private fun bindSelection(h: ItemViewHolder, item: Payload) {
+        val b = h.binding
+        val mode = host.selectMode
+        val selected = mode && host.isSelected(item)
+        b.ivSelect.isVisible = mode
+        b.ivSelect.setImageResource(if (selected) R.drawable.ic_nf_check_on else R.drawable.ic_nf_check_off)
+        b.notificationItemLayout.setBackgroundResource(if (selected) R.drawable.bg_nf_card_selected else R.drawable.bg_nf_card)
+    }
+
+    private fun bindItem(h: ItemViewHolder, item: Payload) {
+        val b = h.binding
+        val ctx = h.itemView.context
+        val type = item.notification_type.orEmpty().uppercase()
+        val kind = kindOf(type)
+
+        // ---- text: actor name bold, "N others" bold + opens the list, gift name bold, grey time
+        val gift = if (kind == Kind.GIFT) giftOf(item) else null
+        b.description.text = buildText(item, kind, gift)
+        h.longPressed = false
         b.description.setOnTouchListener { v, event ->
             val tv = v as TextView
-            val spanned = tv.text as? Spanned
-            if (event.action == MotionEvent.ACTION_UP && spanned != null) {
-                val x = event.x.toInt() - tv.totalPaddingLeft + tv.scrollX
-                val y = event.y.toInt() - tv.totalPaddingTop + tv.scrollY
+            if (event.action == MotionEvent.ACTION_UP) {
+                if (h.longPressed) { h.longPressed = false; return@setOnTouchListener false }
+                val spanned = tv.text as? Spanned
                 val layout = tv.layout
-                if (layout != null) {
+                if (!host.selectMode && spanned != null && layout != null) {
+                    val x = event.x.toInt() - tv.totalPaddingLeft + tv.scrollX
+                    val y = event.y.toInt() - tv.totalPaddingTop + tv.scrollY
                     val line = layout.getLineForVertical(y)
                     val off = layout.getOffsetForHorizontal(line, x.toFloat())
                     val spans = spanned.getSpans(off, off, ClickableSpan::class.java)
-                    if (spans.isNullOrEmpty()) {
-                        onRowClick(item)
-                        return@setOnTouchListener true
-                    }
+                    if (!spans.isNullOrEmpty()) { spans[0].onClick(tv); return@setOnTouchListener true }
                 }
+                tap(item)
+                return@setOnTouchListener true
             }
             false
         }
 
-        b.title.text = com.app.hihlo.utils.ClipWording.of(item.title)
-        b.time.text = timeText
+        // ---- coins line (gift rows)
+        val coins = coinsOf(item) ?: gift?.price
+        b.coinsRow.isVisible = kind == Kind.GIFT && coins != null
+        b.coinsText.text = if (coins == 1) "1 coin received" else "$coins coins received"
 
+        // ---- DP(s) + badge
         val actors = item.actors.orEmpty()
         val a1Url = actors.getOrNull(0)?.profile_image ?: item.profile_image
         val a2Url = actors.getOrNull(1)?.profile_image
         val a1Id = actors.getOrNull(0)?.id ?: item.sender_id
-        val a2Id = actors.getOrNull(1)?.id
-
         fun load(url: String?, into: android.widget.ImageView) =
             Glide.with(ctx).load(url).circleCrop()
                 .placeholder(R.drawable.profile_placeholder)
                 .error(R.drawable.profile_placeholder).into(into)
-
-        val badge = b.notificationTypeIcon.layoutParams as FrameLayout.LayoutParams
-        /*if (actors.size >= 2) {
-            b.cardSingleAvatar.isVisible = false
-            b.layoutDualAvatar.isVisible = true
+        val two = actors.size >= 2
+        b.notificationIcon.isVisible = !two
+        b.layoutDualAvatar.isVisible = two
+        if (two) {
             load(a1Url, b.ivDualAvatar1)
             load(a2Url, b.ivDualAvatar2)
-            badge.gravity = Gravity.BOTTOM or Gravity.START
-            b.ivDualAvatar1.setOnClickListener { onProfileClick(a1Id) }
-            b.ivDualAvatar2.setOnClickListener { onProfileClick(a2Id) }
-        }*/ if (actors.size >= 2) {
-            b.cardSingleAvatar.isVisible = false
-            b.layoutDualAvatar.isVisible = true
-
-            load(a1Url, b.ivDualAvatar1)
-            load(a2Url, b.ivDualAvatar2)
-
-            androidx.core.view.ViewCompat.setTranslationZ(b.cardDualAvatar1, 4f)
-            androidx.core.view.ViewCompat.setTranslationZ(b.cardDualAvatar2, 0f)
-
-            badge.gravity = Gravity.BOTTOM or Gravity.START
-            b.ivDualAvatar1.setOnClickListener { onProfileClick(a1Id) }
-            b.ivDualAvatar2.setOnClickListener { onProfileClick(a2Id) }
-        }else {
-            b.cardSingleAvatar.isVisible = true
-            b.layoutDualAvatar.isVisible = false
-            load(a1Url, b.notificationIcon)
-            badge.gravity = Gravity.BOTTOM or Gravity.END
-            b.avatarContainer.setOnClickListener { onProfileClick(a1Id) }
-            b.notificationIcon.setOnClickListener { onProfileClick(a1Id) }
-        }
-        b.notificationTypeIcon.layoutParams = badge
-        b.notificationTypeIcon.setImageResource(iconFor(type))
-
-        if (type in FOLLOW_TYPES) {
-            b.cardPostThumbnail.isVisible = false
-            b.btnFollow.isVisible = item.sender_id != null
-            val following = item.isFollow == 1
-            b.btnFollow.setImageResource(
-                if (following) R.drawable.ic_following_user else R.drawable.ic_follow_user
-            )
-            b.btnFollow.setOnClickListener {
-                val nowFollowing = item.isFollow == 1
-                onFollowClick(item, if (nowFollowing) 0 else 1)
-            }
         } else {
-            b.btnFollow.isVisible = false
-            val thumb = thumbnailOf(item)
-            b.cardPostThumbnail.isVisible = thumb != null
-            if (thumb != null) {
-                Glide.with(ctx).load(thumb)
-                    .placeholder(R.drawable.placeholder_image)
-                    .error(R.drawable.placeholder_image).into(b.ivPostThumbnail)
+            load(a1Url, b.notificationIcon)
+        }
+        b.notificationTypeIcon.setImageResource(badgeFor(kind, type))
+        b.avatarContainer.setOnClickListener { if (host.selectMode) host.onToggle(item) else onProfileClick(a1Id) }
+
+        // ---- right side
+        b.btnFollow.isVisible = false
+        b.cardPostThumbnail.isVisible = false
+        b.giftTile.isVisible = false
+        when (kind) {
+            Kind.FOLLOW -> {
+                b.btnFollow.isVisible = item.sender_id != null
+                val following = item.isFollow == 1
+                b.btnFollow.text = if (following) "Following" else "Follow"
+                b.btnFollow.setBackgroundResource(if (following) R.drawable.bg_nf_following else R.drawable.bg_cx_blue_gradient)
+                b.btnFollow.setOnClickListener {
+                    if (host.selectMode) host.onToggle(item) else onFollowClick(item, if (item.isFollow == 1) 0 else 1)
+                }
+            }
+            Kind.GIFT -> {
+                b.giftTile.isVisible = gift != null
+                b.giftTile.text = gift?.emoji.orEmpty()
+            }
+            else -> {
+                val thumb = thumbnailOf(item)
+                b.cardPostThumbnail.isVisible = thumb != null
+                if (thumb != null) {
+                    Glide.with(ctx).load(thumb)
+                        .placeholder(R.drawable.placeholder_image)
+                        .error(R.drawable.placeholder_image).into(b.ivPostThumbnail)
+                }
             }
         }
+        b.cardPostThumbnail.setOnClickListener { tap(item) }
+        b.giftTile.setOnClickListener { tap(item) }
 
-        b.root.setOnClickListener { onRowClick(item) }
-        b.cardPostThumbnail.setOnClickListener { onRowClick(item) }
-        b.ivPostThumbnail.setOnClickListener { onRowClick(item) }
+        // ---- tap / long press
+        b.notificationItemLayout.setOnClickListener { tap(item) }
+        val long = View.OnLongClickListener { h.longPressed = true; host.onLongPress(item); true }
+        b.notificationItemLayout.setOnLongClickListener(long)
+        b.description.setOnLongClickListener(long)
+        b.avatarContainer.setOnLongClickListener(long)
+        b.cardPostThumbnail.setOnLongClickListener(long)
+        b.btnFollow.setOnLongClickListener(long)
+        b.giftTile.setOnLongClickListener(long)
+
+        bindSelection(h, item)
+    }
+
+    private fun tap(item: Payload) {
+        if (host.selectMode) host.onToggle(item) else onRowClick(item)
+    }
+
+    private fun buildText(item: Payload, kind: Kind, gift: GiftCatalog.Gift?): CharSequence {
+        var raw = (item.message?.takeIf { it.isNotBlank() } ?: item.title).orEmpty().trim()
+        if (kind == Kind.GIFT) {
+            // "X sent you 10 coins" -> "X sent you a Chocolate" (the coins go on the yellow line).
+            if (gift != null && !raw.contains(gift.name, ignoreCase = true)) {
+                raw = raw.replace(Regex("sent you[^.]*?\\d+\\s*coins?[^.]*", RegexOption.IGNORE_CASE), "sent you a ${gift.name}")
+            }
+            if (gift != null) {
+                raw = raw.replace(Regex("[(\\[]?\\s*\\d+\\s*coins?\\s*(received)?\\s*[)\\]]?\\.?$", RegexOption.IGNORE_CASE), "").trim()
+            }
+        }
+        val sb = SpannableStringBuilder(com.app.hihlo.utils.ClipWording.of(raw))
+        val text = sb.toString()
+        fun bold(s: Int, e: Int) {
+            if (s in 0 until e && e <= sb.length) sb.setSpan(StyleSpan(Typeface.BOLD), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        // Actor name(s): everything before the action words.
+        val verb = VERBS.mapNotNull { v -> Regex(v, RegexOption.IGNORE_CASE).find(text)?.range?.first }.minOrNull()
+        val others = Regex("\\band\\s+(\\d+\\s+others?)", RegexOption.IGNORE_CASE).find(text)
+        val nameEnd = listOfNotNull(verb, others?.range?.first).minOrNull()
+        if (nameEnd != null && nameEnd > 0) bold(0, text.substring(0, nameEnd).trimEnd().length)
+        others?.groups?.get(1)?.let { g ->
+            bold(g.range.first, g.range.last + 1)
+            sb.setSpan(object : ClickableSpan() {
+                override fun onClick(widget: View) = onOthersClick(item)
+                override fun updateDrawState(ds: TextPaint) { ds.isUnderlineText = false }
+            }, g.range.first, g.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (gift != null) {
+            Regex("\\b${gift.name}\\b", RegexOption.IGNORE_CASE).find(text)?.let { bold(it.range.first, it.range.last + 1) }
+        }
+        val time = TimeUtils.getNotificationRelativeTime(item.last_activity_at ?: item.created_at ?: "")
+        if (time.isNotBlank()) {
+            sb.append(" ")
+            val st = sb.length
+            sb.append(time)
+            sb.setSpan(ForegroundColorSpan(Color.parseColor("#8E8E93")), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return sb
+    }
+
+    private fun giftOf(item: Payload): GiftCatalog.Gift? =
+        GiftCatalog.namedIn(item.message) ?: GiftCatalog.namedIn(item.title) ?: GiftCatalog.byPrice(coinsOf(item))
+
+    private fun coinsOf(item: Payload): Int? {
+        val r = Regex("(\\d+)\\s*coins?", RegexOption.IGNORE_CASE)
+        return (r.find(item.message.orEmpty()) ?: r.find(item.title.orEmpty()))?.groupValues?.get(1)?.toIntOrNull()
     }
 
     private fun thumbnailOf(item: Payload): String? {
-        val m = item.target_media ?: return null
-        m.thumbnail?.takeIf { it.isNotBlank() }?.let { return it }
-        if (m.asset_type == "V") return null
+        val m = item.target_media
+        m?.thumbnail?.takeIf { it.isNotBlank() }?.let { return it }
+        item.thumbnail?.takeIf { it.isNotBlank() }?.let { return it }
+        if (m == null || m.asset_type == "V") return null
         return m.asset_url?.substringBefore(",")?.trim()?.takeIf { it.isNotBlank() }
     }
 
-    private fun iconFor(type: String) = when (type) {
-        "LIKE", "POST_LIKE", "REEL_LIKE", "STORY_LIKE" -> R.drawable.ic_notif_badge_like
-        "COMMENT", "COMMENT_REPLY", "POST_COMMENT", "REEL_COMMENT" -> R.drawable.ic_comment_thick_white
-        in FOLLOW_TYPES -> R.drawable.ic_notif_badge_follow
-        "GIFT", "GIFT_RECEIVED" -> R.drawable.ic_notif_badge_gift
-        "INCOMING_CALL", "CALL_ENDED", "CALL" -> R.drawable.call_icon_white
-        else -> R.drawable.ic_notif_badge_like
+    private fun badgeFor(kind: Kind, type: String) = when (kind) {
+        Kind.FOLLOW -> R.drawable.ic_nb_follow
+        Kind.LIKE -> R.drawable.ic_nb_like
+        Kind.COMMENT -> R.drawable.ic_nb_comment
+        Kind.GIFT -> R.drawable.ic_nb_gift
+        Kind.REPOST -> R.drawable.ic_nb_repost
+        Kind.OTHER -> if (type.contains("CALL")) R.drawable.call_icon_white else R.drawable.ic_nb_like
     }
 
-    class ItemViewHolder(val binding: AdapterNotificationBinding) : RecyclerView.ViewHolder(binding.root)
+    class ItemViewHolder(val binding: AdapterNotificationBinding) : RecyclerView.ViewHolder(binding.root) {
+        /** A long press just happened: the finger lift after it is not a tap. */
+        var longPressed = false
+    }
+
+    class HeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.sectionTitle)
+        val selectAll: View = view.findViewById(R.id.selectAll)
+        val selectAllIcon: android.widget.ImageView = view.findViewById(R.id.selectAllIcon)
+    }
+
+    enum class Kind { FOLLOW, LIKE, COMMENT, GIFT, REPOST, OTHER }
 
     companion object {
         val FOLLOW_TYPES = setOf("FOLLOW", "FOLLOWING", "FOLLOW_REQUEST")
+        private const val TYPE_HEADER = 0
+        private const val TYPE_ITEM = 1
+        private const val PAYLOAD_SELECTION = "selection"
+
+        /** Tabs: 0 All, 1 Following, 2 Likes, 3 Comments, 4 Gifts, 5 Reposts. */
+        const val TAB_COUNT = 6
+
+        private val VERBS = listOf(
+            "\\bstarted following", "\\bfollowed you", "\\bliked\\b", "\\bcommented\\b", "\\breplied\\b",
+            "\\bmentioned you", "\\bsent you", "\\breposted\\b", "\\bshared your", "\\btagged you",
+            "\\brequested to"
+        )
+
+        fun kindOf(type: String): Kind {
+            val t = type.uppercase()
+            return when {
+                t in FOLLOW_TYPES || t.contains("FOLLOW") -> Kind.FOLLOW
+                t.contains("REPOST") -> Kind.REPOST
+                t.contains("GIFT") -> Kind.GIFT
+                t.contains("LIKE") -> Kind.LIKE
+                t.contains("COMMENT") || t.contains("REPLY") || t.contains("MENTION") -> Kind.COMMENT
+                else -> Kind.OTHER
+            }
+        }
+
+        /** Does a notification belong on tab [tab]? */
+        fun inTab(item: Payload, tab: Int): Boolean {
+            val kind = kindOf(item.notification_type.orEmpty())
+            return when (tab) {
+                0 -> true
+                1 -> kind == Kind.FOLLOW
+                2 -> kind == Kind.LIKE
+                3 -> kind == Kind.COMMENT
+                4 -> kind == Kind.GIFT
+                5 -> kind == Kind.REPOST
+                else -> false
+            }
+        }
     }
 }
+
 /*
 package com.app.hihlo.ui.home.adapter
 

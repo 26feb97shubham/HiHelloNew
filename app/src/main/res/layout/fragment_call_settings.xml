@@ -50,6 +50,11 @@
                 android:textSize="16.5sp" />
         </FrameLayout>
 
+        <!-- Tabs: Call Rates (this page) / Availability (Ajay 2026-12-16) -->
+        <include
+            android:id="@+id/callTabs"
+            layout="@layout/layout_call_settings_tabs" />
+
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -65,23 +70,12 @@
                 android:paddingHorizontal="@dimen/_11sdp"
                 android:paddingBottom="@dimen/_4sdp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="@dimen/_6sdp"
-                    android:fontFamily="@font/app_font_regular"
-                    android:includeFontPadding="false"
-                    android:text="Set how many coins callers pay per minute"
-                    android:textColor="#B4B3B9"
-                    android:textSize="10sp" />
-
                 <include
                     android:id="@+id/cardAudio"
                     layout="@layout/layout_call_rate_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_11sdp" />
+                    android:layout_marginTop="@dimen/_6sdp" />
 
                 <include
                     android:id="@+id/cardVideo"

@@ -244,6 +244,9 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     /** Chips fill the row from edge to edge: natural width + an equal share of the spare space. */
     private fun stretchChipsToEdges() {
         val row = binding.llChatChips
+        // Ajay 2026-12-16 (no fluctuation): the chips were drawn at their small size first and
+        // stretched a frame later. Keep the row hidden until its final widths are set.
+        row.alpha = 0f
         row.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val available = v.width - v.paddingStart - v.paddingEnd
             if (available <= 0) return@addOnLayoutChangeListener
@@ -268,7 +271,10 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             val each = spare / items.size
             var left = spare - each * items.size
             val widths = natural.map { it + each + if (left > 0) { left--; 1 } else 0 }
-            if (items.mapIndexed { i, c -> c.layoutParams.width == widths[i] }.all { it }) return@addOnLayoutChangeListener
+            if (items.mapIndexed { i, c -> c.layoutParams.width == widths[i] }.all { it }) {
+                v.alpha = 1f
+                return@addOnLayoutChangeListener
+            }
             v.post { items.forEachIndexed { i, chip -> chip.layoutParams = chip.layoutParams.apply { width = widths[i] } } }
         }
     }
@@ -787,10 +793,12 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
      */
     private fun placeCallFab() {
         val fab = binding.btnCallHistory
+        // Hidden until it sits in its final place, so it never jumps up after the page opens.
+        fab.alpha = 0f
         fab.post {
             if (!isAdded || view == null) return@post
             val tabsTop = (activity as? HomeActivity)?.tabsTopOnScreen() ?: 0
-            if (tabsTop <= 0) return@post
+            if (tabsTop <= 0) { fab.alpha = 1f; return@post }
             val loc = IntArray(2)
             binding.root.getLocationOnScreen(loc)
             val rootBottom = loc[1] + binding.root.height
@@ -798,6 +806,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             val lp = fab.layoutParams as ViewGroup.MarginLayoutParams
             lp.bottomMargin = (rootBottom - tabsTop + gap).coerceAtLeast(gap)
             fab.layoutParams = lp
+            fab.post { fab.alpha = 1f }
         }
     }
 

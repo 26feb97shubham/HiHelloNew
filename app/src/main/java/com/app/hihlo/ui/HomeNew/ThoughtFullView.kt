@@ -336,12 +336,24 @@ object ThoughtFullView {
         // media plays again when it closes (close button, outside tap or Back). Only what was
         // playing comes back; a video the user had paused stays paused.
         com.app.hihlo.utils.SinglePlayback.hold()
+        // Ajay 2026-12-16: the bottom navigation bar hides while the Thought is open and comes
+        // back as soon as it closes (any way: close button, outside tap, Back).
+        val home = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<com.app.hihlo.ui.home.activity.HomeActivity>().firstOrNull()
+        home?.holdBottomBarForOverlay(true)
+        var barReleased = false
+        fun releaseBar() {
+            if (barReleased) return
+            barReleased = true
+            home?.holdBottomBarForOverlay(false)
+        }
         var released = false
         val owner = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<androidx.lifecycle.LifecycleOwner>().firstOrNull()
         // If the screen is destroyed with the popup still open, the dismiss callback never comes:
         // end the hold anyway so the feed is not left paused for good.
         val destroyWatch = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY) releaseBar()
             if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY && !released) {
                 released = true
                 com.app.hihlo.utils.SinglePlayback.release(resume = false)
@@ -350,6 +362,7 @@ object ThoughtFullView {
         owner?.lifecycle?.addObserver(destroyWatch)
         dialog.setOnDismissListener {
             owner?.lifecycle?.removeObserver(destroyWatch)
+            releaseBar()
             if (!released) {
                 released = true
                 // Resume only if the post row is still on screen (not after leaving the feed).

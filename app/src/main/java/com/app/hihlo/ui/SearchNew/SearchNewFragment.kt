@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.SearchNew
 
+import androidx.core.view.doOnPreDraw
 import com.app.hihlo.utils.statusReserve
 import com.app.hihlo.utils.keepBelowStatusBar
 import androidx.activity.OnBackPressedCallback
@@ -805,16 +806,17 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
             fetchFollowingList()
         }
         Log.e("IS_SEARCHING", "IS_SEARCHING>>> " + RTVariable.IS_USER_SEARCH_STARTED)
+        // Ajay 2026-12-16 (no fluctuation): put the list back at its old place BEFORE the
+        // first frame is drawn. Restoring it one frame later showed the top first and then
+        // jumped down.
         if (RTVariable.IS_USER_SEARCH_STARTED) {
             val scrollY = UserDataManager.get_SearchUserScrollY(binding.root.context)
-            binding.nestedScrollView2.post {
-                binding.nestedScrollView2.scrollTo(0, scrollY)
-            }
+            val sv = binding.nestedScrollView2
+            if (sv.scrollY != scrollY) sv.doOnPreDraw { sv.scrollTo(0, scrollY) }
         } else {
             val scrollY = UserDataManager.get_SearchCreatorScrollY(binding.root.context)
-            binding.nestedScrollView.post {
-                binding.nestedScrollView.scrollTo(0, scrollY)
-            }
+            val sv = binding.nestedScrollView
+            if (sv.scrollY != scrollY) sv.doOnPreDraw { sv.scrollTo(0, scrollY) }
         }
     }
 

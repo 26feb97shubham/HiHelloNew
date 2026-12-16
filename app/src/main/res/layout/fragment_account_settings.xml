@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Account Settings page (Settings drawer > Account Settings, Ajay shots 2026-12-15). The new drawer
-    has no Password / Blocked / Share / Delete Account rows any more, so they live here, in the same
-    row style as the drawer. Same header as Call Settings. Status bar / nav bar padding in code.
+    List page used by Account Settings and Help & Support (Settings drawer, Ajay screenshots
+    2026-12-16): ringed round back + centred title (same header as Call Settings), then section
+    labels and dark cards filled in code (utils/SettingsPageRows.kt). Status / nav bar padding in code.
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -37,48 +37,32 @@
                 android:src="@drawable/ic_story_back_arrow" />
 
             <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvPageTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:fontFamily="@font/app_font_bold"
                 android:includeFontPadding="false"
-                android:text="Account Settings"
                 android:textColor="@color/white"
-                android:textSize="16.5sp" />
+                android:textSize="16.5sp"
+                tools:text="Account Settings" />
         </FrameLayout>
 
-        <LinearLayout
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/spScroll"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_14sdp"
-            android:background="@drawable/bg_settings_card"
-            android:orientation="vertical">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
 
-            <include
-                android:id="@+id/rowPassword"
-                layout="@layout/item_settings_drawer_row" />
-
-            <include
-                android:id="@+id/rowBlocked"
-                layout="@layout/item_settings_drawer_row" />
-
-            <include
-                android:id="@+id/rowShare"
-                layout="@layout/item_settings_drawer_row" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_9sdp"
-            android:background="@drawable/bg_settings_card"
-            android:orientation="vertical">
-
-            <include
-                android:id="@+id/rowDeleteAccount"
-                layout="@layout/item_settings_drawer_row" />
-        </LinearLayout>
+            <LinearLayout
+                android:id="@+id/spContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_16sdp" />
+        </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 </layout>

@@ -61,13 +61,14 @@ class SideOptionsAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.apply {
-            // Comments off: the comment row takes no room, like Instagram's rail.
+            // Comments off (Ajay 2026-12-16): the comment row STAYS (old comments can be read;
+            // the sheet says "Comments are turned off"). Undo any earlier hidden state.
             run {
-                val off = position == REEL_SIDE_ROW_COMMENT && commentsOffHere(root.context)
-                root.visibility = if (off) View.GONE else View.VISIBLE
+                if (root.visibility != View.VISIBLE) root.visibility = View.VISIBLE
                 root.layoutParams?.let { lp ->
-                    val want = if (off) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-                    if (lp.height != want) { lp.height = want; root.layoutParams = lp }
+                    if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT; root.layoutParams = lp
+                    }
                 }
             }
 

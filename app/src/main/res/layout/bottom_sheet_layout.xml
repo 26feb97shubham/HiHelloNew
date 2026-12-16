@@ -49,6 +49,39 @@
                 android:visibility="gone"
                 android:fontFamily="@font/app_font_bold"
                 android:textSize="15.5sp"/>
+
+            <!-- Comments turned off but the post has comments (Ajay screenshot 2026-12-16):
+                 small lock pill under the title; the comments stay listed. -->
+            <LinearLayout
+                android:id="@+id/llCommentsOffPill"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_15sdp"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:background="@drawable/bg_comments_off_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/_8sdp"
+                android:paddingEnd="@dimen/_8sdp"
+                android:visibility="gone">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_8sdp"
+                    android:layout_height="@dimen/_8sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sp_lock"
+                    app:tint="#B9B9BF" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:fontFamily="@font/app_font_semibold"
+                    android:includeFontPadding="false"
+                    android:text="Comments are turned off"
+                    android:textColor="#C9C9CE"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Thin separator line below the title. Ajay 2026-12-12 (Instagram): a bit higher
@@ -111,6 +144,60 @@
                 android:text="Start the conversation."
                 android:textColor="#B3FFFFFF"
                 android:textSize="13.5sp" />
+        </LinearLayout>
+
+        <!-- Comments turned off and no comments (Ajay screenshot 2026-12-16): crossed bubble in a
+             circle, "Comments are turned off", "<Name> has turned off comments for this post." -->
+        <LinearLayout
+            android:id="@+id/llCommentsOff"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_55sdp"
+            android:paddingBottom="@dimen/_50sdp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/headerDivider">
+
+            <FrameLayout
+                android:layout_width="@dimen/_50sdp"
+                android:layout_height="@dimen/_50sdp"
+                android:background="@drawable/bg_comments_off_circle">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_30sdp"
+                    android:layout_height="@dimen/_30sdp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_opt_comments_off"
+                    app:tint="#B4B4BA" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_18sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="Comments are turned off"
+                android:textColor="@color/white"
+                android:textSize="19.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvCommentsOffSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_9sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:lineSpacingExtra="@dimen/_3sdp"
+                android:text="Comments have been turned off for this post."
+                android:textColor="#9A9AA0"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Creator Header & Caption Section (Scrollable for More mode) -->
@@ -485,6 +572,33 @@
                     android:textCursorDrawable="@null"
                     android:fontFamily="@font/app_font_regular"
                     android:textSize="16.5sp"/>
+
+                <!-- Comments turned off (Ajay 2026-12-16): lock + "Comments are turned off" in
+                     place of the input; nothing can be typed. -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivCommentsOffLock"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sp_lock"
+                    android:visibility="gone"
+                    app:tint="#8E8E94" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCommentsOffInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingVertical="@dimen/_3sdp"
+                    android:text="Comments are turned off"
+                    android:textColor="#8E8E94"
+                    android:textSize="13.5sp"
+                    android:visibility="gone" />
 
                 <!-- Send inside the pill (Clips only) -->
                 <androidx.appcompat.widget.AppCompatImageView

@@ -1,0 +1,69 @@
+package com.app.hihlo.ui.home.adapter
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.app.hihlo.R
+
+/**
+ * Notifications tab pages for the ViewPager2 (swipe left/right = next/previous chip, like Chats).
+ * Each page shows its own [AdapterNotification]; the fragment fills them.
+ */
+class NotificationPagesAdapter(
+    private val pages: List<AdapterNotification>,
+    private val onNearEnd: () -> Unit
+) : RecyclerView.Adapter<NotificationPagesAdapter.PageHolder>() {
+
+    /** The list has come back from the server once: an empty page may show its empty text. */
+    var loaded = false
+        set(value) { field = value; refreshEmpty() }
+
+    private val bound = HashMap<Int, PageHolder>()
+
+    class PageHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val recycler: RecyclerView = view.findViewById(R.id.pageRecycler)
+        val empty: TextView = view.findViewById(R.id.pageEmpty)
+        var page = -1
+    }
+
+    override fun getItemCount() = pages.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
+        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_notification_page, parent, false)
+        val h = PageHolder(v)
+        h.recycler.layoutManager = LinearLayoutManager(parent.context)
+        h.recycler.itemAnimator = null // no row slide/fade when the list or selection changes
+        h.recycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
+                val lm = rv.layoutManager as? LinearLayoutManager ?: return
+                val count = rv.adapter?.itemCount ?: 0
+                if (lm.findLastVisibleItemPosition() >= count - 4) onNearEnd()
+            }
+        })
+        return h
+    }
+
+    override fun onBindViewHolder(holder: PageHolder, position: Int) {
+        holder.page = position
+        bound.entries.removeAll { it.value === holder }
+        bound[position] = holder
+        if (holder.recycler.adapter !== pages[position]) holder.recycler.adapter = pages[position]
+        showEmpty(holder)
+    }
+
+    /** Call after the page lists change. */
+    fun refreshEmpty() {
+        bound.values.forEach { showEmpty(it) }
+    }
+
+    private fun showEmpty(h: PageHolder) {
+        val page = h.page
+        if (page !in pages.indices) return
+        h.empty.isVisible = loaded && pages[page].itemCount == 0
+    }
+}

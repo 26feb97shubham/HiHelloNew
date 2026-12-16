@@ -132,6 +132,18 @@ class ImageVideoConverter : AppCompatActivity() {
      * not in the tall 9:16 reel/story card, and has no second trim bar.
      */
     private var isPostVideo = false
+
+    /**
+     * Clip / Video upload (Ajay 2026-12-16): only one size, 9:16. Page 1 = Trim, the video in
+     * its own size (no zoom). Next = adjust page: a 9:16 frame drawn with a thin line, pinch
+     * zoom in / out and drag to place the video. The video always reaches the left and right
+     * sides of the frame (never smaller than the frame width); where it is shorter than the
+     * frame it can slide up / down inside it and black shows above and below. "Add audio" pill
+     * at the top and the Back arrow like the Post editor. The Clip is uploaded exactly as
+     * placed (rendered into the 9:16 frame), and the caption page shows it the same way.
+     */
+    private val isClipVideo: Boolean
+        get() = isVideoMedia && !isStory && !isPostVideo && isVideoUpload()
     private var drawView: StoryDrawView? = null
     private var moreToolsOpen = false
 
@@ -316,10 +328,11 @@ class ImageVideoConverter : AppCompatActivity() {
         setupRotationClose()
         if (isVideoMedia) {
             if (isPostVideo) applyPostVideoFrame(uri)
+            else if (isClipVideo) applyClipFrame()
             setupVideo(uri)
             // Story video: 3 steps (1 trim, 2 edit, 3 caption). Reels / posts keep the
             // trim bar inside the editor. Photos: edit, then caption.
-            if (isStory) {
+            if (isStory || isClipVideo) {
                 // Fresh start on step 1: no edit-step crop state to save yet.
                 currentStep = MediaStep.TRIM
                 goToStep(MediaStep.TRIM)
@@ -512,7 +525,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     MediaStep.TEXT_OVERLAY -> {
                         // Story video: back to step 1 (trim). Otherwise editing is
                         // the first page (Instagram): back closes it.
-                        if (isStory && isVideoMedia) goToStep(MediaStep.TRIM)
+                        if ((isStory || isClipVideo) && isVideoMedia) goToStep(MediaStep.TRIM)
                         else {
                             // Post video: back to the gallery picker, like photo posts.
                             if (isPostVideo) setResult(RESULT_BACK_TO_PICKER)
@@ -556,6 +569,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 ivBack.setPadding(pClose, pClose, pClose, pClose)
                 ivBack.setImageResource(R.drawable.ic_close)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
+                findViewById<View>(R.id.clipMusicPill)?.isVisible = false
+                if (isClipVideo) styleClipBack()
                 showPlayPauseButton()
                 if (isVideoMedia) {
                     // A story keeps the same 9:16 framing it has in step 2.
@@ -573,7 +588,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 // ── Step 2: Cropping & Editing ──
                 // Video trims right here, in one row with Next (post, reel). A story
                 // video was already trimmed in step 1, so only Next shows here.
-                val trimHere = isVideoMedia && !isStory && !isPostVideo
+                // A Clip was trimmed on page 1 (Ajay 2026-12-16), so it has no trim bar here.
+                val trimHere = isVideoMedia && !isStory && !isPostVideo && !isClipVideo
                 // Post video: this is the ratio page (chips under the card).
                 findViewById<View>(R.id.postRatioRow)?.isVisible = isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
@@ -595,6 +611,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 ivBack.setPadding(pBack, pBack, pBack, pBack)
                 ivBack.setImageResource(R.drawable.ic_story_back_arrow)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
+                findViewById<View>(R.id.clipMusicPill)?.isVisible = isClipVideo
+                if (isClipVideo) styleClipBack()
                 showPlayPauseButton()
                 if (isVideoMedia) {
                     val viewW = playerView.width.toFloat()
@@ -616,7 +634,9 @@ class ImageVideoConverter : AppCompatActivity() {
                             // First time initialization: Fit exactly till white border right and left side lines
                             // (post video: fill the whole frame, no black bars).
                             // Every video fills the 9:16 frame (Ajay), no black bars.
-                            currentVideoScale = fillScale
+                            // Clip (Ajay 2026-12-16): starts as wide as the frame, whole video
+                            // seen, black above / below; pinch in to fill.
+                            currentVideoScale = if (isClipVideo) fitWidthScale else fillScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -700,8 +720,12 @@ class ImageVideoConverter : AppCompatActivity() {
 
         currentVideoScale = if (maxScale >= minScale) currentVideoScale.coerceIn(minScale, maxScale) else minScale
         val maxTransX = maxOf(0f, (videoContentW * currentVideoScale - frameW) / 2f)
-        val maxTransY = maxOf(0f, (videoContentH * currentVideoScale - frameH) / 2f)
-        if (currentVideoScale <= minScale + 0.005f) {
+        // Clip adjust page: a video shorter than the frame may slide up / down inside it
+        // (black above / below), but never past the frame's top or bottom line.
+        val clipAdjust = isClipVideo && currentStep == MediaStep.TEXT_OVERLAY
+        val maxTransY = if (clipAdjust) Math.abs(videoContentH * currentVideoScale - frameH) / 2f
+            else maxOf(0f, (videoContentH * currentVideoScale - frameH) / 2f)
+        if (currentVideoScale <= minScale + 0.005f && !clipAdjust) {
             videoTransX = 0f
             videoTransY = 0f
         } else {
@@ -959,7 +983,7 @@ class ImageVideoConverter : AppCompatActivity() {
                                 isDragging = true
                             }
                             // Post video: always movable; the clamp keeps the card covered.
-                            if (isDragging && (isPostVideo || currentVideoScale > 1.01f)) {
+                            if (isDragging && (isPostVideo || isClipVideo || currentVideoScale > 1.01f)) {
                                 videoTransX += dx
                                 videoTransY += dy
                                 clampVideoTranslation()
@@ -1033,6 +1057,11 @@ class ImageVideoConverter : AppCompatActivity() {
                     isAntiAlias = true
                 }
                 private val frameR = android.graphics.RectF()
+                private val clipLinePaint = android.graphics.Paint().apply {
+                    color = Color.parseColor("#8CFFFFFF")
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 1f * resources.displayMetrics.uiDensity
+                }
                 private val cornerLen = 28f * resources.displayMetrics.uiDensity
 
                 init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
@@ -1046,6 +1075,12 @@ class ImageVideoConverter : AppCompatActivity() {
                     // overlay only takes the pinch / drag gestures.
                     // The rounded 9:16 card itself is the frame (Instagram);
                     // this overlay only takes the pinch / drag gestures.
+                    // Clip adjust page (Ajay 2026-12-16): the 9:16 frame is one thin line.
+                    if (isClipVideo) {
+                        val half = clipLinePaint.strokeWidth / 2f
+                        canvas.drawRect(half, half, cw - half, ch - half, clipLinePaint)
+                        return
+                    }
                     if (cropInsetPx == 0f) return
 
                     // Crop frame: equal 16dp dim strips on all 4 sides
@@ -1188,9 +1223,17 @@ class ImageVideoConverter : AppCompatActivity() {
                     // bars left and right in the feed (Ajay).
                     // Ajay: every video is uploaded in 9:16 (Post, Video and Story), so it
                     // always fills the 9:16 frame; the overflow is cropped, no black bars.
-                    currentVideoScale = fillScale
-                    videoTransX = 0f
-                    videoTransY = 0f
+                    // Clip (Ajay 2026-12-16): the Trim page shows the video in its own size
+                    // (no zoom); the adjust page starts as wide as the 9:16 frame.
+                    val keepClipPlace = isClipVideo && currentStep != MediaStep.TRIM && cropVideoScale > 0f
+                    currentVideoScale = when {
+                        !isClipVideo -> fillScale
+                        currentStep == MediaStep.TRIM -> 1f
+                        keepClipPlace -> cropVideoScale
+                        else -> fitWidthScale
+                    }
+                    videoTransX = if (keepClipPlace) cropVideoTransX else 0f
+                    videoTransY = if (keepClipPlace) cropVideoTransY else 0f
                     clampVideoTranslation()
                 }
             }
@@ -1378,6 +1421,14 @@ class ImageVideoConverter : AppCompatActivity() {
                 customMusicUrl = streamUrl
                 Toast.makeText(this, "Playing: $musicName", Toast.LENGTH_SHORT).show()
                 addTextOverlay("🎵 $musicName", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
+                // Clip (Ajay 2026-12-16): the right-side tools work exactly as before; the
+                // top "Add audio" pill also shows the picked song's name.
+                if (isClipVideo) {
+                    findViewById<TextView>(R.id.tvClipMusicPillName)?.apply {
+                        text = musicName
+                        isSelected = true
+                    }
+                }
                 try {
                     statusMediaPlayer?.release()
                     statusMediaPlayer = MediaPlayer().apply {
@@ -1507,6 +1558,49 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun maxClipMs(): Long = if (isStory) STORY_MAX_CLIP_MS else POST_MAX_CLIP_MS
+
+    /**
+     * Clip pages (Ajay 2026-12-16): the 9:16 card sits under the top row (Back + Add audio) and
+     * above Next, with square corners, the same size on Trim and adjust so the video keeps its
+     * place between the two pages.
+     */
+    private fun applyClipFrame() {
+        val d = resources.displayMetrics.uiDensity
+        val unset = ConstraintLayout.LayoutParams.UNSET
+        mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        overlayContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+        mediaContainer.setBackgroundColor(Color.BLACK)
+        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.width = 0
+            lp.height = 0
+            lp.dimensionRatio = "9:16"
+            lp.topToTop = unset
+            lp.topToBottom = R.id.topActionBarBg
+            lp.topMargin = (4 * d).toInt()
+            lp.bottomToBottom = unset
+            lp.bottomToTop = R.id.btnNextEdit
+            lp.bottomMargin = (12 * d).toInt()
+            lp.verticalBias = 0f
+            mediaContainer.layoutParams = lp
+        }
+        // Back sits in the top row, left, like the Post editor.
+        (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.topToTop = R.id.topActionBarBg
+            lp.bottomToBottom = R.id.topActionBarBg
+            lp.topMargin = 0
+            lp.marginStart = (6 * d).toInt()
+            ivBack.layoutParams = lp
+        }
+        findViewById<View>(R.id.clipMusicPill)?.setOnClickListener { toolMusic.performClick() }
+    }
+
+    /** Post editor's Back: plain white arrow (back_button_pink_small), no extra circle. */
+    private fun styleClipBack() {
+        ivBack.setPadding(0, 0, 0, 0)
+        ivBack.scaleType = ImageView.ScaleType.CENTER
+        ivBack.background = null
+        ivBack.setImageResource(R.drawable.back_button_pink_small)
+    }
 
     /** Ratio code (PostRatio) picked on the post video ratio page. */
     private var postRatioCode = com.app.hihlo.utils.PostRatio.PORTRAIT_4_5
@@ -3394,7 +3488,9 @@ class ImageVideoConverter : AppCompatActivity() {
         val hasFilter = filterOverlay.colorFilter != null
         val hasCustomMusic = customMusicLocalFile != null || customMusicUrl != null
         val isTrimmed = trimStartMs > 0L || (trimEndMs > 0L && trimEndMs < originalVideoDurationMs && (originalVideoDurationMs - trimEndMs) > 1000L)
-        val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f
+        // A Clip is always rendered into the 9:16 frame exactly as placed (Ajay 2026-12-16).
+        val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f ||
+            isClipVideo
         // A phone camera video (15-50 Mbps) is far too big to upload as it is,
         // even with no edits: the server answered 413 "file too large" for a
         // 1:00 story. Re-encode it at ~3.5 Mbps like Instagram.
@@ -3488,7 +3584,9 @@ class ImageVideoConverter : AppCompatActivity() {
         // If the user zoomed/panned the video, skip the clean path so the scale transform is baked in
         // Also force recording path when video is not natively portrait (minVideoScale > 1f),
         // so the letterboxed crop is baked in rather than uploading the raw landscape file.
-        val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f
+        // A Clip is always rendered into the 9:16 frame exactly as placed (Ajay 2026-12-16).
+        val hasVideoZoom = currentVideoScale != 1f || videoTransX != 0f || videoTransY != 0f || minVideoScale > 1f ||
+            isClipVideo
 
         // Clean video upload (no overlays, filters, or zoom)
         if (!hasTextOrStickers && !hasFilter && !hasVideoZoom) {
@@ -4264,7 +4362,10 @@ class ImageVideoConverter : AppCompatActivity() {
         val bmpW = baseBmp.width.toFloat()
         val bmpH = baseBmp.height.toFloat()
         val baseScale = maxOf(w.toFloat() / bmpW, h.toFloat() / bmpH)
-        val scale = baseScale * (if (isVideoMedia) currentVideoScale else 1f)
+        // Clip (Ajay 2026-12-16): the cover is the frame exactly as placed in the 9:16 frame
+        // (its on-screen size, black above / below), the same as the uploaded video.
+        val scale = if (isClipVideo && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
+            else baseScale * (if (isVideoMedia) currentVideoScale else 1f)
         val scaledW = bmpW * scale
         val scaledH = bmpH * scale
         val cx = w / 2f + (if (isVideoMedia) videoTransX else 0f)

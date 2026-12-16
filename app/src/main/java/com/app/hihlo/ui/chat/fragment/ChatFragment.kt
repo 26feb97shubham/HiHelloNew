@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat.fragment
 
+import androidx.core.view.doOnPreDraw
 import com.app.hihlo.utils.statusReserve
 import com.app.hihlo.utils.keepBelowStatusBar
 import com.app.hihlo.utils.uiDensity
@@ -292,6 +293,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var keyboardLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        openedAtBottom = false
         setObserver()
         setFragmentResultListener("my_request_key") { requestKey, bundle ->
             val result = bundle.getString("my_result_key")
@@ -1152,14 +1154,42 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
     }
 
+    /** First message load done: the chat opened at its newest message. */
+    private var openedAtBottom = false
+
+    /** Jumps (no animation) to the newest message. */
+    private fun scrollChatToBottomNow() {
+        val sv = _binding?.scrollView ?: return
+        val child = sv.getChildAt(0) ?: return
+        val bottom = (child.height + sv.paddingBottom - sv.height).coerceAtLeast(0)
+        sv.scrollTo(0, bottom)
+    }
+
     private fun addMessageInRecyclerView(list: MutableList<Messages>) {
         if (list.isNotEmpty()){
             Log.i("TAG", "addMessageInRecyclerView: "+list)
             adapter.setList(list.toMutableList())
             adapter.notifyDataSetChanged()
-            lifecycleScope.launch {
-                delay(500)
-                if (isAdded) binding.scrollView.fullScroll(View.FOCUS_DOWN)
+            if (!openedAtBottom) {
+                // Ajay 2026-12-16 (no fluctuation): the chat used to draw the oldest messages
+                // first and slide down to the newest half a second later. On open it now sits
+                // at the newest message from its first frame (hidden until it is there).
+                openedAtBottom = true
+                val sv = binding.scrollView
+                sv.alpha = 0f
+                sv.doOnPreDraw {
+                    scrollChatToBottomNow()
+                    sv.post {
+                        if (_binding == null) return@post
+                        scrollChatToBottomNow()
+                        sv.alpha = 1f
+                    }
+                }
+            } else {
+                lifecycleScope.launch {
+                    delay(500)
+                    if (isAdded) binding.scrollView.fullScroll(View.FOCUS_DOWN)
+                }
             }
 
         }else{

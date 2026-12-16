@@ -124,7 +124,15 @@ class CreatorAdapter(
 
                 // Ajay (2026-12-15): topic shows at most 24 letters, then dots; the layout
                 // keeps it left of the distance chip so that chip is never cut or overlapped.
-                tvInterest.text = shortText(creatorDetail.interest_name, INTEREST_MAX_CHARS)
+                // Ajay (2026-12-16): a blank topic (null, empty, only spaces, or the text "null")
+                // shows NO pill at all. INVISIBLE, not GONE: the km chip takes its height and
+                // top from this chip, so it stays exactly where it is and nothing on the tile moves.
+                val topic = shortText(creatorDetail.interest_name, INTEREST_MAX_CHARS)
+                val hasTopic = topic.isNotEmpty() &&
+                    !topic.equals("null", ignoreCase = true) &&
+                    !topic.equals("undefined", ignoreCase = true)
+                tvInterest.text = if (hasTopic) topic else ""
+                interestChip.visibility = if (hasTopic) android.view.View.VISIBLE else android.view.View.INVISIBLE
 
                 // Ajay (2026-12-15, his screenshot): the top-right chip is ALWAYS the distance
                 // (arrow + "3.2 km"); online / offline is ONLY the dot on the DP. Server distance

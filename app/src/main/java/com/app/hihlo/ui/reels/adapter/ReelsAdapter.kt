@@ -25,6 +25,7 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.media3.common.Player
@@ -225,9 +226,7 @@ class ReelAdapter(
                         showLoader()
                     }
                     Player.STATE_READY -> {
-                        playerView.alpha = 1f
-                        hideLoader()
-                        hideThumbnail()
+                        revealVideo()
                     }
                     Player.STATE_ENDED -> {
                         exoPlayer.seekTo(0)
@@ -240,20 +239,16 @@ class ReelAdapter(
             }
 
             override fun onRenderedFirstFrame() {
-                if (bindingAdapterPosition == currentPlayingPosition) {
-                    playerView.alpha = 1f
-                    hideLoader()
-                    hideThumbnail()
-                }
+                // The first frame is drawn only after the player reported this clip's size,
+                // so its final size is known here for sure.
+                if (bindingAdapterPosition == currentPlayingPosition) revealVideo(sizeSure = true)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (bindingAdapterPosition == currentPlayingPosition && isPlaying) {
                     muteIconJob?.cancel()
                     showPausedUi(false)
-                    playerView.alpha = 1f
-                    hideLoader()
-                    hideThumbnail()
+                    revealVideo()
                 }
             }
         }
@@ -636,9 +631,8 @@ class ReelAdapter(
                 if (isCurrent) {
                     playerView.isVisible = true
                     if (exoPlayer.isPlaying || exoPlayer.playbackState == Player.STATE_READY) {
-                        playerView.alpha = 1f
-                        hideThumbnail()
-                        hideLoader()
+                        // Already playing this clip: keep it on screen, in its posted size.
+                        revealVideo(sizeSure = true)
                     } else if (playerView.alpha != 1f) {
                         playerView.alpha = 0f
                         showLoader()
@@ -1188,6 +1182,39 @@ class ReelAdapter(
         /** True once the shared player has reported this clip's own size (reset on attach). */
         private var ownSizeKnown = false
 
+        private val revealFallback = Runnable {
+            if (bindingAdapterPosition == currentPlayingPosition && playerView.player != null) revealVideo(sizeSure = true)
+        }
+
+        /**
+         * Ajay 2026-12-16 (bug 2, "pehle full screen, phir original size", Clips tab left and
+         * opened again): the video used to be made visible as soon as the player was READY or
+         * playing. On a freshly opened Clips page that is before the player has told this new
+         * screen the clip's size, and before the card is measured, so the first frames were
+         * drawn filling the whole screen (zoom) and then shrank to the posted size.
+         * Now the video stays hidden behind its cover (already in the posted size) until
+         * its size is known and the card is measured; then the size rule is applied and only
+         * then the video is shown. Nothing on screen changes size.
+         */
+        fun revealVideo(sizeSure: Boolean = false) {
+            hideLoader()
+            if (!sizeSure && !ownSizeKnown) {
+                // Size not reported yet: onRenderedFirstFrame shows it. Safety net if the
+                // player never reports a new size (same size as the clip before).
+                playerView.removeCallbacks(revealFallback)
+                playerView.postDelayed(revealFallback, 700)
+                return
+            }
+            if (cardReelContainer.width <= 0 || cardReelContainer.height <= 0) {
+                cardReelContainer.doOnLayout { revealVideo(sizeSure = true) }
+                return
+            }
+            playerView.removeCallbacks(revealFallback)
+            applyNormalResizeMode()
+            playerView.alpha = 1f
+            hideThumbnail()
+        }
+
         /** Shape of the loaded cover picture, or null while it is not loaded. */
         private fun coverShape(): Pair<Float, Float>? {
             val d = reelImageView.drawable ?: return null
@@ -1296,6 +1323,7 @@ class ReelAdapter(
         }
 
         fun detachPlayer() {
+            playerView.removeCallbacks(revealFallback)
             exoPlayer.removeListener(playerListener)
             playerView.player = null
             // Leaving this clip: it comes back upright (the shared player will show another

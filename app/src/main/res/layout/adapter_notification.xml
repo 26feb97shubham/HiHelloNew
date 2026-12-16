@@ -24,9 +24,9 @@
             android:background="@drawable/bg_nf_card"
             android:minHeight="46dp"
             android:paddingStart="9dp"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingEnd="3dp"
-            android:paddingBottom="7dp">
+            android:paddingBottom="4dp">
 
             <!-- Select mode only: round check (blue when selected, grey ring when not). -->
             <androidx.appcompat.widget.AppCompatImageView
@@ -42,8 +42,8 @@
 
             <FrameLayout
                 android:id="@+id/avatarContainer"
-                android:layout_width="45dp"
-                android:layout_height="42dp"
+                android:layout_width="42dp"
+                android:layout_height="39dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivSelect"
                 app:layout_constraintTop_toTopOf="parent"
@@ -63,7 +63,7 @@
                 <FrameLayout
                     android:id="@+id/layoutDualAvatar"
                     android:layout_width="41dp"
-                    android:layout_height="42dp"
+                    android:layout_height="39dp"
                     android:visibility="gone">
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -104,9 +104,10 @@
                 android:id="@+id/textBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="11dp"
-                android:layout_marginEnd="7dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="5dp"
                 android:orientation="vertical"
+                android:paddingVertical="3dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
                 app:layout_constraintStart_toEndOf="@id/avatarContainer"
@@ -118,9 +119,9 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/app_font_regular"
                     android:includeFontPadding="false"
-                    android:lineSpacingExtra="3dp"
+                    android:lineSpacingExtra="2.3dp"
                     android:textColor="@color/white"
-                    android:textSize="15.5sp"
+                    android:textSize="13.5sp"
                     tools:text="Funny Bunny liked your post. 3h" />
 
                 <!-- Gift rows: "N coins received" in yellow with the coin. -->
@@ -128,25 +129,25 @@
                     android:id="@+id/coinsRow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="1dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
                         android:src="@drawable/coin_icon" />
 
                     <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/coinsText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="4dp"
                         android:fontFamily="@font/app_font_bold"
                         android:includeFontPadding="false"
                         android:textColor="#FFC83D"
-                        android:textSize="15sp"
+                        android:textSize="12sp"
                         tools:text="1 coin received" />
                 </LinearLayout>
             </LinearLayout>
@@ -173,7 +174,7 @@
                     android:paddingHorizontal="12dp"
                     android:text="Following"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
+                    android:textSize="11sp"
                     android:visibility="gone" />
 
                 <!-- Likes / comments / reposts: the post's picture. -->

@@ -4,7 +4,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="40dp"
+    android:layout_height="34dp"
     android:paddingStart="16dp"
     android:paddingEnd="9dp">
 
@@ -16,13 +16,13 @@
         android:fontFamily="@font/app_font_bold"
         android:includeFontPadding="false"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="12.5sp"
         tools:text="Today" />
 
     <LinearLayout
         android:id="@+id/selectAll"
         android:layout_width="wrap_content"
-        android:layout_height="22dp"
+        android:layout_height="20dp"
         android:layout_gravity="end|center_vertical"
         android:background="@drawable/bg_nf_select_all"
         android:gravity="center_vertical"
@@ -33,18 +33,18 @@
 
         <ImageView
             android:id="@+id/selectAllIcon"
-            android:layout_width="12dp"
-            android:layout_height="12dp"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
             android:src="@drawable/ic_nf_ring_blue" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
+            android:layout_marginStart="4dp"
             android:fontFamily="@font/app_font_bold"
             android:includeFontPadding="false"
             android:text="Select all"
             android:textColor="#4DA3F5"
-            android:textSize="12.5sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </FrameLayout>

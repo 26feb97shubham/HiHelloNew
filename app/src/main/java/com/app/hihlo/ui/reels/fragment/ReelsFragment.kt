@@ -1113,6 +1113,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     val child = rv?.getChildAt(i) ?: continue
                     val holder = rv.getChildViewHolder(child) as? ReelAdapter.ReelViewHolder ?: continue
                     if (holder.bindingAdapterPosition != position) {
+                        // The clip being left keeps its exact last frame as its cover.
+                        if (holder === adapter.currentViewHolder) holder.freezeLastFrame()
                         holder.detachPlayer()
                         holder.playerView.isVisible = false
                         holder.playerView.alpha = 0f
@@ -2479,6 +2481,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onPause() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onPause")
+        // Keep the frame on screen so coming back shows exactly it (no cover, no resize).
+        if (::adapter.isInitialized) adapter.currentViewHolder?.captureLastFrame()
         stopProgressUpdates()
         val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {

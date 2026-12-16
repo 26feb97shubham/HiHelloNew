@@ -277,7 +277,21 @@ class ProfileSettingFragment : Fragment() {
         }
     }
 
-    /** Settings tap opens the drawer from the top (Ajay 2026-12-15). */
+    /** Where the list is scrolled now (kept when a row opens a page). */
+    fun currentScroll(): Int =
+        if (::binding.isInitialized) binding.scrollView.scrollY else viewModel2.scrollPosition
+
+    /**
+     * Back from a page opened by a row: the drawer shows at the same place it was left
+     * (Ajay 2026-12-16). Set before the drawer is drawn, so nothing jumps.
+     */
+    fun restoreScroll(y: Int) {
+        viewModel2.scrollPosition = y
+        if (!::binding.isInitialized) return
+        binding.scrollView.scrollTo(0, y)
+    }
+
+    /** Settings tap (fresh open) starts from the top (Ajay 2026-12-15, still true). */
     fun scrollToTop() {
         viewModel2.scrollPosition = 0
         if (!::binding.isInitialized) return

@@ -192,12 +192,14 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     // (page + dim + drawer) is copied (PixelCopy) onto the page under the drawer as an overlay
     // picture, the real drawer is shut with no animation (looks the same) and the new page
     // slides in over that picture. When Back returns to that page the real drawer is shown at
-    // once (no slide), scrolled to the top, and the picture is dropped.
+    // once (no slide), at the scroll place it was left, and the picture is dropped.
     private var drawerReturnActive = false
     private var drawerPageShown = false
     private var drawerBaseDestId: Int = 0
     private var drawerReturnGravity: Int = GravityCompat.START
     private var drawerOpenedDestId: Int = 0
+    // Drawer list scroll when a row opened its page; Back shows the drawer there again.
+    private var drawerReturnScroll: Int = 0
     private var shotHost: View? = null
     private var shotDrawable: android.graphics.drawable.BitmapDrawable? = null
     private val tabRootIds = setOf(
@@ -226,6 +228,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             return
         }
         rememberDrawerForBack(destId)
+        drawerReturnScroll = drawerPage(drawerReturnGravity)?.currentScroll() ?: 0
         detachDrawerShot()
         val decor = window.decorView
         if (decor.width <= 0 || decor.height <= 0) {
@@ -277,11 +280,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (!drawerReturnActive) return
         if (destId == drawerBaseDestId) {
             if (!drawerPageShown) return
-            // Back on the page that was under the drawer: drawer shown at once, from the top
-            // (Ajay 2026-12-15: always the top-most place, also after an option page).
+            // Back on the page that was under the drawer: drawer shown at once, at the SAME
+            // scroll place it was left (Ajay 2026-12-16; a fresh Settings tap still starts at top).
             drawerReturnActive = false
             drawerPageShown = false
-            openSettingsDrawer(null, drawerReturnGravity, animate = false)
+            openSettingsDrawer(null, drawerReturnGravity, animate = false, keepScrollY = drawerReturnScroll)
             binding.drawerLayout.post { detachDrawerShot() }
             return
         }
@@ -295,7 +298,13 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         drawerPageShown = true
     }
 
-    fun openSettingsDrawer(arg:Bundle?=null,gravity: Int = GravityCompat.START, animate: Boolean = true) {
+    private fun drawerPage(gravity: Int): ProfileSettingFragment? =
+        supportFragmentManager.findFragmentByTag(
+            if (gravity == GravityCompat.END) "SettingsDrawerFragmentEnd" else "SettingsDrawerFragmentStart"
+        ) as? ProfileSettingFragment
+
+    /** keepScrollY: Back from a drawer page shows the list where it was left; null = from the top. */
+    fun openSettingsDrawer(arg:Bundle?=null,gravity: Int = GravityCompat.START, animate: Boolean = true, keepScrollY: Int? = null) {
         if (gravity == GravityCompat.START) {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
                 binding.drawerLayout.closeDrawer(GravityCompat.END)
@@ -319,9 +328,10 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                 // New creator verification API - every drawer open
                 (existingFragment as? ProfileSettingFragment)?.refreshCreatorVerificationStatus()
             }
-            // Ajay 2026-12-15: the drawer always shows from its top, on a Settings tap and when
-            // coming Back from a drawer page.
-            (existingFragment as? ProfileSettingFragment)?.scrollToTop()
+            // Settings tap: from the top. Back from a drawer page: same place (Ajay 2026-12-16).
+            (existingFragment as? ProfileSettingFragment)?.let {
+                if (keepScrollY != null) it.restoreScroll(keepScrollY) else it.scrollToTop()
+            }
             binding.drawerLayout.openDrawer(GravityCompat.START, animate)
         } else {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -337,7 +347,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
                     .replace(R.id.settingsDrawerContainerEnd, fragment, "SettingsDrawerFragmentEnd")
                     .commitAllowingStateLoss()
             } else {
-                (existingFragment as? ProfileSettingFragment)?.scrollToTop()
+                (existingFragment as? ProfileSettingFragment)?.let {
+                    if (keepScrollY != null) it.restoreScroll(keepScrollY) else it.scrollToTop()
+                }
             }
             binding.drawerLayout.openDrawer(GravityCompat.END, animate)
         }

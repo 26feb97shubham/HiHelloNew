@@ -48,6 +48,56 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/mediaContainer" />
 
+    <!-- Clip adjust page (Ajay 2026-12-16): "Add audio" pill at the top, the same as the Post
+         editor's song pill (bg_post_music_pill, audio icon, Add audio, plus). Shown from code. -->
+    <LinearLayout
+        android:id="@+id/clipMusicPill"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/_34sdp"
+        android:background="@drawable/bg_post_music_pill"
+        android:elevation="@dimen/_54sdp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_5sdp"
+        android:paddingEnd="@dimen/_8sdp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/topActionBarBg"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/topActionBarBg">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/ivClipMusicPillArt"
+            android:layout_width="@dimen/_25sdp"
+            android:layout_height="@dimen/_25sdp"
+            android:background="#3A3D46"
+            android:padding="@dimen/_5sdp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_post_tool_audio"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.PostEditorThumb" />
+
+        <TextView
+            android:id="@+id/tvClipMusicPillName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:ellipsize="marquee"
+            android:fontFamily="@font/app_font_bold"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:maxWidth="@dimen/_115sdp"
+            android:singleLine="true"
+            android:text="Add audio"
+            android:textColor="#FFFFFF"
+            android:textSize="15.5sp" />
+
+        <ImageView
+            android:layout_width="@dimen/_17sdp"
+            android:layout_height="@dimen/_17sdp"
+            android:contentDescription="Add audio"
+            android:src="@drawable/ic_plus_white" />
+    </LinearLayout>
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnNext"
         android:layout_width="wrap_content"

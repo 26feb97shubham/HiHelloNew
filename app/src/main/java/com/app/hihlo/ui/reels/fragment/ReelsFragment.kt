@@ -702,9 +702,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     }
 
                     Player.STATE_READY -> {
-                        holder.playerView.alpha = 1f
-                        holder.hideLoader()
-                        holder.hideThumbnail()
+                        // Shown only once its posted size is known (no full-screen first frame).
+                        holder.revealVideo()
                         startProgressUpdates()
                     }
 
@@ -721,9 +720,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
                     val holder = getActiveHolder()
-                    holder?.playerView?.alpha = 1f
-                    holder?.hideLoader()
-                    holder?.hideThumbnail()
+                    holder?.revealVideo()
                     startProgressUpdates()
                 }
             }
@@ -753,9 +750,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
             override fun onRenderedFirstFrame() {
                 val holder = getActiveHolder()
-                holder?.playerView?.alpha = 1f
-                holder?.hideLoader()
-                holder?.hideThumbnail()
+                holder?.revealVideo(sizeSure = true)
                 startProgressUpdates()
             }
         })

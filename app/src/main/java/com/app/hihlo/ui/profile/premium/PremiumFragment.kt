@@ -19,9 +19,12 @@ import com.app.hihlo.utils.Premium
 import com.app.hihlo.utils.padForSystemBars
 
 /**
- * Hihlo Premium page (Ajay screenshots 2026-12-16): Hihlo Plus and Hihlo Pro, each a full page
- * (logo + badge, headline, tabs, benefits, 1 / 3 / 12 month plans, Get button, footer). The two
- * pages change by a sideways swipe or a tab tap. 12 months is picked first, like the shots.
+ * Hihlo Premium page (Ajay screenshots 2026-12-16): ONE page with two tabs, Hihlo Plus and
+ * Hihlo Pro (Ajay bug 2026-12-16: it must not feel like two pages). Header, logo, badge,
+ * headline and the tab bar stay fixed; only the content under the tabs (benefits, 1 / 3 / 12
+ * month plans, Get button, footer) slides with the finger or on a tab tap. While sliding, the
+ * tab pill moves along and the badge / headline / pill colour cross-fade, so nothing jumps.
+ * 12 months is picked first, like the shots.
  * Buying is not live (see utils/Premium.kt): the Get button says coming soon.
  */
 class PremiumFragment : Fragment() {
@@ -93,10 +96,44 @@ class PremiumFragment : Fragment() {
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         binding.premiumPager.adapter = PagesAdapter()
         binding.premiumPager.offscreenPageLimit = 1
+        binding.tabPlus.setOnClickListener { binding.premiumPager.setCurrentItem(0, true) }
+        binding.tabPro.setOnClickListener { binding.premiumPager.setCurrentItem(1, true) }
+        binding.premiumPager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                showProgress((position + positionOffset).coerceIn(0f, 1f))
+            }
+        })
+        showProgress(0f)
         // Opened from an active Pro subscription: start on Pro.
         val startPro = arguments?.getBoolean("open_pro", false) == true ||
             Premium.current(requireContext()).tier == Premium.Tier.PRO
-        if (startPro) binding.premiumPager.setCurrentItem(1, false)
+        if (startPro) {
+            binding.premiumPager.setCurrentItem(1, false)
+            showProgress(1f)
+        }
+    }
+
+    /** 0 = Plus fully shown, 1 = Pro; in between while the finger slides. */
+    private fun showProgress(f: Float) {
+        val b = binding
+        val pill = b.tabPill
+        pill.translationX = f * (if (pill.width > 0) pill.width else
+            resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._110sdp)).toFloat()
+        b.pillPro.alpha = f
+        // Texts never overlap: Plus fades out in the first half, Pro fades in in the second.
+        val outA = (1f - f * 2f).coerceIn(0f, 1f)
+        val inA = (f * 2f - 1f).coerceIn(0f, 1f)
+        b.badgePlus.alpha = outA
+        b.badgePro.alpha = inA
+        b.headPlus.alpha = outA
+        b.headPro.alpha = inA
+        b.subPlus.alpha = outA
+        b.subPro.alpha = inA
+        val eval = android.animation.ArgbEvaluator()
+        val on = Color.WHITE
+        val off = Color.parseColor("#B4B3B9")
+        b.tabPlus.setTextColor(eval.evaluate(f, on, off) as Int)
+        b.tabPro.setTextColor(eval.evaluate(f, off, on) as Int)
     }
 
     private inner class PagesAdapter : RecyclerView.Adapter<PagesAdapter.Holder>() {
@@ -115,18 +152,6 @@ class PremiumFragment : Fragment() {
 
     private fun bindPage(v: View, index: Int) {
         val p = pages[index]
-        v.findViewById<TextView>(R.id.pmBadge).apply { text = p.badge; setBackgroundResource(p.badgeBg) }
-        v.findViewById<TextView>(R.id.pmHeadline).text = p.headline
-        v.findViewById<TextView>(R.id.pmSub).text = p.sub
-
-        val tabs = listOf(v.findViewById<TextView>(R.id.pmTabPlus), v.findViewById<TextView>(R.id.pmTabPro))
-        tabs.forEachIndexed { i, t ->
-            val on = i == index
-            t.setBackgroundResource(if (on) p.tabBg else 0)
-            t.setTextColor(if (on) Color.WHITE else Color.parseColor("#B4B3B9"))
-            t.setOnClickListener { if (!on) binding.premiumPager.setCurrentItem(i, true) }
-        }
-
         val list = v.findViewById<LinearLayout>(R.id.pmBenefits)
         list.removeAllViews()
         val inf = LayoutInflater.from(v.context)

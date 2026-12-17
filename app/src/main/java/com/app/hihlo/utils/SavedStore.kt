@@ -65,8 +65,17 @@ object SavedStore {
             write(context, items)
             false
         } else {
+            items.add(0, reel.toClipItem())
+            write(context, items)
+            true
+        }
+    }
+
+    /** A Clip as a saved / reposted list item (savedKind "clip"). */
+    fun com.app.hihlo.model.reel.response.Reel.toClipItem(): Data {
+            val reel = this
             val c = reel.creator
-            items.add(0, Data(
+            return Data(
                 asset_type = reel.assetType,
                 asset_url = reel.assetUrl,
                 thumbnail = reel.thumbnail,
@@ -89,10 +98,7 @@ object SavedStore {
                 repostsCount = reel.repostsCount,
                 isReposted = reel.isReposted,
                 savedKind = KIND_CLIP
-            ))
-            write(context, items)
-            true
-        }
+            )
     }
 
     /** Removes a saved post ([clip] false) or Clip ([clip] true). */
@@ -158,6 +164,9 @@ object SavedStore {
             is_story_uploaded = c?.isStoryUploaded,
             post_height_size = post_height_size,
             playback_url = playback_url,
+            repostsCount = repostsCount,
+            isReposted = isReposted,
+            savedKind = savedKind,
             media = media.orEmpty().map {
                 Media(
                     id = it.id, post_id = it.post_id, media_type = it.media_type,

@@ -54,6 +54,7 @@ import com.app.hihlo.utils.DeleteConfirmDialog
 import com.app.hihlo.utils.PostOptionsMenu
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.SavedStore
+import com.app.hihlo.utils.RepostedStore
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.network_utils.Status
 import com.app.hihlo.utils.padForSystemBars
@@ -76,6 +77,14 @@ import kotlinx.coroutines.launch
  */
 class SavedFragment : Fragment() {
 
+    /**
+     * Reposts page (Settings > Reposts, Ajay 2026-12-17): this same page with mode "reposts".
+     * Same header, chips, swipe and cards; title "Reposts", list = [RepostedStore] (what you
+     * reposted from this app; the backend has no "my reposts" list yet), header icon = blue
+     * repost (tap = undo repost), reposted icon + count blue. Undo takes the card away.
+     */
+    private val repostsPage by lazy { arguments?.getString("mode") == MODE_REPOSTS }
+
     private enum class Tab(val label: String, val icon: Int, val emptyTitle: Int, val emptySub: Int) {
         ALL("All", R.drawable.ic_saved_grid, R.string.empty_saved_all_title, R.string.empty_saved_all_subtitle),
         POSTS("Posts", R.drawable.ic_cx_photo, R.string.empty_saved_title, R.string.empty_saved_subtitle),
@@ -85,6 +94,7 @@ class SavedFragment : Fragment() {
 
     companion object {
         private const val TAG = "SavedPage"
+        const val MODE_REPOSTS = "reposts"
     }
 
     private lateinit var binding: FragmentSavedBinding
@@ -119,6 +129,7 @@ class SavedFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.root.padForSystemBars()
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
+        if (repostsPage) binding.tvTitle.text = "Reposts"
 
         loadSaved()
         setUpChips()
@@ -188,7 +199,7 @@ class SavedFragment : Fragment() {
     // ── Data ─────────────────────────────────────────────────────────────────────────────
 
     private fun loadSaved() {
-        saved = SavedStore.list(requireContext())
+        saved = if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         posts = saved.map { it.toFeedPost() }
     }
 
@@ -213,7 +224,8 @@ class SavedFragment : Fragment() {
         d.repostsCount = p.repostsCount
         d.isReposted = p.isReposted
         d.isCommentOff = p.isCommentOff
-        SavedStore.replaceAll(requireContext(), saved)
+        if (repostsPage) RepostedStore.replaceAll(requireContext(), saved)
+        else SavedStore.replaceAll(requireContext(), saved)
     }
 
     /** The same item may be on two pages (All + its own): redraw it on the others. */
@@ -227,7 +239,7 @@ class SavedFragment : Fragment() {
         val tab = Tab.values()[currentTab]
         val n = postsFor(tab).size
         val word = when (tab) {
-            Tab.ALL -> "saved"
+            Tab.ALL -> if (repostsPage) (if (n == 1) "repost" else "reposts") else "saved"
             Tab.POSTS -> if (n == 1) "post" else "posts"
             Tab.CLIPS -> if (n == 1) "clip" else "clips"
             Tab.THOUGHTS -> if (n == 1) "thought" else "thoughts"
@@ -297,6 +309,7 @@ class SavedFragment : Fragment() {
                 onPostClick = null
             )
             adapter.savedMode = true
+            adapter.repostsMode = repostsPage
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
             adapter.savedCardWidthPx = screenW - holder.list.paddingLeft - holder.list.paddingRight
@@ -315,7 +328,17 @@ class SavedFragment : Fragment() {
             pageAdapters[position] = adapter
             pageLists[position] = holder.list
             pageEmpty[position] = holder.empty
-            EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
+            if (repostsPage) {
+                val (title, sub) = when (tab) {
+                    Tab.ALL -> R.string.empty_reposts_title to R.string.empty_reposts_all_subtitle
+                    Tab.POSTS -> R.string.empty_reposts_posts_title to R.string.empty_reposts_subtitle
+                    Tab.CLIPS -> R.string.empty_reposts_clips_title to R.string.empty_reposts_clips_subtitle
+                    Tab.THOUGHTS -> R.string.empty_reposts_thoughts_title to R.string.empty_reposts_thoughts_subtitle
+                }
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title, sub)
+            } else {
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
+            }
             val list = postsFor(tab)
             holder.empty.root.isVisible = list.isEmpty()
             adapter.setPosts(list, emptyList(), emptyList())
@@ -410,6 +433,7 @@ class SavedFragment : Fragment() {
             PostsAdapter.PostClickAction.POST_FOLLOW -> follow(post, true)
             PostsAdapter.PostClickAction.POST_UNFOLLOW -> follow(post, false)
             PostsAdapter.PostClickAction.TOWARDS_STORY -> openStory(post, view)
+            PostsAdapter.PostClickAction.REPOST_CHANGED -> onRepostChanged(post, from)
             else -> Unit
         }
     }
@@ -437,6 +461,44 @@ class SavedFragment : Fragment() {
         intent.putExtra("start_height", view.height)
         startActivity(intent)
         requireActivity().overridePendingTransition(0, 0)
+    }
+
+    /**
+     * Repost / undo from a card. Saved page: keep the numbers. Reposts page: an undo takes the
+     * card away once the spin has played (the list copy is already gone, RepostSheet); a
+     * failed undo (rolled back) brings it back from the list.
+     */
+    private fun onRepostChanged(post: Post, from: PostsAdapter?) {
+        if (!repostsPage) {
+            remember(post)
+            refreshEverywhere(post, except = from)
+            return
+        }
+        pageLists[currentTab]?.postDelayed({
+            if (!isAdded || view == null) return@postDelayed
+            loadSaved()
+            refreshPages()
+        }, if (post.isReposted == 1) 0L else 450L)
+    }
+
+    /** Real saved state (the Reposts page menu shows Save / Remove from saved). */
+    private fun isSavedHere(post: Post): Boolean =
+        if (!repostsPage) true
+        else if (isClip(post)) SavedStore.isSavedClip(requireContext(), post.id)
+        else SavedStore.isSaved(requireContext(), post.id)
+
+    /** Menu Save: Saved page = unsave (Undo); Reposts page = save / unsave in SavedStore. */
+    private fun onMenuSave(post: Post) {
+        if (!repostsPage) {
+            unsave(post)
+            return
+        }
+        val act = activity ?: return
+        val nowSaved = if (isClip(post)) {
+            if (SavedStore.isSavedClip(act, post.id)) { SavedStore.remove(act, post.id, true); false }
+            else { SavedStore.restore(act, with(SavedStore) { post.toProfileItem() }.also { it.savedKind = SavedStore.KIND_CLIP }, 0); true }
+        } else SavedStore.toggle(act, post)
+        PostOptionsMenu.snackbar(act, if (nowSaved) "Saved" else "Removed from saved")
     }
 
     /** Bookmark tap: out of saved at once, Undo puts it back in the same place. */
@@ -662,8 +724,8 @@ class SavedFragment : Fragment() {
                 anchor,
                 onEdit = { resume() },
                 onPin = { resume() },
-                onSave = { unsave(post); resume() },
-                isSaved = true,
+                onSave = { onMenuSave(post); resume() },
+                isSaved = isSavedHere(post),
                 onShare = { share(post) },
                 onTurnOffComments = {
                     resume()
@@ -687,8 +749,8 @@ class SavedFragment : Fragment() {
         PostOptionsMenu.show(
             anchor,
             PostOptionsMenu.Actions(
-                onSave = { unsave(post); resume() },
-                isSaved = true,
+                onSave = { onMenuSave(post); resume() },
+                isSaved = isSavedHere(post),
                 onShare = { share(post) },
                 onCopyLink = { copyLink(post); resume() },
                 onInterested = {
@@ -757,7 +819,10 @@ class SavedFragment : Fragment() {
             sheet.dismiss()
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
-            gone.forEach { p -> SavedStore.remove(requireContext(), p.id, isClip(p)) }
+            gone.forEach { p ->
+                if (repostsPage) RepostedStore.remove(requireContext(), p.id, isClip(p))
+                else SavedStore.remove(requireContext(), p.id, isClip(p))
+            }
             loadSaved()
             refreshPages()
         }
@@ -786,6 +851,7 @@ class SavedFragment : Fragment() {
         val post = deleting ?: return
         deleting = null
         SavedStore.remove(requireContext(), post.id, isClip(post))
+        RepostedStore.remove(requireContext(), post.id, isClip(post))
         val i = posts.indexOf(post)
         if (i >= 0) {
             saved = saved.toMutableList().apply { removeAt(i) }

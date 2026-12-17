@@ -776,6 +776,10 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     }
                                 )
                             }
+
+                            // Saved / Reposts page only.
+                            PostsAdapter.PostClickAction.UNSAVE,
+                            PostsAdapter.PostClickAction.REPOST_CHANGED -> Unit
                         }
                     }
                 },

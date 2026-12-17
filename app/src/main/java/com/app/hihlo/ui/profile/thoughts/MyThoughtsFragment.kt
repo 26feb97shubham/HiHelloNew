@@ -240,6 +240,16 @@ class MyThoughtsFragment : Fragment() {
                     was != now -> item.repostsCount = ((item.repostsCount ?: 0) + if (now) 1 else -1).coerceAtLeast(0)
                 }
                 if (isAdded) adapter.refresh(item)
+            },
+            // Reposts page copy (Settings > Reposts): this Thought with its creator filled in.
+            snapshot = {
+                item.copy(
+                    creator_name = item.creator_name ?: me?.name,
+                    creator_username = item.creator_username ?: me?.username,
+                    creator_profile_image = item.creator_profile_image ?: me?.profileImage,
+                    user_id = item.user_id ?: me?.userId,
+                    creator_id = item.creator_id ?: me?.userId
+                )
             }
         ) { reposted ->
             val was = item.isReposted == 1

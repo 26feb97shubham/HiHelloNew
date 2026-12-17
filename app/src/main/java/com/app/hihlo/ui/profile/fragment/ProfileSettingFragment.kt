@@ -196,7 +196,12 @@ class ProfileSettingFragment : Fragment() {
         drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { navigateTo(R.id.myThoughtsFragment) }
         // Saved opens the Saved page (Ajay screenshots 2026-12-17); the profile Saved tab is unchanged.
         drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { navigateTo(R.id.savedFragment) }
-        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
+        // Reposts opens the same page in Reposts mode (Ajay screenshots 2026-12-17); profile Reposts tab unchanged.
+        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") {
+            navigateTo(R.id.savedFragment, Bundle().apply {
+                putString("mode", com.app.hihlo.ui.profile.saved.SavedFragment.MODE_REPOSTS)
+            })
+        }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true

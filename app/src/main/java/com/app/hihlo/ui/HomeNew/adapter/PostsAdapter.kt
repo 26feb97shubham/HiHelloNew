@@ -109,6 +109,8 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Reposts page blue (Ajay screenshot 2026-12-17), same as the selected chip. */
+        private val REPOSTS_BLUE = android.graphics.Color.parseColor("#5AB5FF")
         /** Thought posts show this many lines before "See more". */
 
         /**
@@ -245,7 +247,9 @@ class PostsAdapter(
         POST_PROFILE, POST_FOLLOW, POST_UNFOLLOW, GIFT,
         POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK,
         /** Saved page: the filled bookmark was tapped (remove from saved). */
-        UNSAVE
+        UNSAVE,
+        /** Repost / undo confirmed (or rolled back): post.isReposted holds the new state. */
+        REPOST_CHANGED
     }
 
     /**
@@ -257,6 +261,13 @@ class PostsAdapter(
      */
     var savedMode = false
     var savedCardWidthPx = 0
+
+    /**
+     * Reposts page (Settings > Reposts, Ajay 2026-12-17): the Saved look ([savedMode] is also
+     * set) with a blue repost icon in the header (tap = undo repost, same confirm) and the
+     * reposted icon + count in the action row blue (#5AB5FF) instead of white + check.
+     */
+    var repostsMode = false
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -762,7 +773,10 @@ class PostsAdapter(
                             // Redraw the icon only when the state changed (a rollback).
                             bindRepost(post, drawIcon = was != now)
                         }
-                    }
+                        if (was != now) actionListener?.onPostAction(post, PostClickAction.REPOST_CHANGED, pos, binding.repostImage)
+                    },
+                    // Reposts page copy (Settings > Reposts): this card as a list item.
+                    snapshot = { with(com.app.hihlo.utils.SavedStore) { post.toProfileItem() } }
                 ) { reposted ->
                     val was = post.isReposted == 1
                     post.isReposted = if (reposted) 1 else 0
@@ -771,6 +785,7 @@ class PostsAdapter(
                     }
                     // The icon itself is drawn by the repost spin (RepostAnimator).
                     if (adapterPosition == pos) bindRepost(post, drawIcon = false)
+                    actionListener?.onPostAction(post, PostClickAction.REPOST_CHANGED, pos, binding.repostImage)
                 }
             }
             binding.repostImage.setOnClickListener(repostClick)
@@ -797,6 +812,11 @@ class PostsAdapter(
                 actionListener?.onPostAction(post, PostClickAction.GIFT, adapterPosition, binding.sideOptions)
             }
             binding.savedBookmark.setOnClickListener {
+                // Reposts page: the header repost icon = the row's repost button (undo).
+                if (repostsMode) {
+                    binding.repostImage.performClick()
+                    return@setOnClickListener
+                }
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
                 actionListener?.onPostAction(post, PostClickAction.UNSAVE, adapterPosition, binding.savedBookmark)
             }
@@ -1435,6 +1455,18 @@ class PostsAdapter(
                 com.app.hihlo.ui.repost.RepostAnimator.applyState(binding.repostImage, reposted)
             }
             binding.repostCount.setTextColor(tint)
+            // Reposts page: reposted = blue arrows (no check) + blue count (Ajay screenshot).
+            if (repostsMode) {
+                if (reposted) {
+                    if (drawIcon) {
+                        binding.repostImage.setImageResource(R.drawable.ic_clip_repost)
+                        binding.repostImage.setColorFilter(REPOSTS_BLUE)
+                    }
+                    binding.repostCount.setTextColor(REPOSTS_BLUE)
+                } else {
+                    binding.repostImage.clearColorFilter()
+                }
+            }
         }
 
         /** Saved page header + media look (see [savedMode]). */
@@ -1444,6 +1476,13 @@ class PostsAdapter(
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
             binding.followButtonLayout.isVisible = false
             binding.savedBookmark.isVisible = true
+            if (repostsMode) {
+                binding.savedBookmark.setImageResource(R.drawable.ic_clip_repost)
+                binding.savedBookmark.setColorFilter(REPOSTS_BLUE)
+                val p2 = sdp(com.intuit.sdp.R.dimen._2sdp)
+                binding.savedBookmark.setPadding(p2, p2, p2, p2)
+                binding.savedBookmark.contentDescription = "Undo repost"
+            }
             binding.timeIcon.visibility = View.GONE
             binding.postTime.visibility = View.GONE
             // Text sizes measured on his Saved screenshots (name 12.5sp, grey place 10sp,

@@ -505,6 +505,11 @@
 
     </fragment>
     <fragment
+        android:id="@+id/safetyCenterFragment"
+        android:name="com.app.hihlo.ui.profile.safety.SafetyCenterFragment"
+        android:label="SafetyCenterFragment"
+        tools:layout="@layout/fragment_safety_center" />
+    <fragment
         android:id="@+id/faqFragment"
         android:name="com.app.hihlo.ui.profile.fragment.FaqFragment"
         android:label="FaqFragment" />

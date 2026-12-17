@@ -48,9 +48,63 @@ object ProfileFieldEditor {
          * usernameAvailable (1 = free, 2/3 = taken) or null when the check failed.
          */
         var usernameCheck: ((String, (Int?) -> Unit) -> Unit)? = null
+
+        /**
+         * Account Settings only (Ajay, 2026-12-17). When set, the page saves on its own: the
+         * pink check only hides the keyboard (and closes an open list), and the bottom Save
+         * calls this with the new value. Call done(null) when the update profile API worked
+         * (the page closes) or done(message) to keep the page open with the message in red.
+         * Null (Edit profile) = the old behaviour, untouched: the value goes back to [open]'s
+         * source field and nothing is sent.
+         */
+        var onSubmit: ((String, (String?) -> Unit) -> Unit)? = null
+
+        /** Read-only page (Account Settings: Gender, Email): grey value + lock, no Save. */
+        var locked: Boolean = false
+
+        /**
+         * Picker page (Account Settings: Date of birth, City, Topic): no typing; a tap on the
+         * box calls this, which opens the date picker or a list under the box.
+         */
+        var onBoxTap: ((Picker) -> Unit)? = null
+
+        /** Location page: a locked box above the main one (label to value), e.g. Country. */
+        var lockedTop: Pair<String, String>? = null
+    }
+
+    /** What a picker page's [Spec.onBoxTap] can do on the open page. */
+    class Picker internal constructor(
+        val context: Context,
+        private val listHost: android.widget.FrameLayout,
+        private val field: EditText
+    ) {
+        val isListOpen: Boolean get() = listHost.visibility == View.VISIBLE
+
+        /** The picked value, shown in the box. */
+        fun setValue(text: String) {
+            field.setText(text)
+        }
+
+        /** Shows [content] (a list card) right under the box. */
+        fun showList(content: View) {
+            listHost.removeAllViews()
+            listHost.addView(content, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            listHost.visibility = View.VISIBLE
+        }
+
+        fun closeList() {
+            if (listHost.childCount == 0 && listHost.visibility != View.VISIBLE) return
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+                ?.hideSoftInputFromWindow(listHost.windowToken, 0)
+            listHost.removeAllViews()
+            listHost.visibility = View.GONE
+        }
     }
 
     fun open(context: Context, source: EditText, spec: Spec) {
+        val typing = !spec.locked && spec.onBoxTap == null
         val dialog = androidx.activity.ComponentDialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LayoutInflater.from(context).inflate(R.layout.dialog_profile_field_editor, null)
         dialog.setContentView(root)
@@ -60,7 +114,8 @@ object ProfileFieldEditor {
             clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             statusBarColor = Color.BLACK
             navigationBarColor = Color.BLACK
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+            setSoftInputMode((if (typing) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN) or
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
 
@@ -128,6 +183,45 @@ object ProfileFieldEditor {
         }
         if (usernameMode) setupUsername(root, field, original, spec, help, ::setSaveEnabled)
 
+        // Account Settings page kinds (Edit profile never sets these).
+        val sdp = { id: Int -> context.resources.getDimensionPixelSize(id) }
+        val listHost = root.findViewById<android.widget.FrameLayout>(R.id.fieldListHost)
+        val picker = Picker(context, listHost, field)
+        val statusIcon = root.findViewById<android.widget.ImageView>(R.id.ivFieldStatus)
+        if (!typing) {
+            field.isFocusable = false
+            field.isFocusableInTouchMode = false
+            field.isCursorVisible = false
+            field.isLongClickable = false
+        }
+        if (spec.locked) {
+            field.setTextColor(Color.parseColor("#9A9AA0"))
+            statusIcon.visibility = View.VISIBLE
+            statusIcon.setImageResource(R.drawable.ic_sp_lock)
+            statusIcon.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9A9AA0"))
+            val pad = sdp(com.intuit.sdp.R.dimen._2sdp)
+            statusIcon.setPadding(pad, pad, pad, pad)
+            root.findViewById<View>(R.id.saveBottomBox).visibility = View.GONE
+            saveTop.isEnabled = false
+            saveTop.alpha = 0.45f
+        }
+        spec.onBoxTap?.let { onTap ->
+            statusIcon.visibility = View.VISIBLE
+            statusIcon.setImageResource(R.drawable.white_arrow_down)
+            val pad = sdp(com.intuit.sdp.R.dimen._3sdp)
+            statusIcon.setPadding(pad, pad, pad, pad)
+            val tap = View.OnClickListener { onTap(picker) }
+            root.findViewById<View>(R.id.fieldBox).setOnClickListener(tap)
+            field.setOnClickListener(tap)
+        }
+        spec.lockedTop?.let { (topLabel, topValue) ->
+            root.findViewById<View>(R.id.lockedTopBox).visibility = View.VISIBLE
+            root.findViewById<TextView>(R.id.tvLockedTopLabel).text = topLabel
+            root.findViewById<TextView>(R.id.tvLockedTopValue).text = topValue
+            (root.findViewById<View>(R.id.fieldBox).layoutParams as? ViewGroup.MarginLayoutParams)
+                ?.topMargin = sdp(com.intuit.sdp.R.dimen._8sdp)
+        }
+
         root.findViewById<View>(R.id.btnFieldClose).setOnClickListener { tryClose() }
         // Pink check on top and the Save button at the bottom do the same (Ajay, 2026-12-08).
         val save = View.OnClickListener {
@@ -138,11 +232,54 @@ object ProfileFieldEditor {
             }
             close()
         }
-        saveTop.setOnClickListener(save)
-        saveBottom.setOnClickListener(save)
+        val submit = spec.onSubmit
+        if (submit == null) {
+            saveTop.setOnClickListener(save)
+            saveBottom.setOnClickListener(save)
+        } else {
+            // Account Settings: the check only hides the keyboard; Save sends this one value.
+            val error = root.findViewById<TextView>(R.id.tvFieldError)
+            val loader = root.findViewById<View>(R.id.pbFieldSave)
+            val saveButton = saveBottom as TextView
+            val saveText = saveButton.text
+            saveTop.setOnClickListener {
+                hideKeyboard()
+                picker.closeList()
+            }
+            saveBottom.setOnClickListener {
+                val text = spec.normalize(field.text?.toString().orEmpty())
+                if (text == spec.normalize(original)) {
+                    close()
+                    return@setOnClickListener
+                }
+                hideKeyboard()
+                picker.closeList()
+                error.visibility = View.GONE
+                saveBottom.isEnabled = false
+                saveTop.isEnabled = false
+                saveTop.alpha = 0.45f
+                saveButton.text = ""
+                loader.visibility = View.VISIBLE
+                submit(text) done@{ message ->
+                    if (!dialog.isShowing) return@done
+                    if (message == null) {
+                        close()
+                    } else {
+                        loader.visibility = View.GONE
+                        saveButton.text = saveText
+                        saveBottom.isEnabled = true
+                        saveTop.isEnabled = true
+                        saveTop.alpha = 1f
+                        error.text = message
+                        error.visibility = View.VISIBLE
+                    }
+                }
+            }
+        }
         // Phone back asks to discard edits too (Android 13+ skips key listeners).
         com.app.hihlo.utils.DialogBack.handle(dialog) { tryClose() }
         dialog.show()
+        if (!typing) return
         field.requestFocus()
         field.postDelayed({
             (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)

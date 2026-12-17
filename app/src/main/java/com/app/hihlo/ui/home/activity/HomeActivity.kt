@@ -87,7 +87,23 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         showNavigationView()
     }
 
+    /** Logged-in account is waiting to be deleted: Home is not built, the restore screen opens. */
+    private var pendingDeletion = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Delete Account = 15 days to restore (Ajay 2026-12-17). Every way into Home (login,
+        // social login, saved-account tap, app start) lands here, so one check covers them all.
+        // Deactivated account (Ajay 2026-12-17): the "Your account is deactivated" screen instead.
+        val deleting = com.app.hihlo.utils.AccountDeletion.pending(this) != null
+        val deactivated = !deleting && com.app.hihlo.utils.AccountDeactivation.pending(this) != null
+        pendingDeletion = deleting || deactivated
+        if (pendingDeletion) {
+            super.onCreate(null)   // no layout (getLayoutId = 0), no restored fragments
+            if (deleting) com.app.hihlo.utils.AccountDeletion.open(this)
+            else com.app.hihlo.utils.AccountDeactivation.open(this)
+            finish()
+            return
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.dark(ContextCompat.getColor(this, R.color.screen_background_black)),
@@ -566,7 +582,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     }
 
     override fun getLayoutId(): Int {
-        return R.layout.activity_home
+        return if (pendingDeletion) 0 else R.layout.activity_home
     }
 
     private var lastNavInsetsBottom: Int = 0

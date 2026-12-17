@@ -11,19 +11,25 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import android.util.Log
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.app.hihlo.R
 import com.app.hihlo.databinding.FragmentAccountLeaveBinding
+import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.preferences.LOGIN_TYPE
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.utils.AccountDeactivation
 import com.app.hihlo.utils.padForSystemBars
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import retrofit2.HttpException
 import com.google.android.material.chip.ChipGroup
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -32,18 +38,20 @@ import java.util.Locale
  * HOW LONG? chips, REASON (OPTIONAL) box, Cancel + Continue pinned; Continue opens the password
  * sheet ("Deactivate your account?").
  *
- * BACKEND NOT LIVE: there is no deactivate API yet ([API_READY] false), so the sheet's
- * Deactivate button says "coming soon" and nothing changes on the account. Needed from backend:
- * POST deactivate-account { password, duration: "1w" | "1m" | "3m" | "login", reason } that
- * checks the password, hides the profile / content / search, blocks messages, calls and gifts,
- * pauses withdrawals, and reactivates on next login (or when the chosen time ends).
+ * Deactivate (Ajay 2026-12-17): POST deactivate-account, then "Your account is deactivated"
+ * (AccountDeactivatedFragment) replaces Home now and on every login until Reactivate or the
+ * chosen end date (utils/AccountDeactivation).
+ * BACKEND NOT LIVE YET: deactivate-account answers 404 today. Then the phone still records the
+ * deactivation and shows the screen, but the server does not hide anything and the password is
+ * not checked. Needed from backend: POST deactivate-account { password, duration, deactivatedUntil,
+ * reason } that checks the password, hides the profile / content / search everywhere, keeps the
+ * username reserved, blocks messages, calls and gifts; POST reactivate-account; login returns
+ * deactivatedAt / deactivatedUntil.
  */
 class DeactivateAccountFragment : Fragment() {
 
     companion object {
-        const val API_READY = false
-
-        private val DURATIONS = listOf("1 week", "1 month", "3 months", "Until I log in again")
+        private val DURATIONS = AccountDeactivation.OPTIONS
         val REASONS = listOf(
             "I need a break",
             "Too many notifications",
@@ -108,7 +116,7 @@ class DeactivateAccountFragment : Fragment() {
         }
         DURATIONS.forEachIndexed { i, label ->
             val chip = AppCompatTextView(requireContext()).apply {
-                text = label
+                text = label.label
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = ResourcesCompat.getFont(requireContext(), R.font.app_font_semibold)
                 includeFontPadding = false
@@ -154,24 +162,19 @@ class DeactivateAccountFragment : Fragment() {
         chipViews.forEachIndexed { i, c ->
             c.setBackgroundResource(if (i == duration) R.drawable.bg_saved_chip_selected else R.drawable.bg_saved_chip)
         }
-        hint.text = if (duration == DURATIONS.size - 1) {
-            "Just log in again to reactivate your account."
+        val until = DURATIONS[duration].until(System.currentTimeMillis())
+        hint.text = if (until == null) {
+            "Log in and tap Reactivate whenever you want to come back."
         } else {
-            val cal = Calendar.getInstance()
-            when (duration) {
-                0 -> cal.add(Calendar.DAY_OF_YEAR, 7)
-                1 -> cal.add(Calendar.MONTH, 1)
-                else -> cal.add(Calendar.MONTH, 3)
-            }
-            val date = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(cal.time)
-            "Comes back on $date, or log in earlier to return."
+            val date = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date(until))
+            "Comes back on $date, or log in and reactivate earlier."
         }
     }
 
     private fun openConfirm() {
         val googleLogin = Preferences.getStringPreference(requireContext(), LOGIN_TYPE) == "G"
-        val sub = if (duration == DURATIONS.size - 1) "Your profile will be hidden until you log in again."
-        else "Your profile will be hidden for ${DURATIONS[duration]}."
+        val sub = if (DURATIONS[duration].amount == 0) "Your profile will be hidden until you reactivate it."
+        else "Your profile will be hidden for ${DURATIONS[duration].label}."
         kit.confirmSheet(
             requireActivity(),
             icon = R.drawable.ic_sp_deactivate, iconTint = null, circleColor = 0xFF5A45A6.toInt(),
@@ -180,11 +183,58 @@ class DeactivateAccountFragment : Fragment() {
             askPassword = !googleLogin,
             actionText = "Deactivate", actionBg = R.drawable.bg_ac_btn_red,
             onForgot = { findNavController().navigate(R.id.forgotPasswordFragment, Bundle().apply { putString("from", "change_password") }) },
-        ) { _, sheet, _ ->
-            if (!API_READY) {
-                Toast.makeText(requireContext(), "Deactivate account is coming soon", Toast.LENGTH_SHORT).show()
-                sheet.dismiss()
+        ) { password, sheet, showError -> deactivate(password, sheet, showError) }
+    }
+
+    private var busy = false
+
+    /**
+     * POST deactivate-account. Success = the server hides the account. 404 = the API is not live
+     * yet: the phone still records it so the deactivated screen and Reactivate / log out work
+     * (the server hides nothing until the backend is done). Other errors (e.g. wrong password)
+     * stay on the sheet in red.
+     */
+    private fun deactivate(password: String, sheet: com.google.android.material.bottomsheet.BottomSheetDialog, showError: (String) -> Unit) {
+        if (busy) return
+        val ctx = requireContext()
+        val payload = AccountDeactivation.current(ctx)
+        val token = payload?.authToken
+        if (payload == null || token.isNullOrBlank() || payload.userId == null) { showError("Please log in again and try once more."); return }
+        val opt = DURATIONS[duration]
+        val from = System.currentTimeMillis()
+        val until = opt.until(from)
+        val body = AccountDeactivation.Request(
+            password = password,
+            duration = opt.code,
+            deactivatedUntil = until?.let { AccountDeactivation.iso(it) }.orEmpty(),
+            reason = reason,
+        )
+        busy = true
+        sheet.setCancelable(false)
+        viewLifecycleOwner.lifecycleScope.launch {
+            var serverSide = false
+            val error: String? = try {
+                val r = RetrofitBuilder.apiService.deactivateAccount("Bearer $token", body)
+                if (r.status == 1 && r.code == 200) { serverSide = true; null }
+                else r.message.takeIf { it.isNotBlank() } ?: "Couldn't deactivate. Please try again."
+            } catch (e: HttpException) {
+                Log.e("DeactivateAccount", "deactivate-account HTTP ${e.code()}")
+                if (e.code() == 404) null   // API not live yet: phone-only for now
+                else try {
+                    e.response()?.errorBody()?.string()?.let { JSONObject(it).optString("message") }
+                } catch (_: Exception) { null }?.takeIf { it.isNotBlank() } ?: "Couldn't deactivate. Please try again."
+            } catch (e: Exception) {
+                Log.e("DeactivateAccount", "deactivate-account failed: ${e.message}")
+                "Couldn't deactivate. Check your internet and try again."
             }
+            busy = false
+            sheet.setCancelable(true)
+            if (!isAdded) return@launch
+            if (error != null) { showError(error); return@launch }
+            AccountDeactivation.remember(ctx, payload.userId, AccountDeactivation.State(from, until, serverSide))
+            sheet.dismiss()
+            AccountDeactivation.open(requireActivity())
+            requireActivity().finish()
         }
     }
 }

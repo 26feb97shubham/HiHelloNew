@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Account waiting to be deleted (15-day restore): its own screen + Contact Us for "Need help?". -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scheduled_deletion_nav"
+    android:label="scheduled_deletion_nav"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:startDestination="@id/scheduledDeletionFragment">
+
+    <fragment
+        android:id="@+id/scheduledDeletionFragment"
+        android:name="com.app.hihlo.ui.profile.account.ScheduledDeletionFragment"
+        android:label="ScheduledDeletionFragment"
+        tools:layout="@layout/fragment_scheduled_deletion" />
+    <fragment
+        android:id="@+id/accountDeactivatedFragment"
+        android:name="com.app.hihlo.ui.profile.account.AccountDeactivatedFragment"
+        android:label="AccountDeactivatedFragment"
+        tools:layout="@layout/fragment_account_deactivated" />
+    <fragment
+        android:id="@+id/contactUsFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ContactUsFragment"
+        android:label="ContactUsFragment"
+        tools:layout="@layout/fragment_contact_us" />
+</navigation>

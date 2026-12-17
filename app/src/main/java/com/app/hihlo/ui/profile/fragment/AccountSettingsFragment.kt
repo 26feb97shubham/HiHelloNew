@@ -250,12 +250,12 @@ class AccountSettingsFragment : Fragment() {
     private fun openBio(u: UserDetailsX) = openText(
         u.about,
         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
-        arrayOf(EditProfileNewFragment.GraphemeLengthFilter(150)),
+        arrayOf(EditProfileNewFragment.GraphemeLengthFilter(EditProfileNewFragment.BIO_MAX)),
         ProfileFieldEditor.Spec(
             title = "Bio",
             label = "Bio",
             help = "Your bio is visible to everyone on Hihlo.",
-            counterMax = 150,
+            counterMax = EditProfileNewFragment.BIO_MAX,
             counter = { graphemes(it) },
             multiLine = true
         ),
@@ -297,158 +297,32 @@ class AccountSettingsFragment : Fragment() {
             label = "Date of birth",
             help = "Your date of birth is not shown on your profile. You must be 13 or older."
         )
-        spec.onBoxTap = { picker -> showDatePicker(picker) }
+        spec.onBoxTap = { picker -> ProfilePickers.datePicker(picker, lastProfile?.dob) }
         spec.onSubmit = { value, done ->
             saveField(done, { it.copy(dob = value) }, { it.copy(dob = value) })
         }
         ProfileFieldEditor.open(requireContext(), sourceField(u.dob, InputType.TYPE_CLASS_TEXT), spec)
     }
 
-    private fun showDatePicker(picker: ProfileFieldEditor.Picker) {
-        val max = Calendar.getInstance().apply { add(Calendar.YEAR, -13) }
-        val start = (lastProfile?.dob?.let { parseDob(it) } ?: max)
-        val dialog = DatePickerDialog(
-            picker.context,
-            R.style.SpinnerDatePickerDialog,
-            { _, year, month, day ->
-                val c = Calendar.getInstance().apply { set(year, month, day) }
-                picker.setValue(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(c.time))
-            },
-            start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH)
-        )
-        dialog.datePicker.maxDate = max.timeInMillis
-        dialog.show()
-        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        dialog.window?.setGravity(Gravity.BOTTOM)
-    }
-
-    private fun parseDob(raw: String): Calendar? = try {
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(raw.take(10))
-            ?.let { d -> Calendar.getInstance().apply { time = d } }
-            ?.takeIf { it.before(Calendar.getInstance().apply { add(Calendar.YEAR, -13) }) }
-    } catch (_: Exception) {
-        null
-    }
-
-    /** List card under the box, same look as the Edit profile City / Topic lists. */
-    private fun listCard(picker: ProfileFieldEditor.Picker): Triple<View, EditText, RecyclerView> {
-        val card = LayoutInflater.from(picker.context).inflate(R.layout.dialog_edit_profile_dropdown, null)
-        val rv = card.findViewById<RecyclerView>(R.id.rvCities)
-        rv.layoutManager = LinearLayoutManager(picker.context)
-        rv.overScrollMode = View.OVER_SCROLL_NEVER
-        val d = resources.displayMetrics
-        rv.layoutParams.height = minOf((240 * d.uiDensity).toInt(), (d.heightPixels * 0.35f).toInt())
-        return Triple(card, card.findViewById<EditText>(R.id.etSearchCity), rv)
-    }
-
     /** Location: Country locked (as on Edit profile), City from the cities list. */
     private fun openLocation(u: UserDetailsX) {
         val spec = ProfileFieldEditor.Spec(title = "Location", label = "City", help = "")
         spec.lockedTop = "Country" to (titleCase(u.country) ?: "")
-        spec.onBoxTap = { picker -> if (picker.isListOpen) picker.closeList() else showCityList(picker) }
+        spec.onBoxTap = { picker -> if (picker.isListOpen) picker.closeList() else ProfilePickers.cityList(viewLifecycleOwner.lifecycleScope, picker) }
         spec.onSubmit = { value, done ->
             saveField(done, { it.copy(city = value) }, { it.copy(city = value) })
         }
         ProfileFieldEditor.open(requireContext(), sourceField(u.city, InputType.TYPE_CLASS_TEXT), spec)
     }
 
-    private fun showCityList(picker: ProfileFieldEditor.Picker) {
-        val (card, search, rv) = listCard(picker)
-        val adapter = CityAdapter(cityCache.toList()) {
-            picker.setValue(it.city_name)
-            picker.closeList()
-        }
-        rv.adapter = adapter
-        var loadingPage = false
-        var searchJob: kotlinx.coroutines.Job? = null
-        fun loadNextPage() {
-            if (loadingPage || !cityHasMore) return
-            loadingPage = true
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = try {
-                    withContext(Dispatchers.IO) { ApiRepository().getCitiesListApi("", "10", cityNextPage.toString()) }
-                } catch (_: Exception) { null }
-                loadingPage = false
-                if (res?.status == 1 && res.code == 200) {
-                    val more = res.payload.cities
-                    if (more.isEmpty()) cityHasMore = false
-                    cityCache.addAll(more.filter { c -> cityCache.none { it.city_name == c.city_name } })
-                    cityNextPage++
-                    if (search.text.isNullOrEmpty()) adapter.filterList(cityCache.toList())
-                }
-            }
-        }
-        rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                val count = recyclerView.adapter?.itemCount ?: 0
-                if (dy > 0 && count > 0 && lm.findLastVisibleItemPosition() >= count - 3 &&
-                    search.text.isNullOrEmpty()) loadNextPage()
-            }
-        })
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val query = s?.toString()?.trim().orEmpty()
-                searchJob?.cancel()
-                if (query.isEmpty()) {
-                    adapter.filterList(cityCache.toList())
-                    return
-                }
-                searchJob = viewLifecycleOwner.lifecycleScope.launch {
-                    val res = try {
-                        withContext(Dispatchers.IO) { ApiRepository().getCitiesListApi(query, "10") }
-                    } catch (_: Exception) { null }
-                    if (res?.status == 1 && res.code == 200 && search.text.toString().trim() == query) {
-                        adapter.filterList(res.payload.cities)
-                    }
-                }
-            }
-        })
-        picker.showList(card)
-        if (cityCache.isEmpty()) loadNextPage()
-    }
-
     /** Interests: one Topic from the interests list (as on Edit profile). */
     private fun openInterests(u: UserDetailsX) {
         val spec = ProfileFieldEditor.Spec(title = "Interests", label = "Topic", help = "")
-        spec.onBoxTap = { picker -> if (picker.isListOpen) picker.closeList() else showTopicList(picker) }
+        spec.onBoxTap = { picker -> if (picker.isListOpen) picker.closeList() else ProfilePickers.topicList(viewLifecycleOwner.lifecycleScope, picker) }
         spec.onSubmit = { value, done ->
             saveField(done, { it.copy(interestName = value) }, { it.copy(interest_name = value) })
         }
         ProfileFieldEditor.open(requireContext(), sourceField(u.interest_name, InputType.TYPE_CLASS_TEXT), spec)
-    }
-
-    private fun showTopicList(picker: ProfileFieldEditor.Picker) {
-        val (card, search, rv) = listCard(picker)
-        val adapter = InterestAdapter(topicCache) {
-            picker.setValue(it.name.orEmpty())
-            picker.closeList()
-        }
-        rv.adapter = adapter
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val q = s?.toString().orEmpty()
-                adapter.filterList(topicCache.filter { it.name?.contains(q, ignoreCase = true) == true })
-            }
-        })
-        picker.showList(card)
-        if (topicCache.isEmpty()) {
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = try {
-                    withContext(Dispatchers.IO) { ApiRepository().getInterestListApi() }
-                } catch (_: Exception) { null }
-                val list = res?.takeIf { it.status == 1 && it.code == 200 }?.payload?.rows.orEmpty()
-                if (list.isNotEmpty()) {
-                    topicCache = list
-                    val q = search.text?.toString().orEmpty()
-                    adapter.filterList(list.filter { it.name?.contains(q, ignoreCase = true) == true })
-                }
-            }
-        }
     }
 
     // ── Save one value through the update profile API ───────────────────────
@@ -716,11 +590,6 @@ class AccountSettingsFragment : Fragment() {
 
         private const val SAVE_FAILED = "Couldn't save. Please try again."
 
-        /** Lists kept between openings (same idea as Edit profile's city cache). */
-        private val cityCache = mutableListOf<Cities>()
-        private var cityNextPage = 1
-        private var cityHasMore = true
-        private var topicCache: List<Interests> = emptyList()
         private var genderCache: List<Gender> = emptyList()
 
         private fun cleanUsername(raw: String?): String =

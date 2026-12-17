@@ -261,7 +261,7 @@
                             android:id="@+id/tvCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0/150"
+                            android:text="0/200"
                             android:textColor="#9A9AA0"
                             android:fontFamily="@font/app_font_regular"
                             android:textSize="13.5sp"

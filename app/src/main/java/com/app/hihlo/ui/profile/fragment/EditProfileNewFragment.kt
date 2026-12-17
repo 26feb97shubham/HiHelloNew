@@ -2,6 +2,7 @@ package com.app.hihlo.ui.profile.fragment
 
 import com.app.hihlo.utils.uiDensity
 import androidx.lifecycle.lifecycleScope
+import com.app.hihlo.utils.keepBelowStatusBar
 import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -97,6 +98,11 @@ import kotlin.getValue
 
 class EditProfileNewFragment : Fragment() {
     private lateinit var binding: FragmentEditProfileNewBinding
+    companion object {
+        /** Bio limit in letters (Ajay 2026-12-17: 200, nothing more can be typed or pasted). */
+        const val BIO_MAX = 200
+    }
+
     private var userDetailsMain: UserDetailsX? = null
     private var intrestList: List<Interests>? = null
     var imageUrl = ""
@@ -140,7 +146,7 @@ class EditProfileNewFragment : Fragment() {
             if (from == "social" || from == "normal") {
             } else findNavController().popBackStack()
         }
-        binding.etAbout.filters = arrayOf(GraphemeLengthFilter(150))
+        binding.etAbout.filters = arrayOf(GraphemeLengthFilter(BIO_MAX))
         binding.etAbout.movementMethod = android.text.method.ArrowKeyMovementMethod.getInstance()
         binding.etAbout.isNestedScrollingEnabled = false
         binding.etAbout.isVerticalScrollBarEnabled = true
@@ -201,13 +207,20 @@ class EditProfileNewFragment : Fragment() {
                 //val currentLength = s?.length ?: 0
                 val currentLength = getGraphemeCount(s.toString())
                 Log.e("LENGTH", "LENGTH>>> " + currentLength + " | full text: ${s}")
-                binding.tvCount.text = "$currentLength/150"
+                binding.tvCount.text = "$currentLength/$BIO_MAX"
             }
 
             override fun afterTextChanged(s: Editable?) {}
         })
     }
 
+    /**
+     * Hard limit in letters (emoji = 1). Ajay 2026-12-17: typing past the bio limit made the
+     * counter climb by itself and the page hang. Cause: when the new text did not fit, this
+     * filter started from the WHOLE existing text (dest) as the "allowed" result, so an extra
+     * letter inserted the bio again, the keyboard re-sent it, and it kept growing. Now only the
+     * part of the new input that still fits is kept ("" when the box is full).
+     */
     class GraphemeLengthFilter(private val max: Int) : InputFilter {
         override fun filter(
             source: CharSequence?,
@@ -217,20 +230,23 @@ class EditProfileNewFragment : Fragment() {
             dstart: Int,
             dend: Int,
         ): CharSequence? {
-            val newText = StringBuilder(dest)
-                .replace(dstart, dend, source?.subSequence(start, end).toString())
-                .toString()
-            val count = getGraphemeCount(newText)
-            if (count <= max) return null
-            var allowedText = dest.toString()
-            for (i in start until end) {
-                val temp = StringBuilder(dest)
-                    .replace(dstart, dend, source?.subSequence(start, i + 1).toString())
-                    .toString()
-                if (getGraphemeCount(temp) > max) break
-                allowedText = source?.subSequence(start, i + 1).toString()
+            val input = source?.subSequence(start, end)?.toString().orEmpty()
+            val before = dest?.toString().orEmpty()
+            val kept = before.substring(0, dstart) + before.substring(dend)
+            val room = max - getGraphemeCount(kept)
+            if (room <= 0) return ""
+            if (getGraphemeCount(input) <= room) return null
+            val it = BreakIterator.getCharacterInstance()
+            it.setText(input)
+            var n = 0
+            var cut = 0
+            while (n < room) {
+                val next = it.next()
+                if (next == BreakIterator.DONE) break
+                cut = next
+                n++
             }
-            return allowedText
+            return input.substring(0, cut)
         }
 
         private fun getGraphemeCount(text: String): Int {
@@ -346,7 +362,19 @@ class EditProfileNewFragment : Fragment() {
             field.isLongClickable = false
             val open = View.OnClickListener {
                 if (!field.isEnabled) return@OnClickListener
-                ProfileFieldEditor.open(requireContext(), field, spec())
+                val sp = spec()
+                if (singleSave) {
+                    // Ajay 2026-12-17: this page saves one field at a time, like Account Settings.
+                    sp.onSubmit = { value, done ->
+                        if (value.isBlank()) done("Please enter your ${sp.label.lowercase()}.")
+                        else {
+                            val old = field.text?.toString().orEmpty()
+                            field.setText(value)
+                            saveSingle { err -> if (err != null) field.setText(old); done(err) }
+                        }
+                    }
+                }
+                ProfileFieldEditor.open(requireContext(), field, sp)
             }
             field.setOnClickListener(open)
             box.setOnClickListener(open)
@@ -383,7 +411,7 @@ class EditProfileNewFragment : Fragment() {
                     title = "Bio",
                     label = "Bio",
                     help = "Your bio is visible to everyone on Hihlo.",
-                    counterMax = 150,
+                    counterMax = BIO_MAX,
                     counter = { getGraphemeCount(it) },
                     multiLine = true
                 )
@@ -408,6 +436,151 @@ class EditProfileNewFragment : Fragment() {
             // "Edit picture" and the photo itself open the same picker as the camera badge.
             changeProfilePicture.setOnClickListener { ivEditIcon.performClick() }
             profileCardView.setOnClickListener { ivEditIcon.performClick() }
+        }
+        if (singleSave) setupSingleSave()
+    }
+
+    // ── Single-field save (Ajay 2026-12-17) ─────────────────────────────────────────────
+
+    /**
+     * Edit profile from the profile (not the signup "Complete Profile" step): no bottom Save.
+     * Every field opens its own page with its own Save (same pages as Account Settings);
+     * Save sends edit-profile with only that value changed and goes straight back here.
+     */
+    private val singleSave: Boolean get() = from != "social" && from != "normal"
+
+    private fun setupSingleSave() {
+        binding.apply {
+            bottomLayout.visibility = View.GONE
+            // The page runs to the bottom of the screen (behind the nav buttons when scrolled).
+            (nestedScrollView.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+                lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                nestedScrollView.layoutParams = lp
+            }
+            mainLayout.fitsSystemWindows = false
+            mainLayout.setPadding(0, 0, 0, 0)
+            mainLayout.keepBelowStatusBar()
+            nestedScrollView.clipToPadding = false
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(nestedScrollView) { v, insets ->
+                val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight,
+                    nav + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._14sdp))
+                insets
+            }
+            androidx.core.view.ViewCompat.requestApplyInsets(mainLayout)
+
+            etDOB.setOnClickListener {
+                openPickerPage(
+                    ProfileFieldEditor.Spec(
+                        title = "Date of birth", label = "Date of birth",
+                        help = "Your date of birth is not shown on your profile. You must be 13 or older."
+                    ).apply { onBoxTap = { picker -> ProfilePickers.datePicker(picker, etDOB.text?.toString()) } },
+                    etDOB.text?.toString(),
+                    apply = { v -> etDOB.setText(v) },
+                    revert = { v -> etDOB.setText(v) }
+                )
+            }
+            spinCity.setOnClickListener {
+                openPickerPage(
+                    ProfileFieldEditor.Spec(title = "Location", label = "City", help = "").apply {
+                        lockedTop = "Country" to etCountry.text?.toString().orEmpty()
+                        onBoxTap = { picker ->
+                            if (picker.isListOpen) picker.closeList()
+                            else ProfilePickers.cityList(viewLifecycleOwner.lifecycleScope, picker)
+                        }
+                    },
+                    cityId,
+                    apply = { v -> cityId = v; spinCity.text = v },
+                    revert = { v -> cityId = v; spinCity.text = v }
+                )
+            }
+            spinTopic.setOnClickListener {
+                openPickerPage(
+                    ProfileFieldEditor.Spec(title = "Interests", label = "Topic", help = "").apply {
+                        onBoxTap = { picker ->
+                            if (picker.isListOpen) picker.closeList()
+                            else ProfilePickers.topicList(viewLifecycleOwner.lifecycleScope, picker)
+                        }
+                    },
+                    intrestName,
+                    apply = { v -> intrestName = v; spinTopic.text = v },
+                    revert = { v -> intrestName = v; spinTopic.text = v }
+                )
+            }
+        }
+    }
+
+    /** DOB / City / Topic page: tap the box to pick, Save sends it, then back to this page. */
+    private fun openPickerPage(spec: ProfileFieldEditor.Spec, current: String?, apply: (String) -> Unit, revert: (String) -> Unit) {
+        val old = current.orEmpty().takeIf { it != "null" }.orEmpty()
+        spec.onSubmit = { value, done ->
+            if (value.isBlank()) done("Please choose a value.")
+            else {
+                apply(value)
+                saveSingle { err -> if (err != null) revert(old); done(err) }
+            }
+        }
+        val source = EditText(requireContext()).apply { setText(old) }
+        ProfileFieldEditor.open(requireContext(), source, spec)
+    }
+
+    /** The whole profile as this page shows it now (edit-profile replaces every field). */
+    private fun pageRequest(): EditProfileRequest? {
+        val gid = selectedGenderId_ ?: return null
+        fun clean(v: String?) = v?.takeIf { it != "null" }.orEmpty()
+        return EditProfileRequest(
+            name = clean(binding.etName.text?.toString()),
+            username = clean(binding.etUserName.text?.toString()),
+            phone = clean(binding.etPhoneNumber.text?.toString()),
+            dob = clean(binding.etDOB.text?.toString()),
+            gender_id = gid.toString(),
+            email = clean(binding.etEmail.text?.toString()),
+            city = clean(cityId),
+            country = clean(binding.etCountry.text?.toString()),
+            interestName = clean(intrestName),
+            profileImageUrl = newImageUrl.ifEmpty { clean(imageUrl) },
+            about = clean(binding.etAbout.text?.toString())
+        )
+    }
+
+    /** Sends the page's profile; [done](null) when saved, else the message to show. */
+    private fun saveSingle(done: (String?) -> Unit) {
+        val req = pageRequest() ?: return done("Please wait a moment and try again.")
+        val ctx = requireContext()
+        val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.authToken
+        viewLifecycleOwner.lifecycleScope.launch {
+            var message: String? = null
+            val res = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.app.hihlo.network_call.repository.ApiRepository().getEditProfileApi(token, req)
+                }
+            } catch (e: retrofit2.HttpException) {
+                message = try {
+                    e.response()?.errorBody()?.string()?.let { org.json.JSONObject(it).optString("message") }
+                } catch (_: Exception) { null }
+                null
+            } catch (_: Exception) { null }
+            if (res == null || res.status != 1 || res.code != 200) {
+                done((res?.message ?: message)?.takeIf { it.isNotBlank() } ?: "Couldn't save. Please try again.")
+                return@launch
+            }
+            val user = res.payload.user
+            val login = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)
+            login?.payload?.apply {
+                city = user.city
+                country = user.country
+                dob = user.dob
+                email = user.email
+                name = user.name
+                phone = user.phone
+                profileImage = req.profileImageUrl
+                username = user.username
+                userName = user.username
+            }
+            Preferences.setCustomModelPreference(ctx, LOGIN_DATA, login)
+            (activity as? HomeActivity)?.updateProfileImage(req.profileImageUrl)
+            done(null)
         }
     }
 
@@ -818,7 +991,7 @@ class EditProfileNewFragment : Fragment() {
                 spinCity.isEnabled = false
             }
             var char_length = getGraphemeCount(userDetailsMain?.about.toString())
-            tvCount.text = "${char_length}/150"
+            tvCount.text = "${char_length}/$BIO_MAX"
             etName.setText(userDetailsMain?.name)
             setUsername(etUserName, userDetailsMain?.username ?: "")
 //            etUserName.setText(userDetailsMain?.username)
@@ -839,7 +1012,8 @@ class EditProfileNewFragment : Fragment() {
             updateButton.setOnClickListener {
                 checkValidation()
             }
-            etDOB.setOnClickListener {
+            // Single-field save keeps its own Date of birth page (set in setupSingleSave).
+            if (!singleSave) etDOB.setOnClickListener {
                 openDateCalender()
             }
             // Ajay (2026-12-07): profile photo from Camera or Gallery.
@@ -954,6 +1128,12 @@ class EditProfileNewFragment : Fragment() {
                         LOGIN_DATA,
                         loginData
                     )
+                    // Single-field save: the new photo is saved right away (no page Save).
+                    if (singleSave && isAdded && view != null) {
+                        saveSingle { err ->
+                            if (err != null && isAdded) Toast.makeText(requireContext(), err, Toast.LENGTH_SHORT).show()
+                        }
+                    }
 
                 } else if (state == TransferState.FAILED) {
                     // Handle failure

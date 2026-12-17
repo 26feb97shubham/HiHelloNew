@@ -96,6 +96,8 @@ import androidx.palette.graphics.Palette
 class ImageVideoConverter : AppCompatActivity() {
 
     companion object {
+        /** Story pages: grey around the black 9:16 card (Ajay screenshot 2026-12-17). */
+        private val STORY_PAGE_GREY = 0xFF1C1C1C.toInt()
         /** Tag on sticker overlays (emoji with no background). */
         private const val STICKER_TAG = "story_sticker"
 
@@ -281,7 +283,7 @@ class ImageVideoConverter : AppCompatActivity() {
             // Semi-transparent scrim over status bar so system icons are readable
             findViewById<View>(R.id.statusBarBackground)?.let { bar ->
                 bar.layoutParams.height = if (statusBarInset > 0) statusBarInset else dpToPx(32)
-                bar.setBackgroundColor(Color.argb(160, 0, 0, 0))
+                bar.setBackgroundColor(if (isStory || isClipVideo) STORY_PAGE_GREY else Color.argb(160, 0, 0, 0))
                 bar.requestLayout()
             }
 
@@ -326,6 +328,11 @@ class ImageVideoConverter : AppCompatActivity() {
                 if (r - l != oldR - oldL || b - t != oldB - oldT) v.post { matchStoryViewerCardPosition() }
             }
         }
+        // Story (Ajay 2026-12-17, his screenshot): the 9:16 card stays black and the page
+        // around it (status bar strip above, the area under it behind the nav buttons) is
+        // dark grey #1C1C1C, so the rounded card shows as a frame. Clip the same (Ajay's
+        // Clip screenshots, same day). Post unchanged.
+        if (isStory || isClipVideo) findViewById<View>(R.id.rootLayout).setBackgroundColor(STORY_PAGE_GREY)
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -731,7 +738,8 @@ class ImageVideoConverter : AppCompatActivity() {
         val maxTransX = maxOf(0f, (videoContentW * currentVideoScale - frameW) / 2f)
         // Clip adjust page: a video shorter than the frame may slide up / down inside it
         // (black above / below), but never past the frame's top or bottom line.
-        val clipAdjust = isClipVideo && currentStep == MediaStep.TEXT_OVERLAY
+        // Ajay 2026-12-17: Clip zoom / move now works exactly like Story (no free slide).
+        val clipAdjust = false
         val maxTransY = if (clipAdjust) Math.abs(videoContentH * currentVideoScale - frameH) / 2f
             else maxOf(0f, (videoContentH * currentVideoScale - frameH) / 2f)
         if (currentVideoScale <= minScale + 0.005f && !clipAdjust) {
@@ -852,13 +860,13 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun applyGradientBackground(bitmap: Bitmap) {
         if (isVideoMedia) {
             findViewById<View>(R.id.bgView)?.setBackgroundColor(Color.BLACK)
-            findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+            findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK)
             return
         }
         val gradient = extractEdgeColorGradient(bitmap)
         // Gradient only inside the 9:16 story card; outside it stays black.
         findViewById<View>(R.id.bgView)?.background = gradient
-        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -889,7 +897,7 @@ class ImageVideoConverter : AppCompatActivity() {
         } catch (_: Exception) { /* non-fatal, rotation correction simply won't apply */ }
 
         findViewById<View>(R.id.bgView)?.setBackgroundColor(Color.BLACK)
-        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK)
         playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         playerView.rotation = 0f
         playerView.scaleX = 1f
@@ -994,7 +1002,7 @@ class ImageVideoConverter : AppCompatActivity() {
                                 isDragging = true
                             }
                             // Post video: always movable; the clamp keeps the card covered.
-                            if (isDragging && (isPostVideo || isClipVideo || currentVideoScale > 1.01f)) {
+                            if (isDragging && (isPostVideo || currentVideoScale > 1.01f)) {
                                 videoTransX += dx
                                 videoTransY += dy
                                 clampVideoTranslation()
@@ -1087,11 +1095,8 @@ class ImageVideoConverter : AppCompatActivity() {
                     // The rounded 9:16 card itself is the frame (Instagram);
                     // this overlay only takes the pinch / drag gestures.
                     // Clip adjust page (Ajay 2026-12-16): the 9:16 frame is one thin line.
-                    if (isClipVideo) {
-                        val half = clipLinePaint.strokeWidth / 2f
-                        canvas.drawRect(half, half, cw - half, ch - half, clipLinePaint)
-                        return
-                    }
+                    // Ajay 2026-12-17: Clip = Story here too, the rounded card is the frame (no line).
+                    if (isClipVideo) return
                     if (cropInsetPx == 0f) return
 
                     // Crop frame: equal 16dp dim strips on all 4 sides
@@ -1585,9 +1590,11 @@ class ImageVideoConverter : AppCompatActivity() {
      */
     private fun applyClipFrame() {
         val d = resources.displayMetrics.uiDensity
-        mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
-        overlayContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
-        mediaContainer.setBackgroundColor(Color.BLACK)
+        // Ajay 2026-12-17 (screenshots): very slight curve on all 4 corners, the same rounded
+        // black card as Story, on the grey page.
+        mediaContainer.outlineProvider = storyFrameOutline
+        overlayContainer.outlineProvider = storyFrameOutline
+        mediaContainer.setBackgroundResource(R.drawable.bg_story_frame)
         // Ajay 2026-12-17: the card used to sit between the top row and
         // Next, so on a tall phone it was height-limited and NARROWER than the screen, with
         // black gaps at both sides. Now it is the Story card: full screen width, exactly 9:16
@@ -1622,18 +1629,21 @@ class ImageVideoConverter : AppCompatActivity() {
      * centred on the same line as Back. The card itself does not move.
      */
     private fun placeStoryTopRow() {
+        // Ajay 2026-12-17: after PR 212 the row sat a little too high; about 1% of the
+        // screen height lower, same on every phone.
+        val drop = Math.round(resources.displayMetrics.heightPixels * 0.01f)
         val rowH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
         val btnH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._34sdp)
         (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == R.id.topActionBarBg && lp.topMargin == 0) return@let
+            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == ConstraintLayout.LayoutParams.UNSET && lp.topMargin == maxOf(0, (rowH - ivBack.layoutParams.height) / 2) + drop) return@let
             lp.topToTop = R.id.topActionBarBg
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
-            lp.bottomToBottom = R.id.topActionBarBg
-            lp.topMargin = 0
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.topMargin = maxOf(0, (rowH - ivBack.layoutParams.height) / 2) + drop
             ivBack.layoutParams = lp
         }
         (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            val m = maxOf(0, (rowH - btnH) / 2)
+            val m = maxOf(0, (rowH - btnH) / 2) + drop
             if (lp.topToTop == R.id.topActionBarBg && lp.topMargin == m) return@let
             lp.topToTop = R.id.topActionBarBg
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
@@ -1818,8 +1828,14 @@ class ImageVideoConverter : AppCompatActivity() {
         val f = com.app.hihlo.utils.StoryCardLayout.compute(
             root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.uiDensity
         )
+        // Clip (Ajay screenshots 2026-12-17): the card sits a little lower, right under the
+        // Back / Add audio row, which stays on the grey above it. Never lower than the nav bar.
+        val top = if (isClipVideo) {
+            val row = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
+            maxOf(f.top, minOf(storyStatusBarInset + row, root.height - storyNavBarInset - f.height))
+        } else f.top
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.width == f.width && lp.height == f.height && lp.topMargin == f.top &&
+            if (lp.width == f.width && lp.height == f.height && lp.topMargin == top &&
                 lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID
             ) return
             lp.dimensionRatio = null
@@ -1828,7 +1844,7 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
             lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
-            lp.topMargin = f.top
+            lp.topMargin = top
             lp.bottomMargin = 0
             mediaContainer.layoutParams = lp
         }
@@ -2757,10 +2773,15 @@ class ImageVideoConverter : AppCompatActivity() {
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
+            statusBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
+            navigationBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
             setDimAmount(0f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        // Story: grey page, the preview card stays black (same look as the Story editor).
+        if (isStory) {
+            dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
+            dialogView.setBackgroundColor(STORY_PAGE_GREY)
         }
         ViewCompat.setOnApplyWindowInsetsListener(dialogView) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -2887,7 +2908,11 @@ class ImageVideoConverter : AppCompatActivity() {
             val clipMs = (end - trimStartMs).coerceAtLeast(0L)
             tvDuration.text = formatTime(clipMs + 500L)
             tvDuration.visibility = View.VISIBLE
-            btnPlay.visibility = View.VISIBLE
+            // Story (Ajay 2026-12-17): no play icon on the preview, the pill shows only the
+            // length (no video icon). A tap on the preview still plays / pauses it.
+            val showPlayIcon = !isStory
+            if (!showPlayIcon) tvDuration.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            btnPlay.visibility = if (showPlayIcon) View.VISIBLE else View.GONE
             btnPlay.setImageResource(R.drawable.ic_story_caption_play)
 
             // Same size as the editor's story frame, scaled down to the card, so the
@@ -2924,6 +2949,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     btnPlay.setImageResource(
                         if (isPlaying) R.drawable.ic_story_caption_pause else R.drawable.ic_story_caption_play
                     )
+                    if (!showPlayIcon) return
                     btnPlay.visibility = View.VISIBLE
                     if (isPlaying) scheduleHide()
                 }
@@ -2951,7 +2977,9 @@ class ImageVideoConverter : AppCompatActivity() {
             }
             btnPlay.setOnClickListener { toggle() }
             previewCard.setOnClickListener {
-                if (btnPlay.visibility != View.VISIBLE) {
+                if (!showPlayIcon) {
+                    toggle()
+                } else if (btnPlay.visibility != View.VISIBLE) {
                     btnPlay.visibility = View.VISIBLE
                     if (player?.isPlaying == true) scheduleHide()
                 } else {

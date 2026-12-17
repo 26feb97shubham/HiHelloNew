@@ -263,6 +263,14 @@ class PostsAdapter(
     var savedCardWidthPx = 0
 
     /**
+     * Saved / Reposts pages at the ORIGINAL card size (Ajay 2026-12-17 videos): the card is as
+     * wide as the screen like the opened profile post list, media edge to edge, Home text +
+     * icon sizes. Only the Saved extras stay (Clip / Post badge, bookmark or blue repost in
+     * place of Follow, Thought label + box).
+     */
+    var savedFullSize = false
+
+    /**
      * Reposts page (Settings > Reposts, Ajay 2026-12-17): the Saved look ([savedMode] is also
      * set) with a blue repost icon in the header (tap = undo repost, same confirm) and the
      * reposted icon + count in the action row blue (#5AB5FF) instead of white + check.
@@ -272,6 +280,7 @@ class PostsAdapter(
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
         if (savedMode && savedCardWidthPx > 0) {
+            if (savedFullSize) return savedCardWidthPx
             return savedCardWidthPx - 2 * context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
         }
         return cardMediaWidth(context)
@@ -1346,12 +1355,12 @@ class PostsAdapter(
                 val story = storiesList.find { it.user_id == post.user_id }
                 userImageCardView.background =
                     if (post.creatorDetail?.isStoryUploaded == 1) {
-                        val ring = if (savedMode) root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(root.context)
+                        val ring = if (savedMode && !savedFullSize) root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(root.context)
                         userImageCardView.setPadding(ring, ring, ring, ring)
                         if (story != null && story.is_seen == 0) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                         else root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
                     } else {
-                        if (savedMode) {
+                        if (savedMode && !savedFullSize) {
                             val pad = root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
                             userImageCardView.setPadding(pad, pad, pad, pad)
                         } else userImageCardView.setPadding(0, 0, 0, 0)
@@ -1485,6 +1494,38 @@ class PostsAdapter(
             }
             binding.timeIcon.visibility = View.GONE
             binding.postTime.visibility = View.GONE
+            if (!savedFullSize) applySavedSmallSizes()
+            // Media: rounded corners only on the small (inset) card; full size = square, edge to edge.
+            val media = binding.postMediaContainer
+            if (!savedFullSize && media.getTag(R.id.savedTypeBadge) == null) {
+                val radius = sdp(com.intuit.sdp.R.dimen._6sdp).toFloat()
+                media.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, radius)
+                    }
+                }
+                media.clipToOutline = true
+                media.setTag(R.id.savedTypeBadge, true)
+            }
+            val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
+            val badge = binding.savedTypeBadge
+            badge.isVisible = !isThought
+            if (!isThought) {
+                val clip = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+                badge.text = if (clip) "Clip" else "Post"
+                val icon = androidx.core.content.ContextCompat.getDrawable(
+                    ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
+                )?.mutate()
+                val size = sdp(com.intuit.sdp.R.dimen._9sdp)
+                icon?.setBounds(0, 0, size, size)
+                badge.setCompoundDrawablesRelative(icon, null, null, null)
+            }
+        }
+
+        /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */
+        private fun applySavedSmallSizes() {
+            val res = binding.root.context.resources
+            fun sdp(id: Int) = res.getDimensionPixelSize(id)
             // Text sizes measured on his Saved screenshots (name 12.5sp, grey place 10sp,
             // caption 12sp, counts 14.5sp).
             binding.userName.textSize = 12.5f
@@ -1521,31 +1562,6 @@ class PostsAdapter(
                 val gap = sdp(com.intuit.sdp.R.dimen._7sdp)
                 if (lp.bottomMargin != gap) { lp.bottomMargin = gap; binding.root.layoutParams = lp }
             }
-            // Media: rounded corners, inset (width set in bind), small gap above the action row.
-            val media = binding.postMediaContainer
-            if (media.getTag(R.id.savedTypeBadge) == null) {
-                val radius = sdp(com.intuit.sdp.R.dimen._6sdp).toFloat()
-                media.outlineProvider = object : android.view.ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, radius)
-                    }
-                }
-                media.clipToOutline = true
-                media.setTag(R.id.savedTypeBadge, true)
-            }
-            val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
-            val badge = binding.savedTypeBadge
-            badge.isVisible = !isThought
-            if (!isThought) {
-                val clip = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
-                badge.text = if (clip) "Clip" else "Post"
-                val icon = androidx.core.content.ContextCompat.getDrawable(
-                    ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
-                )?.mutate()
-                val size = sdp(com.intuit.sdp.R.dimen._9sdp)
-                icon?.setBounds(0, 0, size, size)
-                badge.setCompoundDrawablesRelative(icon, null, null, null)
-            }
         }
 
         /** Saved page Thought: bordered box, "Thought" label on top, text inside (see [savedMode]). */
@@ -1567,7 +1583,8 @@ class PostsAdapter(
                 }
             }
             tv.setPadding(0, sdp(com.intuit.sdp.R.dimen._28sdp), sdp(com.intuit.sdp.R.dimen._5sdp), sdp(com.intuit.sdp.R.dimen._9sdp))
-            tv.textSize = 14.3f
+            // Full size = the Home Thought text size (14.5sp); the small card kept 14.3sp.
+            tv.textSize = if (savedFullSize) 14.5f else 14.3f
         }
 
         /**
@@ -1639,7 +1656,9 @@ class PostsAdapter(
                 12.toPx(ctx) + 6.toPx(ctx)).coerceIn(0, textWidth - 1)
             val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
             val full = thoughtLayout(shown, tv, textWidth)
-            val availH = boxWidth - tv.paddingTop - tv.paddingBottom
+            // Saved / Reposts pages (Ajay 2026-12-17: read-more the SAME as Home everywhere): the
+            // text itself gets the full 1:1 square; the "Thought" label above it is extra.
+            val availH = if (savedMode) boxWidth else boxWidth - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) {
                 tv.text = shown
                 return
@@ -1905,12 +1924,12 @@ class PostsAdapter(
             val story = storiesList.find { it.user_id == post.user_id }
             binding.userImageCardView.background =
                 if (post.creatorDetail?.isStoryUploaded == 1) {
-                    val ring = if (savedMode) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(context)
+                    val ring = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(context)
                     binding.userImageCardView.setPadding(ring, ring, ring, ring)
                     if (story != null && story.is_seen == 0) context.getDrawable(R.drawable.gredient_circle)
                     else context.getDrawable(R.drawable.gredient_circle_black)
                 } else {
-                    val pad = if (savedMode) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 0
+                    val pad = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 0
                     binding.userImageCardView.setPadding(pad, pad, pad, pad)
                     context.getDrawable(R.drawable.gredient_circle_transparent)
                 }

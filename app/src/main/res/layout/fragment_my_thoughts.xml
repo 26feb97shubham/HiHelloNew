@@ -75,7 +75,7 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingHorizontal="@dimen/_2sdp"
                 android:paddingBottom="@dimen/_12sdp" />
 
             <include

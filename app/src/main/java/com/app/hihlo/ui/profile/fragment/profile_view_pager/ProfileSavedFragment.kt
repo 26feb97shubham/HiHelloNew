@@ -9,18 +9,15 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
-import com.app.hihlo.model.get_profile.Pagination
 import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
-import com.app.hihlo.ui.profile.fragment.ProfileFragmentDirections
-import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.SavedStore
 
 /**
  * Saved tab on your own profile (Ajay, 2026-12-09): the posts you saved from a post's
- * three-line menu, newest first, in the same grid as Posts. Tap opens them in the feed list
- * like Posts does. Kept on the phone ([SavedStore]) until the backend has a save API.
+ * three-line menu, newest first, in the same grid as Posts. Tap opens the Saved page (same as
+ * Settings > Saved) at that item. Kept on the phone ([SavedStore]) until the backend has a save API.
  */
 class ProfileSavedFragment : Fragment(), PaginatingFragment {
 
@@ -60,15 +57,23 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
         b.emptyState.root.isVisible = items.isEmpty()
     }
 
+    /**
+     * Tap opens the Saved page (same as Settings > Saved, Ajay 2026-12-17 videos): All / Posts /
+     * Clips / Thoughts with swipe, every saved item, Clip / Post / Thought labels, full-width
+     * cards, every button working. It starts at the tapped item.
+     */
     private fun open(position: Int) {
-        if (position !in saved.data.indices) return
-        RTVariable.IS_PROFILE_POST_LIST = true
-        val list = Posts(data = saved.data.toMutableList(), pagination = Pagination())
-        findNavController().navigate(
-            ProfileFragmentDirections.actionProfileFragmentToUserPostListFragment(
-                arrayOf(), list, "profile", position.toString()
+        val item = saved.data.getOrNull(position) ?: return
+        try {
+            findNavController().navigate(
+                R.id.savedFragment,
+                com.app.hihlo.ui.profile.saved.SavedFragment.args(
+                    reposts = false, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
+                )
             )
-        )
+        } catch (e: Exception) {
+            android.util.Log.e("ProfileSaved", "open Saved page failed", e)
+        }
     }
 
     /** Everything is loaded at once; nothing to page. */

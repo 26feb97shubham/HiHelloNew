@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     One card on the My Thoughts page (Ajay screenshot 2026-12-17), measured on his 738px shot
-    (1sdp = 2.46px, 2.02px per sp): 11sdp from the screen sides, 8sdp between cards, 10sdp inside.
+    (1sdp = 2.46px, 2.02px per sp): 2sdp from the screen sides like a Home Thought (was 11sdp), 8sdp between cards, 10sdp inside.
     Cloud + date, three dots, text (5 lines, then the inline "more" chevron), divider,
     then heart / comment / repost with counts and the gift at the end.
     Keep every non-ASCII character as an entity (Windows build).
@@ -68,19 +68,46 @@
                 android:tint="#D0DAF3" />
         </LinearLayout>
 
-        <!-- The thought: 5 lines, then the inline "more" chevron (MoreTextSheet.bindInlineThought) -->
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvText"
+        <!-- The thought, same rule and size as a Home Thought (Ajay 2026-12-17): as tall as its
+             text up to a 1:1 square of its width; longer = "..." + "Read full.." pill on the
+             last line, which opens the same full Thought view as Home. -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_10sdp"
-            android:layout_marginTop="@dimen/_6sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:includeFontPadding="false"
-            android:lineSpacingExtra="3.5sp"
-            android:textColor="@color/white"
-            android:textSize="14.3sp" />
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:layout_marginEnd="10dp">
 
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_regular"
+                android:lineSpacingExtra="2.7dp"
+                android:paddingTop="@dimen/_2sdp"
+                android:paddingBottom="@dimen/_2sdp"
+                android:textColor="@color/white_FEFEFF"
+                android:textSize="14.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvReadFull"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_15sdp"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_thought_read_full"
+                android:drawableEnd="@drawable/ic_thought_expand"
+                android:drawablePadding="4dp"
+                android:fontFamily="@font/app_font_semibold"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="7dp"
+                android:text="Read full.."
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </FrameLayout>
         <View
             android:layout_width="match_parent"
             android:layout_height="0.8dp"

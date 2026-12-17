@@ -2337,6 +2337,18 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         pager.setCurrentItem(target, Math.abs(target - current) == 1)
     }
 
+    /** Settings > Saved / Reposts page, from the profile tab (see the tab listeners). */
+    private fun openSavedPage(reposts: Boolean) {
+        try {
+            findNavController().navigate(
+                R.id.savedFragment,
+                com.app.hihlo.ui.profile.saved.SavedFragment.args(reposts = reposts, startId = null, startClip = false)
+            )
+        } catch (e: Exception) {
+            Log.e("ProfileFragment", "open Saved page failed", e)
+        }
+    }
+
     /** Shows the tab the Settings drawer asked for (own profile only), once the pager is ready. */
     private fun applyPendingProfileTab() {
         val tab = UserPreference.pendingProfileTab
@@ -2513,13 +2525,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
-        // Reposts: page 2 (Ajay 2026-12-14). No reposts list API yet, so it shows its empty state.
+        // Reposts: page 2 (Ajay 2026-12-14). Saved: page 3 (own profile only).
+        // Ajay 2026-12-17: on YOUR profile a tap on the Reposts / Saved tab opens the same page as
+        // Settings > Reposts / Saved (swipe tabs, labels, every action). The pager also moves to
+        // that tab, so Back shows its grid. Others' profiles: Reposts stays the grid.
         binding.repostTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 2) goToProfileTab(2)
+            if (isMyProfile != "0") openSavedPage(reposts = true)
         }
-        // Saved: your own saved posts (page 3 of the pager, own profile only).
         binding.savedTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
+            openSavedPage(reposts = false)
         }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 

@@ -91,9 +91,18 @@ class CallAvailabilityFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.root.padForSystemBars()
+        // Inside the Call Settings pager (CallSettingsPagerFragment) the host draws the header +
+        // tab bar and sits below the status bar: this page only keeps its content + nav-bar pad.
+        val embedded = arguments?.getBoolean(CallSettingsPagerFragment.ARG_EMBEDDED) == true
+        if (embedded) {
+            binding.header.visibility = View.GONE
+            binding.callTabs.root.visibility = View.GONE
+            binding.root.padForSystemBars(top = false)
+        } else {
+            binding.root.padForSystemBars()
+        }
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
-        com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = false)
+        if (!embedded) com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = false)
 
         state.status = initialStatus()
         binding.etReply.setText(state.reply)

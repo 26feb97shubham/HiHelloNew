@@ -404,6 +404,11 @@
         android:label="EarningsFragment"
         tools:layout="@layout/fragment_earnings" />
     <fragment
+        android:id="@+id/callSettingsPagerFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.CallSettingsPagerFragment"
+        android:label="CallSettingsPagerFragment"
+        tools:layout="@layout/fragment_call_settings_pager" />
+    <fragment
         android:id="@+id/callSettingsFragment"
         android:name="com.app.hihlo.ui.profile.fragment.CallSettingsFragment"
         android:label="CallSettingsFragment"

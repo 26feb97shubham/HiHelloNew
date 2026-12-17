@@ -13,6 +13,8 @@ import com.app.hihlo.R
  * (CallAvailabilityFragment), Ajay screenshots 2026-12-16. Both pages carry the same bar
  * (layout_call_settings_tabs.xml); tapping the other tab swaps the page in place with no
  * animation, so Back still returns to the Settings drawer.
+ * Since 2026-12-17 Settings and Chats open CallSettingsPagerFragment (swipe between the tabs);
+ * this bar-swap is only used if a page is opened on its own.
  */
 object CallSettingsTabs {
 
@@ -33,7 +35,7 @@ object CallSettingsTabs {
         }
     }
 
-    private fun style(tab: TextView, selected: Boolean) {
+    fun style(tab: TextView, selected: Boolean) {
         tab.setBackgroundResource(if (selected) R.drawable.bg_cx_blue_gradient else 0)
         tab.setTextColor(if (selected) Color.WHITE else Color.parseColor("#B4B3B9"))
     }

@@ -74,7 +74,16 @@ class CallSettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Header below the status bar, Save above the nav bar (shared helper, PR 162).
-        binding.root.padForSystemBars()
+        // Inside the Call Settings pager (CallSettingsPagerFragment) the host draws the header +
+        // tab bar and sits below the status bar: this page only keeps its content + nav-bar pad.
+        val embedded = arguments?.getBoolean(CallSettingsPagerFragment.ARG_EMBEDDED) == true
+        if (embedded) {
+            binding.header.visibility = View.GONE
+            binding.callTabs.root.visibility = View.GONE
+            binding.root.padForSystemBars(top = false)
+        } else {
+            binding.root.padForSystemBars()
+        }
 
         val payload = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload
         audio = CardState(true, clamp(payload?.audio_call_charges ?: DEFAULT_AUDIO))
@@ -84,7 +93,7 @@ class CallSettingsFragment : Fragment() {
         setUpCard(binding.cardVideo, video, isVideo = true)
 
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
-        com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = true)
+        if (!embedded) com.app.hihlo.utils.CallSettingsTabs.bind(this, binding.callTabs.root, ratesSelected = true)
         binding.btnSave.setOnClickListener { save() }
 
         setObservers()

@@ -183,7 +183,7 @@ class ProfileSettingFragment : Fragment() {
             onVerificationClick?.invoke() ?: navigateTo(R.id.benifitsOfCreatersFragment)
         }
         drawerRow(b.rowCallSettings, R.drawable.call_settings_drawable, "Call Settings", iconSdp = 17) {
-            navigateTo(R.id.callSettingsFragment)
+            navigateTo(R.id.callSettingsPagerFragment)
         }
         drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
             navigateTo(R.id.notificationSettingFragment)

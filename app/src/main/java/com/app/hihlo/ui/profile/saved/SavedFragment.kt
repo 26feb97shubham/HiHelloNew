@@ -37,7 +37,7 @@ import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
-import com.app.hihlo.ui.HomeNew.CommentPrefs
+import CommentPrefs
 import com.app.hihlo.ui.HomeNew.ThoughtComposer
 import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment

@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.transition.TransitionSet
 import com.app.hihlo.R
 import com.app.hihlo.databinding.FragmentHelpFaqBinding
 import com.app.hihlo.ui.profile.help.FaqContent
@@ -78,6 +79,7 @@ class FaqFragment : Fragment() {
         super.onDestroyView()
         _binding = null
         chipViews.clear()
+        rows.clear()
     }
 
     private fun px(id: Int) = resources.getDimensionPixelSize(id)
@@ -138,11 +140,27 @@ class FaqFragment : Fragment() {
         return f.question.contains(query, ignoreCase = true) || f.answer.contains(query, ignoreCase = true)
     }
 
-    /** Rebuilds the sections (small list: a few dozen rows at most). */
+    /** One FAQ row's views, so a tap only restyles that row (no rebuild). */
+    private class RowViews(
+        val wrap: LinearLayout,
+        val question: TextView,
+        val chevron: AppCompatImageView,
+        val answer: TextView
+    )
+
+    private val rows = HashMap<FaqContent.Faq, RowViews>()
+
+    /**
+     * Rebuilds the sections. Only for a search / chip change. Opening a question does NOT call
+     * this any more (Ajay video 2026-12-17: the whole list flashed like a page refresh, because
+     * every card was thrown away and drawn again with a fade). A tap now only changes the
+     * tapped row and the one that was open ([toggle]).
+     */
     private fun render() {
         val b = _binding ?: return
         val list = b.faqList
         list.removeAllViews()
+        rows.clear()
         val shown = FaqContent.ALL.filter { matches(it) }
         if (openFaq != null && openFaq !in shown) openFaq = null
         shown.groupBy { it.category }.forEach { (cat, faqs) ->
@@ -160,6 +178,30 @@ class FaqFragment : Fragment() {
         b.tvNoResults.isVisible = shown.isEmpty()
     }
 
+    /** Opens [f] (closing the one that was open), or closes it if it was open. Smooth, in place. */
+    private fun toggle(f: FaqContent.Faq) {
+        val list = _binding?.faqList ?: return
+        val before = openFaq
+        val after = if (before == f) null else f
+        // Only the answer text appears / goes and the rows under it slide; nothing else fades.
+        TransitionManager.beginDelayedTransition(list, AutoTransition().apply {
+            ordering = TransitionSet.ORDERING_TOGETHER
+            duration = 200
+        })
+        openFaq = after
+        before?.let { rows[it]?.let { r -> style(r, false) } }
+        after?.let { rows[it]?.let { r -> style(r, true) } }
+    }
+
+    private fun style(r: RowViews, open: Boolean) {
+        if (open) r.wrap.setBackgroundColor(Color.parseColor("#0E2142")) else r.wrap.background = null
+        r.question.typeface = ResourcesCompat.getFont(r.question.context, if (open) R.font.app_font_semibold else R.font.app_font_medium)
+        r.question.setTextColor(if (open) Color.parseColor("#6CB8FF") else Color.WHITE)
+        r.chevron.rotation = if (open) 180f else 0f
+        r.chevron.imageTintList = ColorStateList.valueOf(Color.parseColor(if (open) "#6CB8FF" else "#A7A6AC"))
+        r.answer.isVisible = open
+    }
+
     private fun sectionLabel(text: String) = AppCompatTextView(requireContext()).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
@@ -175,19 +217,12 @@ class FaqFragment : Fragment() {
 
     private fun row(f: FaqContent.Faq, last: Boolean): View {
         val ctx = requireContext()
-        val open = f == openFaq
         val side = px(com.intuit.sdp.R.dimen._11sdp)
         val wrap = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            if (open) setBackgroundColor(Color.parseColor("#0E2142"))
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                val parent = _binding?.faqList ?: return@setOnClickListener
-                TransitionManager.beginDelayedTransition(parent, AutoTransition().setDuration(180))
-                openFaq = if (open) null else f
-                render()
-            }
+            setOnClickListener { toggle(f) }
         }
         val head = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -195,38 +230,38 @@ class FaqFragment : Fragment() {
             minimumHeight = px(com.intuit.sdp.R.dimen._34sdp)
             setPadding(side, px(com.intuit.sdp.R.dimen._8sdp), px(com.intuit.sdp.R.dimen._8sdp), px(com.intuit.sdp.R.dimen._8sdp))
         }
-        head.addView(AppCompatTextView(ctx).apply {
+        val question = AppCompatTextView(ctx).apply {
             text = f.question
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
-            typeface = ResourcesCompat.getFont(ctx, if (open) R.font.app_font_semibold else R.font.app_font_medium)
             includeFontPadding = false
             setLineSpacing(0f, 1.15f)
-            setTextColor(if (open) Color.parseColor("#6CB8FF") else Color.WHITE)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(AppCompatImageView(ctx).apply {
+        }
+        head.addView(question, LinearLayout.LayoutParams(0, -2, 1f))
+        val chevron = AppCompatImageView(ctx).apply {
             setImageResource(R.drawable.ic_help_chevron_down)
-            rotation = if (open) 180f else 0f
-            imageTintList = ColorStateList.valueOf(Color.parseColor(if (open) "#6CB8FF" else "#A7A6AC"))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(px(com.intuit.sdp.R.dimen._11sdp), px(com.intuit.sdp.R.dimen._11sdp)).apply {
+        }
+        head.addView(chevron, LinearLayout.LayoutParams(px(com.intuit.sdp.R.dimen._11sdp), px(com.intuit.sdp.R.dimen._11sdp)).apply {
             marginStart = px(com.intuit.sdp.R.dimen._8sdp)
         })
         wrap.addView(head)
-        if (open) {
-            wrap.addView(AppCompatTextView(ctx).apply {
-                text = f.answer
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                typeface = ResourcesCompat.getFont(ctx, R.font.app_font_regular)
-                includeFontPadding = false
-                setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 4f, resources.displayMetrics), 1f)
-                setTextColor(Color.parseColor("#B8C1D3"))
-                setPadding(side, 0, side, px(com.intuit.sdp.R.dimen._12sdp))
-            })
+        val answer = AppCompatTextView(ctx).apply {
+            text = f.answer
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = ResourcesCompat.getFont(ctx, R.font.app_font_regular)
+            includeFontPadding = false
+            setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 4f, resources.displayMetrics), 1f)
+            setTextColor(Color.parseColor("#B8C1D3"))
+            setPadding(side, 0, side, px(com.intuit.sdp.R.dimen._12sdp))
         }
+        wrap.addView(answer)
         if (!last) {
             wrap.addView(View(ctx).apply { setBackgroundColor(Color.parseColor("#2C2B31")) },
                 LinearLayout.LayoutParams(-1, 1).apply { marginStart = side; marginEnd = side })
         }
+        val r = RowViews(wrap, question, chevron, answer)
+        rows[f] = r
+        style(r, f == openFaq)
         return wrap
     }
 }

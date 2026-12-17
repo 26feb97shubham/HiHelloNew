@@ -674,6 +674,7 @@ class ImageVideoConverter : AppCompatActivity() {
         btnNext.bringToFront()
         btnNextVideo.bringToFront()
         btnNextEdit.bringToFront()
+        if (isStory) placeStoryTopRow()
         ivBack.bringToFront()
         bringEditingControlsToFront()
         showPlayPauseButton()
@@ -1609,6 +1610,36 @@ class ImageVideoConverter : AppCompatActivity() {
             ivBack.layoutParams = lp
         }
         findViewById<View>(R.id.clipMusicPill)?.setOnClickListener { toolMusic.performClick() }
+    }
+
+    /**
+     * Story Trim + edit pages (Ajay video 2026-12-17: "cross ka button niche ho gaya hai"):
+     * X / Back and the Text, Stickers, Music... rail used to hang from the TOP OF THE CARD
+     * (card top = status bar + 10dp, then 18sdp / 12sdp more), so they sat about 20dp lower
+     * than the X on the New Story page and the Back on the caption page. Now both sit in the
+     * top row right under the status bar (topActionBarBg, placed by the status-bar inset), the
+     * same row as every other upload page, on every phone. The first rail button (Text) is
+     * centred on the same line as Back. The card itself does not move.
+     */
+    private fun placeStoryTopRow() {
+        val rowH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
+        val btnH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._34sdp)
+        (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == R.id.topActionBarBg && lp.topMargin == 0) return@let
+            lp.topToTop = R.id.topActionBarBg
+            lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.bottomToBottom = R.id.topActionBarBg
+            lp.topMargin = 0
+            ivBack.layoutParams = lp
+        }
+        (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            val m = maxOf(0, (rowH - btnH) / 2)
+            if (lp.topToTop == R.id.topActionBarBg && lp.topMargin == m) return@let
+            lp.topToTop = R.id.topActionBarBg
+            lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.topMargin = m
+            llTopTools.layoutParams = lp
+        }
     }
 
     /** Post editor's Back: plain white arrow (back_button_pink_small), no extra circle. */

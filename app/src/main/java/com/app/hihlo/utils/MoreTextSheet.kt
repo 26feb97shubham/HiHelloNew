@@ -132,10 +132,8 @@ object MoreTextSheet {
         fullText: CharSequence,
         collapsedLines: Int,
         startExpanded: Boolean = false,
-        /** Saved / Reposts pages (Ajay screenshots 2026-12-17): "\u2026 more" in this colour instead of the chevron. */
-        moreColor: Int? = null,
         onToggle: ((Boolean) -> Unit)? = null
-    ) = bindInlineThought(textView, chevron, fullText, collapsedLines, startExpanded, moreColor, onToggle)
+    ) = bindInlineThought(textView, chevron, fullText, collapsedLines, startExpanded, onToggle)
 
     /** Left aligned, never justified, as many words per line as fit (Ajay 2026-12-12). */
     private fun plainLeftText(textView: TextView) {
@@ -161,7 +159,6 @@ object MoreTextSheet {
         fullText: CharSequence,
         collapsedLines: Int,
         startExpanded: Boolean = false,
-        moreColor: Int? = null,
         onToggle: ((Boolean) -> Unit)? = null
     ) {
         var expanded = startExpanded
@@ -181,20 +178,6 @@ object MoreTextSheet {
                 it.setBounds(0, 0, size, size)
             }
         fun withChevron(base: CharSequence, up: Boolean): CharSequence {
-            if (moreColor != null) {
-                // Word instead of the chevron: "\u2026 more" closed, " less" open, semibold, coloured.
-                val sb = android.text.SpannableStringBuilder(base).append(" ")
-                val start = sb.length
-                sb.append(if (up) "less" else "more")
-                sb.setSpan(android.text.style.ForegroundColorSpan(moreColor), start, sb.length,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                val semi = try { androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.app_font_semibold) } catch (e: Exception) { null }
-                if (semi != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    sb.setSpan(android.text.style.TypefaceSpan(semi), start, sb.length,
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-                return sb
-            }
             val sb = android.text.SpannableStringBuilder(base).append("\u00A0 ")
             val d = chevronDrawable() ?: return sb
             val start = sb.length - 1

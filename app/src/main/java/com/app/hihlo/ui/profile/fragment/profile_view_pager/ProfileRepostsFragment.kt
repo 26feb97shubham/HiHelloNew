@@ -11,18 +11,24 @@ import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
+import androidx.navigation.fragment.findNavController
+import com.app.hihlo.utils.RepostedStore
+import com.app.hihlo.utils.SavedStore
 
 /**
- * Reposts tab (Ajay 2026-12-14). The backend has no "my reposts" list yet (RepostStore keeps
- * only ids + captions on the phone, not the posts), so the grid is empty and the tab shows
- * the "No reposts yet" empty state. When the API exists, fill [reposts] from it; the empty
- * state then hides by itself as soon as the grid has items.
+ * Reposts tab (Ajay 2026-12-14; filled 2026-12-17). The backend has no "my reposts" list yet,
+ * so on YOUR profile the grid shows what you reposted from this app ([RepostedStore], the same
+ * list as Settings > Reposts), newest first, posts + Clips + Thoughts. Tap opens the Reposts
+ * page (same as Settings > Reposts) at that item. Other people's profiles stay empty until
+ * the API exists; then fill [reposts] from it.
  */
 class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     private var _binding: AdapterShowMediaViewPagerBinding? = null
     private val binding get() = _binding!!
     private val reposts = Posts()
+    private lateinit var adapter: AdapterProfileMedia
+    private val isMine get() = arguments?.getString("isMyProfile") == "1"
 
     companion object {
         fun newInstance(isMyProfile: String) = ProfileRepostsFragment().apply {
@@ -32,8 +38,7 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
-        val isMine = arguments?.getString("isMyProfile") == "1"
-        val adapter = AdapterProfileMedia(reposts) { }
+        adapter = AdapterProfileMedia(reposts) { position -> open(position) }
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
@@ -47,7 +52,31 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     override fun onResume() {
         super.onResume()
+        reload()
         (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+    }
+
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    private fun reload() {
+        if (_binding == null || !isMine) return
+        val items = RepostedStore.list(requireContext())
+        reposts.data.clear()
+        reposts.data.addAll(items)
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun open(position: Int) {
+        val item = reposts.data.getOrNull(position) ?: return
+        try {
+            findNavController().navigate(
+                R.id.savedFragment,
+                com.app.hihlo.ui.profile.saved.SavedFragment.args(
+                    reposts = true, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
+                )
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("ProfileReposts", "open Reposts page failed", e)
+        }
     }
 
     override fun onParentScrolledToBottom() = Unit

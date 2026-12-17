@@ -84,6 +84,8 @@ class SavedFragment : Fragment() {
      * repost (tap = undo repost), reposted icon + count blue. Undo takes the card away.
      */
     private val repostsPage by lazy { arguments?.getString("mode") == MODE_REPOSTS }
+    private var startId: Int? = null
+    private var startClip = false
 
     private enum class Tab(val label: String, val icon: Int, val emptyTitle: Int, val emptySub: Int) {
         ALL("All", R.drawable.ic_saved_grid, R.string.empty_saved_all_title, R.string.empty_saved_all_subtitle),
@@ -95,6 +97,15 @@ class SavedFragment : Fragment() {
     companion object {
         private const val TAG = "SavedPage"
         const val MODE_REPOSTS = "reposts"
+        /** Optional: the item to start at (profile Saved / Reposts grid tap). */
+        const val ARG_START_ID = "startId"
+        const val ARG_START_CLIP = "startClip"
+
+        fun args(reposts: Boolean, startId: Int?, startClip: Boolean) = Bundle().apply {
+            if (reposts) putString("mode", MODE_REPOSTS)
+            if (startId != null) putInt(ARG_START_ID, startId)
+            putBoolean(ARG_START_CLIP, startClip)
+        }
     }
 
     private lateinit var binding: FragmentSavedBinding
@@ -130,6 +141,12 @@ class SavedFragment : Fragment() {
         binding.root.padForSystemBars()
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         if (repostsPage) binding.tvTitle.text = "Reposts"
+        if (savedInstanceState == null && arguments?.containsKey(ARG_START_ID) == true) {
+            startId = arguments?.getInt(ARG_START_ID)
+            startClip = arguments?.getBoolean(ARG_START_CLIP) == true
+            // Only the first open starts there; Back + return keeps the page where it was.
+            arguments?.remove(ARG_START_ID)
+        }
 
         loadSaved()
         setUpChips()
@@ -282,7 +299,9 @@ class SavedFragment : Fragment() {
             val root = FrameLayout(ctx).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
-            val side = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._11sdp)
+            // Cards full screen width, like the opened profile post list (Ajay 2026-12-17 videos;
+            // was 11sdp each side).
+            val side = 0
             val list = RecyclerView(ctx).apply {
                 layoutManager = LinearLayoutManager(ctx)
                 itemAnimator = null
@@ -310,6 +329,7 @@ class SavedFragment : Fragment() {
             )
             adapter.savedMode = true
             adapter.repostsMode = repostsPage
+            adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
             adapter.savedCardWidthPx = screenW - holder.list.paddingLeft - holder.list.paddingRight
@@ -342,8 +362,36 @@ class SavedFragment : Fragment() {
             val list = postsFor(tab)
             holder.empty.root.isVisible = list.isEmpty()
             adapter.setPosts(list, emptyList(), emptyList())
+            // Opened from a profile grid tile: start at that item (All tab), no visible jump.
+            if (tab == Tab.ALL && startId != null) {
+                val at = list.indexOfFirst { it.id == startId && isClip(it) == startClip }
+                startId = null
+                if (at > 0) startAt(holder.list, adapter, at)
+            }
             if (position == currentTab) holder.list.post { updateActiveVideo() }
         }
+    }
+
+    /**
+     * Puts item [at] at the top. The feed adapter fills its list a moment later (list differ),
+     * so this waits for the rows to be there, then jumps before they are drawn.
+     */
+    private fun startAt(list: RecyclerView, adapter: PostsAdapter, at: Int) {
+        val lm = list.layoutManager as LinearLayoutManager
+        if (adapter.itemCount > at) {
+            lm.scrollToPositionWithOffset(at, 0)
+            return
+        }
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            private fun check() {
+                if (adapter.itemCount > at) {
+                    adapter.unregisterAdapterDataObserver(this)
+                    lm.scrollToPositionWithOffset(at, 0)
+                }
+            }
+            override fun onChanged() = check()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = check()
+        })
     }
 
     /** Re-reads every page after an item left or came back. */

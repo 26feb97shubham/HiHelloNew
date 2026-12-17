@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Report a Problem (Help & Support > Report a Problem), built to Ajay's screenshot 2026-12-17
+    (738px shot: 1sdp = 2.46px). The WHOLE page scrolls (header included) so it fits every
+    screen; on a tall screen the Report button sits at the bottom (spacer), on a short one it
+    follows the content. Option tiles and media tiles are built in code.
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:overScrollMode="never"
+        tools:context=".ui.profile.fragment.ReportProblemFragment">
+
+        <LinearLayout
+            android:id="@+id/llMain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_11sdp"
+            android:paddingBottom="@dimen/_14sdp">
+
+            <!-- Header: ringed back + centred title -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginTop="@dimen/_8sdp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivBack"
+                    android:layout_width="@dimen/_25sdp"
+                    android:layout_height="@dimen/_25sdp"
+                    android:background="@drawable/bg_wallet_round_button"
+                    android:contentDescription="Back"
+                    android:padding="@dimen/_4sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_story_back_arrow" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Report a Problem"
+                    android:textColor="@color/white"
+                    android:textSize="17.5sp" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="Tell us what went wrong, we&#8217;ll fix it fast"
+                android:textColor="#A09FA5"
+                android:textSize="12.5sp" />
+
+            <!-- Problem type: 2-column tiles (code) -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_12sdp"
+                android:text="What&#8217;s the problem?" />
+
+            <LinearLayout
+                android:id="@+id/grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:orientation="vertical" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errType"
+                style="@style/HelpFieldError" />
+
+            <!-- Where -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_13sdp"
+                android:text="Where did it happen?" />
+
+            <LinearLayout
+                android:id="@+id/boxWhere"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_31sdp"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:background="@drawable/bg_help_field"
+                android:clickable="true"
+                android:focusable="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvWhere"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_11sdp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="Select where it happened"
+                    android:textColor="#6F6E74"
+                    android:textSize="15sp" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_8sdp"
+                    android:layout_marginEnd="@dimen/_10sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_help_chevron_down"
+                    app:tint="#B5B4BA" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errWhere"
+                style="@style/HelpFieldError" />
+
+            <!-- Description: tap opens the full-screen writer -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_13sdp"
+                android:text="Describe the problem" />
+
+            <FrameLayout
+                android:id="@+id/boxMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:background="@drawable/bg_help_field"
+                android:minHeight="@dimen/_77sdp">
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="top|start"
+                    android:hint="What happened? What were you trying to do?"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:lineSpacingExtra="3sp"
+                    android:maxLength="500"
+                    android:minHeight="@dimen/_77sdp"
+                    android:paddingStart="@dimen/_11sdp"
+                    android:paddingTop="@dimen/_11sdp"
+                    android:paddingEnd="@dimen/_11sdp"
+                    android:paddingBottom="@dimen/_22sdp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#6F6E74"
+                    android:textCursorDrawable="@null"
+                    android:textSize="14sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="@dimen/_10sdp"
+                    android:layout_marginBottom="@dimen/_8sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="0 / 500"
+                    android:textColor="#8E8D93"
+                    android:textSize="11sp" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errMessage"
+                style="@style/HelpFieldError" />
+
+            <!-- Screenshot / recording -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_13sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/HelpFieldLabel"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Screenshot or screen recording" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="Optional"
+                    android:textColor="#8E8D93"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/mediaRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:orientation="horizontal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errMedia"
+                style="@style/HelpFieldError" />
+
+            <!-- Share device info -->
+            <LinearLayout
+                android:id="@+id/rowDevice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_17sdp"
+                android:background="@drawable/bg_rp_card"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/_30sdp"
+                android:orientation="horizontal"
+                android:paddingVertical="@dimen/_6sdp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_10sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_rp_device"
+                    app:tint="#D7D6DB" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_9sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/app_font_semibold"
+                        android:includeFontPadding="false"
+                        android:text="Share device info"
+                        android:textColor="@color/white"
+                        android:textSize="14.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_3sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:text="Phone model, app version"
+                        android:textColor="#9D9CA2"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swDevice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_9sdp"
+                    android:checked="true"
+                    android:contentDescription="Share device info"
+                    android:thumb="@drawable/cs_switch_thumb"
+                    app:track="@drawable/cs_switch_track" />
+            </LinearLayout>
+
+            <!-- Pushes the button to the bottom on tall screens only -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="@dimen/_25sdp" />
+
+            <!-- Report -->
+            <LinearLayout
+                android:id="@+id/btnSend"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_34sdp"
+                android:background="@drawable/bg_rr_submit"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivSend"
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sc_flag"
+                    app:tint="@color/white" />
+
+                <ProgressBar
+                    android:id="@+id/pbSend"
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:indeterminateTint="@color/white"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvSend"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Report problem"
+                    android:textColor="@color/white"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</layout>

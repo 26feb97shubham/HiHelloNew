@@ -5,6 +5,8 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
+import com.app.hihlo.R
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -32,6 +34,48 @@ object SolidSheet {
         cornerRadii = floatArrayOf(radiusPx, radiusPx, radiusPx, radiusPx, 0f, 0f, 0f, 0f)
     }
 
+    /**
+     * Paints the sheet container [sheet] (design_bottom_sheet) AND its content root in the solid
+     * sheet colour, and keeps it that way.
+     *
+     * Ajay 2026-12-17 (Deactivate / Delete confirm sheets had NO background on another phone:
+     * page text showed through the sheet). Cause: the sheet style (CustomBottomSheetStyle) has
+     * backgroundTint transparent, so BottomSheetBehavior builds a TRANSPARENT MaterialShapeDrawable
+     * and puts it on the container in its first onLayoutChild. [apply] runs right after show(),
+     * before that first layout pass, so on phones where the layout came after our call the
+     * behaviour replaced our solid colour with its transparent one. Now:
+     *  1. the content root (first child) gets the same solid rounded-top background, so the
+     *     sheet can never be see-through whatever happens to the container;
+     *  2. the container background is put back after every layout if anything replaced it
+     *     (the container's bottom padding = nav bar / keyboard must stay sheet coloured).
+     */
+    fun paint(sheet: ViewGroup, color: Int, radiusPx: Float) {
+        val ours = background(color, radiusPx)
+        fun put() {
+            if (sheet.background !== ours) {
+                sheet.backgroundTintList = null
+                sheet.background = ours
+            }
+            val content = sheet.getChildAt(0) ?: return
+            if (content.getTag(R.id.tag_solid_sheet_bg) != true) {
+                content.setTag(R.id.tag_solid_sheet_bg, true)
+                // Only a see-through root: a sheet that already draws its own look keeps it.
+                val bg = content.background
+                if (bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0)) {
+                    content.backgroundTintList = null
+                    content.background = background(color, radiusPx)
+                }
+            }
+        }
+        put()
+        sheet.clipToOutline = false
+        if (sheet.getTag(R.id.tag_solid_sheet_bg) != true) {
+            sheet.setTag(R.id.tag_solid_sheet_bg, true)
+            sheet.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> put() }
+            sheet.post { put() }
+        }
+    }
+
     fun apply(dialog: BottomSheetDialog, color: Int, radiusPx: Float, expand: Boolean = true, dim: Float = 0.6f) {
         val window = dialog.window
         window?.apply {
@@ -48,9 +92,7 @@ object SolidSheet {
         }
         val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
         if (sheet != null) {
-            sheet.backgroundTintList = null
-            sheet.background = background(color, radiusPx)
-            sheet.clipToOutline = false
+            paint(sheet, color, radiusPx)
             if (expand) {
                 val behavior = BottomSheetBehavior.from(sheet)
                 behavior.skipCollapsed = true

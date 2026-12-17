@@ -1386,7 +1386,9 @@ class PostsAdapter(
                     val startOpen = expandedCaptions.contains(captionKey)
                     com.app.hihlo.utils.MoreTextSheet.bindInlineCaption(
                         binding.captionCollapsed, binding.moreLessText, fullText.orEmpty(), 1,
-                        startExpanded = startOpen
+                        startExpanded = startOpen,
+                        // Saved / Reposts pages: blue "\u2026 more" like Ajay's screenshots; Home keeps the chevron.
+                        moreColor = if (savedMode) REPOSTS_BLUE else null
                     ) { open ->
                         if (open) expandedCaptions.add(captionKey) else expandedCaptions.remove(captionKey)
                     }

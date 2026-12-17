@@ -31,7 +31,7 @@ import java.util.Locale
  *
  * Live: profile values (get-profile), profile rows open Edit profile, Password Manager,
  * Blocked Users, Delete Account. Not live yet (no backend): Private Account, Two-step
- * Verification, Deactivate Account (they say "coming soon"). The Story Settings row was removed
+ * Verification (they say "coming soon"). Deactivate Account opens its page (API not live). The Story Settings row was removed
  * (Ajay 2026-12-17); its page (StorySettingsFragment) is kept but has no entry point now.
  */
 class AccountSettingsFragment : Fragment() {
@@ -100,7 +100,7 @@ class AccountSettingsFragment : Fragment() {
         }
         page.section(null)
         page.card {
-            row(R.drawable.ic_sp_deactivate, "Deactivate Account") { comingSoon("Deactivate account") }
+            row(R.drawable.ic_sp_deactivate, "Deactivate Account") { findNavController().navigate(R.id.deactivateAccountFragment) }
             row(R.drawable.ic_sp_delete, "Delete Account") { findNavController().navigate(R.id.deleteConfirmationFragment) }
         }
     }

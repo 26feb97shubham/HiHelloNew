@@ -596,8 +596,12 @@
     </fragment>
     <fragment
         android:id="@+id/deleteConfirmationFragment"
-        android:name="com.app.hihlo.ui.profile.fragment.DeleteConfirmationFragment"
-        android:label="DeleteConfirmationFragment" />
+        android:name="com.app.hihlo.ui.profile.account.DeleteAccountFragment"
+        android:label="DeleteAccountFragment" />
+    <fragment
+        android:id="@+id/deactivateAccountFragment"
+        android:name="com.app.hihlo.ui.profile.account.DeactivateAccountFragment"
+        android:label="DeactivateAccountFragment" />
     <action
         android:id="@+id/action_global_profileFragment"
         app:destination="@id/profileFragment" />

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Blue outlined Unblock pill (Ajay screenshot 2026-12-17). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#335AB5FF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0E2135" />
+            <stroke android:width="1.5dp" android:color="#2E83D6" />
+            <corners android:radius="@dimen/_12sdp" />
+        </shape>
+    </item>
+</ripple>

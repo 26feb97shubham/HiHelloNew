@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Blocked Users (Account Settings / Safety Center > Blocked accounts), rebuilt to Ajay's
+    screenshots (2026-12-17, 738px: 1sdp = 2.46px): ringed back + centred title; empty state =
+    grey circle with the block icon, "No blocked users" + two grey lines; list = round search
+    box, "N BLOCKED" label, one card per person (DP + online dot, name + tick, @username,
+    "Blocked 2 days ago", blue outlined Unblock pill). Rows: item_blocked_user_card.xml.
+    Keep every non-ASCII character as an entity.
+-->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
@@ -8,89 +15,180 @@
     </data>
 
     <LinearLayout
+        android:id="@+id/root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:paddingTop="@dimen/_12sdp"
         android:background="@color/screen_background_black"
-        android:orientation="vertical">
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.BlockedUserFragment">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/headerLayout"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_8sdp"
-            app:layout_constraintTop_toTopOf="parent">
+            android:layout_height="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_8sdp">
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/backButton"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Blocked Users"
+                android:textColor="@color/white"
+                android:textSize="17.5sp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- List (search + count + cards); hidden until the server answers -->
             <LinearLayout
-                android:id="@+id/llBack"
+                android:id="@+id/listBox"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:visibility="invisible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_30sdp"
+                    android:layout_marginHorizontal="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_9sdp"
+                    android:background="@drawable/bg_help_search"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
+                        android:layout_marginStart="@dimen/_11sdp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_search"
+                        android:tint="#A4A3A9" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/etSearch"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/_7sdp"
+                        android:layout_marginEnd="@dimen/_11sdp"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:fontFamily="@font/app_font_regular"
+                        android:hint="Search blocked users"
+                        android:imeOptions="actionSearch"
+                        android:importantForAutofill="no"
+                        android:includeFontPadding="false"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textColorHint="#8E8D93"
+                        android:textCursorDrawable="@null"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_15sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:layout_marginBottom="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_medium"
+                    android:includeFontPadding="false"
+                    android:textColor="#929197"
+                    android:textSize="11.5sp" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rcvBlockedUsers"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never"
+                        android:paddingHorizontal="@dimen/_11sdp"
+                        android:paddingBottom="@dimen/_14sdp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvNoMatch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_40sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:text="No blocked user matches your search"
+                        android:textColor="#8E8D93"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Empty state -->
+            <LinearLayout
+                android:id="@+id/noBlockId"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackground"
-                tools:ignore="MissingConstraints">
+                android:layout_gravity="center"
+                android:layout_marginBottom="@dimen/_33sdp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/backButton"
-                    android:layout_width="@dimen/_31sdp"
-                    android:layout_height="@dimen/_31sdp"
-                    android:layout_marginVertical="@dimen/_6sdp"
-                    android:layout_marginStart="@dimen/_6sdp"
-                    android:padding="@dimen/_6sdp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/back_button_pink"/>
+                <FrameLayout
+                    android:layout_width="@dimen/_67sdp"
+                    android:layout_height="@dimen/_67sdp"
+                    android:background="@drawable/bg_blocked_empty_circle">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_ban"
+                        android:tint="#9C9BA2" />
+                </FrameLayout>
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Blocked Users"
-                    android:textSize="21sp"
-                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_marginTop="@dimen/_13sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="No blocked users"
                     android:textColor="@color/white"
-                    android:layout_gravity="center_vertical"
-                    android:fontFamily="@font/app_font_bold"/>
+                    android:textSize="17sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_7sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2sp"
+                    android:paddingHorizontal="@dimen/_20sdp"
+                    android:text="People you block will appear here.\nYou can unblock them anytime."
+                    android:textColor="#A09FA5"
+                    android:textSize="13.5sp" />
             </LinearLayout>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rcvBlockedUsers"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:orientation="vertical"
-                android:paddingBottom="@dimen/_15sdp"
-                android:visibility="gone"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:listitem="@layout/item_blocked_users">
-
-            </androidx.recyclerview.widget.RecyclerView>
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/noBlockId"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_bold"
-                android:text="No blocked users"
-                android:textColor="@color/white"
-                android:textSize="21sp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </FrameLayout>
     </LinearLayout>
-
-
 </layout>

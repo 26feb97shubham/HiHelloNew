@@ -235,12 +235,10 @@ class SavedFragment : Fragment() {
     }
 
     private var fitPosted = false
-    /** True while [contentHeight] measures a list (its own layout requests must not re-fit). */
-    private var measuring = false
 
     /** Tells the profile pager to take this page's new height (embedded only, once per frame). */
     private fun fitInProfile() {
-        if (!embedded || fitPosted || measuring) return
+        if (!embedded || fitPosted) return
         val root = view ?: return
         fitPosted = true
         root.post {
@@ -262,17 +260,18 @@ class SavedFragment : Fragment() {
             ((binding.pagerHost.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0)
         val minList = (res.displayMetrics.heightPixels * 0.45f).toInt()
         val list = pageLists[currentTab]
-        val listH = if (list == null || postsFor(Tab.values()[currentTab]).isEmpty()) minList else {
-            measuring = true
-            try {
-                list.measure(
-                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                )
-            } finally {
-                measuring = false
+        // Read from the cards the list itself laid out (embedded lists lay out EVERY card, see
+        // PagesAdapter). Never measure the live list here: that extra pass left cards laid out
+        // later as empty grey boxes (Ajay 2026-12-17 screenshots).
+        val listH = if (list == null || postsFor(Tab.values()[currentTab]).isEmpty() || list.childCount == 0) minList else {
+            val lm = list.layoutManager
+            var bottom = 0
+            for (i in 0 until list.childCount) {
+                val c = list.getChildAt(i)
+                val b = (lm?.getDecoratedBottom(c) ?: c.bottom) + ((c.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0)
+                if (b > bottom) bottom = b
             }
-            list.measuredHeight
+            bottom + list.paddingBottom
         }
         return top + listH
     }
@@ -391,14 +390,22 @@ class SavedFragment : Fragment() {
             // was 11sdp each side).
             val side = 0
             val list = object : RecyclerView(ctx) {
-                // A card changed height (caption opened, media sized): the profile pager follows.
-                override fun requestLayout() {
-                    super.requestLayout()
+                // Cards laid out again (new list, caption opened, media sized): the profile pager
+                // takes the new height after the list's own layout pass.
+                override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+                    super.onLayout(changed, l, t, r, b)
                     if (embedded) fitInProfile()
                 }
             }.apply {
                 layoutManager = if (embedded) object : LinearLayoutManager(ctx) {
                     override fun canScrollVertically(): Boolean = false
+                    // Inside the profile the list never scrolls: lay out every card in the
+                    // list's normal layout pass (also the ones below its current height), so the
+                    // whole height is known and every card is drawn once the pager grows.
+                    override fun calculateExtraLayoutSpace(state: RecyclerView.State, extraLayoutSpace: IntArray) {
+                        extraLayoutSpace[0] = 0
+                        extraLayoutSpace[1] = 50_000_000
+                    }
                 } else LinearLayoutManager(ctx)
                 if (embedded) isNestedScrollingEnabled = false
                 itemAnimator = null

@@ -454,6 +454,11 @@
         android:label="ContactUsFragment"
         tools:layout="@layout/fragment_contact_us" />
     <fragment
+        android:id="@+id/reportProblemFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.ReportProblemFragment"
+        android:label="ReportProblemFragment"
+        tools:layout="@layout/fragment_report_problem" />
+    <fragment
         android:id="@+id/termsConditionsFragment"
         android:name="com.app.hihlo.ui.signUpToHome.TermsConditionsFragment"
         android:label="TermsConditionsFragment"

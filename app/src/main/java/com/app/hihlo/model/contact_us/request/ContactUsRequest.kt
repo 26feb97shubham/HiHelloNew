@@ -15,4 +15,9 @@ data class ContactUsRequest(
     val imageUrls: List<String>? = null,
     val username: String? = null,
     val appVersion: String? = null,
+    /** Report a Problem page (Ajay 2026-12-17): not stored by the backend yet, also in [message]. */
+    val problemType: String? = null,
+    val place: String? = null,
+    val videoUrl: String? = null,
+    val deviceInfo: String? = null,
 )

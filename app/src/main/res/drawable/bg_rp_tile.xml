@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Report a Problem option tile (Ajay screenshot 2026-12-17): dark card, navy + blue edge when chosen. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#0E2142" />
+            <stroke android:width="1.5dp" android:color="#4DA3FF" />
+            <corners android:radius="@dimen/_7sdp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1C1B21" />
+            <stroke android:width="1dp" android:color="#2E2D34" />
+            <corners android:radius="@dimen/_7sdp" />
+        </shape>
+    </item>
+</selector>

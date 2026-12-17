@@ -29,9 +29,10 @@ import java.util.Locale
  * (2026-12-16): PROFILE (the Edit profile fields with their current values), ACCOUNT (mobile,
  * email, password), PRIVACY & SECURITY, then Deactivate / Delete Account.
  *
- * Live: profile values (get-profile), profile rows open Edit profile, Password Manager, Story
- * Settings, Blocked Users, Delete Account. Not live yet (no backend): Private Account,
- * Two-step Verification, Deactivate Account (they say "coming soon").
+ * Live: profile values (get-profile), profile rows open Edit profile, Password Manager,
+ * Blocked Users, Delete Account. Not live yet (no backend): Private Account, Two-step
+ * Verification, Deactivate Account (they say "coming soon"). The Story Settings row was removed
+ * (Ajay 2026-12-17); its page (StorySettingsFragment) is kept but has no entry point now.
  */
 class AccountSettingsFragment : Fragment() {
 
@@ -91,7 +92,6 @@ class AccountSettingsFragment : Fragment() {
             switchRow(R.drawable.ic_sp_lock, "Private Account", false) { r, on ->
                 if (on) { r.switch.isChecked = false; comingSoon("Private account") }
             }
-            row(R.drawable.ic_sd_story_settings, "Story Settings") { findNavController().navigate(R.id.storySettingsFragment) }
             switchRow(R.drawable.ic_sp_safety, "Two-step Verification", false) { r, on ->
                 if (on) { r.switch.isChecked = false; comingSoon("Two-step verification") }
             }

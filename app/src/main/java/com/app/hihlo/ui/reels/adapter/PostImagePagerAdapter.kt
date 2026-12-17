@@ -225,6 +225,10 @@ class PostImagePagerAdapter(
 
         /** Instagram-like default ratio for a carousel, from the first photo's shape. */
         fun defaultRatioIndexFor(context: Context, uri: Uri): Int {
+            // A video (Ajay 2026-12-17, sir's S24): BitmapFactory can't read a video, so the
+            // size came back as -1 and every video post started at 1:1 (a 16:9 video too).
+            // Read the video's own size (with its rotation) and take the closest post shape.
+            videoAspect(context, uri)?.let { return com.app.hihlo.utils.PostRatio.closestTo(it) }
             return try {
                 val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
@@ -250,6 +254,27 @@ class PostImagePagerAdapter(
                 }
             } catch (e: Exception) {
                 1
+            }
+        }
+
+        /** Width / height of a video as shown (rotation applied), or null if [uri] is not a video. */
+        private fun videoAspect(context: Context, uri: Uri): Float? {
+            val type = try { context.contentResolver.getType(uri) } catch (_: Exception) { null }
+            val path = uri.toString().lowercase()
+            val looksVideo = type?.startsWith("video/") == true ||
+                listOf(".mp4", ".mov", ".3gp", ".mkv", ".webm", ".m4v").any { path.endsWith(it) }
+            if (!looksVideo) return null
+            val r = android.media.MediaMetadataRetriever()
+            return try {
+                r.setDataSource(context, uri)
+                val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: 0f
+                val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: 0f
+                val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                if (w <= 0f || h <= 0f) null else if (rot == 90 || rot == 270) h / w else w / h
+            } catch (_: Exception) {
+                null
+            } finally {
+                try { r.release() } catch (_: Exception) {}
             }
         }
     }

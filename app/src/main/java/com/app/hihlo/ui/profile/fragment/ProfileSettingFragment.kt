@@ -192,7 +192,8 @@ class ProfileSettingFragment : Fragment() {
             navigateTo(R.id.accountSettingsFragment)
         }
 
-        drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { openMyProfileTab(0) }
+        // Thoughts opens the My Thoughts page (Ajay screenshot 2026-12-17), no longer the profile tab.
+        drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { navigateTo(R.id.myThoughtsFragment) }
         drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
         drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
 
@@ -281,7 +282,7 @@ class ProfileSettingFragment : Fragment() {
         Toast.makeText(requireContext(), "$what is coming soon", Toast.LENGTH_SHORT).show()
     }
 
-    /** Thoughts / Saved / Reposts open the matching tab of my own profile. */
+    /** Saved / Reposts open the matching tab of my own profile. */
     private fun openMyProfileTab(tab: Int) {
         UserPreference.pendingProfileTab = tab
         val homeActivity = activity as? HomeActivity

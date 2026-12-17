@@ -176,6 +176,8 @@
     <string name="empty_reposts_title">No reposts yet</string>
     <string name="empty_reposts_subtitle">Posts you repost from your feed\nwill show up here.</string>
     <string name="empty_saved_title">No saved posts yet</string>
+    <string name="empty_thoughts_title">No thoughts yet</string>
+    <string name="empty_thoughts_subtitle">Share what is on your mind.\nYour thoughts will show up here.</string>
     <string name="empty_saved_subtitle">Tap the save icon on any post\nto keep it here for later.</string>
     <string name="empty_inbox_title">No messages yet</string>
     <string name="empty_inbox_subtitle">Start a conversation with people you follow.\nYour chats will show up here.</string>

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One card on the My Thoughts page (Ajay screenshot 2026-12-17), measured on his 738px shot
+    (1sdp = 2.46px, 2.02px per sp): 11sdp from the screen sides, 8sdp between cards, 10sdp inside.
+    Cloud + date, three dots, text (5 lines, then the inline "more" chevron), divider,
+    then heart / comment / repost with counts and the gift at the end.
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/_8sdp"
+        android:background="@drawable/bg_my_thought_card"
+        android:orientation="vertical">
+
+        <!-- Cloud + date + three dots -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_20sdp"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_10sdp"
+            android:paddingEnd="@dimen/_3sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_13sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thought_cloud"
+                android:tint="#AFCBF6" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvDate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#B1C0DC"
+                android:textSize="10.5sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivMore"
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="@dimen/_20sdp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="More"
+                android:padding="@dimen/_3sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_cx_dots_vertical"
+                android:tint="#D0DAF3" />
+        </LinearLayout>
+
+        <!-- The thought: 5 lines, then the inline "more" chevron (MoreTextSheet.bindInlineThought) -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="3.5sp"
+            android:textColor="@color/white"
+            android:textSize="14.3sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.8dp"
+            android:layout_marginHorizontal="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:background="#FF27334D" />
+
+        <!-- Heart / comment / repost + counts, gift at the end -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_21sdp"
+            android:layout_marginBottom="@dimen/_5sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_10sdp"
+            android:paddingEnd="@dimen/_6sdp">
+
+            <LinearLayout
+                android:id="@+id/btnLike"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivLike"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:contentDescription="Like"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_heart_outline_white" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvLikes"
+                    style="@style/MyThoughtCount" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnComment"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_14sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
+                    android:contentDescription="Comment"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_comment_thick_white" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvComments"
+                    style="@style/MyThoughtCount" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnRepost"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_14sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivRepost"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
+                    android:contentDescription="Repost"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_clip_repost" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvReposts"
+                    style="@style/MyThoughtCount" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivGift"
+                android:layout_width="@dimen/_19sdp"
+                android:layout_height="@dimen/_19sdp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Gift"
+                android:padding="@dimen/_3sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_clip_gift" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

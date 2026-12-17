@@ -110,6 +110,7 @@ class RateUsFragment : Fragment() {
         updateStars(0)
         buildLikeChips()
         showCharCount()
+        setUpReviewWriter()
         binding.clMain.setOnClickListener { CommonUtils.hideKeyboard(requireActivity()) }
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         binding.updateButton.setOnClickListener { submit() }
@@ -168,6 +169,33 @@ class RateUsFragment : Fragment() {
             }
             binding.cgLikes.addView(chip, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, height))
         }
+    }
+
+    /**
+     * Review box = tap opens the full-screen writer, same page as the caption editor and the
+     * Contact Us message (Ajay 2026-12-17): check keeps the text here, back leaves it as it was.
+     * Same 500 limit; the counter under the box follows the text.
+     */
+    private fun setUpReviewWriter() {
+        val et = binding.etCharCount
+        et.isFocusable = false
+        et.isFocusableInTouchMode = false
+        et.isCursorVisible = false
+        et.isLongClickable = false
+        val openWriter = View.OnClickListener {
+            val act = activity ?: return@OnClickListener
+            com.app.hihlo.imageVideoConverter.StoryCaptionEditor.open(
+                act, "Rate & Review", et.text?.toString().orEmpty(),
+                label = "Review",
+                hint = "Tell us what you liked or what we can improve\u2026",
+                showMentionTags = false
+            ) { text ->
+                if (view == null) return@open
+                binding.etCharCount.setText(text.take(MAX_REVIEW))
+            }
+        }
+        et.setOnClickListener(openWriter)
+        (et.parent as? View)?.setOnClickListener(openWriter)
     }
 
     private fun showCharCount() {

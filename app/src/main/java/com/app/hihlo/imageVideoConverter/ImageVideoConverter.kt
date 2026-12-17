@@ -96,6 +96,8 @@ import androidx.palette.graphics.Palette
 class ImageVideoConverter : AppCompatActivity() {
 
     companion object {
+        /** Story pages: grey around the black 9:16 card (Ajay screenshot 2026-12-17). */
+        private val STORY_PAGE_GREY = 0xFF1C1C1C.toInt()
         /** Tag on sticker overlays (emoji with no background). */
         private const val STICKER_TAG = "story_sticker"
 
@@ -281,7 +283,7 @@ class ImageVideoConverter : AppCompatActivity() {
             // Semi-transparent scrim over status bar so system icons are readable
             findViewById<View>(R.id.statusBarBackground)?.let { bar ->
                 bar.layoutParams.height = if (statusBarInset > 0) statusBarInset else dpToPx(32)
-                bar.setBackgroundColor(Color.argb(160, 0, 0, 0))
+                bar.setBackgroundColor(if (isStory) STORY_PAGE_GREY else Color.argb(160, 0, 0, 0))
                 bar.requestLayout()
             }
 
@@ -326,6 +328,10 @@ class ImageVideoConverter : AppCompatActivity() {
                 if (r - l != oldR - oldL || b - t != oldB - oldT) v.post { matchStoryViewerCardPosition() }
             }
         }
+        // Story (Ajay 2026-12-17, his screenshot): the 9:16 card stays black and the page
+        // around it (status bar strip above, the area under it behind the nav buttons) is
+        // dark grey #1C1C1C, so the rounded card shows as a frame. Post / Clip unchanged.
+        if (isStory) findViewById<View>(R.id.rootLayout).setBackgroundColor(STORY_PAGE_GREY)
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -852,13 +858,13 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun applyGradientBackground(bitmap: Bitmap) {
         if (isVideoMedia) {
             findViewById<View>(R.id.bgView)?.setBackgroundColor(Color.BLACK)
-            findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+            findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory) STORY_PAGE_GREY else Color.BLACK)
             return
         }
         val gradient = extractEdgeColorGradient(bitmap)
         // Gradient only inside the 9:16 story card; outside it stays black.
         findViewById<View>(R.id.bgView)?.background = gradient
-        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory) STORY_PAGE_GREY else Color.BLACK)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -889,7 +895,7 @@ class ImageVideoConverter : AppCompatActivity() {
         } catch (_: Exception) { /* non-fatal, rotation correction simply won't apply */ }
 
         findViewById<View>(R.id.bgView)?.setBackgroundColor(Color.BLACK)
-        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(Color.BLACK)
+        findViewById<View>(R.id.rootLayout)?.setBackgroundColor(if (isStory) STORY_PAGE_GREY else Color.BLACK)
         playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         playerView.rotation = 0f
         playerView.scaleX = 1f
@@ -1622,18 +1628,21 @@ class ImageVideoConverter : AppCompatActivity() {
      * centred on the same line as Back. The card itself does not move.
      */
     private fun placeStoryTopRow() {
+        // Ajay 2026-12-17: after PR 212 the row sat a little too high; about 1% of the
+        // screen height lower, same on every phone.
+        val drop = Math.round(resources.displayMetrics.heightPixels * 0.01f)
         val rowH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
         val btnH = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._34sdp)
         (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == R.id.topActionBarBg && lp.topMargin == 0) return@let
+            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == ConstraintLayout.LayoutParams.UNSET && lp.topMargin == maxOf(0, (rowH - ivBack.layoutParams.height) / 2) + drop) return@let
             lp.topToTop = R.id.topActionBarBg
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
-            lp.bottomToBottom = R.id.topActionBarBg
-            lp.topMargin = 0
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.topMargin = maxOf(0, (rowH - ivBack.layoutParams.height) / 2) + drop
             ivBack.layoutParams = lp
         }
         (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            val m = maxOf(0, (rowH - btnH) / 2)
+            val m = maxOf(0, (rowH - btnH) / 2) + drop
             if (lp.topToTop == R.id.topActionBarBg && lp.topMargin == m) return@let
             lp.topToTop = R.id.topActionBarBg
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
@@ -2757,10 +2766,15 @@ class ImageVideoConverter : AppCompatActivity() {
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
+            statusBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
+            navigationBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
             setDimAmount(0f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        // Story: grey page, the preview card stays black (same look as the Story editor).
+        if (isStory) {
+            dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
+            dialogView.setBackgroundColor(STORY_PAGE_GREY)
         }
         ViewCompat.setOnApplyWindowInsetsListener(dialogView) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())

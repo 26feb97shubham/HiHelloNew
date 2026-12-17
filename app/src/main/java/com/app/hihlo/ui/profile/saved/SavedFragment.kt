@@ -84,6 +84,13 @@ class SavedFragment : Fragment() {
      * repost (tap = undo repost), reposted icon + count blue. Undo takes the card away.
      */
     private val repostsPage by lazy { arguments?.getString("mode") == MODE_REPOSTS }
+
+    /**
+     * Inside the profile Reposts / Saved tab (Ajay 2026-12-17): the same page with no header
+     * (back / title / count). Its lists never scroll by themselves; the profile page scroll
+     * moves everything and the profile pager takes this page's full height ([contentHeight]).
+     */
+    private val embedded by lazy { arguments?.getBoolean(ARG_EMBEDDED) == true }
     private var startId: Int? = null
     private var startClip = false
 
@@ -100,6 +107,15 @@ class SavedFragment : Fragment() {
         /** Optional: the item to start at (profile Saved / Reposts grid tap). */
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
+        const val ARG_EMBEDDED = "embedded"
+
+        /** The profile Reposts ([reposts] true) or Saved tab. */
+        fun newProfileTab(reposts: Boolean) = SavedFragment().apply {
+            arguments = Bundle().apply {
+                if (reposts) putString("mode", MODE_REPOSTS)
+                putBoolean(ARG_EMBEDDED, true)
+            }
+        }
 
         fun args(reposts: Boolean, startId: Int?, startClip: Boolean) = Bundle().apply {
             if (reposts) putString("mode", MODE_REPOSTS)
@@ -138,7 +154,15 @@ class SavedFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.root.padForSystemBars()
+        if (embedded) {
+            binding.headerRow.visibility = View.GONE
+            (binding.chipsScroll.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+                binding.chipsScroll.layoutParams = lp
+            }
+        } else {
+            binding.root.padForSystemBars()
+        }
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         if (repostsPage) binding.tvTitle.text = "Reposts"
         if (savedInstanceState == null && arguments?.containsKey(ARG_START_ID) == true) {
@@ -158,6 +182,7 @@ class SavedFragment : Fragment() {
                 currentTab = position
                 selectChip(position)
                 updateCount()
+                fitInProfile()
                 // Only the page on screen may play: stop the one left behind.
                 activeHolder?.deactivateForScroll()
                 activeHolder = null
@@ -191,7 +216,70 @@ class SavedFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        // Profile tab: something may have been saved / reposted elsewhere since last time.
+        if (embedded && ::binding.isInitialized && storeChanged()) {
+            loadSaved()
+            refreshPages()
+        }
+        fitInProfile()
         pageLists[currentTab]?.post { updateActiveVideo() }
+    }
+
+    // ── Inside the profile tabs ──────────────────────────────────────────────────────────
+
+    private fun storeIds(items: List<Data>) = items.map { "${it.id}:${it.savedKind}" }
+
+    private fun storeChanged(): Boolean {
+        val now = if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
+        return storeIds(now) != storeIds(saved)
+    }
+
+    private var fitPosted = false
+    /** True while [contentHeight] measures a list (its own layout requests must not re-fit). */
+    private var measuring = false
+
+    /** Tells the profile pager to take this page's new height (embedded only, once per frame). */
+    private fun fitInProfile() {
+        if (!embedded || fitPosted || measuring) return
+        val root = view ?: return
+        fitPosted = true
+        root.post {
+            fitPosted = false
+            (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+        }
+    }
+
+    /**
+     * Height the profile pager gives this tab: chips + the current chip's whole list (all cards,
+     * nothing scrolls inside), or room for the empty state.
+     */
+    fun contentHeight(width: Int): Int {
+        if (!::binding.isInitialized || width <= 0) return 0
+        val res = resources
+        val chips = binding.chipsScroll
+        val chipsLp = chips.layoutParams as? ViewGroup.MarginLayoutParams
+        val top = (chipsLp?.topMargin ?: 0) + chips.layoutParams.height.coerceAtLeast(0) +
+            ((binding.pagerHost.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0)
+        val minList = (res.displayMetrics.heightPixels * 0.45f).toInt()
+        val list = pageLists[currentTab]
+        val listH = if (list == null || postsFor(Tab.values()[currentTab]).isEmpty()) minList else {
+            measuring = true
+            try {
+                list.measure(
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+            } finally {
+                measuring = false
+            }
+            list.measuredHeight
+        }
+        return top + listH
+    }
+
+    /** The profile page scrolled: the card most on screen plays (like Home). */
+    fun onProfileScrolled() {
+        if (embedded) updateActiveVideo()
     }
 
     override fun onPause() {
@@ -302,8 +390,17 @@ class SavedFragment : Fragment() {
             // Cards full screen width, like the opened profile post list (Ajay 2026-12-17 videos;
             // was 11sdp each side).
             val side = 0
-            val list = RecyclerView(ctx).apply {
-                layoutManager = LinearLayoutManager(ctx)
+            val list = object : RecyclerView(ctx) {
+                // A card changed height (caption opened, media sized): the profile pager follows.
+                override fun requestLayout() {
+                    super.requestLayout()
+                    if (embedded) fitInProfile()
+                }
+            }.apply {
+                layoutManager = if (embedded) object : LinearLayoutManager(ctx) {
+                    override fun canScrollVertically(): Boolean = false
+                } else LinearLayoutManager(ctx)
+                if (embedded) isNestedScrollingEnabled = false
                 itemAnimator = null
                 overScrollMode = View.OVER_SCROLL_NEVER
                 clipToPadding = false
@@ -362,6 +459,13 @@ class SavedFragment : Fragment() {
             val list = postsFor(tab)
             holder.empty.root.isVisible = list.isEmpty()
             adapter.setPosts(list, emptyList(), emptyList())
+            if (embedded) {
+                adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+                    override fun onChanged() = fitInProfile()
+                    override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = fitInProfile()
+                    override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = fitInProfile()
+                })
+            }
             // Opened from a profile grid tile: start at that item (All tab), no visible jump.
             if (tab == Tab.ALL && startId != null) {
                 val at = list.indexOfFirst { it.id == startId && isClip(it) == startClip }
@@ -402,6 +506,7 @@ class SavedFragment : Fragment() {
             pageEmpty[i]?.root?.isVisible = list.isEmpty()
         }
         updateCount()
+        fitInProfile()
         activeHolder?.deactivateForScroll()
         activeHolder = null
         pageLists[currentTab]?.postDelayed({ updateActiveVideo() }, 150)

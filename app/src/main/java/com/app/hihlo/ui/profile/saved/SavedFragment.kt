@@ -1,0 +1,960 @@
+package com.app.hihlo.ui.profile.saved
+
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.os.Bundle
+import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
+import com.app.hihlo.R
+import com.app.hihlo.databinding.FragmentSavedBinding
+import com.app.hihlo.databinding.LayoutEmptyStateBinding
+import com.app.hihlo.model.follow.request.FollowRequest
+import com.app.hihlo.model.get_profile.Data
+import com.app.hihlo.model.get_reel_comments.response.Payload
+import com.app.hihlo.model.home.response.CreatorDetail
+import com.app.hihlo.model.home.response.Post
+import com.app.hihlo.model.home.response.PostMedia
+import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
+import com.app.hihlo.model.send_gift.SendGiftRequest
+import com.app.hihlo.network_call.RetrofitBuilder
+import com.app.hihlo.network_call.repository.ApiRepository
+import com.app.hihlo.preferences.LOGIN_DATA
+import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.HomeNew.CommentPrefs
+import com.app.hihlo.ui.HomeNew.ThoughtComposer
+import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
+import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
+import com.app.hihlo.ui.common.EmptyState
+import com.app.hihlo.ui.home.view_model.UserPostListViewModel
+import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
+import com.app.hihlo.ui.reels.bottom_sheet.CommentMediaHeader
+import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
+import com.app.hihlo.ui.reels.view_model.ReelsViewModel
+import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.CommentsOff
+import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
+import com.app.hihlo.utils.DeleteConfirmDialog
+import com.app.hihlo.utils.PostOptionsMenu
+import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.SavedStore
+import com.app.hihlo.utils.RepostedStore
+import com.app.hihlo.utils.UnfollowUserDialog
+import com.app.hihlo.utils.network_utils.Status
+import com.app.hihlo.utils.padForSystemBars
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Saved page (Settings drawer > YOUR CONTENT > Saved), built to Ajay's screenshots (2026-12-17).
+ * Header (ringed back, "Saved", count at the right that follows the chip), chips All / Posts /
+ * Clips / Thoughts (tap or swipe the pages), and on each page the saved items as full feed
+ * cards: the Home card (PostsAdapter) in its Saved look ([PostsAdapter.savedMode]), so video
+ * play / mute / progress line, carousels, Read full, like, comment, repost and gift all work
+ * exactly as on Home. The profile Saved tab is a different screen and is unchanged.
+ *
+ * Data: the server has NO save / saved-list API yet, so the list is [SavedStore] on this phone
+ * (posts and Thoughts saved from the post menus, Clips from the Clips menu, newest first).
+ * Like / comment / repost / gift / delete / follow use the live APIs (posts: like-posts,
+ * post comments, toggle-repost POST, gift type post; Clips: like-reels, reel comments,
+ * toggle-repost REEL, gift type reel). New numbers are kept on the saved copy too.
+ */
+class SavedFragment : Fragment() {
+
+    /**
+     * Reposts page (Settings > Reposts, Ajay 2026-12-17): this same page with mode "reposts".
+     * Same header, chips, swipe and cards; title "Reposts", list = [RepostedStore] (what you
+     * reposted from this app; the backend has no "my reposts" list yet), header icon = blue
+     * repost (tap = undo repost), reposted icon + count blue. Undo takes the card away.
+     */
+    private val repostsPage by lazy { arguments?.getString("mode") == MODE_REPOSTS }
+
+    private enum class Tab(val label: String, val icon: Int, val emptyTitle: Int, val emptySub: Int) {
+        ALL("All", R.drawable.ic_saved_grid, R.string.empty_saved_all_title, R.string.empty_saved_all_subtitle),
+        POSTS("Posts", R.drawable.ic_cx_photo, R.string.empty_saved_title, R.string.empty_saved_subtitle),
+        CLIPS("Clips", R.drawable.ic_saved_clip, R.string.empty_saved_clips_title, R.string.empty_saved_clips_subtitle),
+        THOUGHTS("Thoughts", R.drawable.ic_thought_cloud, R.string.empty_saved_thoughts_title, R.string.empty_saved_thoughts_subtitle);
+    }
+
+    companion object {
+        private const val TAG = "SavedPage"
+        const val MODE_REPOSTS = "reposts"
+    }
+
+    private lateinit var binding: FragmentSavedBinding
+    private val postViewModel: UserPostListViewModel by viewModels()
+    private val reelsViewModel: ReelsViewModel by viewModels()
+
+    /** The saved copies and the feed Posts made from them (same order, shared by every page). */
+    private var saved: List<Data> = emptyList()
+    private var posts: List<Post> = emptyList()
+    private val pageAdapters = arrayOfNulls<PostsAdapter>(Tab.values().size)
+    private val pageLists = arrayOfNulls<RecyclerView>(Tab.values().size)
+    private val pageEmpty = arrayOfNulls<LayoutEmptyStateBinding>(Tab.values().size)
+    private var currentTab = 0
+
+    private var activeHolder: PostsAdapter.PostViewHolder? = null
+    private var forcedHolder: PostsAdapter.PostViewHolder? = null
+
+    private var totalAvailableCoins: Int? = null
+    private var commentsSheet: CommentReelBottomSheet? = null
+    private var commentPost: Post? = null
+    private var isCommentPosted = false
+    private var isLoadMore = false
+    private var commentCache: Payload? = null
+    private var deleting: Post? = null
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        binding = FragmentSavedBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.root.padForSystemBars()
+        binding.ivBack.setOnClickListener { findNavController().popBackStack() }
+        if (repostsPage) binding.tvTitle.text = "Reposts"
+
+        loadSaved()
+        setUpChips()
+        binding.pager.offscreenPageLimit = Tab.values().size
+        binding.pager.adapter = PagesAdapter()
+        binding.pager.setCurrentItem(currentTab, false)
+        binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                currentTab = position
+                selectChip(position)
+                updateCount()
+                // Only the page on screen may play: stop the one left behind.
+                activeHolder?.deactivateForScroll()
+                activeHolder = null
+                pageLists[position]?.post { updateActiveVideo() }
+            }
+        })
+        selectChip(currentTab)
+        updateCount()
+
+        setObservers()
+        token()?.let { reelsViewModel.hitCoinDetailsApi(it) }
+
+        // A comment deleted inside the sheet: the count here goes down too.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(1000)
+                    if (RTVariable.COMMENT_DELETED) {
+                        val p = commentPost?.takeIf { it.id?.toString() == RTVariable.POST_ID }
+                        if (p != null) {
+                            RTVariable.COMMENT_DELETED = false
+                            p.commentsCount = RTVariable.COMMENT_COUNT
+                            remember(p)
+                            refreshEverywhere(p)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pageLists[currentTab]?.post { updateActiveVideo() }
+    }
+
+    override fun onPause() {
+        activeHolder?.deactivateForScroll()
+        activeHolder = null
+        super.onPause()
+    }
+
+    override fun onDestroyView() {
+        activeHolder = null
+        forcedHolder = null
+        pageAdapters.firstOrNull { it != null }?.releaseSharedPlayer()
+        pageAdapters.fill(null)
+        pageLists.fill(null)
+        pageEmpty.fill(null)
+        super.onDestroyView()
+    }
+
+    private fun me() = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload
+    private fun token(): String? = me()?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
+
+    // ── Data ─────────────────────────────────────────────────────────────────────────────
+
+    private fun loadSaved() {
+        saved = if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
+        posts = saved.map { it.toFeedPost() }
+    }
+
+    private fun isClip(p: Post) = p.savedKind == SavedStore.KIND_CLIP
+
+    private fun tabOf(p: Post): Tab = when {
+        isClip(p) -> Tab.CLIPS
+        ThoughtComposer.isThought(p) -> Tab.THOUGHTS
+        else -> Tab.POSTS
+    }
+
+    private fun postsFor(tab: Tab): List<Post> =
+        if (tab == Tab.ALL) posts else posts.filter { tabOf(it) == tab }
+
+    /** Keeps the new like / comment / repost numbers on the saved copy (shown next time too). */
+    private fun remember(p: Post) {
+        val d = saved.firstOrNull { it.id == p.id && (it.savedKind == SavedStore.KIND_CLIP) == isClip(p) } ?: return
+        d.isLiked = p.isLiked
+        d.isPostLiked = p.isLiked
+        d.likesCount = p.likesCount
+        d.commentsCount = p.commentsCount
+        d.repostsCount = p.repostsCount
+        d.isReposted = p.isReposted
+        d.isCommentOff = p.isCommentOff
+        if (repostsPage) RepostedStore.replaceAll(requireContext(), saved)
+        else SavedStore.replaceAll(requireContext(), saved)
+    }
+
+    /** The same item may be on two pages (All + its own): redraw it on the others. */
+    private fun refreshEverywhere(p: Post, except: PostsAdapter? = null) {
+        pageAdapters.forEach { a -> if (a != null && a !== except) a.refreshPost(p) }
+    }
+
+    // ── Header: count + chips ────────────────────────────────────────────────────────────
+
+    private fun updateCount() {
+        val tab = Tab.values()[currentTab]
+        val n = postsFor(tab).size
+        val word = when (tab) {
+            Tab.ALL -> if (repostsPage) (if (n == 1) "repost" else "reposts") else "saved"
+            Tab.POSTS -> if (n == 1) "post" else "posts"
+            Tab.CLIPS -> if (n == 1) "clip" else "clips"
+            Tab.THOUGHTS -> if (n == 1) "thought" else "thoughts"
+        }
+        binding.tvCount.text = "${RTVariable.formatCount(n)} $word"
+        binding.tvCount.visibility = View.VISIBLE
+    }
+
+    private fun chips(): List<TextView> = listOf(binding.chipAll, binding.chipPosts, binding.chipClips, binding.chipThoughts)
+
+    private fun setUpChips() {
+        val size = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+        chips().forEachIndexed { i, chip ->
+            val tab = Tab.values()[i]
+            val icon = ContextCompat.getDrawable(requireContext(), tab.icon)?.mutate()
+            // The cloud is wider than tall (24 x 20.5).
+            icon?.setBounds(0, 0, if (tab == Tab.THOUGHTS) size * 12 / 10 else size, size)
+            chip.setCompoundDrawablesRelative(icon, null, null, null)
+            chip.compoundDrawableTintList = ColorStateList.valueOf(Color.WHITE)
+            chip.setOnClickListener { binding.pager.setCurrentItem(i, true) }
+        }
+    }
+
+    private fun selectChip(position: Int) {
+        chips().forEachIndexed { i, chip ->
+            chip.setBackgroundResource(if (i == position) R.drawable.bg_saved_chip_selected else R.drawable.bg_saved_chip)
+        }
+    }
+
+    // ── Pages ────────────────────────────────────────────────────────────────────────────
+
+    private inner class PagesAdapter : RecyclerView.Adapter<PagesAdapter.PageHolder>() {
+        inner class PageHolder(val root: FrameLayout, val list: RecyclerView, val empty: LayoutEmptyStateBinding) :
+            RecyclerView.ViewHolder(root)
+
+        override fun getItemCount() = Tab.values().size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
+            val ctx = parent.context
+            val root = FrameLayout(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+            val side = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._11sdp)
+            val list = RecyclerView(ctx).apply {
+                layoutManager = LinearLayoutManager(ctx)
+                itemAnimator = null
+                overScrollMode = View.OVER_SCROLL_NEVER
+                clipToPadding = false
+                setPadding(side, 0, side, resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp))
+            }
+            root.addView(list, FrameLayout.LayoutParams(-1, -1))
+            val empty = LayoutEmptyStateBinding.inflate(LayoutInflater.from(ctx), root, false)
+            root.addView(empty.root, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER).apply {
+                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp)
+            })
+            return PageHolder(root, list, empty)
+        }
+
+        override fun onBindViewHolder(holder: PageHolder, position: Int) {
+            val tab = Tab.values()[position]
+            val adapter = PostsAdapter(
+                actionListener = object : PostsAdapter.PostActionListener {
+                    override fun onPostAction(post: Post, action: PostsAdapter.PostClickAction, position: Int, view: View) {
+                        onAction(tab, post, action, view)
+                    }
+                },
+                onPostClick = null
+            )
+            adapter.savedMode = true
+            adapter.repostsMode = repostsPage
+            // Card = screen width minus the list's side padding (known before the first draw: no jump).
+            val screenW = PostsAdapter.cardMediaWidth(requireContext())
+            adapter.savedCardWidthPx = screenW - holder.list.paddingLeft - holder.list.paddingRight
+            adapter.headerStartInsetPx = 0
+            adapter.onVideoFocusRequest = { h ->
+                forcedHolder = h
+                updateActiveVideo()
+            }
+            holder.list.adapter = adapter
+            holder.list.clearOnScrollListeners()
+            holder.list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    if (position == currentTab) updateActiveVideo()
+                }
+            })
+            pageAdapters[position] = adapter
+            pageLists[position] = holder.list
+            pageEmpty[position] = holder.empty
+            if (repostsPage) {
+                val (title, sub) = when (tab) {
+                    Tab.ALL -> R.string.empty_reposts_title to R.string.empty_reposts_all_subtitle
+                    Tab.POSTS -> R.string.empty_reposts_posts_title to R.string.empty_reposts_subtitle
+                    Tab.CLIPS -> R.string.empty_reposts_clips_title to R.string.empty_reposts_clips_subtitle
+                    Tab.THOUGHTS -> R.string.empty_reposts_thoughts_title to R.string.empty_reposts_thoughts_subtitle
+                }
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title, sub)
+            } else {
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
+            }
+            val list = postsFor(tab)
+            holder.empty.root.isVisible = list.isEmpty()
+            adapter.setPosts(list, emptyList(), emptyList())
+            if (position == currentTab) holder.list.post { updateActiveVideo() }
+        }
+    }
+
+    /** Re-reads every page after an item left or came back. */
+    private fun refreshPages() {
+        Tab.values().forEachIndexed { i, tab ->
+            val list = postsFor(tab)
+            pageAdapters[i]?.setPosts(list, emptyList(), emptyList())
+            pageEmpty[i]?.root?.isVisible = list.isEmpty()
+        }
+        updateCount()
+        activeHolder?.deactivateForScroll()
+        activeHolder = null
+        pageLists[currentTab]?.postDelayed({ updateActiveVideo() }, 150)
+    }
+
+    /** Home's autoplay rule on the page on screen: the video more than half visible plays. */
+    private fun updateActiveVideo() {
+        if (!isResumed) {
+            activeHolder?.pauseVideo()
+            return
+        }
+        val rv = pageLists[currentTab] ?: return
+        val rvRect = android.graphics.Rect()
+        if (!rv.getGlobalVisibleRect(rvRect)) return
+        val mediaRect = android.graphics.Rect()
+        fun visibleFraction(h: PostsAdapter.PostViewHolder): Float {
+            val media = h.mediaView
+            if (!h.itemView.isAttachedToWindow || !media.isShown || media.height <= 0) return 0f
+            if (!media.getGlobalVisibleRect(mediaRect)) return 0f
+            if (!mediaRect.intersect(rvRect)) return 0f
+            return mediaRect.height().toFloat() / media.height
+        }
+        val holders = ArrayList<PostsAdapter.PostViewHolder>()
+        for (i in 0 until rv.childCount) {
+            (rv.getChildViewHolder(rv.getChildAt(i)) as? PostsAdapter.PostViewHolder)?.let { holders.add(it) }
+        }
+        val current = activeHolder
+        val forced = forcedHolder
+        forcedHolder = null
+        var best: PostsAdapter.PostViewHolder? = null
+        if (forced != null && forced in holders && forced.hasVideoInFocus()) {
+            best = forced
+        } else if (current != null && current in holders && current.hasVideoInFocus() && visibleFraction(current) >= 0.5f) {
+            best = current
+        } else {
+            var bestFraction = 0f
+            for (h in holders) {
+                if (!h.hasVideoInFocus()) continue
+                val f = visibleFraction(h)
+                if (f >= 0.5f && f > bestFraction) {
+                    bestFraction = f
+                    best = h
+                }
+            }
+        }
+        if (current != null && current !== best) current.deactivateForScroll()
+        for (h in holders) if (h !== best && h.isFeedActive) h.deactivateForScroll()
+        best?.activate()
+        activeHolder = best
+    }
+
+    // ── Actions ──────────────────────────────────────────────────────────────────────────
+
+    private fun onAction(tab: Tab, post: Post, action: PostsAdapter.PostClickAction, view: View) {
+        val from = pageAdapters[tab.ordinal]
+        when (action) {
+            PostsAdapter.PostClickAction.LIKE, PostsAdapter.PostClickAction.UNLIKE -> {
+                // The card already shows the new heart + count; send it and copy it everywhere.
+                val token = token() ?: return
+                val id = post.id?.toString() ?: return
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        if (isClip(post)) ApiRepository().likeReelApi(token, id)
+                        else ApiRepository().likePostApi(token, id, null, null)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "like failed: ${e.message}")
+                    }
+                }
+                remember(post)
+                refreshEverywhere(post, except = from)
+            }
+            PostsAdapter.PostClickAction.COMMENT -> openComments(post)
+            PostsAdapter.PostClickAction.GIFT -> openGiftSheet(post)
+            PostsAdapter.PostClickAction.UNSAVE -> unsave(post)
+            PostsAdapter.PostClickAction.OPTIONS_MENU -> openMenu(post, view)
+            PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> openProfile(post)
+            PostsAdapter.PostClickAction.POST_FOLLOW -> follow(post, true)
+            PostsAdapter.PostClickAction.POST_UNFOLLOW -> follow(post, false)
+            PostsAdapter.PostClickAction.TOWARDS_STORY -> openStory(post, view)
+            PostsAdapter.PostClickAction.REPOST_CHANGED -> onRepostChanged(post, from)
+            else -> Unit
+        }
+    }
+
+    /**
+     * DP tap when the creator has a story up: the same story player as Home / opened posts
+     * (PlayStatusActivity, grows from the DP). Story list = the one Home already loaded; if this
+     * creator's story isn't in it (expired since saving), the profile opens instead.
+     */
+    private fun openStory(post: Post, view: View) {
+        val stories = RTVariable.statusListGlobal.drop(1)
+        if (stories.none { it.user_id == post.user_id }) {
+            openProfile(post)
+            return
+        }
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val intent = Intent(requireContext(), com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity::class.java)
+        intent.putExtra("story_list", com.google.gson.Gson().toJson(stories))
+        intent.putExtra("is_play_single", true)
+        intent.putExtra("user_id", post.user_id.toString())
+        intent.putExtra("start_x", location[0] + view.width / 2)
+        intent.putExtra("start_y", location[1] + view.height / 2)
+        intent.putExtra("start_width", view.width)
+        intent.putExtra("start_height", view.height)
+        startActivity(intent)
+        requireActivity().overridePendingTransition(0, 0)
+    }
+
+    /**
+     * Repost / undo from a card. Saved page: keep the numbers. Reposts page: an undo takes the
+     * card away once the spin has played (the list copy is already gone, RepostSheet); a
+     * failed undo (rolled back) brings it back from the list.
+     */
+    private fun onRepostChanged(post: Post, from: PostsAdapter?) {
+        if (!repostsPage) {
+            remember(post)
+            refreshEverywhere(post, except = from)
+            return
+        }
+        pageLists[currentTab]?.postDelayed({
+            if (!isAdded || view == null) return@postDelayed
+            loadSaved()
+            refreshPages()
+        }, if (post.isReposted == 1) 0L else 450L)
+    }
+
+    /** Real saved state (the Reposts page menu shows Save / Remove from saved). */
+    private fun isSavedHere(post: Post): Boolean =
+        if (!repostsPage) true
+        else if (isClip(post)) SavedStore.isSavedClip(requireContext(), post.id)
+        else SavedStore.isSaved(requireContext(), post.id)
+
+    /** Menu Save: Saved page = unsave (Undo); Reposts page = save / unsave in SavedStore. */
+    private fun onMenuSave(post: Post) {
+        if (!repostsPage) {
+            unsave(post)
+            return
+        }
+        val act = activity ?: return
+        val nowSaved = if (isClip(post)) {
+            if (SavedStore.isSavedClip(act, post.id)) { SavedStore.remove(act, post.id, true); false }
+            else { SavedStore.restore(act, with(SavedStore) { post.toProfileItem() }.also { it.savedKind = SavedStore.KIND_CLIP }, 0); true }
+        } else SavedStore.toggle(act, post)
+        PostOptionsMenu.snackbar(act, if (nowSaved) "Saved" else "Removed from saved")
+    }
+
+    /** Bookmark tap: out of saved at once, Undo puts it back in the same place. */
+    private fun unsave(post: Post) {
+        val ctx = requireContext()
+        val index = posts.indexOf(post)
+        val item = saved.getOrNull(index) ?: return
+        SavedStore.remove(ctx, post.id, isClip(post))
+        saved = saved.toMutableList().apply { removeAt(index) }
+        posts = posts.toMutableList().apply { removeAt(index) }
+        refreshPages()
+        activity?.let { act ->
+            PostOptionsMenu.snackbar(act, "Removed from saved", onUndo = {
+                if (!isAdded) return@snackbar
+                SavedStore.restore(act, item, index)
+                saved = saved.toMutableList().apply { add(index.coerceIn(0, size), item) }
+                posts = posts.toMutableList().apply { add(index.coerceIn(0, size), post) }
+                refreshPages()
+            })
+        }
+    }
+
+    private fun openProfile(post: Post) {
+        val uid = post.user_id?.toString() ?: return
+        val mine = uid == me()?.userId?.toString()
+        try {
+            findNavController().navigate(
+                R.id.profileFragment,
+                Bundle().apply {
+                    putString("isMyProfile", if (mine) "1" else "0")
+                    putString("userId", uid)
+                }
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "open profile failed", e)
+        }
+    }
+
+    private fun follow(post: Post, follow: Boolean) {
+        val uid = post.user_id?.toString() ?: return
+        val run = {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val token = token() ?: return@launch
+                try {
+                    val res = if (follow) RetrofitBuilder.apiService.followUser(token, FollowRequest(following_id = uid))
+                        else RetrofitBuilder.apiService.unfollowUser(token, FollowRequest(unfollowId = uid))
+                    if (res.status == 1) {
+                        posts.filter { it.user_id?.toString() == uid }.forEach { p ->
+                            p.is_follow = if (follow) 1 else 0
+                            refreshEverywhere(p)
+                        }
+                    } else {
+                        context?.let { Toast.makeText(it, res.message ?: "Failed", Toast.LENGTH_SHORT).show() }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "follow failed: ${e.message}")
+                }
+            }
+        }
+        if (follow) run() else UnfollowUserDialog.show(
+            requireContext(), post.creatorDetail?.username ?: post.creatorDetail?.name, post.creatorDetail?.profile_image
+        ) { run() }
+    }
+
+    // ── Comments (the one shared comment sheet, plain like Home) ────────────────────────
+
+    private fun openComments(post: Post) {
+        val token = token() ?: return
+        val id = post.id?.toString() ?: return
+        commentPost = post
+        RTVariable.POST_ID = id
+        RTVariable.COMMENT_FROM = false
+        isCommentPosted = false
+        isLoadMore = false
+        if (isClip(post)) reelsViewModel.hitGetReelCommentsApi(token, id, "1", "10")
+        else postViewModel.hitGetReelCommentsApi(token, id, "1", "10")
+    }
+
+    private fun showCommentsSheet(payload: Payload) {
+        if (!isAdded) return
+        val existing = childFragmentManager.findFragmentByTag("RoundedBottomSheet")
+        if (existing is CommentReelBottomSheet && existing.isAdded) {
+            existing.updateComments(payload)
+            return
+        }
+        val post = commentPost ?: return
+        val clip = isClip(post)
+        val kind = if (clip) CommentsOff.KIND_REEL else CommentsOff.KIND_POST
+        val sheet = CommentReelBottomSheet().apply {
+            arguments = Bundle().apply {
+                putParcelable("comments", payload)
+                putParcelableArrayList("stories", ArrayList())
+                putBoolean("comments_off", CommentsOff.isOff(context, kind, post.id, post.isCommentOff))
+                putString("comments_off_owner", post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
+                putString("comments_off_kind", if (clip) "clip" else "post")
+                putBoolean("is_post", true)
+                CommentMediaHeader.putPost(this@SavedFragment.requireContext(), this, post, null, withMedia = false)
+            }
+            onGiftAction = { this@SavedFragment.openGiftSheet(post) }
+            onCommentAction = { request ->
+                isCommentPosted = true
+                val id = post.id.toString()
+                token()?.let { if (clip) reelsViewModel.hitPostCommentApi(it, request, id) else postViewModel.hitPostCommentApi(it, request, id) }
+            }
+            onReplyAction = { request ->
+                isCommentPosted = true
+                val id = post.id.toString()
+                token()?.let { if (clip) reelsViewModel.hitReplyToCommentsApi(it, request, id) else postViewModel.hitReplyToCommentsApi(it, request, id) }
+            }
+            onLoadMore = { page, limit ->
+                isLoadMore = true
+                val id = post.id.toString()
+                token()?.let {
+                    if (clip) reelsViewModel.hitGetReelCommentsApi(it, id, page.toString(), limit.toString())
+                    else postViewModel.hitGetReelCommentsApi(it, id, page.toString(), limit.toString())
+                }
+            }
+        }
+        commentsSheet = sheet
+        sheet.show(childFragmentManager, "RoundedBottomSheet")
+    }
+
+    private fun onCommentsLoaded(newPayload: Payload) {
+        val ctx = context ?: return
+        val id = commentPost?.id ?: return
+        when {
+            isCommentPosted -> {
+                isCommentPosted = false
+                commentCache = newPayload
+                CommentPrefs.savePayload(ctx, id, newPayload)
+                commentsSheet?.takeIf { it.isAdded }?.updateComments(newPayload)
+            }
+            isLoadMore -> {
+                isLoadMore = false
+                val old = commentCache ?: CommentPrefs.getPayload(ctx, id)
+                if (old != null) {
+                    val (merged, newOnly) = CommentPrefs.mergeComments(old.comments, newPayload.comments)
+                    val updated = old.copy(comments = merged)
+                    commentCache = updated
+                    CommentPrefs.savePayload(ctx, id, updated)
+                    if (newOnly.isNotEmpty()) commentsSheet?.takeIf { it.isAdded }?.appendComments(newOnly)
+                } else {
+                    commentCache = newPayload
+                    CommentPrefs.savePayload(ctx, id, newPayload)
+                }
+            }
+            else -> {
+                commentCache = newPayload
+                CommentPrefs.clear(ctx)
+                CommentPrefs.savePayload(ctx, id, newPayload)
+                showCommentsSheet(newPayload)
+            }
+        }
+    }
+
+    private fun onCommentPosted() {
+        isCommentPosted = true
+        val post = commentPost ?: return
+        post.commentsCount = (post.commentsCount ?: 0) + 1
+        remember(post)
+        refreshEverywhere(post)
+        reloadComments()
+    }
+
+    private fun reloadComments() {
+        val post = commentPost ?: return
+        val id = post.id?.toString() ?: return
+        token()?.let {
+            if (isClip(post)) reelsViewModel.hitGetReelCommentsApi(it, id, "1", "10")
+            else postViewModel.hitGetReelCommentsApi(it, id, "1", "10")
+        }
+    }
+
+    // ── Gift ─────────────────────────────────────────────────────────────────────────────
+
+    private fun openGiftSheet(post: Post) {
+        val name = post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username.orEmpty()
+        val sheet = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
+            setCreator(name, post.creatorDetail?.profile_image, post.creatorDetail?.is_creator == 1, null, null)
+        }
+        sheet.onCoinsSelected = { pack ->
+            confirmGift(pack, post, name)
+            sheet.dismiss()
+        }
+        sheet.show(requireActivity().supportFragmentManager, "")
+    }
+
+    private fun confirmGift(pack: RechargePackageListResponse.Payload, post: Post, name: String) {
+        val recipient = post.user_id?.toString() ?: return
+        val id = post.id?.toString() ?: return
+        val clip = isClip(post)
+        showCustomDialogWithBinding(
+            requireContext(), "Do you want to send ${pack.coins} coins to $name",
+            onYes = {
+                token()?.let {
+                    reelsViewModel.hitSendGiftApi(
+                        it,
+                        if (clip) SendGiftRequest(
+                            coins = pack.coins.toString(), recipientId = recipient, recipient_id = recipient,
+                            type = "reel", reelId = id, reel_id = id
+                        ) else SendGiftRequest(
+                            coins = pack.coins.toString(), recipientId = recipient, recipient_id = recipient,
+                            type = "post", postId = id, post_id = id
+                        )
+                    )
+                }
+            },
+            onNo = {}
+        )
+    }
+
+    // ── Three-line menu ──────────────────────────────────────────────────────────────────
+
+    private fun openMenu(post: Post, anchor: View) {
+        activeHolder?.pauseVideo()
+        val ctx = requireContext()
+        val mine = post.user_id != null && post.user_id == me()?.userId
+        val kind = if (isClip(post)) CommentsOff.KIND_REEL else CommentsOff.KIND_POST
+        val resume = { if (isAdded) updateActiveVideo() }
+        if (mine) {
+            val off = CommentsOff.isOff(ctx, kind, post.id, post.isCommentOff)
+            PostOptionsMenu.showOwn(
+                anchor,
+                onEdit = { resume() },
+                onPin = { resume() },
+                onSave = { onMenuSave(post); resume() },
+                isSaved = isSavedHere(post),
+                onShare = { share(post) },
+                onTurnOffComments = {
+                    resume()
+                    activity?.let { act ->
+                        CommentsOff.toggleFromMenu(act, kind, post.id, off) { now ->
+                            post.isCommentOff = if (now) 1 else 0
+                            remember(post)
+                            refreshEverywhere(post)
+                        }
+                    }
+                },
+                commentsOff = off,
+                onDelete = { confirmDelete(post) },
+                onClosed = { resume() }
+            )
+            return
+        }
+        val uid = post.user_id?.toString().orEmpty()
+        val who = (post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
+            ?.trim().orEmpty().ifEmpty { "this account" }
+        PostOptionsMenu.show(
+            anchor,
+            PostOptionsMenu.Actions(
+                onSave = { onMenuSave(post); resume() },
+                isSaved = isSavedHere(post),
+                onShare = { share(post) },
+                onCopyLink = { copyLink(post); resume() },
+                onInterested = {
+                    resume()
+                    activity?.let { PostOptionsMenu.snackbar(it, "We'll suggest more posts like this for 30 days.", onUndo = {}) }
+                },
+                onNotInterested = {
+                    resume()
+                    activity?.let { PostOptionsMenu.snackbar(it, "We'll suggest fewer posts like this.", onUndo = {}) }
+                },
+                isFollowing = post.is_follow == 1,
+                onFollowToggle = { follow(post, post.is_follow != 1); resume() },
+                onBlock = {
+                    DeleteConfirmDialog.show(
+                        ctx, title = "Block $who?",
+                        message = "They won't be able to find your profile, posts or story. They won't be notified that you blocked them.",
+                        yesText = "Block", iconRes = R.drawable.ic_confirm_block_white,
+                        onDismissWithoutDelete = { resume() }
+                    ) { openBlockFlagSheet("block", uid) }
+                },
+                onReport = {
+                    DeleteConfirmDialog.show(
+                        ctx, title = "Report $who?",
+                        message = "Your report is anonymous. Next, choose why you are reporting this account.",
+                        yesText = "Report", iconRes = R.drawable.ic_confirm_report_white,
+                        onDismissWithoutDelete = { resume() }
+                    ) { openBlockFlagSheet("flag", uid) }
+                },
+                onClosed = { resume() }
+            )
+        )
+    }
+
+    private fun mediaLink(post: Post): String? {
+        val raw = post.media?.firstOrNull()?.original_url ?: post.asset_url ?: return null
+        return if (raw.startsWith("http")) raw else "https://$raw"
+    }
+
+    /** Share: the media link, or the text of a Thought. */
+    private fun share(post: Post) {
+        val text = if (ThoughtComposer.isThought(post)) post.caption.orEmpty() else mediaLink(post).orEmpty()
+        if (text.isBlank()) return
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, "Share"))
+    }
+
+    private fun copyLink(post: Post) {
+        val url = mediaLink(post) ?: return
+        val cm = requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Link", url))
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            activity?.let { PostOptionsMenu.snackbar(it, "Link copied") }
+        }
+    }
+
+    private fun openBlockFlagSheet(screen: String, userId: String) {
+        val sheet = BlockFlagBottomSheet()
+        sheet.arguments = Bundle().apply {
+            putString("screen", screen)
+            putString("userId", userId)
+        }
+        sheet.onBlockSuccessful = {
+            sheet.dismiss()
+            // Their items leave the Saved page too.
+            val gone = posts.filter { it.user_id?.toString() == userId }
+            gone.forEach { p ->
+                if (repostsPage) RepostedStore.remove(requireContext(), p.id, isClip(p))
+                else SavedStore.remove(requireContext(), p.id, isClip(p))
+            }
+            loadSaved()
+            refreshPages()
+        }
+        sheet.show(requireActivity().supportFragmentManager, if (screen == "block") "BlockBottomSheet" else "FlagBottomSheet")
+    }
+
+    private fun confirmDelete(post: Post) {
+        val what = when {
+            isClip(post) -> "clip"
+            ThoughtComposer.isThought(post) -> "thought"
+            else -> "post"
+        }
+        DeleteConfirmDialog.show(
+            requireContext(),
+            title = "Delete $what?",
+            message = "This $what will be permanently deleted.\nYou can't undo this.",
+        ) {
+            val token = token() ?: return@show
+            deleting = post
+            if (isClip(post)) reelsViewModel.hitDeleteReelDataApi(token, post.id.toString())
+            else postViewModel.hitDeletePostDataApi(token = token, postId = post.id.toString())
+        }
+    }
+
+    private fun onDeleted() {
+        val post = deleting ?: return
+        deleting = null
+        SavedStore.remove(requireContext(), post.id, isClip(post))
+        RepostedStore.remove(requireContext(), post.id, isClip(post))
+        val i = posts.indexOf(post)
+        if (i >= 0) {
+            saved = saved.toMutableList().apply { removeAt(i) }
+            posts = posts.toMutableList().apply { removeAt(i) }
+        }
+        refreshPages()
+    }
+
+    // ── Observers ────────────────────────────────────────────────────────────────────────
+
+    private fun setObservers() {
+        postViewModel.getReelCommentsLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.code == 200 && commentPost?.let { p -> !isClip(p) } == true) {
+                it.data.payload?.let { p -> onCommentsLoaded(p) }
+            }
+        }
+        reelsViewModel.getReelCommentsLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.code == 200 && commentPost?.let { p -> isClip(p) } == true) {
+                it.data.payload?.let { p -> onCommentsLoaded(p) }
+            }
+        }
+        postViewModel.getPostCommentLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) onCommentPosted()
+        }
+        reelsViewModel.getPostCommentLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) onCommentPosted()
+        }
+        postViewModel.getReplyToCommentLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) { isCommentPosted = true; reloadComments() }
+        }
+        reelsViewModel.getReplyToCommentLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) { isCommentPosted = true; reloadComments() }
+        }
+        postViewModel.getDeletePostLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) onDeleted()
+        }
+        reelsViewModel.getDeleteReelLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) onDeleted()
+        }
+        reelsViewModel.getCoinDetailsLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS && it.data?.status == 1) totalAvailableCoins = it.data.payload.coins
+        }
+        reelsViewModel.getSendGiftLiveData().observe(viewLifecycleOwner) {
+            if (it.status != Status.SUCCESS) return@observe
+            if (it.data?.status == 1) {
+                com.app.hihlo.utils.CoinsSentPopup.showAfterGift(
+                    requireContext(), it.data.payload?.gift?.coins, it.data.payload?.gift?.recipientName
+                )
+                token()?.let { t -> reelsViewModel.hitCoinDetailsApi(t) }
+            } else {
+                // The server's own reason (e.g. not enough coins), same as every other gift screen.
+                Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** A saved copy shown as a Home feed card. */
+    private fun Data.toFeedPost(): Post {
+        val myId = me()?.userId
+        val owner = user_id ?: creator_id
+        val creator = CreatorDetail(
+            interest_id = 0,
+            interest_name = "",
+            user_live_status = "",
+            profile_image = creator_profile_image ?: "",
+            name = creator_name ?: "",
+            city = userCity ?: "",
+            country = userCountry ?: "",
+            gender_id = 0,
+            gender_name = "",
+            interest_image = "",
+            is_creator = 0,
+            isStoryUploaded = is_story_uploaded,
+            myStory = null,
+            username = creator_username ?: ""
+        )
+        return Post(
+            asset_url = asset_url,
+            asset_type = asset_type,
+            playback_url = playback_url,
+            media = media.map {
+                PostMedia(
+                    id = it.id, post_id = it.post_id, media_type = it.media_type,
+                    original_url = it.original_url, thumbnail_url = it.thumbnail_url,
+                    playback_url = it.playback_url, sort_order = it.sort_order, created_at = it.created_at
+                )
+            }.takeIf { it.isNotEmpty() },
+            thumbnail = thumbnail,
+            isLiked = isLiked ?: isPostLiked,
+            // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
+            is_follow = if (owner != null && owner == myId) 1 else 0,
+            likesCount = likesCount,
+            commentsCount = commentsCount,
+            isCommentOff = isCommentOff,
+            caption = caption,
+            created_at = created_at,
+            id = id,
+            user_id = owner,
+            post_height_size = post_height_size,
+            creatorDetail = creator,
+            repostsCount = repostsCount,
+            isReposted = isReposted,
+            savedKind = savedKind
+        )
+    }
+}

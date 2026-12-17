@@ -1,225 +1,371 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Contact Us (Help & Support > Contact Us), rebuilt to Ajay's screenshot 2026-12-17 (738px shot:
+    1sdp = 2.46px, 2.02px per sp). The WHOLE page scrolls (header included) so it fits every
+    screen from the smallest to the largest and stays usable with the keyboard open (the bottom
+    padding follows the keyboard in code). Topic chips wrap on narrow screens.
+    Keep every non-ASCII character as an entity (Windows build).
+-->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
     </data>
 
-    <LinearLayout
-        android:id="@+id/llMain"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/_12sdp"
         android:background="@color/screen_background_black"
-        tools:context=".ui.signUpToHome.ForgotPasswordFragment">
+        android:clickable="true"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:overScrollMode="never"
+        tools:context=".ui.profile.fragment.ContactUsFragment">
 
         <LinearLayout
-            android:id="@+id/llBack"
+            android:id="@+id/llMain"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_11sdp"
+            android:paddingBottom="@dimen/_14sdp">
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivBack"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginVertical="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_12sdp"
-                android:src="@drawable/back_button_pink"/>
+            <!-- Header: ringed back + centred title -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginTop="@dimen/_8sdp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivBack"
+                    android:layout_width="@dimen/_25sdp"
+                    android:layout_height="@dimen/_25sdp"
+                    android:background="@drawable/bg_wallet_round_button"
+                    android:contentDescription="Back"
+                    android:padding="@dimen/_4sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_story_back_arrow" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Contact Us"
+                    android:textColor="@color/white"
+                    android:textSize="17.5sp" />
+            </FrameLayout>
+
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/contact_us"
-                android:textSize="21sp"
-                android:layout_marginEnd="@dimen/_38sdp"
-                android:layout_marginStart="@dimen/_9sdp"
-                android:textColor="@color/white"
-                android:layout_gravity="center"
-                android:fontFamily="@font/app_font_bold"/>
-        </LinearLayout>
+                android:layout_marginTop="@dimen/_8sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="We usually reply within 24 hours"
+                android:textColor="#A09FA5"
+                android:textSize="12.5sp" />
 
+            <!-- Topic -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_12sdp"
+                android:text="What do you need help with?" />
 
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true">
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/clMain"
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp">
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/clRateUs"
+                android:layout_marginTop="@dimen/_7sdp"
+                app:chipSpacingHorizontal="@dimen/_4sdp"
+                app:chipSpacingVertical="@dimen/_5sdp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errTopic"
+                style="@style/HelpFieldError" />
+
+            <!-- Message -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_13sdp"
+                android:text="Message" />
+
+            <FrameLayout
+                android:id="@+id/boxMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:background="@drawable/bg_help_field"
+                android:minHeight="@dimen/_91sdp">
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etMessage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/grey_outline_without_border"
-                    android:padding="@dimen/_15sdp"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent">
+                    android:background="@null"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="top|start"
+                    android:hint="Tell us what happened&#8230;"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:lineSpacingExtra="3sp"
+                    android:maxLength="500"
+                    android:minHeight="@dimen/_91sdp"
+                    android:paddingStart="@dimen/_11sdp"
+                    android:paddingTop="@dimen/_11sdp"
+                    android:paddingEnd="@dimen/_11sdp"
+                    android:paddingBottom="@dimen/_22sdp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#6F6E74"
+                    android:textCursorDrawable="@null"
+                    android:textSize="14sp" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvMessage"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Message"
-                        android:textSize="16sp"
-                        android:fontFamily="@font/app_font_regular"
-                        android:textColor="@color/white"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardMessage"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        app:cardCornerRadius="@dimen/_12sdp"
-                        android:background="@color/black"
-                        app:layout_constraintTop_toBottomOf="@id/tvMessage">
-
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
-                            <androidx.appcompat.widget.AppCompatEditText
-                                android:id="@+id/etMessage"
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_100sdp"
-                                android:gravity="start"
-                                android:padding="@dimen/_12sdp"
-                                android:inputType="textMultiLine"
-                                android:textColor="@color/white"
-                                android:textSize="16.5sp"
-                                android:fontFamily="@font/app_font_regular"
-                                android:hint="@string/enter_your_message_here"
-                                android:textColorHint="@color/textDescColor"
-                                android:background="@color/black"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"
-                                app:layout_constraintTop_toTopOf="parent"/>
-                        </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvContact"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Contact"
-                        android:textSize="16sp"
-                        android:layout_marginTop="@dimen/_12sdp"
-                        android:fontFamily="@font/app_font_regular"
-                        android:textColor="@color/white"
-                        app:layout_constraintTop_toBottomOf="@id/cardMessage"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardPhone"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        app:cardCornerRadius="@dimen/_12sdp"
-                        android:background="@color/black"
-                        app:layout_constraintTop_toBottomOf="@id/tvContact">
-
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
-                            <androidx.appcompat.widget.AppCompatEditText
-                                android:id="@+id/etCharCount"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:padding="@dimen/_12sdp"
-                                android:inputType="number"
-                                android:maxLength="10"
-                                android:textSize="16.5sp"
-                                android:textColor="@color/white"
-                                android:fontFamily="@font/app_font_regular"
-                                android:hint="Enter Your Phone Number"
-                                android:textColorHint="@color/textDescColor"
-                                android:background="@color/black"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"
-                                app:layout_constraintTop_toTopOf="parent"/>
-                        </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/tvAttachs"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Attach Your Image or Screenshot"
-                        android:textSize="16sp"
-                        android:layout_marginTop="@dimen/_12sdp"
-                        android:fontFamily="@font/app_font_regular"
-                        android:textColor="@color/white"
-                        app:layout_constraintTop_toBottomOf="@id/cardPhone"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"/>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardAttach"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/_100sdp"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        app:cardCornerRadius="@dimen/_12sdp"
-                        android:background="@color/black"
-                        app:layout_constraintTop_toBottomOf="@id/tvAttachs">
-
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:id="@+id/attachImageView"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="@color/black">
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:id="@+id/selectedImage"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintBottom_toBottomOf="parent"
-                                app:layout_constraintTop_toTopOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"/>
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="@dimen/_23sdp"
-                                android:layout_height="@dimen/_23sdp"
-                                android:src="@drawable/plus"
-                                android:layout_margin="@dimen/_38sdp"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintBottom_toBottomOf="parent"
-                                app:layout_constraintTop_toTopOf="parent"
-                                app:layout_constraintStart_toStartOf="parent"/>
-                        </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    </com.google.android.material.card.MaterialCardView>
-
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/submitButton"
-                    android:layout_width="0dp"
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvCount"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Submit"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="@dimen/_10sdp"
+                    android:layout_marginBottom="@dimen/_8sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="0 / 500"
+                    android:textColor="#8E8D93"
+                    android:textSize="11sp" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errMessage"
+                style="@style/HelpFieldError" />
+
+            <!-- Phone -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_11sdp"
+                android:text="Phone number" />
+
+            <LinearLayout
+                android:id="@+id/boxPhone"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_33sdp"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:background="@drawable/bg_help_field"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_11sdp"
                     android:fontFamily="@font/app_font_bold"
-                    android:textSize="15.5sp"
-                    android:paddingVertical="@dimen/_9sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:layout_marginBottom="@dimen/_12sdp"
-                    android:backgroundTint="@color/theme"
-                    style="@style/MyButtonStyle"
-                    app:layout_constraintTop_toBottomOf="@id/clRateUs"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"/>
+                    android:includeFontPadding="false"
+                    android:text="+91"
+                    android:textColor="@color/white"
+                    android:textSize="14.5sp" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="@dimen/_15sdp"
+                    android:layout_marginStart="@dimen/_7sdp"
+                    android:background="#3A3940" />
 
-        </ScrollView>
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etPhone"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/_7sdp"
+                    android:layout_marginEnd="@dimen/_11sdp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:digits="0123456789 "
+                    android:fontFamily="@font/app_font_medium"
+                    android:hint="10-digit mobile number"
+                    android:importantForAutofill="yes"
+                    android:autofillHints="phoneNational"
+                    android:imeOptions="actionNext"
+                    android:includeFontPadding="false"
+                    android:inputType="phone"
+                    android:maxLength="11"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textColorHint="#6F6E74"
+                    android:textCursorDrawable="@null"
+                    android:textSize="15sp" />
+            </LinearLayout>
 
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errPhone"
+                style="@style/HelpFieldError" />
 
-    </LinearLayout>
+            <!-- Email -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/HelpFieldLabel"
+                android:layout_marginTop="@dimen/_11sdp"
+                android:text="Email" />
+
+            <LinearLayout
+                android:id="@+id/boxEmail"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_33sdp"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:background="@drawable/bg_help_field"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:layout_marginStart="@dimen/_11sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sp_mail"
+                    app:tint="#D7D6DB" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etEmail"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/_8sdp"
+                    android:layout_marginEnd="@dimen/_11sdp"
+                    android:layout_weight="1"
+                    android:autofillHints="emailAddress"
+                    android:background="@null"
+                    android:fontFamily="@font/app_font_medium"
+                    android:hint="you@example.com"
+                    android:imeOptions="actionDone"
+                    android:includeFontPadding="false"
+                    android:inputType="textEmailAddress"
+                    android:maxLength="100"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textColorHint="#6F6E74"
+                    android:textCursorDrawable="@null"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errEmail"
+                style="@style/HelpFieldError" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_3sdp"
+                android:text="We&#8217;ll reply on your email or phone"
+                android:textColor="#8E8D93"
+                android:textSize="11.5sp" />
+
+            <!-- Screenshots -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_17sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/HelpFieldLabel"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Screenshots" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="Optional &#183; up to 3"
+                    android:textColor="#8E8D93"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <!-- Thumbnails + Add tile (built in code) -->
+            <LinearLayout
+                android:id="@+id/shotsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:orientation="horizontal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/errShots"
+                style="@style/HelpFieldError" />
+
+            <!-- Send -->
+            <LinearLayout
+                android:id="@+id/btnSend"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_34sdp"
+                android:layout_marginTop="@dimen/_25sdp"
+                android:background="@drawable/bg_rr_submit"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivSend"
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_help_send" />
+
+                <ProgressBar
+                    android:id="@+id/pbSend"
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:indeterminateTint="@color/white"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvSend"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Send message"
+                    android:textColor="@color/white"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_9sdp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
+                    android:layout_gravity="top"
+                    android:layout_marginTop="@dimen/_1sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_help_shield"
+                    app:tint="#8E8D93" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="2sp"
+                    android:text="Your username and app version are shared\nautomatically to help us solve it faster."
+                    android:textColor="#8E8D93"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </layout>

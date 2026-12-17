@@ -24,6 +24,7 @@
         tools:context=".ui.profile.fragment.CallAvailabilityFragment">
 
         <FrameLayout
+            android:id="@+id/header"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_26sdp"
             android:layout_marginTop="@dimen/_7sdp">

@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Help & FAQ page (Help & Support > FAQ), built to Ajay's screenshots (2026-12-17), measured on
+    his 738px shots (1sdp = 2.46px, 2.02px per sp): ringed back + centred title, round search box,
+    wrapping chips (All / Account / Coins & Wallet / Calls / Premium / Safety), then section
+    labels with cards of questions (one open at a time) and the "Still need help?" card.
+    The whole page below the header scrolls. Questions: ui/profile/help/FaqContent.kt.
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.fragment.FaqFragment">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_8sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Help &amp; FAQ"
+                android:textColor="@color/white"
+                android:textSize="17.5sp" />
+        </FrameLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_16sdp">
+
+                <!-- Search -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_30sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:background="@drawable/bg_help_search"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
+                        android:layout_marginStart="@dimen/_11sdp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_search"
+                        app:tint="#A4A3A9" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/etSearch"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/_7sdp"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:fontFamily="@font/app_font_regular"
+                        android:hint="Search your question&#8230;"
+                        android:imeOptions="actionSearch"
+                        android:includeFontPadding="false"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textColorHint="#8E8D93"
+                        android:textCursorDrawable="@null"
+                        android:textSize="13.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivClear"
+                        android:layout_width="@dimen/_22sdp"
+                        android:layout_height="@dimen/_22sdp"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:contentDescription="Clear"
+                        android:padding="@dimen/_5sdp"
+                        android:src="@drawable/ic_cx_x"
+                        android:visibility="gone"
+                        app:tint="#A4A3A9" />
+                </LinearLayout>
+
+                <!-- Chips: wrap to the next line on narrow screens -->
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    app:chipSpacingHorizontal="@dimen/_4sdp"
+                    app:chipSpacingVertical="@dimen/_6sdp" />
+
+                <!-- Sections + question cards (built in code) -->
+                <LinearLayout
+                    android:id="@+id/faqList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:animateLayoutChanges="false"
+                    android:orientation="vertical" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvNoResults"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_24sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:text="No questions match your search."
+                    android:textColor="#8E8D93"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <!-- Still need help? -->
+                <LinearLayout
+                    android:id="@+id/needHelp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_13sdp"
+                    android:background="@drawable/bg_help_need_card"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/_41sdp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="@dimen/_7sdp"
+                    android:paddingStart="@dimen/_8sdp"
+                    android:paddingEnd="@dimen/_8sdp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/_25sdp"
+                        android:layout_height="@dimen/_25sdp"
+                        android:background="@drawable/bg_help_icon_circle">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_12sdp"
+                            android:layout_height="@dimen/_12sdp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_sd_help" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_9sdp"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:text="Still need help?"
+                            android:textColor="@color/white"
+                            android:textSize="14.5sp" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_4sdp"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:text="Chat with our support team"
+                            android:textColor="#B4B8CC"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/btnContact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/_21sdp"
+                        android:background="@drawable/bg_rr_submit"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="@dimen/_11sdp"
+                        android:text="Contact"
+                        android:textColor="@color/white"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

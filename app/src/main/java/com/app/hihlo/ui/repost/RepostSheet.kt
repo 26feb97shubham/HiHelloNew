@@ -82,6 +82,12 @@ object RepostSheet {
          * may take the server's [RepostApi.Result.count] / reposted state.
          */
         onServer: ((RepostApi.Result) -> Unit)? = null,
+        /**
+         * The item as a list copy (get_profile.Data) for the Reposts page: kept on this phone
+         * on repost ([com.app.hihlo.utils.RepostedStore]), removed on undo. Undo removes it
+         * even without a snapshot.
+         */
+        snapshot: (() -> com.app.hihlo.model.get_profile.Data?)? = null,
         onChanged: (reposted: Boolean) -> Unit
     ) {
         val activity = context.findActivity() ?: return
@@ -100,7 +106,8 @@ object RepostSheet {
                 RepostStore.set(activity, key, false)
                 icon?.let { RepostAnimator.play(it, false) }
                 onChanged(false)
-                sendToServer(activity, target, wanted = false, onServer)
+                keepCopy(activity, target, false, snapshot)
+                sendToServer(activity, target, wanted = false, onServer, snapshot)
             }
         } else {
             com.app.hihlo.utils.DeleteConfirmDialog.show(
@@ -113,7 +120,8 @@ object RepostSheet {
                 RepostStore.set(activity, key, true)
                 icon?.let { RepostAnimator.play(it, true) }
                 onChanged(true)
-                sendToServer(activity, target, wanted = true, onServer)
+                keepCopy(activity, target, true, snapshot)
+                sendToServer(activity, target, wanted = true, onServer, snapshot)
             }
         }
     }
@@ -494,12 +502,14 @@ object RepostSheet {
         activity: Activity,
         target: Target,
         wanted: Boolean,
-        onServer: ((RepostApi.Result) -> Unit)?
+        onServer: ((RepostApi.Result) -> Unit)?,
+        snapshot: (() -> com.app.hihlo.model.get_profile.Data?)? = null
     ) {
         val key = RepostStore.key(target.kind, target.id)
         RepostApi.toggle(activity, target.kind, target.id) { res ->
             if (!res.ok) {
                 RepostStore.set(activity, key, !wanted)
+                keepCopy(activity, target, !wanted, snapshot)
                 android.widget.Toast.makeText(
                     activity.applicationContext,
                     res.message?.takeIf { it.isNotBlank() }
@@ -510,8 +520,21 @@ object RepostSheet {
             } else {
                 val now = res.reposted ?: wanted
                 RepostStore.set(activity, key, now)
+                if (now != wanted) keepCopy(activity, target, now, snapshot)
                 onServer?.invoke(res.copy(reposted = now))
             }
+        }
+    }
+
+    /** The Reposts page copy (RepostedStore): added on repost, removed on undo / failure. */
+    private fun keepCopy(
+        context: Context, target: Target, reposted: Boolean,
+        snapshot: (() -> com.app.hihlo.model.get_profile.Data?)?
+    ) {
+        try {
+            com.app.hihlo.utils.RepostedStore.set(context, target.id, target.kind == KIND_CLIP, reposted, snapshot)
+        } catch (e: Exception) {
+            android.util.Log.e("RepostSheet", "keep copy failed: ${e.message}")
         }
     }
 

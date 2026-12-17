@@ -187,8 +187,8 @@ class ChatCallHistoryFragment : Fragment() {
         ReusablePopup(
             context = requireContext(),
             anchorView = anchor,
-            onOption1Click = { navigate(R.id.callSettingsFragment) },
-            onOption2Click = { navigate(R.id.callAvailabilityFragment) },
+            onOption1Click = { navigate(R.id.callSettingsPagerFragment) },
+            onOption2Click = { navigate(R.id.callSettingsPagerFragment, Bundle().apply { putInt(com.app.hihlo.ui.profile.fragment.CallSettingsPagerFragment.ARG_TAB, 1) }) },
             option1Text = "Call Settings",
             option2Text = "Call Availability",
             option1ImageRes = R.drawable.call_settings_drawable,
@@ -197,9 +197,9 @@ class ChatCallHistoryFragment : Fragment() {
         ).show()
     }
 
-    private fun navigate(id: Int) {
+    private fun navigate(id: Int, args: Bundle? = null) {
         try {
-            findNavController().navigate(id)
+            findNavController().navigate(id, args)
         } catch (e: Exception) {
             android.util.Log.e("ChatCallHistory", "navigate failed", e)
         }

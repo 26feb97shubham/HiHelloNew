@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Saved page (Settings drawer > YOUR CONTENT > Saved), built to Ajay's screenshots (2026-12-17).
+    Measured on his 738px-wide shots: 1sdp = 2.46px, 2.02px per sp.
+    Header (ringed back, "Saved", count at the right), chips All / Posts / Clips / Thoughts,
+    then one swipeable page per chip (SavedFragment). The profile Saved tab is not this page.
+    Status bar / nav bar padding is added on the root in code (SystemBarPadding.kt).
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.saved.SavedFragment">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_8sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Saved"
+                android:textColor="@color/white"
+                android:textSize="17.5sp" />
+
+            <!-- "30 saved" / "14 posts" ...: invisible until loaded (keeps its place, no jump). -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="@dimen/_11sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#B3B2B8"
+                android:textSize="11.5sp"
+                android:visibility="invisible" />
+        </FrameLayout>
+
+        <!-- Chips: centred, scroll sideways only if a phone is too narrow for all four. -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_23sdp"
+            android:layout_marginTop="@dimen/_7sdp"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/chips"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/_11sdp">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/chipAll"
+                    style="@style/SavedChip"
+                    android:text="All" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/chipPosts"
+                    style="@style/SavedChip"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:text="Posts" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/chipClips"
+                    style="@style/SavedChip"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:text="Clips" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/chipThoughts"
+                    style="@style/SavedChip"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:text="Thoughts" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/pager"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</layout>

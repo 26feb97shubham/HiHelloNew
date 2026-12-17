@@ -41,9 +41,7 @@ class HelpSupportFragment : Fragment() {
             row(R.drawable.ic_sp_faq, "FAQ") { nav.navigate(R.id.faqFragment) }
             row(R.drawable.ic_sp_contact, "Contact Us") { nav.navigate(R.id.contactUsFragment) }
             row(R.drawable.ic_sp_report, "Report a Problem") { nav.navigate(R.id.contactUsFragment) }
-            row(R.drawable.ic_sp_safety, "Safety Center") {
-                Toast.makeText(requireContext(), "Safety Center is coming soon", Toast.LENGTH_SHORT).show()
-            }
+            row(R.drawable.ic_sp_safety, "Safety Center") { nav.navigate(R.id.safetyCenterFragment) }
         }
         page.section("ABOUT")
         page.card {

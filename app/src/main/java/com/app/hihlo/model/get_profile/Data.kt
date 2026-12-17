@@ -51,6 +51,13 @@ data class Data(
     var selectedImageUrl: String? = null,
     val playback_url: String? = null,        // added later
     val media: MutableList<Media> = mutableListOf(),   // added later
+    // Repost state + count (toggle-repost, 2026-12-14). Null = the server doesn't send them here yet.
+    @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
+    var repostsCount: Int? = null,
+    @SerializedName("isReposted", alternate = ["is_reposted"])
+    var isReposted: Int? = null,
+    /** Saved list on this phone: "clip" for a saved Clip, else a post. */
+    var savedKind: String? = null,
 ): Parcelable
 
 @Parcelize

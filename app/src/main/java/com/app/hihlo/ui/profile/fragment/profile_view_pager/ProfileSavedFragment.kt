@@ -52,7 +52,8 @@ class ProfileSavedFragment : Fragment(), PaginatingFragment {
     @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun reload() {
         val b = _binding ?: return
-        val items = SavedStore.list(requireContext())
+        // Saved Clips show only on the Settings > Saved page; this tab stays posts only (Ajay 2026-12-17).
+        val items = SavedStore.list(requireContext()).filter { it.savedKind != SavedStore.KIND_CLIP }
         saved.data.clear()
         saved.data.addAll(items)
         adapter.notifyDataSetChanged()

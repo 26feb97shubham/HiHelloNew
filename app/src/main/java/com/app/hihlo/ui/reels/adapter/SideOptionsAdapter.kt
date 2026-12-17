@@ -108,7 +108,9 @@ class SideOptionsAdapter(
                                     // isRepostedHere() moves the clip model + count to it.
                                     if (res.ok && res.count != null) reel?.repostsCount = res.count
                                     notifyDataSetChanged()
-                                }
+                                },
+                                // Reposts page copy (Settings > Reposts): this Clip as a list item.
+                                snapshot = { reel?.let { with(com.app.hihlo.utils.SavedStore) { it.toClipItem() } } }
                             ) { reposted ->
                                 if (reel != null) {
                                     val was = reel.isReposted == 1

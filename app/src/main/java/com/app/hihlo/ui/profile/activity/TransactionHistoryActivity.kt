@@ -37,7 +37,11 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
     private val viewModel: WalletHistoryViewModel by viewModels()
     private var history: List<WalletHistoryResponse.Payload.History> = emptyList()
     private var filter: TxnKind? = null
-    private lateinit var adapter: AdapterTransactionHistory
+    /** One page per chip, same order as the chips (tap or swipe, Ajay 2026-12-17). */
+    private val pageKinds = listOf<TxnKind?>(null, TxnKind.RECEIVED, TxnKind.SENT, TxnKind.WITHDRAWAL, TxnKind.PURCHASED)
+    private val pageAdapters = arrayOfNulls<AdapterTransactionHistory>(5)
+    private val pageEmpty = arrayOfNulls<TextView>(5)
+    private var myName: String? = null
 
     override fun getLayoutId(): Int = R.layout.activity_transaction_history
 
@@ -46,8 +50,8 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
         binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
         val user = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
-        adapter = AdapterTransactionHistory(user?.name) { userId -> openProfile(userId) }
-        binding.rvTransactions.adapter = adapter
+        myName = user?.name
+        setUpPager()
         binding.backButton.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         binding.summaryReceived.ivIcon.setImageResource(R.drawable.ic_txn_summary_received)
@@ -57,11 +61,11 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         binding.summaryPurchased.ivIcon.setImageResource(R.drawable.ic_txn_summary_purchased)
         binding.summaryPurchased.tvLabel.text = "Purchased"
 
-        binding.chipAll.setOnClickListener { setFilter(null) }
-        binding.chipReceived.setOnClickListener { setFilter(TxnKind.RECEIVED) }
-        binding.chipSent.setOnClickListener { setFilter(TxnKind.SENT) }
-        binding.chipWithdrawal.setOnClickListener { setFilter(TxnKind.WITHDRAWAL) }
-        binding.chipPurchased.setOnClickListener { setFilter(TxnKind.PURCHASED) }
+        binding.chipAll.setOnClickListener { binding.txnPager.setCurrentItem(0, true) }
+        binding.chipReceived.setOnClickListener { binding.txnPager.setCurrentItem(1, true) }
+        binding.chipSent.setOnClickListener { binding.txnPager.setCurrentItem(2, true) }
+        binding.chipWithdrawal.setOnClickListener { binding.txnPager.setCurrentItem(3, true) }
+        binding.chipPurchased.setOnClickListener { binding.txnPager.setCurrentItem(4, true) }
         updateChips()
         stretchChipsToEdges()
 
@@ -106,11 +110,48 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         binding.summaryPurchased.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.PURCHASED))
     }
 
-    private fun setFilter(kind: TxnKind?) {
-        filter = kind
-        updateChips()
-        render()
+    /**
+     * Pages: all five built at once (offscreen limit 4) from the same loaded history, so a
+     * swipe never shows a loading / empty flash. The selected chip follows the page.
+     */
+    private fun setUpPager() {
+        val pager = binding.txnPager
+        pager.offscreenPageLimit = pageKinds.size - 1
+        pager.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<PageHolder>() {
+            override fun getItemCount() = pageKinds.size
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): PageHolder {
+                val page = com.app.hihlo.databinding.ItemTxnPageBinding.inflate(layoutInflater, parent, false)
+                page.root.layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -1)
+                return PageHolder(page)
+            }
+            override fun onBindViewHolder(holder: PageHolder, position: Int) {
+                val a = AdapterTransactionHistory(myName) { userId -> openProfile(userId) }
+                holder.page.rvTransactions.adapter = a
+                pageAdapters[position] = a
+                pageEmpty[position] = holder.page.tvEmpty
+                renderPage(position)
+            }
+        }
+        pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                filter = pageKinds[position]
+                updateChips()
+                // Keep the selected chip in view when the row is wider than the screen.
+                val chip = listOf(binding.chipAll, binding.chipReceived, binding.chipSent,
+                    binding.chipWithdrawal, binding.chipPurchased)[position]
+                binding.chipScroll.post {
+                    val sv = binding.chipScroll
+                    val left = chip.left - sv.paddingLeft
+                    val right = chip.right + sv.paddingRight - sv.width
+                    if (sv.scrollX > left) sv.smoothScrollTo(left, 0)
+                    else if (sv.scrollX < right) sv.smoothScrollTo(right, 0)
+                }
+            }
+        })
     }
+
+    private class PageHolder(val page: com.app.hihlo.databinding.ItemTxnPageBinding) :
+        androidx.recyclerview.widget.RecyclerView.ViewHolder(page.root)
 
     private fun updateChips() {
         val chips = listOf<Pair<TextView, TxnKind?>>(
@@ -165,10 +206,16 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         }
     }
 
-    /** Newest first, grouped by day; rows of one day form one rounded card. */
     private fun render() {
+        pageKinds.indices.forEach { renderPage(it) }
+    }
+
+    /** Newest first, grouped by day; rows of one day form one rounded card. */
+    private fun renderPage(position: Int) {
+        val adapter = pageAdapters[position] ?: return
+        val kind = pageKinds[position]
         val rows = history
-            .filter { filter == null || TxnInfo.kind(it) == filter }
+            .filter { kind == null || TxnInfo.kind(it) == kind }
             .map { it to TxnInfo.date(it) }
             .sortedByDescending { it.second?.time ?: Long.MIN_VALUE }
         val items = mutableListOf<TxnItem>()
@@ -179,7 +226,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             }
         }
         adapter.submit(items)
-        binding.tvEmpty.isVisible = items.isEmpty()
+        pageEmpty[position]?.isVisible = items.isEmpty()
     }
 
     private fun openProfile(userId: String) {

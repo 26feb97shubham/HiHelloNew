@@ -109,6 +109,8 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Reposts page blue (Ajay screenshot 2026-12-17), same as the selected chip. */
+        private val REPOSTS_BLUE = android.graphics.Color.parseColor("#5AB5FF")
         /** Thought posts show this many lines before "See more". */
 
         /**
@@ -243,7 +245,36 @@ class PostsAdapter(
     enum class PostClickAction {
         LIKE, UNLIKE, OPTIONS_MENU, SHARE, COMMENT, POST_BODY,
         POST_PROFILE, POST_FOLLOW, POST_UNFOLLOW, GIFT,
-        POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK
+        POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK,
+        /** Saved page: the filled bookmark was tapped (remove from saved). */
+        UNSAVE,
+        /** Repost / undo confirmed (or rolled back): post.isReposted holds the new state. */
+        REPOST_CHANGED
+    }
+
+    /**
+     * Saved page look (Ajay screenshots 2026-12-17). Home never sets it.
+     * - Cards sit inside the list padding; [savedCardWidthPx] is that card width.
+     * - Media inset 5sdp each side with 6sdp rounded corners and a "Clip" / "Post" badge.
+     * - Filled bookmark instead of the Follow pill (tap = UNSAVE), no time after the place.
+     * - Thought in a bordered navy box with cloud + "Thought" at its top left.
+     */
+    var savedMode = false
+    var savedCardWidthPx = 0
+
+    /**
+     * Reposts page (Settings > Reposts, Ajay 2026-12-17): the Saved look ([savedMode] is also
+     * set) with a blue repost icon in the header (tap = undo repost, same confirm) and the
+     * reposted icon + count in the action row blue (#5AB5FF) instead of white + check.
+     */
+    var repostsMode = false
+
+    /** Media width: the window width on Home, the inset width inside a Saved card. */
+    private fun mediaWidth(context: Context): Int {
+        if (savedMode && savedCardWidthPx > 0) {
+            return savedCardWidthPx - 2 * context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
+        }
+        return cardMediaWidth(context)
     }
 
     var currentViewHolder: PostViewHolder? = null
@@ -350,7 +381,7 @@ class PostsAdapter(
     fun preloadAhead(context: Context, lastVisible: Int, count: Int = 3) {
         if (lastVisible < 0 || lastVisible == lastPreloadedFrom) return
         lastPreloadedFrom = lastVisible
-        val width = cardMediaWidth(context)
+        val width = mediaWidth(context)
         for (i in lastVisible + 1..lastVisible + count) {
             val post = postsList.getOrNull(i) ?: break
             if (com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post) || isSingleVideo(post)) continue
@@ -708,7 +739,9 @@ class PostsAdapter(
                 com.app.hihlo.ui.repost.RepostSheet.show(
                     ctx,
                     com.app.hihlo.ui.repost.RepostSheet.Target(
-                        kind = com.app.hihlo.ui.repost.RepostSheet.KIND_POST,
+                        // Saved page: a saved Clip reposts as a REEL.
+                        kind = if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP)
+                            com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP else com.app.hihlo.ui.repost.RepostSheet.KIND_POST,
                         id = post.id ?: return@OnClickListener,
                         creatorName = post.creatorDetail?.name?.takeIf { it.isNotBlank() }
                             ?: post.creatorDetail?.username,
@@ -740,7 +773,10 @@ class PostsAdapter(
                             // Redraw the icon only when the state changed (a rollback).
                             bindRepost(post, drawIcon = was != now)
                         }
-                    }
+                        if (was != now) actionListener?.onPostAction(post, PostClickAction.REPOST_CHANGED, pos, binding.repostImage)
+                    },
+                    // Reposts page copy (Settings > Reposts): this card as a list item.
+                    snapshot = { with(com.app.hihlo.utils.SavedStore) { post.toProfileItem() } }
                 ) { reposted ->
                     val was = post.isReposted == 1
                     post.isReposted = if (reposted) 1 else 0
@@ -749,6 +785,7 @@ class PostsAdapter(
                     }
                     // The icon itself is drawn by the repost spin (RepostAnimator).
                     if (adapterPosition == pos) bindRepost(post, drawIcon = false)
+                    actionListener?.onPostAction(post, PostClickAction.REPOST_CHANGED, pos, binding.repostImage)
                 }
             }
             binding.repostImage.setOnClickListener(repostClick)
@@ -773,6 +810,15 @@ class PostsAdapter(
             binding.giftImage.setOnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
                 actionListener?.onPostAction(post, PostClickAction.GIFT, adapterPosition, binding.sideOptions)
+            }
+            binding.savedBookmark.setOnClickListener {
+                // Reposts page: the header repost icon = the row's repost button (undo).
+                if (repostsMode) {
+                    binding.repostImage.performClick()
+                    return@setOnClickListener
+                }
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.UNSAVE, adapterPosition, binding.savedBookmark)
             }
 
             binding.videoMuteButton.setOnClickListener {
@@ -914,7 +960,7 @@ class PostsAdapter(
             }
 
             val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
-            val w = cardMediaWidth(binding.root.context)
+            val w = mediaWidth(binding.root.context)
             val h = binding.postMediaContainer.layoutParams.height.takeIf { it > 0 } ?: w
 
             // Fill the post's frame like the video does (PlayerView resize_mode zoom).
@@ -1179,13 +1225,16 @@ class PostsAdapter(
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(userImage)
 
-                val width = cardMediaWidth(root.context)
+                val width = mediaWidth(root.context)
                 val calculatedHeight = mediaHeightFor(post, width)
                 val mediaLp = postMediaContainer.layoutParams
-                if (mediaLp.height != calculatedHeight) {
+                val wantWidth = if (savedMode) width else ViewGroup.LayoutParams.MATCH_PARENT
+                if (mediaLp.height != calculatedHeight || mediaLp.width != wantWidth) {
                     mediaLp.height = calculatedHeight
+                    mediaLp.width = wantWidth
                     postMediaContainer.layoutParams = mediaLp
                 }
+                if (savedMode) applySavedLook(post)
 
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)
@@ -1297,11 +1346,15 @@ class PostsAdapter(
                 val story = storiesList.find { it.user_id == post.user_id }
                 userImageCardView.background =
                     if (post.creatorDetail?.isStoryUploaded == 1) {
-                        userImageCardView.setPadding(4.toPx(root.context), 4.toPx(root.context), 4.toPx(root.context), 4.toPx(root.context))
+                        val ring = if (savedMode) root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(root.context)
+                        userImageCardView.setPadding(ring, ring, ring, ring)
                         if (story != null && story.is_seen == 0) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                         else root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
                     } else {
-                        userImageCardView.setPadding(0, 0, 0, 0)
+                        if (savedMode) {
+                            val pad = root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
+                            userImageCardView.setPadding(pad, pad, pad, pad)
+                        } else userImageCardView.setPadding(0, 0, 0, 0)
                         root.context.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
                     }
                 likesCount.text = RTVariable.formatCount(post.likesCount ?: 0)
@@ -1375,7 +1428,9 @@ class PostsAdapter(
             // reposted from this phone (feeds that don't send isReposted yet).
             val postId = post.id
             if (postId != null) {
-                val key = com.app.hihlo.ui.repost.RepostStore.key(com.app.hihlo.ui.repost.RepostSheet.KIND_POST, postId)
+                val kind = if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP)
+                    com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP else com.app.hihlo.ui.repost.RepostSheet.KIND_POST
+                val key = com.app.hihlo.ui.repost.RepostStore.key(kind, postId)
                 val cur = post.isReposted
                 val resolved = com.app.hihlo.ui.repost.RepostStore.resolve(binding.root.context, key, cur)
                 val count = post.repostsCount
@@ -1400,6 +1455,119 @@ class PostsAdapter(
                 com.app.hihlo.ui.repost.RepostAnimator.applyState(binding.repostImage, reposted)
             }
             binding.repostCount.setTextColor(tint)
+            // Reposts page: reposted = blue arrows (no check) + blue count (Ajay screenshot).
+            if (repostsMode) {
+                if (reposted) {
+                    if (drawIcon) {
+                        binding.repostImage.setImageResource(R.drawable.ic_clip_repost)
+                        binding.repostImage.setColorFilter(REPOSTS_BLUE)
+                    }
+                    binding.repostCount.setTextColor(REPOSTS_BLUE)
+                } else {
+                    binding.repostImage.clearColorFilter()
+                }
+            }
+        }
+
+        /** Saved page header + media look (see [savedMode]). */
+        private fun applySavedLook(post: Post) {
+            val ctx = binding.root.context
+            val res = ctx.resources
+            fun sdp(id: Int) = res.getDimensionPixelSize(id)
+            binding.followButtonLayout.isVisible = false
+            binding.savedBookmark.isVisible = true
+            if (repostsMode) {
+                binding.savedBookmark.setImageResource(R.drawable.ic_clip_repost)
+                binding.savedBookmark.setColorFilter(REPOSTS_BLUE)
+                val p2 = sdp(com.intuit.sdp.R.dimen._2sdp)
+                binding.savedBookmark.setPadding(p2, p2, p2, p2)
+                binding.savedBookmark.contentDescription = "Undo repost"
+            }
+            binding.timeIcon.visibility = View.GONE
+            binding.postTime.visibility = View.GONE
+            // Text sizes measured on his Saved screenshots (name 12.5sp, grey place 10sp,
+            // caption 12sp, counts 14.5sp).
+            binding.userName.textSize = 12.5f
+            binding.userLocation.textSize = 10f
+            binding.userLocation.setTextColor(android.graphics.Color.parseColor("#ABAAB0"))
+            binding.captionCollapsed.textSize = 12f
+            binding.captionExpanded.textSize = 12f
+            binding.likesCount.textSize = 14.5f
+            binding.commentsCount.textSize = 14.5f
+            binding.repostCount.textSize = 14.5f
+            // Smaller header + action icons, measured on his screenshots (DP 21sdp picture
+            // 5sdp from the card edge; heart 16.5, comment 15, repost 15.5, gift 19.5sdp).
+            fun size(v: View, sdpPx: Int) {
+                val lp = v.layoutParams
+                if (lp.width != sdpPx || lp.height != sdpPx) { lp.width = sdpPx; lp.height = sdpPx; v.layoutParams = lp }
+            }
+            fun px(v: Float) = (v * res.getDimension(com.intuit.sdp.R.dimen._1sdp)).toInt()
+            size(binding.userImageCardView, px(25f))
+            binding.userImageCardView.setPadding(px(2f), px(2f), px(2f), px(2f))
+            (binding.userImageCardView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                if (lp.marginStart != px(5f)) { lp.marginStart = px(5f); binding.userImageCardView.layoutParams = lp }
+            }
+            (binding.userDetailsLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                if (lp.topMargin != px(5f)) { lp.topMargin = px(5f); binding.userDetailsLayout.layoutParams = lp }
+            }
+            (binding.nameLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                if (lp.marginStart != px(5f)) { lp.marginStart = px(5f); binding.nameLayout.layoutParams = lp }
+            }
+            size(binding.likeImage, px(16.5f))
+            size(binding.commentImage, px(15f))
+            size(binding.repostImage, px(15.5f))
+            size(binding.giftImage, px(19.5f))
+            (binding.root.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                val gap = sdp(com.intuit.sdp.R.dimen._7sdp)
+                if (lp.bottomMargin != gap) { lp.bottomMargin = gap; binding.root.layoutParams = lp }
+            }
+            // Media: rounded corners, inset (width set in bind), small gap above the action row.
+            val media = binding.postMediaContainer
+            if (media.getTag(R.id.savedTypeBadge) == null) {
+                val radius = sdp(com.intuit.sdp.R.dimen._6sdp).toFloat()
+                media.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, radius)
+                    }
+                }
+                media.clipToOutline = true
+                media.setTag(R.id.savedTypeBadge, true)
+            }
+            val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
+            val badge = binding.savedTypeBadge
+            badge.isVisible = !isThought
+            if (!isThought) {
+                val clip = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+                badge.text = if (clip) "Clip" else "Post"
+                val icon = androidx.core.content.ContextCompat.getDrawable(
+                    ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
+                )?.mutate()
+                val size = sdp(com.intuit.sdp.R.dimen._9sdp)
+                icon?.setBounds(0, 0, size, size)
+                badge.setCompoundDrawablesRelative(icon, null, null, null)
+            }
+        }
+
+        /** Saved page Thought: bordered box, "Thought" label on top, text inside (see [savedMode]). */
+        private fun applySavedThoughtBox() {
+            val res = binding.root.context.resources
+            fun sdp(id: Int) = res.getDimensionPixelSize(id)
+            binding.thoughtBg.setBackgroundResource(R.drawable.bg_saved_thought_box)
+            (binding.thoughtBg.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                if (lp.marginStart != 0 || lp.marginEnd != 0) {
+                    lp.marginStart = 0; lp.marginEnd = 0; binding.thoughtBg.layoutParams = lp
+                }
+            }
+            val tv = binding.thoughtText
+            (tv.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                val start = sdp(com.intuit.sdp.R.dimen._13sdp)
+                val end = sdp(com.intuit.sdp.R.dimen._8sdp)
+                if (lp.marginStart != start || lp.marginEnd != end) {
+                    lp.marginStart = start; lp.marginEnd = end; tv.layoutParams = lp
+                }
+            }
+            tv.setPadding(0, sdp(com.intuit.sdp.R.dimen._28sdp), sdp(com.intuit.sdp.R.dimen._5sdp), sdp(com.intuit.sdp.R.dimen._9sdp))
+            tv.textSize = 14.3f
         }
 
         /**
@@ -1420,7 +1588,9 @@ class PostsAdapter(
             }
             binding.thoughtBg.visibility = View.VISIBLE
             binding.thoughtLikeAnim.visibility = View.VISIBLE
-            binding.thoughtCloud.visibility = View.VISIBLE
+            binding.thoughtCloud.visibility = if (savedMode) View.GONE else View.VISIBLE
+            binding.savedThoughtLabel.visibility = if (savedMode) View.VISIBLE else View.GONE
+            if (savedMode) applySavedThoughtBox()
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
             val spannable = SpannableStringBuilder(text)
@@ -1439,7 +1609,8 @@ class PostsAdapter(
             // whole Thought in ThoughtFullView (5:7 card over the dimmed feed, scrolls inside).
             val ctx = tv.context
             val res = ctx.resources
-            val cardWidth = if (binding.root.width > 0) binding.root.width
+            val cardWidth = if (savedMode && savedCardWidthPx > 0) savedCardWidthPx
+                else if (binding.root.width > 0) binding.root.width
                 else ctx.resources.displayMetrics.widthPixels
             // Square = the text width (card width - 12dp start - 12dp end), as before.
             val boxWidth = cardWidth - 24.toPx(ctx)
@@ -1456,11 +1627,14 @@ class PostsAdapter(
             pill.setOnClickListener(null)
 
             // Text area: view = card - 12dp start margin - 4dp end margin; 8dp end padding.
-            val textWidth = cardWidth - 12.toPx(ctx) - 4.toPx(ctx) - tv.paddingLeft - 8.toPx(ctx)
+            // Saved page: the box's own margins and paddings (set in applySavedThoughtBox).
+            val tlp = tv.layoutParams as ViewGroup.MarginLayoutParams
+            val textWidth = if (savedMode) cardWidth - tlp.marginStart - tlp.marginEnd - tv.paddingLeft - tv.paddingRight
+                else cardWidth - 12.toPx(ctx) - 4.toPx(ctx) - tv.paddingLeft - 8.toPx(ctx)
             if (textWidth <= 0 || text.isEmpty()) return
             // Line 1 stops before the cloud at the top right (Ajay 2026-12-14): same indent the
             // cloud takes (its 19sdp width + 20sdp end margin, minus the text's 12dp end inset, + 6dp).
-            val cloudIndent = (res.getDimensionPixelSize(com.intuit.sdp.R.dimen._19sdp) +
+            val cloudIndent = if (savedMode) 0 else (res.getDimensionPixelSize(com.intuit.sdp.R.dimen._19sdp) +
                 res.getDimensionPixelSize(com.intuit.sdp.R.dimen._20sdp) -
                 12.toPx(ctx) + 6.toPx(ctx)).coerceIn(0, textWidth - 1)
             val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
@@ -1731,11 +1905,13 @@ class PostsAdapter(
             val story = storiesList.find { it.user_id == post.user_id }
             binding.userImageCardView.background =
                 if (post.creatorDetail?.isStoryUploaded == 1) {
-                    binding.userImageCardView.setPadding(4.toPx(context), 4.toPx(context), 4.toPx(context), 4.toPx(context))
+                    val ring = if (savedMode) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(context)
+                    binding.userImageCardView.setPadding(ring, ring, ring, ring)
                     if (story != null && story.is_seen == 0) context.getDrawable(R.drawable.gredient_circle)
                     else context.getDrawable(R.drawable.gredient_circle_black)
                 } else {
-                    binding.userImageCardView.setPadding(0, 0, 0, 0)
+                    val pad = if (savedMode) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 0
+                    binding.userImageCardView.setPadding(pad, pad, pad, pad)
                     context.getDrawable(R.drawable.gredient_circle_transparent)
                 }
         }

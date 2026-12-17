@@ -389,10 +389,25 @@
         android:label="RateUsFragment"
         tools:layout="@layout/fragment_rate_us" />
     <fragment
+        android:id="@+id/savedFragment"
+        android:name="com.app.hihlo.ui.profile.saved.SavedFragment"
+        android:label="SavedFragment"
+        tools:layout="@layout/fragment_saved" />
+    <fragment
+        android:id="@+id/myThoughtsFragment"
+        android:name="com.app.hihlo.ui.profile.thoughts.MyThoughtsFragment"
+        android:label="MyThoughtsFragment"
+        tools:layout="@layout/fragment_my_thoughts" />
+    <fragment
         android:id="@+id/earningsFragment"
         android:name="com.app.hihlo.ui.profile.earnings.EarningsFragment"
         android:label="EarningsFragment"
         tools:layout="@layout/fragment_earnings" />
+    <fragment
+        android:id="@+id/callSettingsPagerFragment"
+        android:name="com.app.hihlo.ui.profile.fragment.CallSettingsPagerFragment"
+        android:label="CallSettingsPagerFragment"
+        tools:layout="@layout/fragment_call_settings_pager" />
     <fragment
         android:id="@+id/callSettingsFragment"
         android:name="com.app.hihlo.ui.profile.fragment.CallSettingsFragment"
@@ -490,6 +505,11 @@
 
     </fragment>
     <fragment
+        android:id="@+id/safetyCenterFragment"
+        android:name="com.app.hihlo.ui.profile.safety.SafetyCenterFragment"
+        android:label="SafetyCenterFragment"
+        tools:layout="@layout/fragment_safety_center" />
+    <fragment
         android:id="@+id/faqFragment"
         android:name="com.app.hihlo.ui.profile.fragment.FaqFragment"
         android:label="FaqFragment" />
@@ -576,8 +596,12 @@
     </fragment>
     <fragment
         android:id="@+id/deleteConfirmationFragment"
-        android:name="com.app.hihlo.ui.profile.fragment.DeleteConfirmationFragment"
-        android:label="DeleteConfirmationFragment" />
+        android:name="com.app.hihlo.ui.profile.account.DeleteAccountFragment"
+        android:label="DeleteAccountFragment" />
+    <fragment
+        android:id="@+id/deactivateAccountFragment"
+        android:name="com.app.hihlo.ui.profile.account.DeactivateAccountFragment"
+        android:label="DeactivateAccountFragment" />
     <action
         android:id="@+id/action_global_profileFragment"
         app:destination="@id/profileFragment" />

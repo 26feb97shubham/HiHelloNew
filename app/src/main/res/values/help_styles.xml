@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contact Us labels + inline errors (Ajay screenshot 2026-12-17). -->
+<resources>
+    <style name="HelpFieldLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/_3sdp</item>
+        <item name="android:fontFamily">@font/app_font_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#D7D6DB</item>
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="HelpFieldError">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/_5sdp</item>
+        <item name="android:paddingHorizontal">@dimen/_3sdp</item>
+        <item name="android:fontFamily">@font/app_font_regular</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#FF5C6C</item>
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

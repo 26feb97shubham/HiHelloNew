@@ -183,7 +183,7 @@ class ProfileSettingFragment : Fragment() {
             onVerificationClick?.invoke() ?: navigateTo(R.id.benifitsOfCreatersFragment)
         }
         drawerRow(b.rowCallSettings, R.drawable.call_settings_drawable, "Call Settings", iconSdp = 17) {
-            navigateTo(R.id.callSettingsFragment)
+            navigateTo(R.id.callSettingsPagerFragment)
         }
         drawerRow(b.rowNotification, R.drawable.notification_drawable, "Notification", iconSdp = 17) {
             navigateTo(R.id.notificationSettingFragment)
@@ -192,9 +192,16 @@ class ProfileSettingFragment : Fragment() {
             navigateTo(R.id.accountSettingsFragment)
         }
 
-        drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { openMyProfileTab(0) }
-        drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyProfileTab(3) }
-        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyProfileTab(2) }
+        // Thoughts opens the My Thoughts page (Ajay screenshot 2026-12-17), no longer the profile tab.
+        drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { navigateTo(R.id.myThoughtsFragment) }
+        // Saved opens the Saved page (Ajay screenshots 2026-12-17); the profile Saved tab is unchanged.
+        drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { navigateTo(R.id.savedFragment) }
+        // Reposts opens the same page in Reposts mode (Ajay screenshots 2026-12-17); profile Reposts tab unchanged.
+        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") {
+            navigateTo(R.id.savedFragment, Bundle().apply {
+                putString("mode", com.app.hihlo.ui.profile.saved.SavedFragment.MODE_REPOSTS)
+            })
+        }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true
@@ -281,7 +288,7 @@ class ProfileSettingFragment : Fragment() {
         Toast.makeText(requireContext(), "$what is coming soon", Toast.LENGTH_SHORT).show()
     }
 
-    /** Thoughts / Saved / Reposts open the matching tab of my own profile. */
+    /** Reposts opens the matching tab of my own profile. */
     private fun openMyProfileTab(tab: Int) {
         UserPreference.pendingProfileTab = tab
         val homeActivity = activity as? HomeActivity

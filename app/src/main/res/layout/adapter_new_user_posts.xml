@@ -316,6 +316,21 @@
 
             </FrameLayout>
 
+            <!-- Saved page only (Ajay 2026-12-17): filled bookmark left of the menu; tap = remove from saved. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/savedBookmark"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
+                android:contentDescription="Remove from saved"
+                android:padding="@dimen/_3sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_saved_bookmark_filled"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
+                app:layout_constraintEnd_toStartOf="@+id/sideOptions"
+                app:layout_constraintTop_toTopOf="@+id/userImageCardView" />
+
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/sideOptions"
                 android:layout_width="@dimen/_18sdp"
@@ -438,6 +453,37 @@
             app:layout_constraintTop_toTopOf="@id/thoughtText"
             app:tint="#7AAFEF" />
 
+        <!-- Saved page only (Ajay 2026-12-17): cloud + "Thought" at the top left inside the Thought box. -->
+        <LinearLayout
+            android:id="@+id/savedThoughtLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_13sdp"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/thoughtText"
+            app:layout_constraintTop_toTopOf="@id/thoughtText">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_13sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thought_cloud"
+                app:tint="#AFCBF6" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:fontFamily="@font/app_font_semibold"
+                android:includeFontPadding="false"
+                android:text="Thought"
+                android:textColor="#B1C0E2"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
         <!-- "Read full" pill at the end of a long Thought's last line (Ajay 2026-12-14). Top margin is
              set in PostsAdapter.bindThought so it sits centred on the last line. Opens ThoughtFullView. -->
         <androidx.appcompat.widget.AppCompatTextView
@@ -495,6 +541,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_6sdp"
             app:layout_goneMarginTop="@dimen/_6sdp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/thoughtMore">
 
             <!-- Single image (shown when only 1 image) -->
@@ -650,6 +698,25 @@
 
             <!-- Dot indicators overlay (bottom center) -->
 
+
+            <!-- Saved page only (Ajay 2026-12-17): "Clip" / "Post" badge at the media's top left
+                 (icon set in PostsAdapter.applySavedLook). -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/savedTypeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_15sdp"
+                android:layout_gravity="top|start"
+                android:layout_margin="@dimen/_5sdp"
+                android:background="@drawable/bg_saved_type_badge"
+                android:drawablePadding="@dimen/_4sdp"
+                android:fontFamily="@font/app_font_semibold"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:paddingStart="@dimen/_5sdp"
+                android:paddingEnd="@dimen/_6sdp"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:visibility="gone" />
 
             <!-- X-style like burst animation &#x2014; transparent overlay, draws at tap position -->
             <com.app.hihlo.utils.LikeAnimationView

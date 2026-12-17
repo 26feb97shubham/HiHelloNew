@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Call Settings host (Ajay 2026-12-17: swipe between the tabs). Same header + tab bar as the two
+    pages had; below them a pager with Call Rates (CallSettingsFragment) and Availability
+    (CallAvailabilityFragment), each opened with embedded = true (own header + bar hidden).
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical">
+
+        <!-- Header: ringed round back button + centred title (same as Rate & Review) -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_7sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:text="Call Settings"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+        </FrameLayout>
+
+        <!-- Tabs: Call Rates / Availability: tap or swipe the pager below -->
+        <include
+            android:id="@+id/callTabs"
+            layout="@layout/layout_call_settings_tabs" />
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/callPager"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never" />
+    </LinearLayout>
+</layout>

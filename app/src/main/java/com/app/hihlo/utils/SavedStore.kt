@@ -43,15 +43,88 @@ object SavedStore {
             .putString(key(context), gson.toJson(items)).apply()
     }
 
+    /** A saved Clip carries savedKind "clip" (Clip and post ids can be the same number). */
+    const val KIND_CLIP = "clip"
+
+    private fun Data.isClip() = savedKind == KIND_CLIP
+
     fun isSaved(context: Context, postId: Int?): Boolean =
-        postId != null && list(context).any { it.id == postId }
+        postId != null && list(context).any { it.id == postId && !it.isClip() }
+
+    fun isSavedClip(context: Context, clipId: Int?): Boolean =
+        clipId != null && list(context).any { it.id == clipId && it.isClip() }
+
+    /**
+     * Saves the Clip (Clips menu "Save", Ajay 2026-12-17), or removes it when already saved.
+     * Returns true when now saved.
+     */
+    fun toggleClip(context: Context, reel: com.app.hihlo.model.reel.response.Reel): Boolean {
+        val items = list(context)
+        return if (items.any { it.id == reel.id && it.isClip() }) {
+            items.removeAll { it.id == reel.id && it.isClip() }
+            write(context, items)
+            false
+        } else {
+            items.add(0, reel.toClipItem())
+            write(context, items)
+            true
+        }
+    }
+
+    /** A Clip as a saved / reposted list item (savedKind "clip"). */
+    fun com.app.hihlo.model.reel.response.Reel.toClipItem(): Data {
+            val reel = this
+            val c = reel.creator
+            return Data(
+                asset_type = reel.assetType,
+                asset_url = reel.assetUrl,
+                thumbnail = reel.thumbnail,
+                isLiked = reel.isLiked,
+                likesCount = reel.likesCount,
+                commentsCount = reel.commentsCount,
+                isCommentOff = reel.isCommentOff,
+                caption = reel.caption,
+                created_at = reel.createdAt,
+                creator_name = c.name,
+                creator_profile_image = c.profileImage,
+                creator_username = c.username,
+                id = reel.id,
+                userCity = c.city,
+                userCountry = c.country,
+                user_id = reel.creatorId,
+                creator_id = reel.creatorId,
+                is_story_uploaded = c.isStoryUploaded,
+                playback_url = reel.playback_url,
+                repostsCount = reel.repostsCount,
+                isReposted = reel.isReposted,
+                savedKind = KIND_CLIP
+            )
+    }
+
+    /** Removes a saved post ([clip] false) or Clip ([clip] true). */
+    fun remove(context: Context, id: Int?, clip: Boolean) {
+        id ?: return
+        val items = list(context)
+        if (items.removeAll { it.id == id && it.isClip() == clip }) write(context, items)
+    }
+
+    /** Writes the whole list back (the Saved page keeps new like / comment numbers on it). */
+    fun replaceAll(context: Context, items: List<Data>) = write(context, items)
+
+    /** Puts an item back at [index] (undo after removing it from the Saved page). */
+    fun restore(context: Context, item: Data, index: Int) {
+        val items = list(context)
+        if (items.any { it.id == item.id && it.isClip() == item.isClip() }) return
+        items.add(index.coerceIn(0, items.size), item)
+        write(context, items)
+    }
 
     /** Saves the post, or removes it when it is already saved. Returns true when now saved. */
     fun toggle(context: Context, post: Post): Boolean {
         val id = post.id ?: return false
         val items = list(context)
-        return if (items.any { it.id == id }) {
-            items.removeAll { it.id == id }
+        return if (items.any { it.id == id && !it.isClip() }) {
+            items.removeAll { it.id == id && !it.isClip() }
             write(context, items)
             false
         } else {
@@ -64,7 +137,7 @@ object SavedStore {
     fun remove(context: Context, postId: Int?) {
         postId ?: return
         val items = list(context)
-        if (items.removeAll { it.id == postId }) write(context, items)
+        if (items.removeAll { it.id == postId && !it.isClip() }) write(context, items)
     }
 
     /** Home feed post -> profile grid item (the Saved tab and the opened list use it). */
@@ -91,6 +164,9 @@ object SavedStore {
             is_story_uploaded = c?.isStoryUploaded,
             post_height_size = post_height_size,
             playback_url = playback_url,
+            repostsCount = repostsCount,
+            isReposted = isReposted,
+            savedKind = savedKind,
             media = media.orEmpty().map {
                 Media(
                     id = it.id, post_id = it.post_id, media_type = it.media_type,

@@ -132,33 +132,13 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <FrameLayout
+        <!-- One page per chip (All / Received / Sent / Withdrawal / Purchased): tap a chip or
+             swipe between pages (Ajay 2026-12-17). Each page = layout item_txn_page. -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/txnPager"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvTransactions"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginTop="0dp"
-                android:clipToPadding="false"
-                android:overScrollMode="never"
-                android:paddingBottom="@dimen/_40sdp"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:listitem="@layout/item_txn_row" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvEmpty"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/_40sdp"
-                android:fontFamily="@font/app_font_regular"
-                android:text="No transactions yet"
-                android:textColor="#88878F"
-                android:textSize="12sp"
-                android:visibility="gone" />
-        </FrameLayout>
+            android:layout_weight="1"
+            android:overScrollMode="never" />
     </LinearLayout>
 </layout>

@@ -48,7 +48,9 @@ data class Post(
     @com.google.gson.annotations.JsonAdapter(com.app.hihlo.model.comments_off.CommentEnabledAdapter::class)
     var isCommentOff: Int? = null,
     var selectedImageIndex: Int? = 0,
-    var selectedImageUrl: String? = null
+    var selectedImageUrl: String? = null,
+    /** Saved page only: "clip" for a saved Clip, else a post (never sent by the server). */
+    var savedKind: String? = null
 ): Parcelable
 
 @Parcelize

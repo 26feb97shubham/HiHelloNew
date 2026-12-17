@@ -122,6 +122,17 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         pagesAdapter.loaded = items.isNotEmpty()
         setupPagesAndChips()
         showItems()
+        // Last row above the phone's nav buttons: pages get the nav bar height as bottom space.
+        val navInset = { v: View ->
+            androidx.core.view.ViewCompat.getRootWindowInsets(v)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        }
+        binding.notificationPager.post { if (_binding != null) pagesAdapter.bottomPadding = navInset(binding.notificationPager) }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.notificationPager) { v, insets ->
+            pagesAdapter.bottomPadding =
+                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            insets
+        }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backInSelectMode)
         binding.closeSelectButton.setOnClickListener { exitSelectMode() }
         binding.deleteSelectedButton.setOnClickListener { deleteSelected() }
@@ -182,7 +193,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                 Status.LOADING -> {
                     if (pendingPage == 1 && items.isEmpty() && !binding.swipeRefresh.isRefreshing)
                         ProcessDialog.showDialog(requireContext(), true)
-                    else if (pendingPage > 1) binding.paginationProgressBar.isVisible = true
+                    // Later pages load by themselves in the background: no bar blinking at the bottom.
                 }
 
                 Status.SUCCESS -> {
@@ -206,6 +217,10 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                         RTVariable.notificationListGlobal.addAll(items)
                         RTVariable.IS_NOTIFICATION_LOADED = true
                         updateEmptyState()
+                        // Read every page (Ajay 2026-12-17): Today / Yesterday / Earlier and each tab
+                        // are then complete, and every tab scrolls to its real end even when its
+                        // first rows don't fill the screen (scroll-to-load never fired there).
+                        if (canLoadMore && currentPage < MAX_AUTO_PAGES) loadPage(currentPage + 1)
                         if (!readMarked) {
                             readMarked = true
                             viewModel.hitReadNotificationDataApi(token)
@@ -657,6 +672,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
 
     companion object {
         private const val PAGE_SIZE = 100
+        /** Safety stop for reading every page in a row. */
+        private const val MAX_AUTO_PAGES = 30
         private const val ACTORS_PAGE_SIZE = 20
         private val REEL_TYPES = setOf("REEL_LIKE", "REEL_COMMENT")
         private val POST_TYPES =

@@ -625,6 +625,8 @@ class ImageVideoConverter : AppCompatActivity() {
                         val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                         val fitWidthScale = frameW / videoContentW
                         val fillScale = maxOf(fitWidthScale, frameH / videoContentH)
+                        // Whole video in the frame, nothing cut (Ajay 2026-12-17): a tall video fits the height.
+                        val wholeScale = minOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
                         minVideoScale = fillScale
 
                         if (cropVideoScale > 0f) {
@@ -639,7 +641,7 @@ class ImageVideoConverter : AppCompatActivity() {
                             // Clip (Ajay 2026-12-16): starts as wide as the frame, whole video
                             // seen, black above / below; pinch in to fill.
                             // Story: the whole video, as wide as the card (Ajay 2026-12-17).
-                            currentVideoScale = if (isClipVideo || isStory) fitWidthScale else fillScale
+                            currentVideoScale = wholeScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -710,13 +712,16 @@ class ImageVideoConverter : AppCompatActivity() {
 
         val fitWidthScale = if (videoContentW > 0f) frameW / videoContentW else 1f
         val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
+        // Whole video in the frame, nothing cut (Ajay 2026-12-17): a tall video fits the height.
+        val wholeScale = minOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
         // When in Step 2: zoom out stops at the white border side lines (fitWidthScale)
-        // Post video (Ajay 2026-12-11): like a post photo, the video always covers the whole
-        // card; it can't be pinched smaller than the card, so no black bars ever show.
+        // Every video (Ajay 2026-12-17, replaces the 2026-12-11 "always covers" rule): it can
+        // never be pinched smaller than the WHOLE video in the card, and starts there, so
+        // nothing is cut until the user zooms in.
         val minScale = when {
-            isPostVideo -> fillScale
-            currentStep == MediaStep.TEXT_OVERLAY || isStory -> fitWidthScale
+            isPostVideo -> wholeScale
+            currentStep == MediaStep.TEXT_OVERLAY || isStory -> wholeScale
             else -> 1f
         }
         val maxScale = maxOf(fillScale * 2.5f, 4f)
@@ -920,7 +925,9 @@ class ImageVideoConverter : AppCompatActivity() {
                     val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                     val fitWidthScale = if (videoContentW > 0f) frameW / videoContentW else 1f
                     val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
-                    val minScale = if (isPostVideo) fillScale else fitWidthScale
+                    // Whole video in the frame, nothing cut (Ajay 2026-12-17): a tall video fits the height.
+                    val wholeScale = minOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
+                    val minScale = wholeScale
                     val maxScale = maxOf(fillScale * 2.5f, 4f)
 
                     val oldScale = currentVideoScale
@@ -1219,6 +1226,8 @@ class ImageVideoConverter : AppCompatActivity() {
                     val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
                     val fitWidthScale = if (videoContentW > 0f) frameW / videoContentW else 1f
                     val fillScale = maxOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
+                    // Whole video in the frame, nothing cut (Ajay 2026-12-17): a tall video fits the height.
+                    val wholeScale = minOf(fitWidthScale, if (videoContentH > 0f) frameH / videoContentH else 1f)
 
                     minVideoScale = fillScale
                     // Post video: fill the post's frame (crop the overflow, like Instagram).
@@ -1236,10 +1245,10 @@ class ImageVideoConverter : AppCompatActivity() {
                         // as wide as the 9:16 card, black above / below for a wide video (a
                         // 16:9 video was zoomed to full height and lost its sides). A 9:16
                         // video still fills the card exactly. Pinch in to fill.
-                        isStory -> fitWidthScale
-                        !isClipVideo -> fillScale
+                        isStory -> wholeScale
+                        !isClipVideo -> wholeScale
                         currentStep == MediaStep.TRIM -> 1f
-                        else -> fitWidthScale
+                        else -> wholeScale
                     }
                     videoTransX = if (keepClipPlace) cropVideoTransX else 0f
                     videoTransY = if (keepClipPlace) cropVideoTransY else 0f
@@ -1688,7 +1697,8 @@ class ImageVideoConverter : AppCompatActivity() {
         val frameH = (viewH - 2 * inset).coerceAtLeast(1f)
         val fillScale = maxOf(frameW / videoContentW, frameH / videoContentH)
         minVideoScale = fillScale
-        currentVideoScale = fillScale
+        // Whole video in the new card, nothing cut (Ajay 2026-12-17); pinch in to fill.
+        currentVideoScale = minOf(frameW / videoContentW, frameH / videoContentH)
         videoTransX = 0f
         videoTransY = 0f
         cropVideoScale = currentVideoScale

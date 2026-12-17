@@ -38,6 +38,11 @@ class PostPhotoPagerAdapter(
         var clipStartMs: Long = 0L
         var clipEndMs: Long = 0L
         var coverMs: Long = 0L
+
+        init {
+            // Video (Ajay 2026-12-17): starts as the WHOLE video in the frame, nothing cut.
+            if (isVideo) { crop.wholeFit = true; crop.reset() }
+        }
     }
 
     val photos: MutableList<Photo> = uris.map { Photo(it, isVideo = isVideoOf(it)) }.toMutableList()
@@ -300,24 +305,28 @@ class PostPhotoPagerAdapter(
             try {
                 val iw = bitmap.width.toFloat()
                 val ih = bitmap.height.toFloat()
-                val frac = PostCropImageView.fractionFor(iw, ih, frameW.toFloat(), frameH.toFloat(), crop)
-                val src = Rect(
-                    (frac.left * iw).roundToInt().coerceIn(0, bitmap.width - 1),
-                    (frac.top * ih).roundToInt().coerceIn(0, bitmap.height - 1),
-                    (frac.right * iw).roundToInt(),
-                    (frac.bottom * ih).roundToInt()
-                )
-                src.right = src.right.coerceIn(src.left + 1, bitmap.width)
-                src.bottom = src.bottom.coerceIn(src.top + 1, bitmap.height)
+                val fw = frameW.toFloat()
+                val fh = frameH.toFloat()
+                val st = PostCropImageView.settled(iw, ih, fw, fh, crop)
+                val frac = PostCropImageView.fractionFor(iw, ih, fw, fh, st)
 
                 // Output keeps the frame's exact ratio, max 1080 wide like Instagram.
-                val outW = minOf(MAX_OUTPUT_WIDTH, src.width()).coerceAtLeast(1)
-                val outH = (outW * frameH.toFloat() / frameW).roundToInt().coerceAtLeast(1)
+                val outW = minOf(MAX_OUTPUT_WIDTH, (frac.width() * iw).roundToInt()).coerceAtLeast(1)
+                val outH = (outW * fh / fw).roundToInt().coerceAtLeast(1)
                 val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(out)
+                // A whole video smaller than the frame leaves black bars, like the editor.
+                canvas.drawColor(Color.BLACK)
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                 paint.colorFilter = colorFilter
-                canvas.drawBitmap(bitmap, src, Rect(0, 0, outW, outH), paint)
+                // Same placement as the editor, scaled from the frame to the output.
+                val k = outW / fw
+                val s = kotlin.math.max(fw / iw, fh / ih) * st.scale * k
+                val m = android.graphics.Matrix().apply {
+                    postScale(s, s)
+                    postTranslate((outW - iw * s) / 2f + st.dx * k, (outH - ih * s) / 2f + st.dy * k)
+                }
+                canvas.drawBitmap(bitmap, m, paint)
                 if (overlay != null) {
                     canvas.drawBitmap(
                         overlay, null, Rect(0, 0, outW, outH),
@@ -420,18 +429,22 @@ class PostPhotoPagerAdapter(
         ): com.app.hihlo.upload.VideoExportSpec? {
             val (vw, vh) = uprightVideoSize(context, uri) ?: return null
             if (frameW <= 0 || frameH <= 0) return null
-            val frac = PostCropImageView.fractionFor(vw.toFloat(), vh.toFloat(), frameW.toFloat(), frameH.toFloat(), crop)
+            val fw = frameW.toFloat()
+            val fh = frameH.toFloat()
+            val st = PostCropImageView.settled(vw.toFloat(), vh.toFloat(), fw, fh, crop)
+            val frac = PostCropImageView.fractionFor(vw.toFloat(), vh.toFloat(), fw, fh, st)
             val outW = (minOf(MAX_OUTPUT_WIDTH, (frac.width() * vw).roundToInt()).coerceAtLeast(2) / 2) * 2
-            val outH = ((outW * frameH.toFloat() / frameW).roundToInt().coerceAtLeast(2) / 2) * 2
+            val outH = ((outW * fh / fw).roundToInt().coerceAtLeast(2) / 2) * 2
 
-            // Media3 first fits the whole video into the output frame (letterbox),
-            // then this zoom / move makes the cropped part fill it.
+            // Media3 first fits the whole video into the output frame (letterbox); this
+            // zoom / move then gives it the editor's size and place. At "whole video"
+            // (Ajay 2026-12-17) it stays fitted with black bars, nothing cut.
             val fit = minOf(outW.toFloat() / vw, outH.toFloat() / vh)
-            val fittedW = vw * fit
-            val fittedH = vh * fit
-            val scale = outW / (fittedW * frac.width().coerceAtLeast(0.0001f))
-            val tx = -(frac.centerX() - 0.5f) * fittedW * scale
-            val ty = -(frac.centerY() - 0.5f) * fittedH * scale
+            val cover = kotlin.math.max(outW.toFloat() / vw, outH.toFloat() / vh)
+            val scale = cover * st.scale / fit
+            val k = outW / fw
+            val tx = st.dx * k
+            val ty = st.dy * k
 
             val scaledOverlay = overlay?.let {
                 if (it.width == outW && it.height == outH) it

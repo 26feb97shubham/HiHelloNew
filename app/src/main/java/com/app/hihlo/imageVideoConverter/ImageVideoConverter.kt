@@ -317,7 +317,7 @@ class ImageVideoConverter : AppCompatActivity() {
             .let { it == "status" || it == "story" }
         isPostVideo = isVideoMedia && !isStory &&
             com.app.hihlo.preferences.UserPreference.selectedMediaToUpload == "post"
-        // Clip (Ajay 2026-12-17, sir's S24): the same full-width 9:16 card as Story, so the
+        // Clip (Ajay 2026-12-17): the same full-width 9:16 card as Story, so the
         // frame is exactly 9:16 with no black gaps at the sides on Trim and adjust pages.
         if (isStory || isClipVideo) {
             matchStoryViewerCardPosition()
@@ -1241,7 +1241,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     val keepClipPlace = (isClipVideo && currentStep != MediaStep.TRIM || isStory) && cropVideoScale > 0f
                     currentVideoScale = when {
                         keepClipPlace -> cropVideoScale
-                        // Story (Ajay 2026-12-17, sir's S24 recording): the WHOLE video shows,
+                        // Story (Ajay 2026-12-17 recording): the WHOLE video shows,
                         // as wide as the 9:16 card, black above / below for a wide video (a
                         // 16:9 video was zoomed to full height and lost its sides). A 9:16
                         // video still fills the card exactly. Pinch in to fill.
@@ -1587,7 +1587,7 @@ class ImageVideoConverter : AppCompatActivity() {
         mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
         overlayContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
         mediaContainer.setBackgroundColor(Color.BLACK)
-        // Ajay 2026-12-17 (sir's Galaxy S24): the card used to sit between the top row and
+        // Ajay 2026-12-17: the card used to sit between the top row and
         // Next, so on a tall phone it was height-limited and NARROWER than the screen, with
         // black gaps at both sides. Now it is the Story card: full screen width, exactly 9:16
         // (StoryCardLayout, placed by matchStoryViewerCardPosition); Back / Add audio and Next
@@ -4395,7 +4395,7 @@ class ImageVideoConverter : AppCompatActivity() {
         // Clip and Story (Ajay 2026-12-17): the TextureView frame is the on-screen (fit) size of
         // the video, so its on-screen size x pinch zoom is exactly what the editor shows. The
         // old fill-scale x zoom applied the zoom twice: a Story's caption preview / cover was
-        // a much bigger zoom than the editor and ignored a pinch-out (sir's S24 recording).
+        // a much bigger zoom than the editor and ignored a pinch-out (Ajay's recording).
         val scale = if ((isClipVideo || isStory) && isVideoMedia && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
             else baseScale * (if (isVideoMedia) currentVideoScale else 1f)
         val scaledW = bmpW * scale

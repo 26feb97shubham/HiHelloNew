@@ -59,5 +59,12 @@ object SolidSheet {
             }
         }
         SheetChrome.flushToBottom(dialog, color or 0xFF000000.toInt())
+        // White system buttons on top of the dark sheet colour (never hidden, never dark icons).
+        window?.let {
+            androidx.core.view.WindowInsetsControllerCompat(it, it.decorView).apply {
+                isAppearanceLightNavigationBars = false
+                show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            }
+        }
     }
 }

@@ -112,6 +112,10 @@ object SheetChrome {
             // No system contrast scrim on top of our colour.
             window.isNavigationBarContrastEnforced = false
         }
+        // Ajay 2026-12-17 ("system navigation button nahi dikh rahe"): the sheet window has its
+        // own nav bar look; a Light dialog theme can switch the buttons to DARK icons, which
+        // vanish on our dark sheet colour. Every sheet here is dark: keep the buttons white.
+        androidx.core.view.WindowInsetsControllerCompat(window, decor).isAppearanceLightNavigationBars = false
         val fill = NavFill(decor.context, dialog, extendWindow, label ?: callerName())
         if (sheetColor != null) fill.useColor(sheetColor)
         decor.addView(fill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))

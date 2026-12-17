@@ -25,7 +25,11 @@ import java.util.Locale
 class MyThoughtsAdapter(private val listener: Listener) :
     RecyclerView.Adapter<MyThoughtsAdapter.Holder>() {
 
-    enum class Action { LIKE, COMMENT, REPOST, GIFT, MENU }
+    enum class Action {
+        LIKE, COMMENT, REPOST, GIFT, MENU,
+        /** Double tap on the card: like only (never unlike), like Home Thoughts. */
+        DOUBLE_TAP_LIKE
+    }
 
     fun interface Listener {
         fun onAction(item: Data, action: Action, position: Int, view: View)
@@ -73,6 +77,8 @@ class MyThoughtsAdapter(private val listener: Listener) :
 
     inner class Holder(val b: ItemMyThoughtBinding) : RecyclerView.ViewHolder(b.root) {
 
+        private lateinit var detector: android.view.GestureDetector
+
         init {
             fun tap(view: View, action: Action) = view.setOnClickListener {
                 val pos = bindingAdapterPosition
@@ -84,6 +90,30 @@ class MyThoughtsAdapter(private val listener: Listener) :
             tap(b.btnRepost, Action.REPOST)
             tap(b.ivGift, Action.GIFT)
             tap(b.ivMore, Action.MENU)
+
+            // Double tap = like + heart burst where the finger is (Home Thought rule, 2026-12-14).
+            // Single taps keep working: the text still opens/closes "more", drags still scroll.
+            detector = android.view.GestureDetector(b.root.context,
+                object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(e: android.view.MotionEvent): Boolean = true
+                    override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                        val pos = bindingAdapterPosition
+                        val item = items.getOrNull(pos) ?: return true
+                        b.likeAnim.playAt(e.x, e.y)
+                        listener.onAction(item, Action.DOUBLE_TAP_LIKE, pos, b.likeAnim)
+                        return true
+                    }
+                })
+            b.card.setOnTouchListener { v, e -> feed(v, e); true }
+        }
+
+
+        /** Card coordinates for every tap (the text sits inside the card), so the heart shows where the finger is. */
+        private fun feed(v: View, e: android.view.MotionEvent) {
+            val ev = android.view.MotionEvent.obtain(e)
+            if (v !== b.card) ev.offsetLocation(v.left.toFloat(), v.top.toFloat())
+            detector.onTouchEvent(ev)
+            ev.recycle()
         }
 
         fun bind(item: Data, full: Boolean) {
@@ -111,6 +141,9 @@ class MyThoughtsAdapter(private val listener: Listener) :
                 b.tvText, null, item.caption?.trim().orEmpty(), COLLAPSED_LINES,
                 startExpanded = expanded.contains(key)
             ) { open -> if (open) expanded.add(key) else expanded.remove(key) }
+            // After bindInlineThought (it clears the text's touch listener): the text feeds the
+            // double-tap detector too but returns false, so its own "more" tap still works.
+            b.tvText.setOnTouchListener { v, e -> feed(v, e); false }
         }
     }
 

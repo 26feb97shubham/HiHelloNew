@@ -409,8 +409,34 @@ class SavedFragment : Fragment() {
             PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> openProfile(post)
             PostsAdapter.PostClickAction.POST_FOLLOW -> follow(post, true)
             PostsAdapter.PostClickAction.POST_UNFOLLOW -> follow(post, false)
+            PostsAdapter.PostClickAction.TOWARDS_STORY -> openStory(post, view)
             else -> Unit
         }
+    }
+
+    /**
+     * DP tap when the creator has a story up: the same story player as Home / opened posts
+     * (PlayStatusActivity, grows from the DP). Story list = the one Home already loaded; if this
+     * creator's story isn't in it (expired since saving), the profile opens instead.
+     */
+    private fun openStory(post: Post, view: View) {
+        val stories = RTVariable.statusListGlobal.drop(1)
+        if (stories.none { it.user_id == post.user_id }) {
+            openProfile(post)
+            return
+        }
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val intent = Intent(requireContext(), com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity::class.java)
+        intent.putExtra("story_list", com.google.gson.Gson().toJson(stories))
+        intent.putExtra("is_play_single", true)
+        intent.putExtra("user_id", post.user_id.toString())
+        intent.putExtra("start_x", location[0] + view.width / 2)
+        intent.putExtra("start_y", location[1] + view.height / 2)
+        intent.putExtra("start_width", view.width)
+        intent.putExtra("start_height", view.height)
+        startActivity(intent)
+        requireActivity().overridePendingTransition(0, 0)
     }
 
     /** Bookmark tap: out of saved at once, Undo puts it back in the same place. */

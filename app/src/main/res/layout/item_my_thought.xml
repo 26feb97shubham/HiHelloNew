@@ -12,11 +12,16 @@
 
     </data>
 
+    <!-- Card + double-tap like heart over it (same burst as Home Thoughts). -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/_8sdp">
+
     <LinearLayout
         android:id="@+id/card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/_8sdp"
         android:background="@drawable/bg_my_thought_card"
         android:orientation="vertical">
 
@@ -170,4 +175,13 @@
                 android:src="@drawable/ic_clip_gift" />
         </LinearLayout>
     </LinearLayout>
+
+    <com.app.hihlo.utils.LikeAnimationView
+        android:id="@+id/likeAnim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+    </FrameLayout>
 </layout>

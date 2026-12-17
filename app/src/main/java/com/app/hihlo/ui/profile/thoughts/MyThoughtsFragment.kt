@@ -191,6 +191,9 @@ class MyThoughtsFragment : Fragment() {
             MyThoughtsAdapter.Action.REPOST -> repost(item, view)
             MyThoughtsAdapter.Action.GIFT -> openGiftSheet(item)
             MyThoughtsAdapter.Action.MENU -> openMenu(item, view)
+            // Double tap likes only, never unlikes (Home Thought rule).
+            MyThoughtsAdapter.Action.DOUBLE_TAP_LIKE ->
+                if ((item.isLiked ?: item.isPostLiked) != 1) toggleLike(item)
         }
     }
 

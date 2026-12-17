@@ -2755,6 +2755,31 @@ class ImageVideoConverter : AppCompatActivity() {
         storyPreviewPlayerView = null
     }
 
+    /** See showStoryCaptionPage: Story + Clip caption page look from Ajay's screenshot. */
+    private fun styleStoryClipCaptionPage(page: View, title: TextView) {
+        val res = resources
+        fun sdp(id: Int) = res.getDimensionPixelSize(id)
+        androidx.core.content.ContextCompat.getDrawable(
+            this, if (isStory) R.drawable.ic_upload_menu_story else R.drawable.ic_upload_menu_clip
+        )?.mutate()?.let { icon ->
+            val size = sdp(com.intuit.sdp.R.dimen._15sdp)
+            icon.setBounds(0, 0, size, size)
+            title.setCompoundDrawablesRelative(icon, null, null, null)
+            title.compoundDrawablePadding = sdp(com.intuit.sdp.R.dimen._7sdp)
+            title.gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        page.findViewById<View>(R.id.previewBorder)?.let { border ->
+            border.background = null
+            border.setPadding(0, 0, 0, 0)
+        }
+        page.findViewById<CardView>(R.id.previewCard)?.radius = sdp(com.intuit.sdp.R.dimen._5sdp).toFloat()
+        page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
+            pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
+            pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            pill.textSize = 14.5f
+        }
+    }
+
     /** Video upload (called "reel" in code, "Video" in the app). */
     private fun isVideoUpload(): Boolean {
         val type = com.app.hihlo.preferences.UserPreference.selectedMediaToUpload
@@ -2773,13 +2798,14 @@ class ImageVideoConverter : AppCompatActivity() {
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
-            navigationBarColor = if (isStory) STORY_PAGE_GREY else Color.BLACK
+            statusBarColor = if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK
+            navigationBarColor = if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK
             setDimAmount(0f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
-        // Story: grey page, the preview card stays black (same look as the Story editor).
-        if (isStory) {
+        // Story + Clip: grey page, the preview card stays black (same look as their editors;
+        // Clip added 2026-12-17 with Ajay's "Add a new clip" screenshot).
+        if (isStory || isClipVideo) {
             dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
             dialogView.setBackgroundColor(STORY_PAGE_GREY)
         }
@@ -2811,10 +2837,16 @@ class ImageVideoConverter : AppCompatActivity() {
         }
 
         tvTitle.text = when {
-            isStory -> "New Story"
+            isStory -> "Add a new story"
+            isClipVideo -> "Add a new clip"
             isVideoUpload() -> "New Video"
             else -> "New Post"
         }
+        // Story + Clip caption page per Ajay's screenshot (2026-12-17), design only: the
+        // Story / Clip icon before the title, no pink gradient ring around the preview (a
+        // plain black card with small rounded corners), duration pill = length only on a
+        // dark grey pill. Story still has no "Edit cover". Post keeps its page as it was.
+        if (isStory || isClipVideo) styleStoryClipCaptionPage(dialogView, tvTitle)
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
         // Small preview card (Ajay: the big top card looked bad): at most 60% of the

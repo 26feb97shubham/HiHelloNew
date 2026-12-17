@@ -248,7 +248,8 @@ class ContactUsFragment : Fragment() {
                 act, "Contact Us", binding.etMessage.text?.toString().orEmpty(),
                 label = "Message",
                 hint = "Tell us what happened\u2026",
-                showMentionTags = false
+                showMentionTags = false,
+                submitLabel = "Submit"
             ) { text ->
                 if (_binding == null) return@open
                 binding.etMessage.setText(text.take(MAX_MESSAGE))

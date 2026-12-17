@@ -188,7 +188,8 @@ class RateUsFragment : Fragment() {
                 act, "Rate & Review", et.text?.toString().orEmpty(),
                 label = "Review",
                 hint = "Tell us what you liked or what we can improve\u2026",
-                showMentionTags = false
+                showMentionTags = false,
+                submitLabel = "Submit"
             ) { text ->
                 if (view == null) return@open
                 binding.etCharCount.setText(text.take(MAX_REVIEW))

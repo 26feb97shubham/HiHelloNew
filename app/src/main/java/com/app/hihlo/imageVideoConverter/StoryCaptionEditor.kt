@@ -44,6 +44,11 @@ object StoryCaptionEditor {
         label: String? = null,
         hint: String? = null,
         showMentionTags: Boolean = true,
+        /**
+         * Non-null (Contact Us, Rate & Review; Ajay 2026-12-17): a bottom button with this label
+         * puts the text back in the box; the check then ONLY hides the keyboard.
+         */
+        submitLabel: String? = null,
         onDone: (String) -> Unit
     ): Dialog {
         val view = LayoutInflater.from(activity).inflate(R.layout.pop_up_story_caption_editor, null)
@@ -94,7 +99,20 @@ object StoryCaptionEditor {
         }
 
         view.findViewById<View>(R.id.ivBack).setOnClickListener { close(save = false) }
-        view.findViewById<View>(R.id.btnCaptionDone).setOnClickListener { close(save = true) }
+        val submit = view.findViewById<TextView>(R.id.btnEditorSubmit)
+        if (submitLabel != null) {
+            submit.text = submitLabel
+            submit.visibility = View.VISIBLE
+            submit.setOnClickListener { close(save = true) }
+            view.findViewById<View>(R.id.btnCaptionDone).setOnClickListener {
+                hideKeyboard(activity, etCaption)
+                etCaption.clearFocus()
+            }
+            // Tap the box again = keyboard back.
+            etCaption.setOnClickListener { showKeyboard(activity, etCaption) }
+        } else {
+            view.findViewById<View>(R.id.btnCaptionDone).setOnClickListener { close(save = true) }
+        }
         dialog.setOnCancelListener { hideKeyboard(activity, etCaption) }
 
         view.findViewById<View>(R.id.btnCaptionEmoji).setOnClickListener { showEmojiSheet(activity, etCaption) }

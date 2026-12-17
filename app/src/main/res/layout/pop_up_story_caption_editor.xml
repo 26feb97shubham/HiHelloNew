@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Full-screen caption editor opened from the New Story caption box.
-     The check button returns the text to the caption page. -->
+     The check button returns the text to the caption page.
+     Other pages (Contact Us, Rate & Review, Ajay 2026-12-17) show btnEditorSubmit at the bottom:
+     there the check only hides the keyboard and Submit puts the text back in the box. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -93,7 +95,7 @@
             android:layout_marginTop="@dimen/_6sdp"
             android:layout_marginBottom="@dimen/_9sdp"
             android:background="@drawable/bg_story_caption_box"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/btnEditorSubmit"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHeight_max="@dimen/_231sdp"
             app:layout_constraintStart_toStartOf="parent"
@@ -155,6 +157,24 @@
 
             </LinearLayout>
         </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/btnEditorSubmit"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:background="@drawable/bg_rr_submit"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="Submit"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

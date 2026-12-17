@@ -3,7 +3,8 @@
     Saved page (Settings drawer > YOUR CONTENT > Saved), built to Ajay's screenshots (2026-12-17).
     Measured on his 738px-wide shots: 1sdp = 2.46px, 2.02px per sp.
     Header (ringed back, "Saved", count at the right), chips All / Posts / Clips / Thoughts,
-    then one swipeable page per chip (SavedFragment). The profile Saved tab is not this page.
+    then one swipeable page per chip (SavedFragment). The profile Reposts / Saved tabs show this
+    same page without its header (SavedFragment embedded, Ajay 2026-12-17).
     Status bar / nav bar padding is added on the root in code (SystemBarPadding.kt).
     Keep every non-ASCII character as an entity (Windows build).
 -->
@@ -23,7 +24,9 @@
         android:orientation="vertical"
         tools:context=".ui.profile.saved.SavedFragment">
 
+        <!-- Header: hidden when this page sits inside the profile Reposts / Saved tab. -->
         <FrameLayout
+            android:id="@+id/headerRow"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_25sdp"
             android:layout_marginTop="@dimen/_8sdp">
@@ -67,6 +70,7 @@
 
         <!-- Chips: centred, scroll sideways only if a phone is too narrow for all four. -->
         <HorizontalScrollView
+            android:id="@+id/chipsScroll"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_23sdp"
             android:layout_marginTop="@dimen/_7sdp"
@@ -107,11 +111,19 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/pager"
+        <!-- NestedSwipeHost: inside the profile tabs, a swipe past the first / last chip goes
+             on to the profile's own tab (Clips / Saved); harmless on the Settings page. -->
+        <com.app.hihlo.utils.NestedSwipeHost
+            android:id="@+id/pagerHost"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/_8sdp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/pager"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </com.app.hihlo.utils.NestedSwipeHost>
     </LinearLayout>
 </layout>

@@ -8,7 +8,6 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfilePostsFragment
 import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfileReelsFragment
 import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfileRepostsFragment
-import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfileSavedFragment
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 
 class AdapterProfileMediaViewPager(
@@ -36,8 +35,12 @@ class AdapterProfileMediaViewPager(
         return when (position) {
             0 -> ProfilePostsFragment.newInstance(posts, isMyProfile, userId)
             1 -> ProfileReelsFragment.newInstance(reels, isMyProfile, userId)
-            2 -> ProfileRepostsFragment.newInstance(isMyProfile)
-            3 -> ProfileSavedFragment()
+            // Your own profile: Reposts and Saved are the Settings Reposts / Saved page itself
+            // (chips All / Posts / Clips / Thoughts, swipe, every action; Ajay 2026-12-17).
+            // Others' profiles: Reposts stays the grid (no API for someone else's reposts).
+            2 -> if (showSaved) com.app.hihlo.ui.profile.saved.SavedFragment.newProfileTab(reposts = true)
+                 else ProfileRepostsFragment.newInstance(isMyProfile)
+            3 -> com.app.hihlo.ui.profile.saved.SavedFragment.newProfileTab(reposts = false)
             else -> throw IllegalStateException("Invalid position $position")
         }
     }

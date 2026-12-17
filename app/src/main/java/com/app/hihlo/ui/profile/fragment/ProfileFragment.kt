@@ -227,6 +227,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.scrollView.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
                 pinHeaderOnOthersProfile(scrollY)
+                // Reposts / Saved tab: the card most on screen plays, like Home.
+                (getCurrentViewPagerFragment() as? com.app.hihlo.ui.profile.saved.SavedFragment)?.onProfileScrolled()
                 val view = v.getChildAt(v.childCount - 1)
                 val diff = view.bottom - (v.height + scrollY)
 
@@ -2337,18 +2339,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         pager.setCurrentItem(target, Math.abs(target - current) == 1)
     }
 
-    /** Settings > Saved / Reposts page, from the profile tab (see the tab listeners). */
-    private fun openSavedPage(reposts: Boolean) {
-        try {
-            findNavController().navigate(
-                R.id.savedFragment,
-                com.app.hihlo.ui.profile.saved.SavedFragment.args(reposts = reposts, startId = null, startClip = false)
-            )
-        } catch (e: Exception) {
-            Log.e("ProfileFragment", "open Saved page failed", e)
-        }
-    }
-
     /** Shows the tab the Settings drawer asked for (own profile only), once the pager is ready. */
     private fun applyPendingProfileTab() {
         val tab = UserPreference.pendingProfileTab
@@ -2432,7 +2422,15 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             val bb = _binding ?: return@post
             val pager = bb.viewPager
             val w = pager.width.takeIf { it > 0 } ?: return@post
-            val page = childFragmentManager.findFragmentByTag("f${pager.currentItem}")?.view ?: return@post
+            val pageFragment = childFragmentManager.findFragmentByTag("f${pager.currentItem}")
+            val page = pageFragment?.view ?: return@post
+            // Reposts / Saved tab = the Settings page inside the profile (Ajay 2026-12-17):
+            // the pager takes that page's whole height (chips + every card).
+            (pageFragment as? com.app.hihlo.ui.profile.saved.SavedFragment)?.let { tab ->
+                val h = maxOf((resources.displayMetrics.heightPixels * 0.45f).toInt(), tab.contentHeight(w))
+                if (pager.layoutParams.height != h) pager.layoutParams = pager.layoutParams.apply { height = h }
+                return@post
+            }
             val rv = page.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.showMediaRecycler)
             var h = (resources.displayMetrics.heightPixels * 0.45f).toInt()
             val count = rv?.adapter?.itemCount ?: 0
@@ -2525,17 +2523,14 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
         // Show the stored cover (or blank) right away, never a logo flash.
         applyCover()
-        // Reposts: page 2 (Ajay 2026-12-14). Saved: page 3 (own profile only).
-        // Ajay 2026-12-17: on YOUR profile a tap on the Reposts / Saved tab opens the same page as
-        // Settings > Reposts / Saved (swipe tabs, labels, every action). The pager also moves to
-        // that tab, so Back shows its grid. Others' profiles: Reposts stays the grid.
+        // Reposts: page 2 (Ajay 2026-12-14). Saved: page 3 (own profile only). On your own
+        // profile both tabs ARE the Settings Reposts / Saved page (Ajay 2026-12-17), so a tap
+        // just shows the tab (the PR 219 jump to the separate page is gone).
         binding.repostTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 2) goToProfileTab(2)
-            if (isMyProfile != "0") openSavedPage(reposts = true)
         }
         binding.savedTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
-            openSavedPage(reposts = false)
         }
         binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 

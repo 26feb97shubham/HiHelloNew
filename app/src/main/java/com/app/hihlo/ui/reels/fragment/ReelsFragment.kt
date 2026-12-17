@@ -1122,8 +1122,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     val child = rv?.getChildAt(i) ?: continue
                     val holder = rv.getChildViewHolder(child) as? ReelAdapter.ReelViewHolder ?: continue
                     if (holder.bindingAdapterPosition != position) {
-                        // The clip being left keeps its exact last frame as its cover.
-                        if (holder === adapter.currentViewHolder) holder.freezeLastFrame()
+                        // The clip being left shows its own first frame as cover: it starts
+                        // again from the beginning when you come back to it (Ajay 2026-12-17).
+                        if (holder === adapter.currentViewHolder) holder.showFirstFrameCover()
                         holder.detachPlayer()
                         holder.playerView.isVisible = false
                         holder.playerView.alpha = 0f
@@ -2490,14 +2491,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onPause() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onPause")
-        // Keep the frame on screen so coming back shows exactly it (no cover, no resize).
-        if (::adapter.isInitialized) adapter.currentViewHolder?.captureLastFrame()
         stopProgressUpdates()
         val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {
             RTVariable.REELS_PLAYING_POSITION = exoPlayer.currentPosition
             if (isMainReelsTab) {
-                RTVariable.REELS_RESUME_MS = exoPlayer.currentPosition
+                // Ajay 2026-12-17: back on the Clips tab the same clip starts from the beginning.
+                RTVariable.REELS_RESUME_MS = 0L
                 RTVariable.REELS_RESUME_ID = currentReelsList.getOrNull(position)?.id?.toString() ?: ""
             }
             exoPlayer.pause()

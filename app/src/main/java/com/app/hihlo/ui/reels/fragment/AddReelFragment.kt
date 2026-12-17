@@ -1879,7 +1879,7 @@ class AddReelFragment : Fragment() {
         if (frameW <= 0 || frameH <= 0) return
         val index = binding.imageViewPager.currentItem.coerceIn(0, adapter.itemCount - 1)
         val photo = adapter.photos[index]
-        val crop = PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy)
+        val crop = PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy).also { it.wholeFit = photo.crop.wholeFit }
         val overlay = captureOverlayForPage(index, frameW, frameH)
         val filter = currentPostColorFilter()
         val ctx = requireContext().applicationContext
@@ -4090,7 +4090,7 @@ class AddReelFragment : Fragment() {
                 photo.clipStartMs,
                 photo.clipEndMs,
                 photo.coverMs,
-                PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy),
+                PostCropImageView.CropState(photo.crop.scale, photo.crop.dx, photo.crop.dy).also { it.wholeFit = photo.crop.wholeFit },
                 captureOverlayForPage(i, frameW, frameH)
             )
         }

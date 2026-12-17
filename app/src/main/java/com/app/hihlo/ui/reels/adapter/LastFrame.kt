@@ -3,10 +3,8 @@ package com.app.hihlo.ui.reels.adapter
 import android.graphics.Bitmap
 
 /**
- * The exact frame a clip showed when the Clips tab was left, and where it sat in the card
- * (Ajay 2026-12-16, "Instagram par sahi kaam karta hai"). Instagram keeps the reel on screen
- * while you visit another tab; this app rebuilds the Clips page, so the page shows this
- * frame, same pixels and same place, until the video plays again. One frame only.
+ * A frame of a clip and exactly where it sat in the card, shown as the clip's cover in the
+ * same place and size as the video (no size jump when the video takes over).
  */
 class LastFrame(
     val key: String?,
@@ -19,15 +17,28 @@ class LastFrame(
     val cardH: Int,
 ) {
     companion object {
-        @Volatile private var kept: LastFrame? = null
+        /**
+         * Ajay 2026-12-17: a clip you come back to (scrolling back, or returning to the
+         * Clips tab) starts again from the beginning. So what is kept per clip is now its
+         * FIRST frame (taken when it starts at 0, or by the next-clip poster), shown as the
+         * cover until the video starts at 0: the same picture, same place, nothing jumps.
+         * A few clips only, by memory size.
+         */
+        private val maxBytes: Int =
+            minOf(32L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 8).toInt()
 
-        fun keep(f: LastFrame) { kept = f }
-
-        fun takeFor(key: String?): LastFrame? {
-            val k = kept ?: return null
-            return if (key != null && k.key == key) k else null
+        private val firstFrames = object : android.util.LruCache<String, LastFrame>(maxBytes) {
+            override fun sizeOf(key: String, value: LastFrame): Int = value.bitmap.allocationByteCount
         }
 
-        fun clear() { kept = null }
+        fun rememberFirst(f: LastFrame) {
+            val k = f.key ?: return
+            if (f.bitmap.allocationByteCount > maxBytes) return
+            firstFrames.put(k, f)
+        }
+
+        fun firstFor(key: String?): LastFrame? = if (key == null) null else firstFrames.get(key)
+
+        fun hasFirst(key: String?): Boolean = firstFor(key) != null
     }
 }

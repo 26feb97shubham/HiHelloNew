@@ -603,13 +603,13 @@ class ReelAdapter(
                         .into(reelImageView)
                 }
 
-                // Cover order (Ajay 2026-12-16, "Instagram jaisa"): 1) the exact last frame this
-                // clip showed before the Clips tab was left (LastFrame), 2) Bunny Stream's own
+                // Cover order: 1) this clip's own FIRST frame, kept when it last started (Ajay
+                // 2026-12-17: a clip you come back to starts from the beginning), 2) Bunny Stream's own
                 // thumbnail.jpg, which is a frame OF THE VIDEO in the video's own shape, 3) the
                 // uploaded cover picture (may be another shape), 4) a frame read from the file.
                 coverIsVideoFrame = false
                 usingLastFrame = false
-                val last = LastFrame.takeFor(sizeKey)
+                val last = LastFrame.firstFor(sizeKey)
                 if (last != null) {
                     usingLastFrame = true
                     coverIsVideoFrame = true
@@ -1237,11 +1237,15 @@ class ReelAdapter(
             playerView.postOnAnimation {
                 playerView.postOnAnimation {
                     if (sizeKey != key || playerView.alpha < 1f) return@postOnAnimation
+                    // Started from the beginning: keep this first frame for when the clip is
+                    // shown again (scroll back / back to the tab), before the cover goes.
+                    if (!LastFrame.hasFirst(key) && exoPlayer.currentPosition < FIRST_FRAME_MAX_MS) {
+                        grabFrame()?.let { LastFrame.rememberFirst(it) }
+                    }
                     if (usingLastFrame) {
                         reelImageView.animate().cancel()
                         reelImageView.isVisible = false
                         reelImageView.alpha = 0f
-                        LastFrame.clear()
                     } else {
                         hideThumbnail()
                     }
@@ -1345,16 +1349,6 @@ class ReelAdapter(
             if (reelImageView.width > 0) place() else reelImageView.doOnLayout { place() }
         }
 
-        /**
-         * Tab left: keeps a copy of the frame on screen and where it sits in the card, so the
-         * card shows exactly that frame when the Clips page is opened again.
-         */
-        fun captureLastFrame() {
-            val f = grabFrame() ?: return
-            LastFrame.keep(f)
-            com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition last frame kept")
-        }
-
         private fun grabFrame(): LastFrame? {
             if (playerView.alpha < 1f || isRotated || playerView.player == null) return null
             val tv = playerView.videoSurfaceView as? android.view.TextureView ?: return null
@@ -1368,12 +1362,13 @@ class ReelAdapter(
         }
 
         /**
-         * Swiping away from this clip (Ajay 2026-12-16, "neeche scroll karte hai tab bhi"):
-         * before its video is taken off, the frame on screen becomes its cover, same pixels
-         * and same place, so the clip sliding out (and coming back) never changes size.
+         * Swiping away from this clip. Ajay 2026-12-17: when you come back to it, it starts
+         * again from the beginning. So its cover becomes its own FIRST frame (kept when it
+         * started), same place and size as the video, and not the moment it was left at;
+         * coming back then shows exactly the picture the video starts with.
          */
-        fun freezeLastFrame() {
-            val f = grabFrame() ?: return
+        fun showFirstFrameCover() {
+            val f = LastFrame.firstFor(sizeKey) ?: return
             Glide.with(itemView.context).clear(reelImageView)
             reelImageView.animate().cancel()
             usingLastFrame = true
@@ -1432,6 +1427,8 @@ class ReelAdapter(
             showLastFrame(f)
             reelImageView.alpha = 1f
             reelImageView.isVisible = true
+            // The poster is the clip's first frame: keep it for later visits too.
+            LastFrame.rememberFirst(f)
             com.app.hihlo.utils.ClipSizeLog.d("clip $bindingAdapterPosition poster taken")
             return true
         }
@@ -2157,6 +2154,8 @@ class ReelAdapter(
     companion object {
         /** Buffering shorter than this shows only the thumbnail, no spinner. */
         private const val LOADER_DELAY_MS = 800L
+        /** A frame taken this early in a clip counts as its first frame. */
+        private const val FIRST_FRAME_MAX_MS = 400L
         /** Same, while a still picture of the clip is showing (only a real, long stall). */
         private const val LOADER_DELAY_OVER_PICTURE_MS = 2500L
         /** Largest pinch zoom on a Clip. */

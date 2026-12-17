@@ -340,9 +340,10 @@ class ProfileSettingFragment : Fragment() {
         val name = try {
             requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
         } catch (e: Exception) { null }
-        // TEMPORARY build check (Ajay 2026-12-16): "· c202" = comment name +10% / tick + caption-page comment switch fix; c201 = 9:16 video preview + blank-topic fix (PR 197 Clips
+        // TEMPORARY build check: "· c215" = Clips start from the beginning on scroll back / tab return.
+        // Earlier (Ajay 2026-12-16): "· c202" = comment name +10% / tick + caption-page comment switch fix; c201 = 9:16 video preview + blank-topic fix (PR 197 Clips
         // last-frame fix included). Remove with ClipSizeLog.
-        binding.tvAppVersion.text = "Hihlo  v" + (name ?: "").substringBefore("-") + "  · c202"
+        binding.tvAppVersion.text = "Hihlo  v" + (name ?: "").substringBefore("-") + "  · c215"
     }
 
     private fun formatCoins(raw: Any?): String {

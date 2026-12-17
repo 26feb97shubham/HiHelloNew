@@ -208,10 +208,7 @@ class SearchFilterBottomSheetFragment : BottomSheetDialogFragment() {
         val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet) ?: return
         // Ajay 2026-12-17: no transparent / grey band under the sheet. The container itself is
         // painted in the sheet colour (its bottom padding from SheetChrome too), see SolidSheet.
-        sheet.backgroundTintList = null
-        sheet.background = com.app.hihlo.utils.SolidSheet.background(
-            SHEET_COLOR, resources.getDimension(com.intuit.sdp.R.dimen._25sdp)
-        )
+        com.app.hihlo.utils.SolidSheet.paint(sheet, SHEET_COLOR, resources.getDimension(com.intuit.sdp.R.dimen._25sdp))
         val behavior = BottomSheetBehavior.from(sheet)
         behavior.isFitToContents = true
         behavior.skipCollapsed = true

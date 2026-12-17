@@ -48,6 +48,58 @@
             android:src="@drawable/ic_check" />
     </LinearLayout>
 
+    <!-- Account Settings > Location only: Country shown locked above the City box. -->
+    <LinearLayout
+        android:id="@+id/lockedTopBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:background="@drawable/bg_edit_profile_field"
+        android:minHeight="@dimen/_43sdp"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_11sdp"
+        android:paddingTop="@dimen/_7sdp"
+        android:paddingBottom="@dimen/_7sdp"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvLockedTopLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:textColor="#9A9AA0"
+            android:textSize="13.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_3sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvLockedTopValue"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textColor="#9A9AA0"
+                android:textSize="16.5sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
+                android:layout_marginStart="@dimen/_6sdp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sp_lock"
+                app:tint="#9A9AA0" />
+        </LinearLayout>
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/fieldBox"
         android:layout_width="match_parent"
@@ -139,6 +191,16 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Account Settings picker pages (DOB / City / Topic): the list opens here, right under
+         the box, like the lists on the Edit profile page. -->
+    <FrameLayout
+        android:id="@+id/fieldListHost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:visibility="gone" />
+
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvFieldHelp"
         android:layout_width="match_parent"
@@ -219,26 +281,54 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Account Settings only: why the update failed (server message), in red. -->
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tvFieldError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:fontFamily="@font/app_font_regular"
+        android:textColor="#EF4444"
+        android:textSize="13.5sp"
+        android:visibility="gone" />
+
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Save on every field page (Ajay, 2026-12-08): same 48dp pink button as Edit profile. -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnFieldSaveBottom"
-        style="@style/MyButtonStyle"
+    <!-- Save + its loader (the loader shows only while Account Settings saves). -->
+    <FrameLayout
+        android:id="@+id/saveBottomBox"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_37sdp"
+        android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_8sdp"
-        android:layout_marginBottom="@dimen/_12sdp"
-        android:fontFamily="@font/app_font_bold"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="Save"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        android:textSize="15.5sp"
-        app:backgroundTint="@color/theme" />
+        android:layout_marginBottom="@dimen/_12sdp">
+
+        <!-- Save on every field page (Ajay, 2026-12-08): same 48dp pink button as Edit profile. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFieldSaveBottom"
+            style="@style/MyButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_37sdp"
+            android:fontFamily="@font/app_font_bold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Save"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="15.5sp"
+            app:backgroundTint="@color/theme" />
+
+        <ProgressBar
+            android:id="@+id/pbFieldSave"
+            android:layout_width="@dimen/_18sdp"
+            android:layout_height="@dimen/_18sdp"
+            android:layout_gravity="center"
+            android:elevation="@dimen/_12sdp"
+            android:indeterminateTint="@color/white"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>

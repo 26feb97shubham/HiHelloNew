@@ -398,7 +398,21 @@ class SavedFragment : Fragment() {
                 }
             }.apply {
                 layoutManager = if (embedded) object : LinearLayoutManager(ctx) {
-                    override fun canScrollVertically(): Boolean = false
+                    // The page scrolls, not this list. But RecyclerView measures a wrap_content
+                    // card AT_MOST the list height when the list can't scroll: cards got cut to
+                    // the list's height and showed as empty grey boxes (Ajay 2026-12-17). While a
+                    // card is measured the list says it scrolls, so every card gets its full
+                    // height exactly like Settings > Saved.
+                    private var measuringCard = false
+                    override fun canScrollVertically(): Boolean = measuringCard
+                    override fun measureChildWithMargins(child: View, widthUsed: Int, heightUsed: Int) {
+                        measuringCard = true
+                        try {
+                            super.measureChildWithMargins(child, widthUsed, heightUsed)
+                        } finally {
+                            measuringCard = false
+                        }
+                    }
                     // Inside the profile the list never scrolls: lay out every card in the
                     // list's normal layout pass (also the ones below its current height), so the
                     // whole height is known and every card is drawn once the pager grows.

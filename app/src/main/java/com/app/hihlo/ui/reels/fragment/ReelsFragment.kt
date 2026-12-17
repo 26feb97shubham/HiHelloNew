@@ -785,6 +785,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             // Turn off commenting, Delete. Only Share and Delete have an API.
             com.app.hihlo.utils.PostOptionsMenu.showOwn(
                 view,
+                // Save (Ajay 2026-12-17): saved Clips show on the Settings > Saved page.
+                onSave = { reel?.let { toggleSavedClip(it) } },
+                isSaved = com.app.hihlo.utils.SavedStore.isSavedClip(requireContext(), reel?.id),
                 onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
                 // Turn off / on commenting (Ajay 2026-12-15): rail comment row + bar follow.
                 onTurnOffComments = {
@@ -813,6 +816,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         com.app.hihlo.utils.PostOptionsMenu.show(
             view,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
+                onSave = { reel?.let { toggleSavedClip(it) } },
+                isSaved = com.app.hihlo.utils.SavedStore.isSavedClip(requireContext(), reel?.id),
                 onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
                 onCopyLink = {
                     val raw = reel?.assetUrl
@@ -2732,4 +2737,15 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             baseVerticalPadding + extraBottom
         )
     }
+
+    /** Clip menu Save / Remove from saved (kept on this phone, like saved posts: no save API yet). */
+    private fun toggleSavedClip(reel: Reel) {
+        val act = activity ?: return
+        val now = com.app.hihlo.utils.SavedStore.toggleClip(act, reel)
+        com.app.hihlo.utils.PostOptionsMenu.snackbar(
+            act, if (now) "Saved" else "Removed from saved",
+            onUndo = { com.app.hihlo.utils.SavedStore.toggleClip(act, reel) }
+        )
+    }
+
 }

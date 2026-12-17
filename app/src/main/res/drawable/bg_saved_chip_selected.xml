@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saved page chip, selected: light blue (#57B5FF) to blue (#3B97FF) pill. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#FF3B97FF"
+        android:startColor="#FF57B5FF"
+        android:type="linear" />
+    <corners android:radius="@dimen/_12sdp" />
+</shape>

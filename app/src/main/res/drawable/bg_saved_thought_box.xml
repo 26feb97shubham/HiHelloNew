@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saved page Thought box (Ajay screenshot 2026-12-17): navy gradient, thin #33405C edge,
+     6sdp corners, inset 5sdp from the card sides (same look as the My Thoughts cards). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="@dimen/_5sdp"
+    android:insetRight="@dimen/_5sdp">
+    <shape android:shape="rectangle">
+        <gradient
+            android:angle="315"
+            android:centerColor="#FF111D3A"
+            android:endColor="#FF0E1329"
+            android:startColor="#FF152346"
+            android:type="linear" />
+        <stroke
+            android:width="0.8dp"
+            android:color="#FF33405C" />
+        <corners android:radius="@dimen/_6sdp" />
+    </shape>
+</inset>

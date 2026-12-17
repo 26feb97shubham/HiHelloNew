@@ -56,6 +56,8 @@ data class Data(
     var repostsCount: Int? = null,
     @SerializedName("isReposted", alternate = ["is_reposted"])
     var isReposted: Int? = null,
+    /** Saved list on this phone: "clip" for a saved Clip, else a post. */
+    var savedKind: String? = null,
 ): Parcelable
 
 @Parcelize

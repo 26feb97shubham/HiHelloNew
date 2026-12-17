@@ -389,6 +389,11 @@
         android:label="RateUsFragment"
         tools:layout="@layout/fragment_rate_us" />
     <fragment
+        android:id="@+id/savedFragment"
+        android:name="com.app.hihlo.ui.profile.saved.SavedFragment"
+        android:label="SavedFragment"
+        tools:layout="@layout/fragment_saved" />
+    <fragment
         android:id="@+id/myThoughtsFragment"
         android:name="com.app.hihlo.ui.profile.thoughts.MyThoughtsFragment"
         android:label="MyThoughtsFragment"

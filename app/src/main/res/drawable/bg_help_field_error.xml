@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contact Us input box with a problem (inline error under it). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1C1B21" />
+    <stroke android:width="1dp" android:color="#FF5C6C" />
+    <corners android:radius="@dimen/_9sdp" />
+</shape>

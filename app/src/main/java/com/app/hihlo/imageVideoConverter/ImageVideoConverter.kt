@@ -2887,7 +2887,11 @@ class ImageVideoConverter : AppCompatActivity() {
             val clipMs = (end - trimStartMs).coerceAtLeast(0L)
             tvDuration.text = formatTime(clipMs + 500L)
             tvDuration.visibility = View.VISIBLE
-            btnPlay.visibility = View.VISIBLE
+            // Story (Ajay 2026-12-17): no play icon on the preview, the pill shows only the
+            // length (no video icon). A tap on the preview still plays / pauses it.
+            val showPlayIcon = !isStory
+            if (!showPlayIcon) tvDuration.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            btnPlay.visibility = if (showPlayIcon) View.VISIBLE else View.GONE
             btnPlay.setImageResource(R.drawable.ic_story_caption_play)
 
             // Same size as the editor's story frame, scaled down to the card, so the
@@ -2924,6 +2928,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     btnPlay.setImageResource(
                         if (isPlaying) R.drawable.ic_story_caption_pause else R.drawable.ic_story_caption_play
                     )
+                    if (!showPlayIcon) return
                     btnPlay.visibility = View.VISIBLE
                     if (isPlaying) scheduleHide()
                 }
@@ -2951,7 +2956,9 @@ class ImageVideoConverter : AppCompatActivity() {
             }
             btnPlay.setOnClickListener { toggle() }
             previewCard.setOnClickListener {
-                if (btnPlay.visibility != View.VISIBLE) {
+                if (!showPlayIcon) {
+                    toggle()
+                } else if (btnPlay.visibility != View.VISIBLE) {
                     btnPlay.visibility = View.VISIBLE
                     if (player?.isPlaying == true) scheduleHide()
                 } else {

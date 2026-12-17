@@ -276,7 +276,7 @@ class ImageVideoConverter : AppCompatActivity() {
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             storyNavBarInset = navBarInset
             storyStatusBarInset = statusBarInset
-            if (isStory) matchStoryViewerCardPosition()
+            if (isStory || isClipVideo) matchStoryViewerCardPosition()
 
             // Semi-transparent scrim over status bar so system icons are readable
             findViewById<View>(R.id.statusBarBackground)?.let { bar ->
@@ -317,7 +317,9 @@ class ImageVideoConverter : AppCompatActivity() {
             .let { it == "status" || it == "story" }
         isPostVideo = isVideoMedia && !isStory &&
             com.app.hihlo.preferences.UserPreference.selectedMediaToUpload == "post"
-        if (isStory) {
+        // Clip (Ajay 2026-12-17, sir's S24): the same full-width 9:16 card as Story, so the
+        // frame is exactly 9:16 with no black gaps at the sides on Trim and adjust pages.
+        if (isStory || isClipVideo) {
             matchStoryViewerCardPosition()
             // The card size comes from the real window size: redo it once it is known.
             findViewById<View>(R.id.rootLayout).addOnLayoutChangeListener { v, l, t, r, b, oldL, oldT, oldR, oldB ->
@@ -1573,22 +1575,21 @@ class ImageVideoConverter : AppCompatActivity() {
      */
     private fun applyClipFrame() {
         val d = resources.displayMetrics.uiDensity
-        val unset = ConstraintLayout.LayoutParams.UNSET
         mediaContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
         overlayContainer.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
         mediaContainer.setBackgroundColor(Color.BLACK)
-        (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            lp.width = 0
-            lp.height = 0
-            lp.dimensionRatio = "9:16"
-            lp.topToTop = unset
+        // Ajay 2026-12-17 (sir's Galaxy S24): the card used to sit between the top row and
+        // Next, so on a tall phone it was height-limited and NARROWER than the screen, with
+        // black gaps at both sides. Now it is the Story card: full screen width, exactly 9:16
+        // (StoryCardLayout, placed by matchStoryViewerCardPosition); Back / Add audio and Next
+        // float over it like on the Story pages.
+        matchStoryViewerCardPosition()
+        // The tool rail stays under the Back / Add audio row (the card now starts higher).
+        (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.topToTop = ConstraintLayout.LayoutParams.UNSET
             lp.topToBottom = R.id.topActionBarBg
             lp.topMargin = (4 * d).toInt()
-            lp.bottomToBottom = unset
-            lp.bottomToTop = R.id.btnNextEdit
-            lp.bottomMargin = (12 * d).toInt()
-            lp.verticalBias = 0f
-            mediaContainer.layoutParams = lp
+            llTopTools.layoutParams = lp
         }
         // Back sits in the top row, left, like the Post editor.
         (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->

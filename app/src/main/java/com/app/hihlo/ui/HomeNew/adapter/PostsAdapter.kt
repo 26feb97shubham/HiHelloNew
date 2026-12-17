@@ -1583,7 +1583,8 @@ class PostsAdapter(
                 }
             }
             tv.setPadding(0, sdp(com.intuit.sdp.R.dimen._28sdp), sdp(com.intuit.sdp.R.dimen._5sdp), sdp(com.intuit.sdp.R.dimen._9sdp))
-            tv.textSize = 14.3f
+            // Full size = the Home Thought text size (14.5sp); the small card kept 14.3sp.
+            tv.textSize = if (savedFullSize) 14.5f else 14.3f
         }
 
         /**
@@ -1655,7 +1656,9 @@ class PostsAdapter(
                 12.toPx(ctx) + 6.toPx(ctx)).coerceIn(0, textWidth - 1)
             val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
             val full = thoughtLayout(shown, tv, textWidth)
-            val availH = boxWidth - tv.paddingTop - tv.paddingBottom
+            // Saved / Reposts pages (Ajay 2026-12-17: read-more the SAME as Home everywhere): the
+            // text itself gets the full 1:1 square; the "Thought" label above it is extra.
+            val availH = if (savedMode) boxWidth else boxWidth - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) {
                 tv.text = shown
                 return

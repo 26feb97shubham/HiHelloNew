@@ -40,13 +40,7 @@ class PostCropImageView @JvmOverloads constructor(
 
     /** User transform on top of centre crop: scale and offset in view pixels. */
     class CropState(var scale: Float = 1f, var dx: Float = 0f, var dy: Float = 0f) {
-        /**
-         * Video (Ajay 2026-12-17): nothing may be cut until the user zooms. The whole video
-         * shows inside the frame (black bars on the short side) and it may be pinched in
-         * to fill. [scale] <= 0 means "whole video", resolved once the sizes are known.
-         */
-        var wholeFit = false
-        fun reset() { scale = if (wholeFit) 0f else 1f; dx = 0f; dy = 0f }
+        fun reset() { scale = 1f; dx = 0f; dy = 0f }
     }
 
     var state: CropState = CropState()
@@ -89,7 +83,7 @@ class PostCropImageView @JvmOverloads constructor(
 
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 val old = state.scale
-                val new = (old * detector.scaleFactor).coerceIn(MIN_GESTURE_SCALE * minScale(), MAX_SCALE)
+                val new = (old * detector.scaleFactor).coerceIn(MIN_GESTURE_SCALE, MAX_SCALE)
                 val f = new / old
                 // Zoom around the fingers: keep the point under the focus still, and
                 // move with the fingers too (two-finger pan while pinching, like Instagram).
@@ -143,7 +137,6 @@ class PostCropImageView @JvmOverloads constructor(
         val iw = d.intrinsicWidth.toFloat()
         val ih = d.intrinsicHeight.toFloat()
         if (iw <= 0f || ih <= 0f || width <= 0 || height <= 0) return
-        if (state.scale <= 0f) clampToCover(state)
         val s = max(width / iw, height / ih) * state.scale
         drawMatrix.reset()
         drawMatrix.postScale(s, s)
@@ -157,25 +150,18 @@ class PostCropImageView @JvmOverloads constructor(
         onDrawMatrixChanged?.invoke(drawMatrix, iw, ih)
     }
 
-    /**
-     * Photo: scale >= 1 and no gap between the photo and the frame edges. Video: never
-     * smaller than the whole video in the frame; a side shorter than the frame stays centred.
-     */
+    /** Scale >= 1 and no gap between the photo and the frame edges. */
     private fun clampToCover(target: CropState) {
-        val d = drawable ?: return
-        if (width <= 0 || height <= 0) return
-        settleState(d.intrinsicWidth.toFloat(), d.intrinsicHeight.toFloat(), width.toFloat(), height.toFloat(), target)
-    }
-
-    /** Smallest scale allowed now (1 = covers the frame). */
-    private fun minScale(): Float {
-        val d = drawable ?: return 1f
-        if (!state.wholeFit || width <= 0 || height <= 0) return 1f
-        return fitScale(d.intrinsicWidth.toFloat(), d.intrinsicHeight.toFloat(), width.toFloat(), height.toFloat())
+        val (bw, bh) = baseSize() ?: return
+        if (target.scale < 1f) target.scale = 1f
+        val maxDx = ((bw * target.scale - width) / 2f).coerceAtLeast(0f)
+        val maxDy = ((bh * target.scale - height) / 2f).coerceAtLeast(0f)
+        target.dx = target.dx.coerceIn(-maxDx, maxDx)
+        target.dy = target.dy.coerceIn(-maxDy, maxDy)
     }
 
     private fun settle() {
-        val target = CropState(state.scale, state.dx, state.dy).also { it.wholeFit = state.wholeFit }
+        val target = CropState(state.scale, state.dx, state.dy)
         clampToCover(target)
         if (abs(target.scale - state.scale) < 0.001f &&
             abs(target.dx - state.dx) < 0.5f && abs(target.dy - state.dy) < 0.5f
@@ -322,7 +308,7 @@ class PostCropImageView @JvmOverloads constructor(
         val ih = d.intrinsicHeight.toFloat()
         if (iw <= 0f || ih <= 0f || width <= 0 || height <= 0) return null
         // Export what the user will see once the spring-back has finished.
-        val target = CropState(state.scale, state.dx, state.dy).also { it.wholeFit = state.wholeFit }
+        val target = CropState(state.scale, state.dx, state.dy)
         clampToCover(target)
         return fractionFor(iw, ih, width.toFloat(), height.toFloat(), target)
     }
@@ -332,32 +318,9 @@ class PostCropImageView @JvmOverloads constructor(
         private const val MAX_SCALE = 5f
         private const val TOUCH_SLOP = 10f
 
-        /** Scale (relative to "covers the frame") at which the whole media fits the frame. */
-        fun fitScale(iw: Float, ih: Float, fw: Float, fh: Float): Float {
-            if (iw <= 0f || ih <= 0f || fw <= 0f || fh <= 0f) return 1f
-            return minOf(fw / iw, fh / ih) / max(fw / iw, fh / ih)
-        }
-
-        /** Puts [target] inside the allowed range (see clampToCover), resolving "whole video". */
-        fun settleState(iw: Float, ih: Float, fw: Float, fh: Float, target: CropState) {
-            if (iw <= 0f || ih <= 0f || fw <= 0f || fh <= 0f) return
-            val min = if (target.wholeFit) fitScale(iw, ih, fw, fh) else 1f
-            if (target.scale <= 0f || target.scale < min) target.scale = min
-            val cover = max(fw / iw, fh / ih)
-            val maxDx = ((iw * cover * target.scale - fw) / 2f).coerceAtLeast(0f)
-            val maxDy = ((ih * cover * target.scale - fh) / 2f).coerceAtLeast(0f)
-            target.dx = target.dx.coerceIn(-maxDx, maxDx)
-            target.dy = target.dy.coerceIn(-maxDy, maxDy)
-        }
-
-        /** A settled copy of [st] for a frame of [fw] x [fh] (what the editor shows at rest). */
-        fun settled(iw: Float, ih: Float, fw: Float, fh: Float, st: CropState): CropState =
-            CropState(st.scale, st.dx, st.dy).also { it.wholeFit = st.wholeFit; settleState(iw, ih, fw, fh, it) }
-
         /** Same maths as [visibleFraction], for a page that isn't on screen. */
         fun fractionFor(iw: Float, ih: Float, fw: Float, fh: Float, st: CropState): RectF {
-            val sc = if (st.scale <= 0f) settled(iw, ih, fw, fh, st).scale else st.scale
-            val s = max(fw / iw, fh / ih) * sc
+            val s = max(fw / iw, fh / ih) * st.scale
             val left = (iw * s - fw) / 2f - st.dx
             val top = (ih * s - fh) / 2f - st.dy
             val r = RectF(

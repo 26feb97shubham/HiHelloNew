@@ -28,7 +28,7 @@
         <!-- Cloud + date + three dots -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_20sdp"
+            android:layout_height="@dimen/_24sdp"
             android:layout_marginTop="@dimen/_5sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -36,8 +36,8 @@
             android:paddingEnd="@dimen/_3sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="@dimen/_13sdp"
-                android:layout_height="@dimen/_11sdp"
+                android:layout_width="@dimen/_19sdp"
+                android:layout_height="@dimen/_16sdp"
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_thought_cloud"
@@ -47,7 +47,7 @@
                 android:id="@+id/tvDate"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_5sdp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="@font/app_font_regular"
@@ -58,8 +58,8 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivMore"
-                android:layout_width="@dimen/_20sdp"
-                android:layout_height="@dimen/_20sdp"
+                android:layout_width="@dimen/_24sdp"
+                android:layout_height="@dimen/_24sdp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="More"
                 android:padding="@dimen/_3sdp"
@@ -115,15 +115,17 @@
             android:layout_marginTop="@dimen/_6sdp"
             android:background="#FF27334D" />
 
-        <!-- Heart / comment / repost + counts, gift at the end -->
+        <!-- Heart / comment / repost + counts, gift at the end. Icon sizes, counts and gaps =
+             the Home feed Thought card (Ajay 2026-12-17: they were much smaller): heart 20,
+             comment 18, repost 19, gift 24sdp, counts 14sp bold, 11sdp between, row 34sdp. -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_21sdp"
-            android:layout_marginBottom="@dimen/_5sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:layout_marginBottom="@dimen/_2sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/_10sdp"
-            android:paddingEnd="@dimen/_6sdp">
+            android:paddingStart="@dimen/_12sdp"
+            android:paddingEnd="@dimen/_12sdp">
 
             <LinearLayout
                 android:id="@+id/btnLike"
@@ -134,8 +136,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivLike"
-                    android:layout_width="@dimen/_11sdp"
-                    android:layout_height="@dimen/_11sdp"
+                    android:layout_width="@dimen/_20sdp"
+                    android:layout_height="@dimen/_20sdp"
                     android:contentDescription="Like"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_heart_outline_white" />
@@ -149,13 +151,13 @@
                 android:id="@+id/btnComment"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/_14sdp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_10sdp"
-                    android:layout_height="@dimen/_10sdp"
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_18sdp"
                     android:contentDescription="Comment"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comment_thick_white" />
@@ -169,14 +171,14 @@
                 android:id="@+id/btnRepost"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/_14sdp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivRepost"
-                    android:layout_width="@dimen/_10sdp"
-                    android:layout_height="@dimen/_10sdp"
+                    android:layout_width="@dimen/_19sdp"
+                    android:layout_height="@dimen/_19sdp"
                     android:contentDescription="Repost"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_clip_repost" />
@@ -193,11 +195,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivGift"
-                android:layout_width="@dimen/_19sdp"
-                android:layout_height="@dimen/_19sdp"
+                android:layout_width="@dimen/_24sdp"
+                android:layout_height="@dimen/_24sdp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Gift"
-                android:padding="@dimen/_3sdp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_clip_gift" />
         </LinearLayout>

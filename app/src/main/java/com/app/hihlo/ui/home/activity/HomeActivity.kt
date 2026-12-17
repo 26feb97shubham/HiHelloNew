@@ -93,10 +93,14 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     override fun onCreate(savedInstanceState: Bundle?) {
         // Delete Account = 15 days to restore (Ajay 2026-12-17). Every way into Home (login,
         // social login, saved-account tap, app start) lands here, so one check covers them all.
-        pendingDeletion = com.app.hihlo.utils.AccountDeletion.pending(this) != null
+        // Deactivated account (Ajay 2026-12-17): the "Your account is deactivated" screen instead.
+        val deleting = com.app.hihlo.utils.AccountDeletion.pending(this) != null
+        val deactivated = !deleting && com.app.hihlo.utils.AccountDeactivation.pending(this) != null
+        pendingDeletion = deleting || deactivated
         if (pendingDeletion) {
             super.onCreate(null)   // no layout (getLayoutId = 0), no restored fragments
-            com.app.hihlo.utils.AccountDeletion.open(this)
+            if (deleting) com.app.hihlo.utils.AccountDeletion.open(this)
+            else com.app.hihlo.utils.AccountDeactivation.open(this)
             finish()
             return
         }

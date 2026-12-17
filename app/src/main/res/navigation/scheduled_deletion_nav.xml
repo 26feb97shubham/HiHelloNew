@@ -13,6 +13,11 @@
         android:label="ScheduledDeletionFragment"
         tools:layout="@layout/fragment_scheduled_deletion" />
     <fragment
+        android:id="@+id/accountDeactivatedFragment"
+        android:name="com.app.hihlo.ui.profile.account.AccountDeactivatedFragment"
+        android:label="AccountDeactivatedFragment"
+        tools:layout="@layout/fragment_account_deactivated" />
+    <fragment
         android:id="@+id/contactUsFragment"
         android:name="com.app.hihlo.ui.profile.fragment.ContactUsFragment"
         android:label="ContactUsFragment"

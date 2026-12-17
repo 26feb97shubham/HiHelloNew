@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    "Your account is deactivated" (Ajay screenshots 2026-12-17, same measures as the delete screen).
+    Shown after Deactivate Account and on every login to a deactivated account. The WHOLE page
+    scrolls so it fits every screen; on a tall screen the buttons sit at the bottom (spacer).
+    Texts are filled in code.
+    Keep every non-ASCII character as an entity (Windows build).
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/llMain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_16sdp"
+            android:paddingBottom="@dimen/_12sdp">
+
+            <FrameLayout
+                android:layout_width="@dimen/_66sdp"
+                android:layout_height="@dimen/_66sdp"
+                android:layout_marginTop="@dimen/_28sdp"
+                android:background="@drawable/bg_sdel_ring">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_33sdp"
+                    android:layout_height="@dimen/_33sdp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_deact_pause"
+                    app:tint="#EC2A92" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_13sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="6sp"
+                android:text="Your account is\ndeactivated"
+                android:textColor="@color/white"
+                android:textSize="18.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvAsked"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_7sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="5sp"
+                android:text="You deactivated your Hihlo account"
+                android:textColor="#B9B9BB"
+                android:textSize="13sp" />
+
+            <!-- Deactivated for card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_14sdp"
+                android:background="@drawable/bg_sdel_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_16sdp"
+                android:paddingTop="@dimen/_12sdp"
+                android:paddingBottom="@dimen/_11sdp">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:text="Deactivated for"
+                    android:textColor="#BCBBC0"
+                    android:textSize="12.5sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvDays"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_9sdp"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="15 days"
+                    android:textColor="@color/white"
+                    android:textSize="28sp" />
+
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvDeleteOn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="No end date"
+                    android:textColor="#F25E9C"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_17sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="7sp"
+                android:paddingHorizontal="@dimen/_40sdp"
+                android:text="While deactivated, your profile, posts, reels and stories are hidden from others."
+                android:textColor="#D8D8DA"
+                android:textSize="13sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvAfter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="7sp"
+                android:paddingHorizontal="@dimen/_34sdp"
+                android:text="Nothing is deleted &#8212; your followers, coins and messages stay safe."
+                android:textColor="#B9B9BB"
+                android:textSize="13sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="@dimen/_24sdp" />
+
+            <LinearLayout
+                android:id="@+id/btnRestore"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_36sdp"
+                android:background="@drawable/bg_sdel_restore"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ProgressBar
+                    android:id="@+id/pbRestore"
+                    android:layout_width="@dimen/_13sdp"
+                    android:layout_height="@dimen/_13sdp"
+                    android:layout_marginEnd="@dimen/_6sdp"
+                    android:indeterminateTint="@color/white"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvRestore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:text="Reactivate my account"
+                    android:textColor="@color/white"
+                    android:textSize="16.5sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:textColor="#FF5C6C"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/btnLogout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_36sdp"
+                android:layout_marginTop="@dimen/_11sdp"
+                android:background="@drawable/bg_sdel_outline"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="Stay deactivated &amp; log out"
+                android:textColor="@color/white"
+                android:textSize="16.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvHelp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_14sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:padding="@dimen/_3sdp"
+                android:text="Need help? Contact support"
+                android:textColor="#8E8D93"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</layout>

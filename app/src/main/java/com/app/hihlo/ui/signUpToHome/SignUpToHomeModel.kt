@@ -50,6 +50,12 @@ data class LoginPayload(
     val deleteScheduledAt: String? = null,
     @com.google.gson.annotations.SerializedName(value = "accountStatus", alternate = ["account_status"])
     val accountStatus: String? = null,
+    // Deactivate Account (Ajay 2026-12-17). Backend ask: login / social login return these while
+    // the account is deactivated (see utils/AccountDeactivation). No end date = until reactivated.
+    @com.google.gson.annotations.SerializedName(value = "deactivatedAt", alternate = ["deactivated_at"])
+    val deactivatedAt: String? = null,
+    @com.google.gson.annotations.SerializedName(value = "deactivatedUntil", alternate = ["deactivated_until", "reactivateAt", "reactivate_at"])
+    val deactivatedUntil: String? = null,
 )
 
 data class RazorPayDetails(

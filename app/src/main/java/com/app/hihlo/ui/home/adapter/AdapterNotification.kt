@@ -84,7 +84,11 @@ class AdapterNotification(
         fun sameDay(a: Calendar, b: Calendar) =
             a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
         val groups = linkedMapOf("Today" to mutableListOf<Payload>(), "Yesterday" to mutableListOf(), "Earlier" to mutableListOf())
-        list.forEach { n ->
+        // Newest first inside every batch (pages can arrive in any order).
+        val sorted = list.withIndex().sortedWith(compareByDescending<IndexedValue<Payload>> {
+            TimeUtils.parseDate(it.value.last_activity_at ?: it.value.created_at)?.time ?: Long.MIN_VALUE
+        }.thenBy { it.index }).map { it.value }
+        sorted.forEach { n ->
             val date = TimeUtils.parseDate(n.last_activity_at ?: n.created_at)
             val c = date?.let { d -> Calendar.getInstance().apply { time = d } }
             val bucket = when {

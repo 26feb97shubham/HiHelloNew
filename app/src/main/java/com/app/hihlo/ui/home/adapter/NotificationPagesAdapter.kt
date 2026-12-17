@@ -24,6 +24,25 @@ class NotificationPagesAdapter(
 
     private val bound = HashMap<Int, PageHolder>()
 
+    /**
+     * Space under the last row = phone nav bar height + 16dp, so the list scrolls fully to the
+     * bottom and the last notification sits above the system buttons (Ajay 2026-12-17).
+     */
+    var bottomPadding = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            bound.values.forEach { applyPadding(it) }
+        }
+
+    private fun applyPadding(h: PageHolder) {
+        val extra = (16 * h.recycler.resources.displayMetrics.density).toInt()
+        val want = bottomPadding + extra
+        if (h.recycler.paddingBottom != want) {
+            h.recycler.setPadding(h.recycler.paddingLeft, h.recycler.paddingTop, h.recycler.paddingRight, want)
+        }
+    }
+
     class PageHolder(view: View) : RecyclerView.ViewHolder(view) {
         val recycler: RecyclerView = view.findViewById(R.id.pageRecycler)
         val empty: TextView = view.findViewById(R.id.pageEmpty)
@@ -52,6 +71,7 @@ class NotificationPagesAdapter(
         holder.page = position
         bound.entries.removeAll { it.value === holder }
         bound[position] = holder
+        applyPadding(holder)
         if (holder.recycler.adapter !== pages[position]) holder.recycler.adapter = pages[position]
         showEmpty(holder)
     }

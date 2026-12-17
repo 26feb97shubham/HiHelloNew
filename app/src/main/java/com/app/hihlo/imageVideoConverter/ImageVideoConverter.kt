@@ -636,7 +636,8 @@ class ImageVideoConverter : AppCompatActivity() {
                             // Every video fills the 9:16 frame (Ajay), no black bars.
                             // Clip (Ajay 2026-12-16): starts as wide as the frame, whole video
                             // seen, black above / below; pinch in to fill.
-                            currentVideoScale = if (isClipVideo) fitWidthScale else fillScale
+                            // Story: the whole video, as wide as the card (Ajay 2026-12-17).
+                            currentVideoScale = if (isClipVideo || isStory) fitWidthScale else fillScale
                             videoTransX = 0f
                             videoTransY = 0f
                             cropVideoScale = currentVideoScale
@@ -1225,11 +1226,17 @@ class ImageVideoConverter : AppCompatActivity() {
                     // always fills the 9:16 frame; the overflow is cropped, no black bars.
                     // Clip (Ajay 2026-12-16): the Trim page shows the video in its own size
                     // (no zoom); the adjust page starts as wide as the 9:16 frame.
-                    val keepClipPlace = isClipVideo && currentStep != MediaStep.TRIM && cropVideoScale > 0f
+                    // A Story keeps the user's pinch / drag if the size is reported again.
+                    val keepClipPlace = (isClipVideo && currentStep != MediaStep.TRIM || isStory) && cropVideoScale > 0f
                     currentVideoScale = when {
+                        keepClipPlace -> cropVideoScale
+                        // Story (Ajay 2026-12-17, sir's S24 recording): the WHOLE video shows,
+                        // as wide as the 9:16 card, black above / below for a wide video (a
+                        // 16:9 video was zoomed to full height and lost its sides). A 9:16
+                        // video still fills the card exactly. Pinch in to fill.
+                        isStory -> fitWidthScale
                         !isClipVideo -> fillScale
                         currentStep == MediaStep.TRIM -> 1f
-                        keepClipPlace -> cropVideoScale
                         else -> fitWidthScale
                     }
                     videoTransX = if (keepClipPlace) cropVideoTransX else 0f
@@ -4375,7 +4382,11 @@ class ImageVideoConverter : AppCompatActivity() {
         val baseScale = maxOf(w.toFloat() / bmpW, h.toFloat() / bmpH)
         // Clip (Ajay 2026-12-16): the cover is the frame exactly as placed in the 9:16 frame
         // (its on-screen size, black above / below), the same as the uploaded video.
-        val scale = if (isClipVideo && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
+        // Clip and Story (Ajay 2026-12-17): the TextureView frame is the on-screen (fit) size of
+        // the video, so its on-screen size x pinch zoom is exactly what the editor shows. The
+        // old fill-scale x zoom applied the zoom twice: a Story's caption preview / cover was
+        // a much bigger zoom than the editor and ignored a pinch-out (sir's S24 recording).
+        val scale = if ((isClipVideo || isStory) && isVideoMedia && videoContentW > 1f) (videoContentW / bmpW) * currentVideoScale
             else baseScale * (if (isVideoMedia) currentVideoScale else 1f)
         val scaledW = bmpW * scale
         val scaledH = bmpH * scale

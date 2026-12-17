@@ -42,6 +42,14 @@ data class LoginPayload(
     var username: String? = null,
     // Dynamic storage backend config returned by server (type = "s3" or "bunny")
     val storage_config: StorageConfig? = null,
+    // Delete Account with a 15-day restore window (Ajay 2026-12-17). Backend ask: login /
+    // social login return these while the account is waiting to be deleted (see AccountDeletion).
+    @com.google.gson.annotations.SerializedName(value = "deleteRequestedAt", alternate = ["delete_requested_at", "deletionRequestedAt", "deleted_at", "deletedAt"])
+    val deleteRequestedAt: String? = null,
+    @com.google.gson.annotations.SerializedName(value = "deleteScheduledAt", alternate = ["delete_scheduled_at", "deletionScheduledAt", "permanent_delete_at", "permanentDeleteAt"])
+    val deleteScheduledAt: String? = null,
+    @com.google.gson.annotations.SerializedName(value = "accountStatus", alternate = ["account_status"])
+    val accountStatus: String? = null,
 )
 
 data class RazorPayDetails(

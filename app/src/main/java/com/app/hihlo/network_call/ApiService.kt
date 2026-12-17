@@ -386,6 +386,13 @@ interface ApiService {
         @Body request: DeleteAccountRequest,
     ): CommonResponse
 
+    /**
+     * Restore an account that is waiting to be deleted (15-day window, Ajay 2026-12-17).
+     * Backend ask: NOT live yet; must clear the deletion and make the account fully active.
+     */
+    @POST("restore-account")
+    suspend fun restoreAccount(@Header("Authorization") token: String): CommonResponse
+
     @GET("logout")
     suspend fun logoutUser(@Header("Authorization") token: String): CommonResponse
 

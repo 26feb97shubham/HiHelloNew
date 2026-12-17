@@ -36,15 +36,16 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 
 /**
  * Delete Account (Account Settings > Delete Account), built to Ajay's screenshots (2026-12-17):
- * red banner, "Just need a break? Deactivate" card, WHAT WILL BE DELETED card, "30 days to
+ * red banner, "Just need a break? Deactivate" card, WHAT WILL BE DELETED card, "15 days to
  * change your mind" card, REASON (OPTIONAL) from GET delete-reasons, Cancel + red Continue
  * pinned. Continue opens the sheet: required "I understand" checkbox + password, then
  * POST delete-account (same API as before) and log out on success.
  *
- * Backend limits (told Ajay): delete-account only reads reasonId. The password is sent as an
+ * Ajay 2026-12-17: the account can be restored for 15 days (ScheduledDeletionActivity opens after
+ * Delete and on any login before then). Backend limits (told Ajay): delete-account only reads reasonId. The password is sent as an
  * extra field but the server does NOT check it yet, and the app cannot confirm that the server
- * keeps the account for 30 days. Backend asks: check password (wrong = error message), keep a
- * 30-day grace period that a login cancels.
+ * keeps the account for 15 days. Backend asks: check password (wrong = error message), keep a
+ * 15-day restore window (restore-account API, dates in the login response).
  */
 class DeleteAccountFragment : Fragment() {
 
@@ -82,7 +83,7 @@ class DeleteAccountFragment : Fragment() {
         val root = binding.llContent
         kit.banner(root, R.drawable.ic_sp_delete, null, 0xFF7A1F31.toInt(),
             0xFF5A1526.toInt(), 0xFF35101B.toInt(),
-            "Delete your account forever", "This can\u2019t be undone after 30 days.")
+            "Delete your account", "You can restore it within ${com.app.hihlo.utils.AccountDeletion.GRACE_DAYS} days.")
 
         // "Just need a break?" card
         val brk = LinearLayout(requireContext()).apply {
@@ -130,7 +131,7 @@ class DeleteAccountFragment : Fragment() {
                 "Any coins or earnings left in your account will be lost. Withdraw them first.")
         }
 
-        // "30 days to change your mind"
+        // "15 days to change your mind" (Ajay 2026-12-17: 15-day restore window)
         val grace = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -147,8 +148,8 @@ class DeleteAccountFragment : Fragment() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(px(com.intuit.sdp.R.dimen._12sdp), px(com.intuit.sdp.R.dimen._12sdp)))
         val g = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        g.addView(kit.text("30 days to change your mind", 14f, Color.WHITE, R.font.app_font_bold))
-        g.addView(kit.text("Log in within 30 days to cancel deletion.", 12f, 0xFFB7C3DE.toInt(), R.font.app_font_regular),
+        g.addView(kit.text("${com.app.hihlo.utils.AccountDeletion.GRACE_DAYS} days to change your mind", 14f, Color.WHITE, R.font.app_font_bold))
+        g.addView(kit.text("Log in within ${com.app.hihlo.utils.AccountDeletion.GRACE_DAYS} days and tap Restore to keep it.", 12f, 0xFFB7C3DE.toInt(), R.font.app_font_regular),
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(com.intuit.sdp.R.dimen._4sdp) })
         grace.addView(g, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(com.intuit.sdp.R.dimen._9sdp) })
         root.addView(grace, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(com.intuit.sdp.R.dimen._10sdp) })
@@ -182,7 +183,7 @@ class DeleteAccountFragment : Fragment() {
                     ProcessDialog.dismissDialog(true)
                     if (it.data?.status == 1) {
                         sheet?.dismiss()
-                        logOutDeleted()
+                        showScheduled()
                     } else {
                         Toast.makeText(requireContext(), it.data?.message ?: "Could not delete account, try again", Toast.LENGTH_SHORT).show()
                     }
@@ -200,7 +201,7 @@ class DeleteAccountFragment : Fragment() {
         kit.confirmSheet(
             requireActivity(),
             icon = R.drawable.ic_sp_delete, iconTint = null, circleColor = 0xFF8A1E30.toInt(),
-            title = "Delete account permanently?", sub = "You have 30 days to log in and cancel.",
+            title = "Delete your account?", sub = "You can restore it within ${com.app.hihlo.utils.AccountDeletion.GRACE_DAYS} days.",
             agreeText = "I understand any coins or earnings in my account will be lost.",
             askPassword = !googleLogin,
             actionText = "Delete account", actionBg = R.drawable.bg_ac_btn_red_bright,
@@ -215,16 +216,16 @@ class DeleteAccountFragment : Fragment() {
         }
     }
 
-    /** Deleted account: clear this login (and its saved-account entry), back to sign in. */
-    private fun logOutDeleted() {
+    /**
+     * Ajay 2026-12-17: delete = 15 days to restore, not gone at once. The phone remembers the
+     * delete (until the backend returns the dates on login) and shows the "scheduled for
+     * deletion" screen right away; its buttons restore the account or log out.
+     */
+    private fun showScheduled() {
         val ctx = requireContext()
         val userId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId
-        AccountSessionManager.removeSession(ctx, userId)
-        Preferences.removeAllPreferencesExcept(ctx, listOf(FCM_TOKEN, SAVED_ACCOUNTS_LIST))
-        Preferences.setStringPreference(ctx, IS_LOGIN, "0")
-        startActivity(Intent(ctx, SignupFlowActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK
-        })
+        com.app.hihlo.utils.AccountDeletion.remember(ctx, userId)
+        com.app.hihlo.utils.AccountDeletion.open(requireActivity())
         activity?.finish()
     }
 }

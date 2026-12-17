@@ -26,7 +26,7 @@ import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
-import com.app.hihlo.ui.HomeNew.CommentPrefs
+import CommentPrefs
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
 import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel

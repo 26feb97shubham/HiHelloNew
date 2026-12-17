@@ -52,8 +52,67 @@ object ThoughtFullView {
      * @param onDoubleTapLike likes the post in the feed row (never unlikes); the full view plays
      * its own heart and refreshes its counts.
      */
+    /**
+     * What the full view shows and where its taps go. The Home feed builds it from its post row
+     * ([show] with the row binding); My Thoughts (Settings > Thoughts) builds its own, so both
+     * open exactly the same full view (Ajay 2026-12-17).
+     */
+    class Source(
+        /** The row the view was opened from (media resumes only if it is still on screen). */
+        val anchor: View,
+        val avatar: Drawable?,
+        /** Loaded into the DP when [avatar] is null (My Thoughts: my own photo). */
+        val avatarUrl: String? = null,
+        val ring: Drawable?,
+        /** Online dot, null = none. */
+        val online: Drawable?,
+        val name: TextView,
+        val verified: Boolean,
+        /** Place line: null pieces are left out; the line is hidden when all are null. */
+        val location: TextView?,
+        val time: TextView?,
+        /** Current icons / counts of the source row, read again after every tap. */
+        val state: () -> State,
+        val onLike: () -> Unit,
+        val onComment: () -> Unit,
+        val onRepost: () -> Unit,
+        val onGift: () -> Unit,
+    )
+
+    class State(
+        val like: Drawable?, val likes: CharSequence, val likesColor: Int,
+        val comment: Drawable?, val comments: CharSequence, val commentVisibility: Int,
+        val repost: Drawable?, val reposts: CharSequence, val repostsColor: Int,
+        val gift: Drawable?,
+    )
+
     fun show(binding: AdapterNewUserPostBinding, thought: CharSequence, onDoubleTapLike: (() -> Unit)? = null) {
-        val ctx = binding.root.context
+        val placeOn = binding.locationTimeLayout.visibility == View.VISIBLE
+        show(binding.root.context, Source(
+            anchor = binding.root,
+            avatar = copy(binding.userImage.drawable),
+            ring = binding.userImageCardView.background?.constantState?.newDrawable()?.mutate(),
+            online = if (binding.onlineStatusImage.visibility == View.VISIBLE) copy(binding.onlineStatusImage.drawable) else null,
+            name = binding.userName,
+            verified = binding.verifiedNameTick.visibility == View.VISIBLE,
+            location = if (placeOn && binding.userLocation.visibility == View.VISIBLE) binding.userLocation else null,
+            time = if (placeOn && binding.postTime.visibility == View.VISIBLE) binding.postTime else null,
+            state = {
+                State(
+                    copy(binding.likeImage.drawable), binding.likesCount.text, binding.likesCount.currentTextColor,
+                    copy(binding.commentImage.drawable), binding.commentsCount.text, binding.btnComment.visibility,
+                    copy(binding.repostImage.drawable), binding.repostCount.text, binding.repostCount.currentTextColor,
+                    copy(binding.giftImage.drawable),
+                )
+            },
+            onLike = { binding.btnLike.performClick() },
+            onComment = { binding.commentImage.performClick() },
+            onRepost = { binding.repostImage.performClick() },
+            onGift = { binding.giftImage.performClick() },
+        ), thought, onDoubleTapLike)
+    }
+
+    fun show(ctx: Context, src: Source, thought: CharSequence, onDoubleTapLike: (() -> Unit)? = null) {
         val res = ctx.resources
         fun sdp(id: Int) = res.getDimensionPixelSize(id)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, res.displayMetrics).toInt()
@@ -145,13 +204,13 @@ object ThoughtFullView {
         val dpSize = sdp(com.intuit.sdp.R.dimen._29sdp)
         val dpBox = FrameLayout(ctx)
         val ring = FrameLayout(ctx).apply {
-            background = binding.userImageCardView.background?.constantState?.newDrawable()?.mutate()
+            background = src.ring
             val p = sdp(com.intuit.sdp.R.dimen._3sdp)
             setPadding(p, p, p, p)
         }
         val avatar = ImageView(ctx).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setImageDrawable(copy(binding.userImage.drawable) ?: ContextCompat.getDrawable(ctx, R.drawable.profile_placeholder))
+            setImageDrawable(src.avatar ?: ContextCompat.getDrawable(ctx, R.drawable.profile_placeholder))
             clipToOutline = true
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {
@@ -160,9 +219,13 @@ object ThoughtFullView {
             }
         }
         ring.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        if (src.avatar == null && !src.avatarUrl.isNullOrBlank()) {
+            com.bumptech.glide.Glide.with(avatar).load(src.avatarUrl)
+                .placeholder(R.drawable.profile_placeholder).into(avatar)
+        }
         dpBox.addView(ring, FrameLayout.LayoutParams(dpSize, dpSize))
-        if (binding.onlineStatusImage.visibility == View.VISIBLE) {
-            dpBox.addView(ImageView(ctx).apply { setImageDrawable(copy(binding.onlineStatusImage.drawable)) },
+        if (src.online != null) {
+            dpBox.addView(ImageView(ctx).apply { setImageDrawable(src.online) },
                 FrameLayout.LayoutParams(sdp(com.intuit.sdp.R.dimen._8sdp), sdp(com.intuit.sdp.R.dimen._8sdp),
                     Gravity.END or Gravity.BOTTOM).apply { bottomMargin = sdp(com.intuit.sdp.R.dimen._2sdp) })
         }
@@ -170,30 +233,26 @@ object ThoughtFullView {
 
         val names = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val nameRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        nameRow.addView(mirrorText(ctx, binding.userName, R.font.app_font_bold), LinearLayout.LayoutParams(-2, -2).apply { weight = 0f })
-        if (binding.verifiedNameTick.visibility == View.VISIBLE) {
+        nameRow.addView(mirrorText(ctx, src.name, R.font.app_font_bold), LinearLayout.LayoutParams(-2, -2).apply { weight = 0f })
+        if (src.verified) {
             val t = sdp(com.intuit.sdp.R.dimen._11sdp)
             nameRow.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_verified_badge) },
                 LinearLayout.LayoutParams(t, t).apply { marginStart = sdp(com.intuit.sdp.R.dimen._3sdp) })
         }
         names.addView(nameRow)
-        if (binding.locationTimeLayout.visibility == View.VISIBLE) {
+        if (src.location != null || src.time != null) {
             val place = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val icon = dp(9.5f)
-            if (binding.locationIcon.visibility == View.VISIBLE) {
+            if (src.location != null) {
                 place.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(Color.parseColor("#CCCCCC")) },
                     LinearLayout.LayoutParams(icon, icon))
-            }
-            if (binding.userLocation.visibility == View.VISIBLE) {
-                place.addView(mirrorText(ctx, binding.userLocation, R.font.app_font_regular),
+                place.addView(mirrorText(ctx, src.location, R.font.app_font_regular),
                     LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(2.4f) })
             }
-            if (binding.timeIcon.visibility == View.VISIBLE) {
+            if (src.time != null) {
                 place.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_watch_time); setColorFilter(Color.parseColor("#CCCCCC")) },
-                    LinearLayout.LayoutParams(icon, icon).apply { marginStart = dp(3.5f) })
-            }
-            if (binding.postTime.visibility == View.VISIBLE) {
-                place.addView(mirrorText(ctx, binding.postTime, R.font.app_font_regular),
+                    LinearLayout.LayoutParams(icon, icon).apply { marginStart = if (src.location != null) dp(3.5f) else 0 })
+                place.addView(mirrorText(ctx, src.time, R.font.app_font_regular),
                     LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(2.4f) })
             }
             names.addView(place, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(1f) })
@@ -269,29 +328,30 @@ object ThoughtFullView {
         inner.addView(actions, LinearLayout.LayoutParams(-1, sdp(com.intuit.sdp.R.dimen._40sdp)))
 
         val refresh = {
-            like.first.setImageDrawable(copy(binding.likeImage.drawable))
-            comment.first.setImageDrawable(copy(binding.commentImage.drawable))
-            repost.first.setImageDrawable(copy(binding.repostImage.drawable))
-            gift.first.setImageDrawable(copy(binding.giftImage.drawable))
-            likes.text = binding.likesCount.text
-            likes.setTextColor(binding.likesCount.currentTextColor)
-            comments.text = binding.commentsCount.text
+            val st = src.state()
+            like.first.setImageDrawable(st.like)
+            comment.first.setImageDrawable(st.comment)
+            repost.first.setImageDrawable(st.repost)
+            gift.first.setImageDrawable(st.gift)
+            likes.text = st.likes
+            likes.setTextColor(st.likesColor)
+            comments.text = st.comments
             // Comments turned off (Ajay 2026-12-15): hidden here too, like the feed row.
-            comment.first.visibility = binding.btnComment.visibility
-            comments.visibility = binding.commentsCount.visibility
-            reposts.text = binding.repostCount.text
-            reposts.setTextColor(binding.repostCount.currentTextColor)
+            comment.first.visibility = st.commentVisibility
+            comments.visibility = st.commentVisibility
+            reposts.text = st.reposts
+            reposts.setTextColor(st.repostsColor)
         }
         refresh()
         like.first.setOnClickListener {
-            binding.btnLike.performClick()
+            src.onLike()
             it.postDelayed({ refresh() }, 120)
         }
         likes.setOnClickListener { like.first.performClick() }
-        comment.first.setOnClickListener { binding.commentImage.performClick() }
-        comments.setOnClickListener { binding.commentImage.performClick() }
-        repost.first.setOnClickListener { binding.repostImage.performClick(); it.postDelayed({ refresh() }, 120) }
-        gift.first.setOnClickListener { binding.giftImage.performClick() }
+        comment.first.setOnClickListener { src.onComment() }
+        comments.setOnClickListener { src.onComment() }
+        repost.first.setOnClickListener { src.onRepost(); it.postDelayed({ refresh() }, 120) }
+        gift.first.setOnClickListener { src.onGift() }
         dialog.onFocus = { refresh() }
 
         // Double tap on the text = like + heart burst at the finger (Ajay 2026-12-14). Drags still
@@ -366,7 +426,7 @@ object ThoughtFullView {
             if (!released) {
                 released = true
                 // Resume only if the post row is still on screen (not after leaving the feed).
-                com.app.hihlo.utils.SinglePlayback.release(resume = binding.root.isShown)
+                com.app.hihlo.utils.SinglePlayback.release(resume = src.anchor.isShown)
             }
         }
         dialog.show()

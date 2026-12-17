@@ -9,7 +9,6 @@ import com.app.hihlo.databinding.ItemMyThoughtBinding
 import com.app.hihlo.model.get_profile.Data
 import com.app.hihlo.ui.repost.RepostSheet
 import com.app.hihlo.ui.repost.RepostStore
-import com.app.hihlo.utils.MoreTextSheet
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.TimeUtils
 import java.text.SimpleDateFormat
@@ -18,8 +17,8 @@ import java.util.Locale
 
 /**
  * Cards of the My Thoughts page (Ajay screenshot 2026-12-17): cloud + date, three dots, the
- * thought (5 lines, then the inline "more" chevron that opens the rest in the card, like Home
- * Thoughts), divider, heart / comment / repost with counts and the gift at the end.
+ * thought (same rule as a Home Thought: up to a 1:1 square, then "Read full.." opening the
+ * same full view), divider, heart / comment / repost with counts and the gift at the end.
  * Taps go to [listener]; the page does the API work and calls [refresh] with the new numbers.
  */
 class MyThoughtsAdapter(private val listener: Listener) :
@@ -36,8 +35,6 @@ class MyThoughtsAdapter(private val listener: Listener) :
     }
 
     val items = mutableListOf<Data>()
-    /** Thoughts opened with "more" stay open while scrolling. */
-    private val expanded = HashSet<Int>()
 
     init {
         setHasStableIds(true)
@@ -136,20 +133,133 @@ class MyThoughtsAdapter(private val listener: Listener) :
             if (!full) return
 
             b.tvDate.text = dateLabel(item.created_at)
-            val key = item.id ?: -1
-            MoreTextSheet.bindInlineThought(
-                b.tvText, null, item.caption?.trim().orEmpty(), COLLAPSED_LINES,
-                startExpanded = expanded.contains(key)
-            ) { open -> if (open) expanded.add(key) else expanded.remove(key) }
-            // After bindInlineThought (it clears the text's touch listener): the text feeds the
-            // double-tap detector too but returns false, so its own "more" tap still works.
+            bindText(item)
             b.tvText.setOnTouchListener { v, e -> feed(v, e); false }
+        }
+
+        /**
+         * Same rule as a Home Thought (PostsAdapter.bindThought, Ajay 2026-12-17): the text is as
+         * tall as it needs, up to a 1:1 square of its width. A longer one stops at the last line
+         * that fits, ends with " ..." and the "Read full.." pill on that line; the pill opens
+         * the same full Thought view as Home. #hashtags in blue, like Home.
+         */
+        private fun bindText(item: Data) {
+            val tv = b.tvText
+            val pill = b.tvReadFull
+            val text = item.caption?.trim().orEmpty()
+            val spannable = android.text.SpannableStringBuilder(text)
+            Regex("#\\w+").findAll(text).forEach { m ->
+                spannable.setSpan(android.text.style.ForegroundColorSpan(0xFF5AA9FF.toInt()),
+                    m.range.first, m.range.last + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            tv.text = spannable
+            pill.visibility = View.GONE
+            pill.setOnClickListener(null)
+            val ctx = tv.context
+            val res = ctx.resources
+            // Width known before layout: screen - list padding - the text's 10dp sides.
+            val screenW = (b.root.parent as? View)?.width?.takeIf { it > 0 } ?: res.displayMetrics.widthPixels
+            val listPad = (b.root.parent as? View)?.let { it.paddingLeft + it.paddingRight }
+                ?: 2 * res.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
+            val textWidth = screenW - listPad - 2 * dp(ctx, 10f) - tv.paddingLeft - tv.paddingRight
+            if (textWidth <= 0 || text.isEmpty()) return
+            val full = layout(spannable, tv, textWidth)
+            val availH = textWidth + tv.paddingLeft + tv.paddingRight - tv.paddingTop - tv.paddingBottom
+            if (full.height <= availH) return
+            var last = full.getLineForVertical(availH)
+            while (last > 0 && full.getLineBottom(last) > availH) last--
+            pill.measure(
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp), View.MeasureSpec.EXACTLY)
+            )
+            val dots = " ..."
+            val room = textWidth - tv.paint.measureText(dots) - pill.measuredWidth - dp(ctx, 6f)
+            val lineStart = full.getLineStart(last)
+            var lineEnd = full.getLineEnd(last)
+            while (lineEnd > lineStart && spannable[lineEnd - 1].isWhitespace()) lineEnd--
+            var cut = lineStart + if (room > 0) tv.paint.breakText(spannable, lineStart, lineEnd, true, room, null) else 0
+            if (cut < lineEnd) {
+                var w = cut
+                while (w > lineStart && !spannable[w - 1].isWhitespace()) w--
+                if (w > lineStart) cut = w
+            }
+            while (cut > 0 && spannable[cut - 1].isWhitespace()) cut--
+            val truncated = android.text.SpannableStringBuilder(spannable.subSequence(0, cut)).append(dots)
+            tv.text = truncated
+            val tl = layout(truncated, tv, textWidth)
+            val n = tl.lineCount - 1
+            val fm = tv.paint.fontMetrics
+            val lineCentre = tv.paddingTop + tl.getLineBaseline(n) + (fm.ascent + fm.descent) / 2f
+            (pill.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                val top = (lineCentre - pill.measuredHeight / 2f).toInt().coerceAtLeast(0)
+                if (lp.topMargin != top) { lp.topMargin = top; pill.layoutParams = lp }
+            }
+            pill.visibility = View.VISIBLE
+            pill.setOnClickListener { openFull(item, spannable) }
+        }
+
+        /** The same full Thought view as Home, with my own DP / name and this card's actions. */
+        private fun openFull(item: Data, thought: CharSequence) {
+            val ctx = b.root.context
+            val me = com.app.hihlo.preferences.Preferences.getCustomModelPreference<com.app.hihlo.ui.signUpToHome.LoginResponse>(
+                ctx, com.app.hihlo.preferences.LOGIN_DATA)?.payload
+            fun label(t: String, sizeRes: Int) = android.widget.TextView(ctx).apply {
+                text = t
+                setTextColor(android.graphics.Color.WHITE)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ctx.resources.getDimension(sizeRes))
+            }
+            val name = label(me?.name?.takeIf { it.isNotBlank() } ?: me?.username.orEmpty(), R.dimen.post_header_name_text)
+            val time = label(dateLabel(item.created_at), R.dimen.post_header_sub_text).takeIf { it.text.isNotEmpty() }
+            fun copy(d: android.graphics.drawable.Drawable?) = d?.constantState?.newDrawable()?.mutate() ?: d
+            fun act(a: Action, v: View) {
+                val pos = bindingAdapterPosition
+                val cur = items.getOrNull(pos) ?: return
+                listener.onAction(cur, a, pos, v)
+            }
+            com.app.hihlo.ui.HomeNew.ThoughtFullView.show(ctx, com.app.hihlo.ui.HomeNew.ThoughtFullView.Source(
+                anchor = b.root,
+                avatar = null,
+                avatarUrl = me?.profileImage,
+                ring = androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.gredient_circle),
+                online = null,
+                name = name,
+                verified = false,
+                location = null,
+                time = time,
+                state = {
+                    com.app.hihlo.ui.HomeNew.ThoughtFullView.State(
+                        copy(b.ivLike.drawable), b.tvLikes.text, b.tvLikes.currentTextColor,
+                        androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_comment_thick_white),
+                        b.tvComments.text, b.btnComment.visibility,
+                        copy(b.ivRepost.drawable), b.tvReposts.text, b.tvReposts.currentTextColor,
+                        copy(b.ivGift.drawable),
+                    )
+                },
+                onLike = { act(Action.LIKE, b.btnLike) },
+                onComment = { act(Action.COMMENT, b.btnComment) },
+                onRepost = { act(Action.REPOST, b.btnRepost) },
+                onGift = { act(Action.GIFT, b.ivGift) },
+            ), thought) {
+                act(Action.DOUBLE_TAP_LIKE, b.likeAnim)
+            }
         }
     }
 
     companion object {
         private const val PAYLOAD_COUNTS = "counts"
-        private const val COLLAPSED_LINES = 5
+
+        private fun dp(ctx: android.content.Context, v: Float) =
+            android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
+
+        /** Same layout the TextView will make for [text] at [width]. */
+        private fun layout(text: CharSequence, tv: android.widget.TextView, width: Int): android.text.StaticLayout =
+            android.text.StaticLayout.Builder.obtain(text, 0, text.length, tv.paint, width)
+                .setLineSpacing(tv.lineSpacingExtra, tv.lineSpacingMultiplier)
+                .setIncludePad(tv.includeFontPadding)
+                .setBreakStrategy(tv.breakStrategy)
+                .setHyphenationFrequency(tv.hyphenationFrequency)
+                .setUseLineSpacingFromFallbacks(tv.isFallbackLineSpacing)
+                .build()
 
         /** "Today, 9:40 PM" / "Yesterday" / "12 Dec 2026" (Ajay screenshot), phone's time zone. */
         fun dateLabel(createdAt: String?): String {

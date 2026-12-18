@@ -162,6 +162,12 @@ class ImageVideoConverter1 : AppCompatActivity() {
         val grey = 0xFF1C1C1C.toInt()
         window.statusBarColor = grey
         window.navigationBarColor = grey
+        // Grey behind the phone's nav buttons on every phone (Ajay 2026-12-18).
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(grey))
+        // No system dark scrim over the grey behind 3-button navigation.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         findViewById<View>(R.id.mediaContainer).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {

@@ -2370,6 +2370,14 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.repostIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
         binding.savedIndicator.visibility = if (position == 3) View.VISIBLE else View.INVISIBLE
         binding.savedTab.alpha = if (position == 3) 1f else 0.6f
+        // Ajay 2026-12-18: like Posts / Clips, the selected Reposts / Saved icon turns the
+        // theme magenta (#B90A66); Saved is also filled. Unselected = white outline.
+        binding.repostTab.setImageResource(
+            if (position == 2) R.drawable.ic_profile_tab_repost_selected else R.drawable.ic_profile_tab_repost
+        )
+        binding.savedTab.setImageResource(
+            if (position == 3) R.drawable.ic_profile_tab_saved_selected else R.drawable.ic_profile_tab_saved
+        )
         when (position) {
             0 -> {
                 binding.openReel.setImageResource(R.drawable.reel_icon_unselected)

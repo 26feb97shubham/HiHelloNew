@@ -341,8 +341,8 @@ interface ApiService {
         @Part("postHeightSize") postHeightSize: RequestBody,
         @Part thumbnail: MultipartBody.Part,
         @Part media: List<MultipartBody.Part>,
-        /** "1" = comments turned off at upload. Null = part not sent (Retrofit skips it). */
-        @Part("isCommentOff") isCommentOff: RequestBody? = null,
+        /** Caption page switch: "1" = comments on, "0" = turned off (Ajay 2026-12-18). */
+        @Part("isCommentEnabled") isCommentEnabled: RequestBody? = null,
     ): CommonResponse
 
     @POST("add-post")
@@ -358,7 +358,7 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Part("assetType") assetType: RequestBody,
         @Part("caption") caption: RequestBody,
-        @Part("isCommentOff") isCommentOff: RequestBody? = null,
+        @Part("isCommentEnabled") isCommentEnabled: RequestBody? = null,
     ): CommonResponse
 
     @Multipart
@@ -369,7 +369,7 @@ interface ApiService {
         @Part("caption") caption: RequestBody,
         @Part thumbnail: MultipartBody.Part,
         @Part media: List<MultipartBody.Part>,
-        @Part("isCommentOff") isCommentOff: RequestBody? = null,
+        @Part("isCommentEnabled") isCommentEnabled: RequestBody? = null,
     ): CommonResponse
 
     @POST("post-reels")
@@ -608,6 +608,10 @@ interface ApiService {
 
     @GET("notification-read")
     suspend fun notificationRead(@Header("Authorization") token: String): CommonResponse
+
+    /** Deletes ALL of the user's notifications (Ajay 2026-12-18). No body, token only. */
+    @POST("notification-delete-all")
+    suspend fun notificationDeleteAll(@Header("Authorization") token: String): CommonResponse
 
     @POST("notification-delete")
     suspend fun notificationDelete(

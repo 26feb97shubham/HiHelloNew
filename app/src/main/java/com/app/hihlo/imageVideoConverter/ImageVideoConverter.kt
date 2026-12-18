@@ -287,6 +287,22 @@ class ImageVideoConverter : AppCompatActivity() {
                 bar.requestLayout()
             }
 
+            // Story + Clip (Ajay 2026-12-18): the grey page runs down behind the phone's nav
+            // buttons on every page, buttons still visible on it. A grey strip of the nav
+            // bar's height sits over everything there, so nothing black can show through.
+            findViewById<View>(R.id.bottomBarBackground)?.let { strip ->
+                val greyBottom = (isStory || isClipVideo) && navBarInset > 0
+                strip.isVisible = greyBottom
+                if (greyBottom) {
+                    strip.setBackgroundColor(STORY_PAGE_GREY)
+                    strip.elevation = 70f * resources.displayMetrics.uiDensity
+                    strip.outlineProvider = null // no shadow over the card
+                    if (strip.layoutParams.height != navBarInset) {
+                        strip.layoutParams = strip.layoutParams.apply { height = navBarInset }
+                    }
+                }
+            }
+
             // The trim bar sits in one row with Next (see placeTrimBar), so it follows
             // Next above the navigation bar. It used to get its own 92dp bottom margin
             // here, which landed after the first placeTrimBar() and pushed the bar out
@@ -332,7 +348,12 @@ class ImageVideoConverter : AppCompatActivity() {
         // around it (status bar strip above, the area under it behind the nav buttons) is
         // dark grey #1C1C1C, so the rounded card shows as a frame. Clip the same (Ajay's
         // Clip screenshots, same day). Post unchanged.
-        if (isStory || isClipVideo) findViewById<View>(R.id.rootLayout).setBackgroundColor(STORY_PAGE_GREY)
+        if (isStory || isClipVideo) {
+            findViewById<View>(R.id.rootLayout).setBackgroundColor(STORY_PAGE_GREY)
+            // Window too (Ajay 2026-12-18): grey behind the phone's nav buttons, never black.
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
+            window.navigationBarColor = STORY_PAGE_GREY
+        }
         setupRotationTooltip()
         setupRotationClose()
         if (isVideoMedia) {
@@ -2807,6 +2828,7 @@ class ImageVideoConverter : AppCompatActivity() {
         // Clip added 2026-12-17 with Ajay's "Add a new clip" screenshot).
         if (isStory || isClipVideo) {
             dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) dialog.window?.isNavigationBarContrastEnforced = false
             dialogView.setBackgroundColor(STORY_PAGE_GREY)
         }
         ViewCompat.setOnApplyWindowInsetsListener(dialogView) { v, insets ->
@@ -2942,7 +2964,10 @@ class ImageVideoConverter : AppCompatActivity() {
             tvDuration.visibility = View.VISIBLE
             // Story (Ajay 2026-12-17): no play icon on the preview, the pill shows only the
             // length (no video icon). A tap on the preview still plays / pauses it.
-            val showPlayIcon = !isStory
+            // Clip (Ajay 2026-12-18): no play icon and the video never plays here; only
+            // "Edit cover" works on the preview.
+            val noPlayback = isClipVideo
+            val showPlayIcon = !isStory && !noPlayback
             if (!showPlayIcon) tvDuration.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             btnPlay.visibility = if (showPlayIcon) View.VISIBLE else View.GONE
             btnPlay.setImageResource(R.drawable.ic_story_caption_play)
@@ -3007,8 +3032,12 @@ class ImageVideoConverter : AppCompatActivity() {
                     }
                 }
             }
-            btnPlay.setOnClickListener { toggle() }
-            previewCard.setOnClickListener {
+            if (noPlayback) {
+                btnPlay.setOnClickListener(null)
+                previewCard.setOnClickListener(null)
+                previewCard.isClickable = false
+            } else btnPlay.setOnClickListener { toggle() }
+            if (!noPlayback) previewCard.setOnClickListener {
                 if (!showPlayIcon) {
                     toggle()
                 } else if (btnPlay.visibility != View.VISIBLE) {
@@ -3367,7 +3396,7 @@ class ImageVideoConverter : AppCompatActivity() {
                                 val scaleFactor = currentDistance / initialDistance
                                 v.scaleX = initialScaleX * scaleFactor
                                 v.scaleY = initialScaleY * scaleFactor
-                                v.rotation = initialRotation + (currentAngle - initialAngle)
+                                v.rotation = com.app.hihlo.utils.RotationSnap.snap(initialRotation + (currentAngle - initialAngle))
                                 if (abs(currentAngle - initialAngle) > 0.5f) {
                                     showRotationTooltip(v.rotation)
                                 }
@@ -3507,7 +3536,7 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun showRotationTooltip(rotation: Float) {
-        val degree = "${rotation.toInt()}°"
+        val degree = com.app.hihlo.utils.RotationSnap.label(rotation)
         rotationTooltip.text = degree
         findViewById<View>(R.id.llRotationContainer)?.apply {
             visibility = View.VISIBLE
@@ -3519,7 +3548,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private fun hideRotationTooltip(rotation: Float) {
         val container = findViewById<View>(R.id.llRotationContainer)
-        if (rotation.toInt() == 0) {
+        if (com.app.hihlo.utils.RotationSnap.isStraight(rotation)) {
             container?.visibility = View.GONE
             rotationTooltip.visibility = View.GONE
             rotationClose.visibility = View.GONE

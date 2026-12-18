@@ -25,6 +25,10 @@ data class AddPostRequest(
     @SerializedName("visibility")
     var visibility: String? = null
 
+    /** 1 = comments on, 0 = turned off on the caption page (Ajay 2026-12-18). */
+    @SerializedName("isCommentEnabled")
+    var isCommentEnabled: Int? = null
+
     fun setAllThumbnailFields(url: String?) {
         this.thumbnail = url
     }

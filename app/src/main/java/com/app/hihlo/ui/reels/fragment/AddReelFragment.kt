@@ -456,6 +456,7 @@ class AddReelFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        (activity as? HomeActivity)?.setNavStripPageColor(null)
         photoAdapter?.releasePreview()
         postCaptionPage?.dismiss()
         postCaptionPage = null
@@ -2448,7 +2449,7 @@ class AddReelFragment : Fragment() {
                                 val newScale = (initialScaleX * scaleFactor).coerceIn(0.3f, 8f)
                                 v.scaleX = newScale
                                 v.scaleY = newScale
-                                v.rotation = initialRotation + (currentAngle - initialAngle)
+                                v.rotation = com.app.hihlo.utils.RotationSnap.snap(initialRotation + (currentAngle - initialAngle))
                                 // Follow the fingers' midpoint too, like Instagram.
                                 v.translationX = initialTranslationX + (rawMidX(event) - initialX)
                                 v.translationY = initialTranslationY + (rawMidY(event) - initialY)
@@ -2802,11 +2803,11 @@ class AddReelFragment : Fragment() {
                         }
                         pagerAdapter?.viewMap?.get(position)?.let { active ->
                             active.onRotationChanged = { degrees ->
-                                if (degrees.toInt() == 0) {
+                                if (com.app.hihlo.utils.RotationSnap.isStraight(degrees)) {
                                     angleIndicatorRow.visibility = android.view.View.INVISIBLE
                                     angleIndicatorRow.playSoundEffect(android.view.SoundEffectConstants.CLICK)
                                 } else {
-                                    tvAngle.text = "${degrees.toInt()}°"
+                                    tvAngle.text = com.app.hihlo.utils.RotationSnap.label(degrees)
                                     angleIndicatorRow.visibility = android.view.View.VISIBLE
                                 }
                             }
@@ -2858,11 +2859,11 @@ class AddReelFragment : Fragment() {
                     }
 
                     videoPlayerView.onRotationChanged = { degrees ->
-                        if (degrees.toInt() == 0) {
+                        if (com.app.hihlo.utils.RotationSnap.isStraight(degrees)) {
                             angleIndicatorRow.visibility = android.view.View.INVISIBLE
                             angleIndicatorRow.playSoundEffect(android.view.SoundEffectConstants.CLICK)
                         } else {
-                            tvAngle.text = "${degrees.toInt()}°"
+                            tvAngle.text = com.app.hihlo.utils.RotationSnap.label(degrees)
                             angleIndicatorRow.visibility = android.view.View.VISIBLE
                         }
                     }
@@ -2923,11 +2924,11 @@ class AddReelFragment : Fragment() {
 
                     // ─── Angle indicator wiring (single image) ───────────────────
                     selectedImageView.onRotationChanged = { degrees ->
-                        if (degrees.toInt() == 0) {
+                        if (com.app.hihlo.utils.RotationSnap.isStraight(degrees)) {
                             angleIndicatorRow.visibility = android.view.View.INVISIBLE
                             angleIndicatorRow.playSoundEffect(android.view.SoundEffectConstants.CLICK)
                         } else {
-                            tvAngle.text = "${degrees.toInt()}°"
+                            tvAngle.text = com.app.hihlo.utils.RotationSnap.label(degrees)
                             angleIndicatorRow.visibility = android.view.View.VISIBLE
                         }
                     }
@@ -3507,6 +3508,10 @@ class AddReelFragment : Fragment() {
         // Grey page + curved frame, like the Story / Clip upload pages (Ajay 2026-12-18,
         // replaces the 2026-12-12 square corners + thin line).
         b.root.setBackgroundColor(POST_PAGE_GREY)
+        // Ajay 2026-12-18: the grey runs down behind the phone's nav buttons too (it was
+        // the dark 70% strip there), buttons stay visible on it.
+        (activity as? HomeActivity)?.setNavStripPageColor(POST_PAGE_GREY)
+        activity?.window?.navigationBarColor = POST_PAGE_GREY
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(

@@ -289,9 +289,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                     RTVariable.notificationListGlobal.clear()
                     RTVariable.IS_NOTIFICATION_LOADED = false
                     updateEmptyState()
+                } else if (deleteAllRequested) {
+                    // Server said no: the list stays as it was.
+                    deleteAllRequested = false
+                    deleteAllFailed(it.data?.message)
                 }
                 ProcessDialog.dismissDialog(true)
             } else if (it.status == Status.ERROR) {
+                if (deleteAllRequested) deleteAllFailed(null)
                 deleteAllRequested = false
                 ProcessDialog.dismissDialog(true)
             }
@@ -521,6 +526,15 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             }
         }, 150)
     }
+    private fun deleteAllFailed(message: String?) {
+        if (!isAdded) return
+        android.widget.Toast.makeText(
+            requireContext(),
+            message?.takeIf { it.isNotBlank() } ?: "Couldn't delete notifications. Please try again.",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun deleteAll() {
         deleteAllRequested = true
         viewModel.hitDeleteNotificationDataApi(token)

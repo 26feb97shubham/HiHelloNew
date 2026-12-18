@@ -430,6 +430,9 @@ class AddReelFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        // The app resets the status bar to black whenever the activity resumes
+        // (e.g. back from the caption page): grey again on the Post editor.
+        if (postGreyStatusBar) activity?.window?.statusBarColor = POST_PAGE_GREY
         if (!inCaptionStep) photoAdapter?.resumePreview()
 
         // The caption page went away without its back step (e.g. closed by the system):
@@ -456,9 +459,16 @@ class AddReelFragment : Fragment() {
         }
     }
 
+    /** Post editor: the status bar strip is the page grey (restored to black on leave). */
+    private var postGreyStatusBar = false
+
     override fun onDestroyView() {
         super.onDestroyView()
         (activity as? HomeActivity)?.setNavStripPageColor(null)
+        if (postGreyStatusBar) {
+            postGreyStatusBar = false
+            activity?.window?.statusBarColor = android.graphics.Color.BLACK
+        }
         photoAdapter?.releasePreview()
         postCaptionPage?.dismiss()
         postCaptionPage = null
@@ -3514,6 +3524,9 @@ class AddReelFragment : Fragment() {
         // the dark 70% strip there), buttons stay visible on it.
         (activity as? HomeActivity)?.setNavStripPageColor(POST_PAGE_GREY)
         activity?.window?.navigationBarColor = POST_PAGE_GREY
+        // Ajay 2026-12-18: the status bar strip (battery, clock) grey too, like the page.
+        postGreyStatusBar = true
+        activity?.window?.statusBarColor = POST_PAGE_GREY
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(

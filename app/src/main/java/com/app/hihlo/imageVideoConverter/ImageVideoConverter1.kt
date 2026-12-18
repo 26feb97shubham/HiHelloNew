@@ -158,6 +158,12 @@ class ImageVideoConverter1 : AppCompatActivity() {
      * Grey page + full-width black 5:7 panel with a slight curve (Ajay's reference
      * screenshots 2026-12-18). The panel clips the video to its rounded corners.
      */
+    override fun onResume() {
+        super.onResume()
+        // The app sets every status bar to black on resume; keep the page grey here.
+        window.statusBarColor = 0xFF1C1C1C.toInt()
+    }
+
     private fun applyCardLook() {
         val grey = 0xFF1C1C1C.toInt()
         window.statusBarColor = grey

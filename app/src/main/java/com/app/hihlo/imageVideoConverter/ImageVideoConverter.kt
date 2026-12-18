@@ -2802,7 +2802,8 @@ class ImageVideoConverter : AppCompatActivity() {
         page.findViewById<CardView>(R.id.previewCard)?.radius = sdp(com.intuit.sdp.R.dimen._5sdp).toFloat()
         // Post (Ajay 2026-12-18) asked only for title, no pink border and grey page: its
         // duration pill and play button stay as they were.
-        if (isStory || isClipVideo) page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
+        // Post video too (Ajay 2026-12-18): the pill shows only the length, no video icon.
+        page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
             pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
             pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             pill.textSize = 14.5f
@@ -2910,7 +2911,8 @@ class ImageVideoConverter : AppCompatActivity() {
                     // when the phone has no room above Upload.
                     val d = resources.displayMetrics.uiDensity
                     val screenW = resources.displayMetrics.widthPixels
-                    val ring = 2 * (3 * d)
+                    // Grey pages have no pink ring: no room for it, the media fills the card.
+                    val ring = if (greyCaptionPage) 0f else 2 * (3 * d)
                     val areaW = screenW - 2 * (12 * d)
                     val zoneH = minOf(((areaW - ring) * 3f / 4f + ring).toInt(), freeH)
                     var h = zoneH.toFloat()
@@ -2961,7 +2963,8 @@ class ImageVideoConverter : AppCompatActivity() {
 
         // Video (reel): keep "Edit cover" from the old Video caption page.
         dialogView.findViewById<View>(R.id.btnEditCover)?.let { btnEditCover ->
-            if (isVideoUpload() && isVideoMedia) {
+            // Clip and Post video (Ajay 2026-12-18): only "Edit cover" on the preview.
+            if (isVideoMedia && !isStory) {
                 btnEditCover.visibility = View.VISIBLE
                 btnEditCover.setOnClickListener {
                     showEditCoverDialog { updated ->
@@ -2982,7 +2985,8 @@ class ImageVideoConverter : AppCompatActivity() {
             // length (no video icon). A tap on the preview still plays / pauses it.
             // Clip (Ajay 2026-12-18): no play icon and the video never plays here; only
             // "Edit cover" works on the preview.
-            val noPlayback = isClipVideo
+            // Post video (Ajay 2026-12-18): same as Clip, no play, only Edit cover.
+            val noPlayback = isClipVideo || isPostVideo
             val showPlayIcon = !isStory && !noPlayback
             if (!showPlayIcon) tvDuration.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             btnPlay.visibility = if (showPlayIcon) View.VISIBLE else View.GONE
@@ -4580,6 +4584,9 @@ class ImageVideoConverter : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The app sets every status bar to black on resume; Story / Clip pages keep the
+        // page grey behind the clock and battery (Ajay 2026-12-18).
+        if (isStory || isClipVideo) window.statusBarColor = STORY_PAGE_GREY
         player?.let {
             if (wasMutedBeforeBackground) {
                 it.volume = 0f

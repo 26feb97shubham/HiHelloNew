@@ -3570,7 +3570,7 @@ class AddReelFragment : Fragment() {
                 ?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val aspect = PostRatio.aspect(code)
             // Small grey gap on both sides so the curved corners show (Ajay 2026-12-18).
-            val side = resources.getDimensionPixelSize(R.dimen._6sdp)
+            val side = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
             val w = parentW - 2 * side
             val h = (w / aspect).toInt()
             val lp = binding.pagerContainer.layoutParams

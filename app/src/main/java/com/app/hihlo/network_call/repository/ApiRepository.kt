@@ -425,8 +425,10 @@ class ApiRepository {
 
     suspend fun notificationReadApi(token: String) = service.notificationRead(token)
 
+    /** One id = that notification; no id = all of them, via notification-delete-all. */
     suspend fun notificationDeleteApi(token: String, id: String? = null) =
-        service.notificationDelete(token, id)
+        if (id.isNullOrEmpty()) service.notificationDeleteAll(token)
+        else service.notificationDelete(token, id)
 
     suspend fun saveCallDetailsApi(token: String, request: SaveCallRequest) =
         service.saveCallDetails(token, request)

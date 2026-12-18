@@ -609,6 +609,10 @@ interface ApiService {
     @GET("notification-read")
     suspend fun notificationRead(@Header("Authorization") token: String): CommonResponse
 
+    /** Deletes ALL of the user's notifications (Ajay 2026-12-18). No body, token only. */
+    @POST("notification-delete-all")
+    suspend fun notificationDeleteAll(@Header("Authorization") token: String): CommonResponse
+
     @POST("notification-delete")
     suspend fun notificationDelete(
         @Header("Authorization") token: String,

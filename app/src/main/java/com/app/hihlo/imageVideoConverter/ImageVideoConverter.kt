@@ -99,6 +99,9 @@ class ImageVideoConverter : AppCompatActivity() {
     companion object {
         /** Gap between the trimmer and Next under it (dp). */
         private const val TRIM_ABOVE_NEXT_DP = 18
+        /** Story/Clip edit page: card -> Next and Next -> nav bar (the button has ~6dp inset each side). */
+        private const val EDIT_NEXT_GAP_DP = 4
+        private const val EDIT_NEXT_BOTTOM_DP = 4
         /** Story pages: grey around the black 9:16 card (Ajay screenshot 2026-12-17). */
         private val STORY_PAGE_GREY = 0xFF1C1C1C.toInt()
         /** Tag on sticker overlays (emoji with no background). */
@@ -663,7 +666,8 @@ class ImageVideoConverter : AppCompatActivity() {
                 ivBack.setPadding(pBack, pBack, pBack, pBack)
                 ivBack.setImageResource(R.drawable.ic_story_back_arrow)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
-                findViewById<View>(R.id.clipMusicPill)?.isVisible = isClipVideo
+                // Add audio pill above the card on Story too (Ajay 2026-12-18), same as Clip.
+                findViewById<View>(R.id.clipMusicPill)?.isVisible = isClipVideo || isStory
                 if (isClipVideo) styleClipBack()
                 showPlayPauseButton()
                 if (isVideoMedia) {
@@ -724,7 +728,10 @@ class ImageVideoConverter : AppCompatActivity() {
         btnNext.bringToFront()
         btnNextVideo.bringToFront()
         btnNextEdit.bringToFront()
-        if (isStory) placeStoryTopRow()
+        if ((isStory || isClipVideo) && step == MediaStep.TEXT_OVERLAY) {
+            matchStoryViewerCardPosition()
+            placeEditTopRow()
+        } else if (isStory) placeStoryTopRow()
         ivBack.bringToFront()
         bringEditingControlsToFront()
         showPlayPauseButton()
@@ -1490,7 +1497,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 addTextOverlay("🎵 $musicName", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
                 // Clip (Ajay 2026-12-16): the right-side tools work exactly as before; the
                 // top "Add audio" pill also shows the picked song's name.
-                if (isClipVideo) {
+                if (isClipVideo || isStory) {
                     findViewById<TextView>(R.id.tvClipMusicPillName)?.apply {
                         text = musicName
                         isSelected = true
@@ -1871,12 +1878,29 @@ class ImageVideoConverter : AppCompatActivity() {
         val f = com.app.hihlo.utils.StoryCardLayout.compute(
             root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.uiDensity
         )
-        // Clip (Ajay screenshots 2026-12-17): the card sits a little lower, right under the
-        // Back / Add audio row, which stays on the grey above it. Never lower than the nav bar.
-        val top = if (isClipVideo) {
-            val row = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
-            maxOf(f.top, minOf(storyStatusBarInset + row, root.height - storyNavBarInset - f.height))
-        } else f.top
+        // Story + Clip edit page (Ajay 2026-12-18: "add audio button frame ke upar, next button
+        // humesha frame ke niche, kuch bhi overlap na ho"): top to bottom on the grey page =
+        // Back / Add audio row, the 9:16 card right under it, then Next under the card, then
+        // the nav bar. All from this phone's real size. The card is full screen width
+        // whenever that fits; on a phone too short for it the card keeps exactly 9:16 and
+        // gets a little smaller (centred), so the row and Next never sit on it.
+        val editRowBottom = storyStatusBarInset + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
+        val editW: Int
+        val editH: Int
+        run {
+            val d = resources.displayMetrics.uiDensity
+            val nextH = editNextButton()?.height?.takeIf { it > 0 } ?: Math.round(48 * d)
+            val room = root.height - storyNavBarInset - editRowBottom -
+                Math.round(EDIT_NEXT_GAP_DP * d) - nextH - Math.round(EDIT_NEXT_BOTTOM_DP * d)
+            if (room in 1 until f.height) {
+                editH = room
+                editW = Math.round(room * 9f / 16f).coerceAtMost(f.width)
+            } else {
+                editH = f.height
+                editW = f.width
+            }
+        }
+        val top = editRowBottom
         // Trim page = the Post trim page (Ajay 2026-12-18: "trim page teeno me same", and
         // "trimmer humesha frame ke niche, koi bhi device"): full-width 5:7 box starting under
         // the X row, the whole trimmer below it, then Next. On a phone too short for 5:7 the
@@ -1900,14 +1924,15 @@ class ImageVideoConverter : AppCompatActivity() {
             val below = Math.round(8 * d) + trimH +
                 resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp) + nextH + Math.round(10 * d)
             minOf(Math.round(f.width * 7f / 5f), root.height - storyNavBarInset - cardTop - below).coerceAtLeast(1)
-        } else f.height
+        } else editH
+        val w = if (onTrim) f.width else editW
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.width == f.width && lp.height == h && lp.topMargin == cardTop &&
+            if (lp.width == w && lp.height == h && lp.topMargin == cardTop &&
                 lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID &&
                 lp.bottomToTop == ConstraintLayout.LayoutParams.UNSET
             ) return
             lp.dimensionRatio = null
-            lp.width = f.width
+            lp.width = w
             lp.height = h
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
             lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
@@ -1943,6 +1968,73 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
         }
         btnNextEdit.layoutParams = lp
+    }
+
+    /** The Next button of the edit page: btnNextEdit for a video, btnNext for a photo. */
+    private fun editNextButton(): View? = when {
+        isVideoMedia && ::btnNextEdit.isInitialized -> btnNextEdit
+        !isVideoMedia && ::btnNext.isInitialized -> btnNext
+        else -> null
+    }
+
+    /**
+     * Story + Clip edit page (Ajay 2026-12-18): Next ALWAYS right under the card, never on
+     * it, on every phone (the card is sized so it fits, see matchStoryViewerCardPosition).
+     */
+    private fun placeNextUnderCard() {
+        val next = editNextButton() ?: return
+        val lp = next.layoutParams as? ConstraintLayout.LayoutParams ?: return
+        val unset = ConstraintLayout.LayoutParams.UNSET
+        val m = Math.round(EDIT_NEXT_GAP_DP * resources.displayMetrics.uiDensity)
+        if (lp.topToBottom == R.id.mediaContainer && lp.bottomToBottom == unset && lp.topMargin == m) return
+        lp.bottomToBottom = unset
+        lp.bottomToTop = unset
+        lp.topToBottom = R.id.mediaContainer
+        lp.topMargin = m
+        next.layoutParams = lp
+    }
+
+    /**
+     * Story + Clip edit page (Ajay 2026-12-18): Back left and the Add audio pill in the
+     * middle, both in the top row on the grey ABOVE the card; the Text, Stickers, Music...
+     * rail starts under that row (top right of the card). Same on Story and Clip.
+     */
+    private fun placeEditTopRow() {
+        val d = resources.displayMetrics.uiDensity
+        (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            val unset = ConstraintLayout.LayoutParams.UNSET
+            val ms = (6 * d).toInt()
+            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == R.id.topActionBarBg &&
+                lp.topMargin == 0 && lp.marginStart == ms
+            ) return@let
+            lp.topToTop = R.id.topActionBarBg
+            lp.topToBottom = unset
+            lp.bottomToBottom = R.id.topActionBarBg
+            lp.topMargin = 0
+            lp.marginStart = ms
+            ivBack.layoutParams = lp
+        }
+        (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            val m = (4 * d).toInt()
+            if (lp.topToBottom == R.id.topActionBarBg && lp.topMargin == m &&
+                lp.endToEnd == R.id.mediaContainer
+            ) return@let
+            // Right edge of the card (same as the screen edge when the card is full width).
+            lp.endToEnd = R.id.mediaContainer
+            lp.topToTop = ConstraintLayout.LayoutParams.UNSET
+            lp.topToBottom = R.id.topActionBarBg
+            lp.topMargin = m
+            llTopTools.layoutParams = lp
+        }
+        findViewById<View>(R.id.clipMusicPill)?.let { pill ->
+            pill.isVisible = true
+            pill.setOnClickListener { toolMusic.performClick() }
+            pill.bringToFront()
+        }
+        placeNextUnderCard()
+        // Mute inside the card, bottom right (like the trim page), so it can never reach
+        // the rail or Next on a short phone.
+        if (isVideoMedia) placeMuteAboveTrimmer(true)
     }
 
     /** Story/Clip trim: the mute button sits inside the card, at its bottom-right. */

@@ -49,23 +49,24 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/ivBack" />
 
-    <!-- Video area: black 5:7 card with a slight curve on the grey page, like the
-         Story / Clip trim page (Ajay 2026-12-18). It sits between the close row and
-         the trimmer and takes the biggest 5:7 size that fits, so it works on every
-         screen size. The whole video shows inside it (fit, nothing cut). -->
+    <!-- Video area: black 9:16 card with a slight curve on the grey page, like the
+         Story / Clip trim page (Ajay 2026-12-18 marked screenshot). It fills the area
+         from under the close button down to the trimmer's strip, so the Total /
+         Selected / Max row and the time bubbles sit on the bottom of the card. It takes
+         the biggest 9:16 size that fits, so it works on every screen size. The whole
+         video shows inside it, whatever its ratio (fit, nothing cut). -->
     <FrameLayout
         android:id="@+id/mediaContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_12sdp"
-        android:layout_marginBottom="@dimen/_12sdp"
         android:background="@drawable/bg_story_frame"
-        app:layout_constraintDimensionRatio="5:7"
+        app:layout_constraintDimensionRatio="9:16"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ivBack"
-        app:layout_constraintBottom_toTopOf="@id/videoTrimmerView">
+        app:layout_constraintBottom_toTopOf="@id/trimStripTop">
 
         <View
             android:id="@+id/bgView"
@@ -105,14 +106,14 @@
         android:layout_width="@dimen/_34sdp"
         android:layout_height="@dimen/_34sdp"
         android:layout_marginEnd="@dimen/_9sdp"
-        android:layout_marginBottom="@dimen/_9sdp"
+        android:layout_marginTop="@dimen/_9sdp"
         android:elevation="@dimen/_19sdp"
         android:background="@drawable/circle_background"
         android:contentDescription="Mute/Unmute"
         android:padding="@dimen/_8sdp"
         android:src="@drawable/volume_mute"
         android:visibility="visible"
-        app:layout_constraintBottom_toBottomOf="@id/mediaContainer"
+        app:layout_constraintTop_toTopOf="@id/mediaContainer"
         app:layout_constraintEnd_toEndOf="@id/mediaContainer" />
 
     <!-- Trim time -->
@@ -142,6 +143,15 @@
         android:elevation="@dimen/_19sdp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Top of the trimmer's picture strip; ImageVideoConverter1 sets its top margin
+         from VideoTrimmerView's own sizes. The 9:16 card ends here. -->
+    <Space
+        android:id="@+id/trimStripTop"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/videoTrimmerView" />
 
     <!-- Next -->
     <com.google.android.material.button.MaterialButton

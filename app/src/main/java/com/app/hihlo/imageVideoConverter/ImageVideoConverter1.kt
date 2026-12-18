@@ -155,8 +155,10 @@ class ImageVideoConverter1 : AppCompatActivity() {
     }
 
     /**
-     * Grey page + black 5:7 card with a slight curve, like the Story / Clip trim page
-     * (Ajay 2026-12-18). The card clips the video to its rounded corners.
+     * Grey page + black 9:16 card with a slight curve, like the Story / Clip trim page
+     * (Ajay 2026-12-18). The card clips the video to its rounded corners and ends just
+     * above the trimmer's picture strip, so the Total / Selected / Max row and the time
+     * bubbles sit on its bottom.
      */
     private fun applyCardLook() {
         val grey = 0xFF1C1C1C.toInt()
@@ -173,6 +175,11 @@ class ImageVideoConverter1 : AppCompatActivity() {
             }
             clipToOutline = true
         }
+        val guide = findViewById<View>(R.id.trimStripTop)
+        val gap = 8f * resources.displayMetrics.uiDensity
+        (guide.layoutParams as android.view.ViewGroup.MarginLayoutParams).topMargin =
+            (videoTrimmerView.stripFrameTop - gap).toInt().coerceAtLeast(0)
+        guide.requestLayout()
     }
 
     private fun showTrimUI() {

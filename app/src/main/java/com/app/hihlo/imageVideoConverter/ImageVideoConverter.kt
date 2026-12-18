@@ -3070,7 +3070,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
         fun openEditor(action: StoryCaptionEditor.StartAction) {
             if (storyCaptionEditor?.isShowing == true) return
-            storyCaptionEditor = StoryCaptionEditor.open(this, tvTitle.text.toString(), storyCaptionText, action) { text ->
+            storyCaptionEditor = StoryCaptionEditor.open(this, tvTitle.text.toString(), storyCaptionText, action, greyPage = greyCaptionPage) { text ->
                 storyCaptionText = text
                 headlineCaption = text
                 renderCaption()

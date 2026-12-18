@@ -102,7 +102,7 @@ class PostCaptionPage private constructor(
 
         fun openEditor(action: StoryCaptionEditor.StartAction) {
             if (editor?.isShowing == true) return
-            editor = StoryCaptionEditor.open(activity, "New Post", caption, action) { text ->
+            editor = StoryCaptionEditor.open(activity, "Add a new post", caption, action, greyPage = true) { text ->
                 caption = text
                 renderCaption()
             }

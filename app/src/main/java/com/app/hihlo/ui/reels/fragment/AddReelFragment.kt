@@ -231,12 +231,12 @@ class AddReelFragment : Fragment() {
         binding.caption.setOnClickListener {
             if (!inCaptionStep) return@setOnClickListener
             val title = when (UserPreference.selectedMediaToUpload) {
-                "reel", "video" -> "New Clip"
-                "status" -> "New Story"
-                else -> "New Post"
+                "reel", "video" -> "Add a new clip"
+                "status" -> "Add a new story"
+                else -> "Add a new post"
             }
             com.app.hihlo.imageVideoConverter.StoryCaptionEditor.open(
-                requireActivity(), title, binding.caption.text?.toString().orEmpty()
+                requireActivity(), title, binding.caption.text?.toString().orEmpty(), greyPage = true
             ) { text ->
                 if (isAdded && view != null) binding.caption.setText(text)
             }

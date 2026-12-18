@@ -55,8 +55,8 @@
          curve, like the Story / Clip card. ImageVideoConverter1.placeCard() sets its
          size: full width x (width * 16 / 9), just under the status bar. The close
          button, the Total / Selected / Max row, the trimmer and Next float over it.
-         Only when a phone is too short for a full-width 9:16 card does it get a little
-         narrower (still 9:16, centred). The whole video shows inside (fit, nothing cut). -->
+         Full width on EVERY phone; on a phone too short for full-width 9:16 the card
+         ends at the usable screen. The whole video shows inside (fit, nothing cut). -->
     <FrameLayout
         android:id="@+id/mediaContainer"
         android:layout_width="match_parent"

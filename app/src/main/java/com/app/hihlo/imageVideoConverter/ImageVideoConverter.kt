@@ -353,6 +353,9 @@ class ImageVideoConverter : AppCompatActivity() {
             // Window too (Ajay 2026-12-18): grey behind the phone's nav buttons, never black.
             window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
             window.navigationBarColor = STORY_PAGE_GREY
+            // The app-wide 70% black strip over the nav buttons sits above the page; make it
+            // the page grey so no dark band shows on any phone (Ajay 2026-12-18).
+            com.app.hihlo.utils.NavBarGlass.setPageColor(this, STORY_PAGE_GREY)
         }
         setupRotationTooltip()
         setupRotationClose()

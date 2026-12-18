@@ -641,6 +641,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 // A Clip was trimmed on page 1 (Ajay 2026-12-16), so it has no trim bar here.
                 val trimHere = isVideoMedia && !isStory && !isPostVideo && !isClipVideo
                 placeMuteAboveTrimmer(false) // back to its usual spot after the trim page
+                placeNextUnderTrimmer(false)
                 // Post video: this is the ratio page (chips under the card).
                 findViewById<View>(R.id.postRatioRow)?.isVisible = isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
@@ -1876,22 +1877,32 @@ class ImageVideoConverter : AppCompatActivity() {
             val row = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
             maxOf(f.top, minOf(storyStatusBarInset + row, root.height - storyNavBarInset - f.height))
         } else f.top
-        // Trim page (Ajay 2026-12-18: "trimmer humesha frame ke niche, koi bhi device"): the
-        // card keeps the full width and ends a small gap above the trimmer, which sits above
-        // Next. All from this phone's real height, so card, trimmer and Next never overlap.
-        // The whole video shows in it (trim step uses scale 1 = fit). Step 2 is 9:16 again.
-        val h = if (currentStep == MediaStep.TRIM && isVideoMedia) {
+        // Trim page = the Post trim page (Ajay 2026-12-18: "trim page teeno me same", and
+        // "trimmer humesha frame ke niche, koi bhi device"): full-width 5:7 box starting under
+        // the X row, the whole trimmer below it, then Next. On a phone too short for 5:7 the
+        // box keeps the full width and gets shorter, so box, trimmer and Next never overlap.
+        // All from this phone's real size. Whole video in it (trim step: scale 1 = fit).
+        // The edit step goes back to the 9:16 card.
+        val onTrim = currentStep == MediaStep.TRIM && isVideoMedia
+        val cardTop = if (onTrim) {
+            val drop = Math.round(resources.displayMetrics.heightPixels * 0.01f)
+            storyStatusBarInset + drop + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) +
+                Math.round(6 * resources.displayMetrics.uiDensity)
+        } else top
+        val h = if (onTrim) {
             val d = resources.displayMetrics.uiDensity
             val nextH = (if (::btnNextEdit.isInitialized) btnNextEdit.height else 0)
                 .takeIf { it > 0 } ?: Math.round(48 * d)
             val trimH = videoTrimmerView.layoutParams?.height?.takeIf { it > 0 }
                 ?: resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._103sdp)
-            val trimTop = root.height - (dpToPx(48) + storyNavBarInset) - nextH -
-                Math.round(TRIM_ABOVE_NEXT_DP * d) - trimH
-            minOf(f.height, trimTop - Math.round(8 * d) - top).coerceAtLeast(1)
+            // Stacked under the box exactly like the Post trim page: 8dp, trimmer, 10sdp, Next,
+            // 10dp, nav bar.
+            val below = Math.round(8 * d) + trimH +
+                resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp) + nextH + Math.round(10 * d)
+            minOf(Math.round(f.width * 7f / 5f), root.height - storyNavBarInset - cardTop - below).coerceAtLeast(1)
         } else f.height
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.width == f.width && lp.height == h && lp.topMargin == top &&
+            if (lp.width == f.width && lp.height == h && lp.topMargin == cardTop &&
                 lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID &&
                 lp.bottomToTop == ConstraintLayout.LayoutParams.UNSET
             ) return
@@ -1901,9 +1912,9 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
             lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
-            // Top only: the trimmer can sit inside the card's bottom (no circular chain).
+            // Top only (no chain to the trimmer below it).
             lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
-            lp.topMargin = top
+            lp.topMargin = cardTop
             lp.bottomMargin = 0
             mediaContainer.layoutParams = lp
         }
@@ -1915,6 +1926,25 @@ class ImageVideoConverter : AppCompatActivity() {
      * the design. It is anchored to Next, which already sits above the
      * navigation bar, so it is on screen from the first open.
      */
+    /** Story/Clip trim: Next right under the trimmer (like Post); otherwise at the bottom. */
+    private fun placeNextUnderTrimmer(under: Boolean) {
+        if (!::btnNextEdit.isInitialized) return
+        val lp = btnNextEdit.layoutParams as? ConstraintLayout.LayoutParams ?: return
+        val unset = ConstraintLayout.LayoutParams.UNSET
+        if (under) {
+            if (lp.topToBottom == R.id.videoTrimmerView && lp.bottomToBottom == unset) return
+            lp.bottomToBottom = unset
+            lp.topToBottom = R.id.videoTrimmerView
+            lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
+        } else {
+            if (lp.topToBottom == unset && lp.bottomToBottom == ConstraintLayout.LayoutParams.PARENT_ID) return
+            lp.topToBottom = unset
+            lp.topMargin = 0
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        }
+        btnNextEdit.layoutParams = lp
+    }
+
     /** Story/Clip trim: the mute button sits inside the card, at its bottom-right. */
     private fun placeMuteAboveTrimmer(inCard: Boolean) {
         val mute = findViewById<View>(R.id.btnMuteUnmute) ?: return
@@ -1943,13 +1973,27 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.endToStart = unset
             lp.topToTop = unset
             lp.topToBottom = unset
-            // Above Next. On the Story / Clip trim page the card ends above the trimmer
-            // (see matchStoryViewerCardPosition), so the trimmer is always below the frame.
-            lp.bottomToBottom = unset
-            lp.bottomToTop = R.id.btnNextEdit
-            lp.bottomMargin = TRIM_ABOVE_NEXT_DP.let { (it * d).toInt() }
+            val stacked = (isStory || isClipVideo) && currentStep == MediaStep.TRIM
+            if (stacked) {
+                // Same as the Post trim page: box, then the whole trimmer 8dp under it, then
+                // Next 10sdp under the trimmer (right), on every phone.
+                val m = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp)
+                lp.marginStart = m
+                lp.marginEnd = m
+                lp.bottomToBottom = unset
+                lp.bottomToTop = unset
+                lp.bottomMargin = 0
+                lp.topToBottom = R.id.mediaContainer
+                lp.topMargin = (8 * d).toInt()
+            } else {
+                lp.topMargin = 0
+                lp.bottomToBottom = unset
+                lp.bottomToTop = R.id.btnNextEdit
+                lp.bottomMargin = TRIM_ABOVE_NEXT_DP.let { (it * d).toInt() }
+            }
             videoTrimmerView.layoutParams = lp
-            placeMuteAboveTrimmer((isStory || isClipVideo) && currentStep == MediaStep.TRIM)
+            placeNextUnderTrimmer(stacked)
+            placeMuteAboveTrimmer(stacked)
         }
     }
 

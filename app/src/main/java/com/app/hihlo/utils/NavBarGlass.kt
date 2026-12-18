@@ -31,6 +31,25 @@ object NavBarGlass {
 
     private const val TAG_KEY = "hihlo_nav_bar_glass"
 
+    /**
+     * A page whose own colour must run down behind the phone's nav buttons (upload pages:
+     * grey #1C1C1C, Ajay 2026-12-18) sets it here; the strip is then that solid colour
+     * instead of the 70% black glass. Pass null to go back to the glass.
+     *
+     * Why this is needed: the glass strip (elevation 100) is laid over every activity, so a
+     * grey page still showed a near-black band (70% black over grey) at the bottom on
+     * gesture and 3-button navigation alike, whatever colour the page itself drew there.
+     */
+    fun setPageColor(activity: Activity, color: Int?) {
+        val decor = activity.window?.decorView as? ViewGroup ?: return
+        decor.setTag(R.id.nav_bar_page_color, color)
+        apply(activity)
+    }
+
+    private fun stripColor(activity: Activity, decor: ViewGroup): Int =
+        (decor.getTag(R.id.nav_bar_page_color) as? Int)
+            ?: ContextCompat.getColor(activity, R.color.nav_bar_glass)
+
     fun apply(activity: Activity) {
         val window = activity.window ?: return
         // The system must not paint its own bar colour / contrast scrim under ours,
@@ -47,7 +66,6 @@ object NavBarGlass {
         if (strip == null) {
             strip = View(activity).apply {
                 tag = TAG_KEY
-                setBackgroundColor(ContextCompat.getColor(activity, R.color.nav_bar_glass))
                 isClickable = false
                 isFocusable = false
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -64,6 +82,7 @@ object NavBarGlass {
         } else {
             strip.bringToFront()
         }
+        strip.setBackgroundColor(stripColor(activity, decor))
         sync(decor, strip)
     }
 

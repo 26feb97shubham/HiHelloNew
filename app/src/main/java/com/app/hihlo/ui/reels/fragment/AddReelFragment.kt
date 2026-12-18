@@ -187,7 +187,9 @@ class AddReelFragment : Fragment() {
             val imeInset = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
 
             (binding.headerLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = statusBarInset.coerceAtLeast(dpToPx(16))
+                // Ajay 2026-12-18: the Back / Add audio row sat right against the status bar;
+                // a small gap below it now (same on every phone, colours unchanged).
+                lp.topMargin = (statusBarInset + dpToPx(8)).coerceAtLeast(dpToPx(16))
                 binding.headerLayout.layoutParams = lp
             }
 
@@ -229,12 +231,12 @@ class AddReelFragment : Fragment() {
         binding.caption.setOnClickListener {
             if (!inCaptionStep) return@setOnClickListener
             val title = when (UserPreference.selectedMediaToUpload) {
-                "reel", "video" -> "New Clip"
-                "status" -> "New Story"
-                else -> "New Post"
+                "reel", "video" -> "Add a new clip"
+                "status" -> "Add a new story"
+                else -> "Add a new post"
             }
             com.app.hihlo.imageVideoConverter.StoryCaptionEditor.open(
-                requireActivity(), title, binding.caption.text?.toString().orEmpty()
+                requireActivity(), title, binding.caption.text?.toString().orEmpty(), greyPage = true
             ) { text ->
                 if (isAdded && view != null) binding.caption.setText(text)
             }

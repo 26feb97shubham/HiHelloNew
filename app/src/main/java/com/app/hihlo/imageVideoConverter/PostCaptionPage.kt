@@ -78,11 +78,19 @@ class PostCaptionPage private constructor(
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
+            // Grey page like the Story caption page (Ajay 2026-12-18), down behind the
+            // phone's nav buttons too.
+            statusBarColor = PAGE_GREY
+            navigationBarColor = PAGE_GREY
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(PAGE_GREY))
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                isNavigationBarContrastEnforced = false
+            }
             setDimAmount(0f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
+        view.setBackgroundColor(PAGE_GREY)
+        styleTitle()
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0, bars.top, 0, bars.bottom)
@@ -94,7 +102,7 @@ class PostCaptionPage private constructor(
 
         fun openEditor(action: StoryCaptionEditor.StartAction) {
             if (editor?.isShowing == true) return
-            editor = StoryCaptionEditor.open(activity, "New Post", caption, action) { text ->
+            editor = StoryCaptionEditor.open(activity, "Add a new post", caption, action, greyPage = true) { text ->
                 caption = text
                 renderCaption()
             }
@@ -118,6 +126,20 @@ class PostCaptionPage private constructor(
             stopPlayback()
             setUploading(true)
             onUpload(caption)
+        }
+    }
+
+    /** Post icon + "Add a new post", like the Story / Clip caption titles (Ajay 2026-12-18). */
+    private fun styleTitle() {
+        val title = view.findViewById<TextView>(R.id.tvTitle) ?: return
+        title.text = "Add a new post"
+        val res = activity.resources
+        androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.ic_upload_menu_post)?.mutate()?.let { icon ->
+            val size = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp)
+            icon.setBounds(0, 0, size, size)
+            title.setCompoundDrawablesRelative(icon, null, null, null)
+            title.compoundDrawablePadding = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._7sdp)
+            title.gravity = Gravity.CENTER_VERTICAL
         }
     }
 
@@ -340,7 +362,12 @@ class PostCaptionPage private constructor(
         override fun getItemCount() = items.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            MediaHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_post_caption_media, parent, false))
+            MediaHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_post_caption_media, parent, false).also { v ->
+                // No pink ring, small rounded black card like the Story caption page (Ajay 2026-12-18).
+                v.findViewById<View>(R.id.mediaBorder)?.apply { background = null; setPadding(0, 0, 0, 0) }
+                v.findViewById<androidx.cardview.widget.CardView>(R.id.mediaCard)?.radius =
+                    v.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp).toFloat()
+            })
 
         override fun onBindViewHolder(holder: MediaHolder, position: Int) {
             val item = items[position]
@@ -526,6 +553,8 @@ class PostCaptionPage private constructor(
     }
 
     companion object {
+        private val PAGE_GREY = 0xFF1C1C1C.toInt()
+
         fun show(
             activity: Activity,
             items: List<Item>,

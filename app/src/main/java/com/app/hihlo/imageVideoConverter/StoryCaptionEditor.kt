@@ -29,6 +29,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 object StoryCaptionEditor {
 
     const val MAX_CAPTION_LENGTH = 500
+    private val PAGE_GREY = 0xFF1C1C1C.toInt()
 
     /** What to do right after the editor opens (from the caption page's tool buttons). */
     enum class StartAction { NONE, EMOJI, MENTION, HASHTAG }
@@ -49,6 +50,8 @@ object StoryCaptionEditor {
          * puts the text back in the box; the check then ONLY hides the keyboard.
          */
         submitLabel: String? = null,
+        /** Upload caption writer (Post / Clip / Story, Ajay 2026-12-18): grey page like the caption page. */
+        greyPage: Boolean = false,
         onDone: (String) -> Unit
     ): Dialog {
         val view = LayoutInflater.from(activity).inflate(R.layout.pop_up_story_caption_editor, null)
@@ -58,8 +61,13 @@ object StoryCaptionEditor {
             setBackgroundDrawableResource(android.R.color.black)
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-            statusBarColor = Color.BLACK
-            navigationBarColor = Color.BLACK
+            val pageColor = if (greyPage) PAGE_GREY else Color.BLACK
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(pageColor))
+            statusBarColor = pageColor
+            navigationBarColor = pageColor
+            if (greyPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                isNavigationBarContrastEnforced = false
+            }
             setDimAmount(0f)
             setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
@@ -71,6 +79,10 @@ object StoryCaptionEditor {
         val tvCount = view.findViewById<TextView>(R.id.tvCaptionCount)
         val etCaption = view.findViewById<EditText>(R.id.etCaption)
         val root = view.findViewById<View>(R.id.editorRoot)
+        if (greyPage) {
+            root.setBackgroundColor(PAGE_GREY)
+            view.setBackgroundColor(PAGE_GREY)
+        }
 
         tvTitle.text = title
         label?.let { view.findViewById<TextView>(R.id.tvCaptionLabel).text = it }

@@ -333,9 +333,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         binding.tvPickerTitle.text = when {
             coverMode -> "Cover photo"
             addingToPost -> "Add to post"
-            pickerMode == MODE_STATUS -> "New Story"
-            pickerMode == MODE_REEL -> "New Video"
-            else -> "New Post"
+            // Picker title names what is being added (Ajay 2026-12-18).
+            pickerMode == MODE_STATUS -> "Add a new story"
+            pickerMode == MODE_REEL -> "Add a new clip"
+            else -> "Add a new post"
         }
         // Story and Video pick one item, like before.
         binding.btnSelectMulti.isVisible = isPostMode && !coverMode

@@ -168,6 +168,9 @@ class ImageVideoConverter1 : AppCompatActivity() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        // The app-wide 70% black strip over the nav buttons turned this band near-black
+        // (Ajay's screenshot 2026-12-18): make it the page grey instead.
+        com.app.hihlo.utils.NavBarGlass.setPageColor(this, grey)
         findViewById<View>(R.id.mediaContainer).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {

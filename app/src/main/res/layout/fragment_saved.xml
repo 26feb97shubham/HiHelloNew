@@ -25,22 +25,25 @@
         tools:context=".ui.profile.saved.SavedFragment">
 
         <!-- Header: hidden when this page sits inside the profile Reposts / Saved tab. -->
+        <!-- Top bar (Ajay 2026-12-18): when the list scrolls up a little, the title row folds
+             away and the back button sits at the start of the chip row (SavedFragment
+             setCollapse); scrolling back down brings the title row back. The back button is
+             one view over both rows, so it never jumps. -->
+        <FrameLayout
+            android:id="@+id/topBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
         <FrameLayout
             android:id="@+id/headerRow"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_25sdp"
             android:layout_marginTop="@dimen/_8sdp">
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivBack"
-                android:layout_width="@dimen/_25sdp"
-                android:layout_height="@dimen/_25sdp"
-                android:layout_marginStart="@dimen/_11sdp"
-                android:background="@drawable/bg_wallet_round_button"
-                android:contentDescription="Back"
-                android:padding="@dimen/_4sdp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_story_back_arrow" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvTitle"
@@ -110,6 +113,22 @@
                     android:text="Thoughts" />
             </LinearLayout>
         </HorizontalScrollView>
+
+        </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="@dimen/_11sdp"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:background="@drawable/bg_wallet_round_button"
+                android:contentDescription="Back"
+                android:padding="@dimen/_4sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_story_back_arrow" />
+        </FrameLayout>
 
         <!-- NestedSwipeHost: inside the profile tabs, a swipe past the first / last chip goes
              on to the profile's own tab (Clips / Saved); harmless on the Settings page. -->

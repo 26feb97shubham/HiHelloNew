@@ -174,6 +174,7 @@ class SavedFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         if (embedded) {
             binding.headerRow.visibility = View.GONE
+            binding.ivBack.visibility = View.GONE
             (binding.chipsScroll.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
                 binding.chipsScroll.layoutParams = lp
@@ -183,6 +184,7 @@ class SavedFragment : Fragment() {
         }
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         if (repostsPage) binding.tvTitle.text = "Reposts"
+        setUpTitleIcons()
         if (savedInstanceState == null && arguments?.containsKey(ARG_START_ID) == true) {
             startId = arguments?.getInt(ARG_START_ID)
             startClip = arguments?.getBoolean(ARG_START_CLIP) == true
@@ -198,6 +200,8 @@ class SavedFragment : Fragment() {
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 currentTab = position
+                // A page that sits at its top shows the title row again.
+                pageLists[position]?.let { if (!it.canScrollVertically(-1)) setCollapsed(false) }
                 selectChip(position)
                 updateCount()
                 fitInProfile()
@@ -307,6 +311,11 @@ class SavedFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        collapseAnim?.cancel()
+        collapseAnim = null
+        collapsed = false
+        collapseProgress = 0f
+        scrollAccum = 0
         activeHolder = null
         forcedHolder = null
         pageAdapters.firstOrNull { it != null }?.releaseSharedPlayer()
@@ -371,6 +380,90 @@ class SavedFragment : Fragment() {
         }
         binding.tvCount.text = "${RTVariable.formatCount(n)} $word"
         binding.tvCount.visibility = View.VISIBLE
+    }
+
+    /**
+     * Icons before "Saved" / "Reposts" and before the count (Ajay 2026-12-18 shots): filled
+     * bookmark / repost arrows, white on the title, grey on the count.
+     */
+    private fun setUpTitleIcons() {
+        val ctx = requireContext()
+        val iconRes = if (repostsPage) R.drawable.ic_clip_repost else R.drawable.ic_saved_bookmark_filled
+        fun icon(sizeRes: Int, color: Int) = ContextCompat.getDrawable(ctx, iconRes)?.mutate()?.apply {
+            val sz = resources.getDimensionPixelSize(sizeRes)
+            val w = if (intrinsicHeight > 0) sz * intrinsicWidth / intrinsicHeight else sz
+            setBounds(0, 0, w, sz)
+            setTint(color)
+        }
+        binding.tvTitle.setCompoundDrawablesRelative(icon(com.intuit.sdp.R.dimen._14sdp, Color.WHITE), null, null, null)
+        binding.tvTitle.compoundDrawablePadding = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
+        binding.tvCount.setCompoundDrawablesRelative(icon(com.intuit.sdp.R.dimen._9sdp, Color.parseColor("#B3B2B8")), null, null, null)
+        binding.tvCount.compoundDrawablePadding = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
+    }
+
+    // ── Collapsing top bar (Ajay 2026-12-18) ─────────────────────────────────────────────
+    // Scroll the list up a little: the title row folds away and the chips move up next to
+    // the back button. Scroll down (or reach the top): the title row comes back. One
+    // animated value drives every size, so nothing jumps; only on the full Saved / Reposts
+    // page (the profile tabs have no header).
+
+    private var collapsed = false
+    private var collapseProgress = 0f
+    private var collapseAnim: android.animation.ValueAnimator? = null
+    private var scrollAccum = 0
+
+    private fun onListScrolled(list: RecyclerView, dy: Int) {
+        if (embedded || dy == 0) return
+        if (!list.canScrollVertically(-1)) {
+            scrollAccum = 0
+            setCollapsed(false)
+            return
+        }
+        // Count only movement in one direction; a turn starts the count again.
+        scrollAccum = if ((dy > 0) == (scrollAccum > 0)) scrollAccum + dy else dy
+        val slop = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+        if (scrollAccum > slop) setCollapsed(true)
+        else if (scrollAccum < -slop) setCollapsed(false)
+    }
+
+    private fun setCollapsed(want: Boolean) {
+        if (embedded || want == collapsed || !bindingReady()) return
+        collapsed = want
+        collapseAnim?.cancel()
+        collapseAnim = android.animation.ValueAnimator.ofFloat(collapseProgress, if (want) 1f else 0f).apply {
+            duration = 200L
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { applyCollapse(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    private fun bindingReady(): Boolean = this::binding.isInitialized && view != null
+
+    /** [p] 0 = title row shown, 1 = folded (back button + chips in one row). */
+    private fun applyCollapse(p: Float) {
+        if (!bindingReady()) return
+        collapseProgress = p
+        fun sdp(res: Int) = resources.getDimensionPixelSize(res).toFloat()
+        val rowH = sdp(com.intuit.sdp.R.dimen._25sdp)
+        val rowTop = sdp(com.intuit.sdp.R.dimen._8sdp)
+        // Title row height + its top gap fold to 0; title and count fade out first.
+        (binding.headerRow.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            lp.height = (rowH * (1f - p)).toInt()
+            lp.topMargin = (rowTop * (1f - p)).toInt()
+            binding.headerRow.layoutParams = lp
+        }
+        val fade = (1f - p * 1.6f).coerceIn(0f, 1f)
+        binding.tvTitle.alpha = fade
+        binding.tvCount.alpha = fade
+        // Chips: 7sdp under the title row -> centred on the back button (8 + 12.5 - 11.5 = 9sdp),
+        // and their row starts after the back button (11 + 25 + 6 = 42sdp; the row keeps its
+        // own 11sdp padding).
+        (binding.chipsScroll.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            lp.topMargin = (sdp(com.intuit.sdp.R.dimen._7sdp) + (sdp(com.intuit.sdp.R.dimen._9sdp) - sdp(com.intuit.sdp.R.dimen._7sdp)) * p).toInt()
+            lp.marginStart = (sdp(com.intuit.sdp.R.dimen._31sdp) * p).toInt()
+            binding.chipsScroll.layoutParams = lp
+        }
     }
 
     private fun chips(): List<TextView> = listOf(binding.chipAll, binding.chipPosts, binding.chipClips, binding.chipThoughts)
@@ -482,7 +575,10 @@ class SavedFragment : Fragment() {
             holder.list.clearOnScrollListeners()
             holder.list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    if (position == currentTab) updateActiveVideo()
+                    if (position == currentTab) {
+                        updateActiveVideo()
+                        onListScrolled(recyclerView, dy)
+                    }
                 }
             })
             pageAdapters[position] = adapter

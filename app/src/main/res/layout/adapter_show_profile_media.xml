@@ -20,7 +20,9 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Thought tile (Ajay 2026-12-09): the Thought's text on the tile, no image. -->
+        <!-- Thought tile (Ajay 2026-12-09): the Thought's text on the tile, no image.
+             Ajay 2026-12-18: the text runs to the bottom of the tile like a photo / video, and
+             the views pill sits over it on its own dark background (no empty strip for it). -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/thoughtTileText"
             android:layout_width="0dp"
@@ -33,7 +35,7 @@
             android:lineSpacingExtra="2dp"
             android:paddingHorizontal="@dimen/_6sdp"
             android:paddingTop="@dimen/_23sdp"
-            android:paddingBottom="@dimen/_21sdp"
+            android:paddingBottom="@dimen/_6sdp"
             android:textColor="@color/white"
             android:textSize="14sp"
             android:visibility="gone"

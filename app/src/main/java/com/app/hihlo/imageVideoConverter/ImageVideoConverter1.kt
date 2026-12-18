@@ -155,8 +155,8 @@ class ImageVideoConverter1 : AppCompatActivity() {
     }
 
     /**
-     * Grey page + full-width black 5:7 panel with a slight curve (Ajay's reference
-     * screenshots 2026-12-18). The panel clips the video to its rounded corners.
+     * Grey page + full-width black 9:16 card with a slight curve (Ajay 2026-12-18). The
+     * card clips the video to its rounded corners; [placeCard] sizes it.
      */
     private fun applyCardLook() {
         val grey = 0xFF1C1C1C.toInt()
@@ -173,6 +173,35 @@ class ImageVideoConverter1 : AppCompatActivity() {
             }
             clipToOutline = true
         }
+        val root = findViewById<View>(R.id.imageConverter1)
+        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> placeCard(v) }
+    }
+
+    /**
+     * Full screen width, exactly 9:16 (height = width * 16 / 9), a small gap under the
+     * status bar, like the Story / Clip card (StoryCardLayout). Only when the phone is too
+     * short does the card get a little narrower (still 9:16, centred), so it never goes
+     * under the navigation bar. Runs on every layout (insets arrive late); it only
+     * changes the size when it differs, so it does not loop.
+     */
+    private fun placeCard(root: View) {
+        val card = findViewById<View>(R.id.mediaContainer) ?: return
+        val innerW = root.width - root.paddingLeft - root.paddingRight
+        val innerH = root.height - root.paddingTop - root.paddingBottom
+        if (innerW <= 0 || innerH <= 0) return
+        val gap = Math.round(10 * resources.displayMetrics.uiDensity)
+        var w = innerW
+        var h = Math.round(w * 16f / 9f)
+        if (h > innerH - gap) {
+            h = innerH - gap
+            w = Math.round(h * 9f / 16f)
+        }
+        val lp = card.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams ?: return
+        if (lp.width == w && lp.height == h && lp.topMargin == gap) return
+        lp.width = w
+        lp.height = h
+        lp.topMargin = gap
+        card.post { card.layoutParams = lp }
     }
 
     private fun showTrimUI() {

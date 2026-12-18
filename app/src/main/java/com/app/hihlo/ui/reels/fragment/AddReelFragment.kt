@@ -430,6 +430,9 @@ class AddReelFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        // The app resets the status bar to black whenever the activity resumes
+        // (e.g. back from the caption page): grey again on the Post editor.
+        if (postGreyStatusBar) activity?.window?.statusBarColor = POST_PAGE_GREY
         if (!inCaptionStep) photoAdapter?.resumePreview()
 
         // The caption page went away without its back step (e.g. closed by the system):
@@ -456,9 +459,16 @@ class AddReelFragment : Fragment() {
         }
     }
 
+    /** Post editor: the status bar strip is the page grey (restored to black on leave). */
+    private var postGreyStatusBar = false
+
     override fun onDestroyView() {
         super.onDestroyView()
         (activity as? HomeActivity)?.setNavStripPageColor(null)
+        if (postGreyStatusBar) {
+            postGreyStatusBar = false
+            activity?.window?.statusBarColor = android.graphics.Color.BLACK
+        }
         photoAdapter?.releasePreview()
         postCaptionPage?.dismiss()
         postCaptionPage = null
@@ -3514,6 +3524,9 @@ class AddReelFragment : Fragment() {
         // the dark 70% strip there), buttons stay visible on it.
         (activity as? HomeActivity)?.setNavStripPageColor(POST_PAGE_GREY)
         activity?.window?.navigationBarColor = POST_PAGE_GREY
+        // Ajay 2026-12-18: the status bar strip (battery, clock) grey too, like the page.
+        postGreyStatusBar = true
+        activity?.window?.statusBarColor = POST_PAGE_GREY
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(
@@ -4206,11 +4219,35 @@ class AddReelFragment : Fragment() {
         postCaptionPage?.dismiss()
         val frameW = binding.pagerContainer.width
         val frameH = binding.pagerContainer.height
+        val ctx = requireContext().applicationContext
+        val filter = currentPostColorFilter()
         val items = files.mapIndexed { i, file ->
-            // Videos play from the picked clip here; the cropped one is rendered on Share.
+            // A video's prepared file is its first frame cropped exactly as on the edit page,
+            // so the caption card shows that (whole, nothing cut at the sides, Ajay
+            // 2026-12-18). The picked clip stays the source for the cover picker, whose
+            // frames get the same crop.
             val spec = postVideoSpecs[i]
-            if (spec != null) com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(spec.sourceUri, true)
-            else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
+            if (spec != null) {
+                val photo = photoAdapter?.photos?.getOrNull(i)
+                val crop = photo?.crop?.let { PostCropImageView.CropState(it.scale, it.dx, it.dy) }
+                val overlay = spec.overlayBitmap
+                val render: ((Long) -> android.graphics.Bitmap?)? =
+                    if (crop == null || frameW <= 0 || frameH <= 0) null
+                    else fun(ms: Long): android.graphics.Bitmap? {
+                        val out = File(ctx.cacheDir, "post_cover_frame_$i.jpg")
+                        return PostPhotoPagerAdapter.renderPhoto(
+                            ctx, spec.sourceUri, crop, frameW, frameH, filter,
+                            overlay?.takeIf { !it.isRecycled }, out, isVideo = true, frameMs = ms
+                        )?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
+                    }
+                com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(
+                    spec.sourceUri, true,
+                    preview = Uri.fromFile(file),
+                    clipStartMs = spec.clipStartMs,
+                    clipEndMs = spec.clipEndMs,
+                    renderFrame = render
+                )
+            } else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
         }
         postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
             activity = requireActivity(),

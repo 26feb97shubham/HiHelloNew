@@ -49,12 +49,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/ivBack" />
 
-    <!-- Video area (Ajay's reference screenshots 2026-12-18): a black 5:7 panel, full
-         screen width, slight curve, on the grey page. Its bottom sits a little under the
-         trimmer, so the Total / Selected / Max row and the trimmer are inside the black.
-         ImageVideoConverter1.placePanel() sets the height: width * 7 / 5. Full width on
-         EVERY phone; on a phone too short for that it ends just under the close button
-         (a little shorter than 5:7), never narrower. The whole video shows inside, whatever its ratio (fit, nothing cut). -->
+    <!-- Video area (Ajay's marked screenshot 2026-12-18): stacked top to bottom, the
+         5:7 black box (full screen width, slight curve) right under the X, then the
+         trimmer strip, then the Next row. Total / Selected / Max and the time bubbles
+         sit on the bottom of the box. ImageVideoConverter1.placeStack() sizes it from
+         the real usable height: width * 7 / 5 when it fits; on a short phone the box
+         keeps the full width and gets shorter so the trimmer and Next still fit.
+         The whole video shows inside, whatever its ratio (fit, nothing cut). -->
     <FrameLayout
         android:id="@+id/mediaContainer"
         android:layout_width="0dp"
@@ -62,7 +63,7 @@
         android:background="@drawable/bg_story_frame"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="@id/trimPanelBottom">
+        app:layout_constraintTop_toTopOf="parent">
 
         <View
             android:id="@+id/bgView"
@@ -135,19 +136,9 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/_103sdp"
         android:layout_marginHorizontal="@dimen/_15sdp"
-        android:layout_marginBottom="@dimen/_108sdp"
         android:elevation="@dimen/_19sdp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent" />
-
-    <!-- Bottom of the black panel: a little under the trimmer. -->
-    <Space
-        android:id="@+id/trimPanelBottom"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="@dimen/_20sdp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/videoTrimmerView" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Next -->
     <com.google.android.material.button.MaterialButton
@@ -155,7 +146,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/_12sdp"
-        android:layout_marginTop="@dimen/_15sdp"
+        android:layout_marginTop="@dimen/_10sdp"
         android:backgroundTint="@color/theme"
         android:elevation="@dimen/_54sdp"
         android:fontFamily="@font/app_font_bold"

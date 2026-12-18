@@ -67,6 +67,25 @@
                 android:src="@drawable/ic_story_caption_play"
                 android:visibility="gone" />
 
+            <!-- Video: pick the post's cover (Ajay 2026-12-18: only Edit cover, no play). -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/btnEditCover"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="@dimen/_9sdp"
+                android:background="@drawable/bg_edit_cover_pill"
+                android:drawableStart="@drawable/ic_set_cover"
+                android:drawablePadding="@dimen/_5sdp"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingVertical="@dimen/_5sdp"
+                android:text="Edit cover"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
         </androidx.cardview.widget.CardView>
     </FrameLayout>
 </FrameLayout>

@@ -74,6 +74,9 @@ class VideoTrimmerView @JvmOverloads constructor(
     private val bubbleTop = headerH + dp(12f)
     private val stripTopY = bubbleTop + bubbleH + pointerH + dp(4f)
     private val frameExtra = dp(3f)          // window frame sticks out above/below the strip
+
+    /** Top of the picture strip's white frame, in px from this view's top. */
+    val stripFrameTop: Float get() = stripTopY - frameExtra
     private val handleW = dp(12f)
     private val frameCorner = dp(8f)
     private val stripCorner = dp(8f)

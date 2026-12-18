@@ -158,6 +158,12 @@ class ImageVideoConverter1 : AppCompatActivity() {
      * Grey page + full-width black 5:7 panel with a slight curve (Ajay's reference
      * screenshots 2026-12-18). The panel clips the video to its rounded corners.
      */
+    override fun onResume() {
+        super.onResume()
+        // The app sets every status bar to black on resume; keep the page grey here.
+        window.statusBarColor = 0xFF1C1C1C.toInt()
+    }
+
     private fun applyCardLook() {
         val grey = 0xFF1C1C1C.toInt()
         window.statusBarColor = grey
@@ -187,25 +193,44 @@ class ImageVideoConverter1 : AppCompatActivity() {
     }
 
     /**
-     * Ajay 2026-12-18 (chose 5:7; "phone koi bhi ho screen width fill honi chahiye"):
-     * full screen width, height = width * 7 / 5, bottom a little under the trimmer. On a
-     * phone too short for that, the panel keeps the full width and its top stops just
-     * under the close button (a little shorter than 5:7). Only changes the size when it
-     * differs, so it does not loop.
+     * Ajay's marked screenshot (2026-12-18): stacked, top to bottom,
+     *  1. the 5:7 box, full screen width, right under the X;
+     *  2. the trimmer strip right under the box (its Total / Selected / Max row and time
+     *     bubbles sit on the bottom of the box);
+     *  3. the Next row under the trimmer.
+     * Sized from the real usable height, so it fits on every phone: the box is
+     * width * 7 / 5 when that fits; on a short phone it keeps the full width and gets
+     * shorter, so the trimmer and Next never overlap it or go under the nav buttons.
+     * Only changes sizes when they differ, so it does not loop.
      */
     private fun placePanel(root: View) {
         val panel = findViewById<View>(R.id.mediaContainer) ?: return
-        val bottomGuide = findViewById<View>(R.id.trimPanelBottom) ?: return
         val w = root.width - root.paddingLeft - root.paddingRight
-        if (w <= 0 || ivBack.bottom <= 0 || bottomGuide.top <= 0) return
-        val gap = Math.round(6 * resources.displayMetrics.uiDensity)
-        val avail = bottomGuide.top - (ivBack.bottom + gap)
-        val h = minOf(Math.round(w * 7f / 5f), avail).coerceAtLeast(1)
-        val lp = panel.layoutParams ?: return
-        if (lp.height == h) return
-        lp.height = h
-        panel.post { panel.layoutParams = lp }
+        if (w <= 0 || ivBack.bottom <= 0) return
+        val d = resources.displayMetrics.uiDensity
+        val top = ivBack.bottom + Math.round(6 * d)
+        val trimH = videoTrimmerView.layoutParams?.height?.takeIf { it > 0 } ?: videoTrimmerView.height
+        val stripTop = videoTrimmerView.stripFrameTop.toInt()
+        val stripGap = Math.round(8 * d)
+        val nextLp = btnNextVideo.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+        val nextH = btnNextVideo.height.takeIf { it > 0 } ?: Math.round(48 * d)
+        val below = (trimH - stripTop) + stripGap + (nextLp?.topMargin ?: 0) + nextH + Math.round(10 * d)
+        val bottomLimit = root.height - root.paddingBottom
+        val h = minOf(Math.round(w * 7f / 5f), bottomLimit - top - below).coerceAtLeast(1)
+        val panelTop = top - root.paddingTop
+        val trimTop = panelTop + h + stripGap - stripTop
+        val plp = panel.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
+        val tlp = videoTrimmerView.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
+        if (plp.height == h && plp.topMargin == panelTop && tlp.topMargin == trimTop) return
+        plp.height = h
+        plp.topMargin = panelTop
+        tlp.topMargin = trimTop
+        root.post {
+            panel.layoutParams = plp
+            videoTrimmerView.layoutParams = tlp
+        }
     }
+
 
     private fun showTrimUI() {
 

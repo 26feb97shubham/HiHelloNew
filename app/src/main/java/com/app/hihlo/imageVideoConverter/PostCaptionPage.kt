@@ -2,6 +2,7 @@ package com.app.hihlo.imageVideoConverter
 
 import com.app.hihlo.utils.uiDensity
 import android.app.Activity
+import android.graphics.Bitmap
 import android.app.Dialog
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
@@ -52,7 +53,19 @@ class PostCaptionPage private constructor(
     private val onUpload: (caption: String) -> Unit
 ) {
 
-    data class Item(val uri: Uri, val isVideo: Boolean)
+    /**
+     * [preview] = the item exactly as cropped on the edit page (a video's cropped cover frame).
+     * A video's [uri] is still the picked clip (for the cover picker); the card shows [preview]
+     * so nothing more is cut than on the edit page (Ajay 2026-12-18, "side se video cut").
+     */
+    data class Item(
+        val uri: Uri,
+        val isVideo: Boolean,
+        val preview: Uri? = null,
+        val clipStartMs: Long = 0L,
+        val clipEndMs: Long = 0L,
+        val renderFrame: ((Long) -> Bitmap?)? = null
+    )
 
     private val view: View = LayoutInflater.from(activity).inflate(R.layout.pop_up_post_caption, null)
     private val dialog = androidx.activity.ComponentDialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
@@ -70,6 +83,8 @@ class PostCaptionPage private constructor(
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val adapter = MediaAdapter()
+    /** Cover picked with "Edit cover" (first item), shown on its card. */
+    private var pickedCover: Bitmap? = null
 
     init {
         dialog.window?.apply {
@@ -326,14 +341,16 @@ class PostCaptionPage private constructor(
     /** Height of the preview area: a full-width 4:3 card, capped by the free space. */
     private fun singleZoneHeight(screenW: Int, freeH: Int): Int {
         val d = activity.resources.displayMetrics.uiDensity
-        val ring = 2 * (3 * d)
+        // No pink ring any more (PR 227): no extra room for it, so the media fills the card.
+        val ring = 0f
         val w = screenW - 2 * (12 * d)
         return minOf(((w - ring) * 3f / 4f + ring).toInt(), freeH)
     }
 
     private fun singleCardSize(screenW: Int, freeH: Int): Pair<Int, Int> {
         val d = activity.resources.displayMetrics.uiDensity
-        val ring = 2 * (3 * d)
+        // No pink ring any more (PR 227): no extra room for it, so the media fills the card.
+        val ring = 0f
         val r = singleRatio
         val zoneH = singleZoneHeight(screenW, freeH).toFloat()
         var w = screenW - 2 * (12 * d)
@@ -356,6 +373,7 @@ class PostCaptionPage private constructor(
         val duration: TextView = v.findViewById(R.id.tvDuration)
         val playPause: ImageView = v.findViewById(R.id.btnMediaPlayPause)
         val card: View = v.findViewById(R.id.mediaCard)
+        val editCover: View = v.findViewById(R.id.btnEditCover)
     }
 
     private inner class MediaAdapter : RecyclerView.Adapter<MediaHolder>() {
@@ -367,6 +385,8 @@ class PostCaptionPage private constructor(
                 v.findViewById<View>(R.id.mediaBorder)?.apply { background = null; setPadding(0, 0, 0, 0) }
                 v.findViewById<androidx.cardview.widget.CardView>(R.id.mediaCard)?.radius =
                     v.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp).toFloat()
+                // Length pill = the number only, no video icon (Ajay 2026-12-18).
+                v.findViewById<TextView>(R.id.tvDuration)?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             })
 
         override fun onBindViewHolder(holder: MediaHolder, position: Int) {
@@ -379,35 +399,43 @@ class PostCaptionPage private constructor(
             }
             // One item: the card already has the picture's ratio; fitCenter makes sure no
             // edge is ever cut. Several items keep the filled (centerCrop) cards.
-            if (items.size == 1 && !item.isVideo) {
+            // A video shows its edit-page crop whole (fitCenter): the old centre crop of the
+            // picked clip cut the sides (Ajay 2026-12-18).
+            val shown = item.preview ?: item.uri
+            if (item.isVideo || items.size == 1) {
                 holder.image.scaleType = ImageView.ScaleType.FIT_CENTER
-                Glide.with(activity).load(item.uri).fitCenter().into(holder.image)
+                Glide.with(activity).load(shown).fitCenter().into(holder.image)
             } else {
-                Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
+                holder.image.scaleType = ImageView.ScaleType.CENTER_CROP
+                Glide.with(activity).load(shown).centerCrop().into(holder.image)
             }
             fitSingleVideoBox(holder)
             holder.image.visibility = View.VISIBLE
             holder.playerView.visibility = View.GONE
             holder.playerView.player = null
 
+            holder.playPause.visibility = View.GONE
+            holder.card.setOnClickListener(null)
+            holder.card.isClickable = false
+            holder.editCover.visibility = View.GONE
             if (!item.isVideo) {
                 holder.duration.visibility = View.GONE
-                holder.playPause.visibility = View.GONE
-                holder.card.setOnClickListener(null)
-                holder.card.isClickable = false
                 return
             }
-            holder.playPause.visibility = View.VISIBLE
-            holder.playPause.setImageResource(R.drawable.ic_story_caption_play)
-            showDuration(holder, position, item.uri)
-            val toggle = View.OnClickListener {
-                val pos = holder.bindingAdapterPosition
-                if (pos != RecyclerView.NO_POSITION) togglePlayback(holder, pos)
+            // Post video (Ajay 2026-12-18): no play option here, the video does not play;
+            // only "Edit cover". The post's cover comes from its first item, so the button
+            // shows on the first page when that is a video.
+            showDuration(holder, position, item)
+            pickedCover?.takeIf { position == 0 }?.let { holder.image.setImageBitmap(it) }
+            if (position == 0) {
+                holder.editCover.visibility = View.VISIBLE
+                holder.editCover.setOnClickListener {
+                    PostCoverPicker.show(activity, item.uri, item.clipStartMs, item.clipEndMs, item.renderFrame) { bmp ->
+                        pickedCover = bmp
+                        holder.image.setImageBitmap(bmp)
+                    }
+                }
             }
-            holder.playPause.setOnClickListener(toggle)
-            holder.card.setOnClickListener(toggle)
-
-            if (position == playingPosition) attach(holder)
         }
 
         override fun onViewRecycled(holder: MediaHolder) {
@@ -423,9 +451,10 @@ class PostCaptionPage private constructor(
      */
     private fun fitSingleVideoBox(holder: MediaHolder) {
         if (!singleVideo || cardWidthPx <= 0 || cardHeightPx <= 0) return
-        val pad = activity.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
-        val innerW = (cardWidthPx - 2 * pad).toFloat()
-        val innerH = (cardHeightPx - 2 * pad).toFloat()
+        // No inner gap: the video reaches the card's edges (Ajay 2026-12-18, "side se
+        // thodi chhut rahi"; the pink ring that needed the gap is gone).
+        val innerW = cardWidthPx.toFloat()
+        val innerH = cardHeightPx.toFloat()
         if (innerW <= 0f || innerH <= 0f) return
         val shape = singleVideoShape
         var w = innerW
@@ -442,7 +471,10 @@ class PostCaptionPage private constructor(
         }
     }
 
-    private fun showDuration(holder: MediaHolder, position: Int, uri: Uri) {
+    private fun showDuration(holder: MediaHolder, position: Int, item: Item) {
+        val uri = item.uri
+        // Trimmed clip: the pill shows the trimmed length.
+        if (item.clipEndMs > item.clipStartMs) durations[position] = item.clipEndMs - item.clipStartMs
         durations[position]?.let {
             holder.duration.text = formatTime(it)
             holder.duration.visibility = View.VISIBLE

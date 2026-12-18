@@ -277,6 +277,9 @@ class PostsAdapter(
      */
     var repostsMode = false
 
+    /** Someone else's Reposts page (Ajay 2026-12-18): no bookmark / undo icon in the header. */
+    var hideSavedHeaderIcon = false
+
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
         if (savedMode && savedCardWidthPx > 0) {
@@ -1494,7 +1497,7 @@ class PostsAdapter(
             val res = ctx.resources
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
             binding.followButtonLayout.isVisible = false
-            binding.savedBookmark.isVisible = true
+            binding.savedBookmark.isVisible = !hideSavedHeaderIcon
             if (repostsMode) {
                 binding.savedBookmark.setImageResource(R.drawable.ic_clip_repost)
                 binding.savedBookmark.setColorFilter(REPOSTS_BLUE)

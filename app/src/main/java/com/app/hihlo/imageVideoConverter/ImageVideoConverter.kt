@@ -308,7 +308,10 @@ class ImageVideoConverter : AppCompatActivity() {
             // here, which landed after the first placeTrimBar() and pushed the bar out
             // of its row, so it was missing on the first page until you came back to it.
 
-            val nextBottomMargin = dpToPx(48) + navBarInset
+            // Clip Trim + edit (Ajay 2026-12-18): Next (and the trimmer above it) about 2% of
+            // the screen height lower, never closer than 8dp to the nav buttons.
+            val clipDrop = if (isClipVideo) Math.round(resources.displayMetrics.heightPixels * 0.02f) else 0
+            val nextBottomMargin = maxOf(dpToPx(48) - clipDrop, dpToPx(8)) + navBarInset
             listOf(
                 findViewById<View>(R.id.btnNext),
                 findViewById<View>(R.id.btnNextEdit)
@@ -708,8 +711,11 @@ class ImageVideoConverter : AppCompatActivity() {
         if (isStory) placeStoryTopRow()
         // Add Story (Ajay 2026-12-18): "Add a new story" + Story icon on the Trim page only.
         findViewById<TextView>(R.id.tvTrimTitle)?.let { t ->
-            val show = isStory && step == MediaStep.TRIM
-            if (show && t.compoundDrawablesRelative[0] == null) com.app.hihlo.utils.PostPageTitle.applyStory(t)
+            val show = (isStory || isClipVideo) && step == MediaStep.TRIM
+            if (show && t.compoundDrawablesRelative[0] == null) {
+                if (isStory) com.app.hihlo.utils.PostPageTitle.applyStory(t)
+                else com.app.hihlo.utils.PostPageTitle.applyClip(t)
+            }
             t.isVisible = show
             if (show) t.bringToFront()
         }

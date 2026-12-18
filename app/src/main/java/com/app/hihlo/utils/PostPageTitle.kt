@@ -15,6 +15,11 @@ import com.app.hihlo.R
 object PostPageTitle {
     const val TEXT = "Add a new post"
     const val STORY_TEXT = "Add a new story"
+    const val CLIP_TEXT = "Add a new clip"
+
+    /** Add Clip pages (Ajay 2026-12-18): same look, the Clip icon of the caption page. */
+    fun applyClip(title: TextView, centre: Boolean = true) =
+        apply(title, centre, CLIP_TEXT, R.drawable.ic_upload_menu_clip)
 
     /** Add Story pages (Ajay 2026-12-18): same look, Story icon with 6 dots. */
     fun applyStory(title: TextView, centre: Boolean = true) =

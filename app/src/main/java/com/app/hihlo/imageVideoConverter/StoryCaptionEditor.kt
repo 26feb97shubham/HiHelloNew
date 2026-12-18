@@ -92,6 +92,9 @@ object StoryCaptionEditor {
         if (title == com.app.hihlo.utils.PostPageTitle.STORY_TEXT && greyPage) {
             com.app.hihlo.utils.PostPageTitle.applyStory(tvTitle)
         }
+        if (title == com.app.hihlo.utils.PostPageTitle.CLIP_TEXT && greyPage) {
+            com.app.hihlo.utils.PostPageTitle.applyClip(tvTitle)
+        }
         label?.let { view.findViewById<TextView>(R.id.tvCaptionLabel).text = it }
         hint?.let { etCaption.hint = it }
         if (!showMentionTags) {

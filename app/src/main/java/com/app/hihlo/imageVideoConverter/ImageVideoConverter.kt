@@ -3396,7 +3396,7 @@ class ImageVideoConverter : AppCompatActivity() {
                                 val scaleFactor = currentDistance / initialDistance
                                 v.scaleX = initialScaleX * scaleFactor
                                 v.scaleY = initialScaleY * scaleFactor
-                                v.rotation = initialRotation + (currentAngle - initialAngle)
+                                v.rotation = com.app.hihlo.utils.RotationSnap.snap(initialRotation + (currentAngle - initialAngle))
                                 if (abs(currentAngle - initialAngle) > 0.5f) {
                                     showRotationTooltip(v.rotation)
                                 }
@@ -3536,7 +3536,7 @@ class ImageVideoConverter : AppCompatActivity() {
     }
 
     private fun showRotationTooltip(rotation: Float) {
-        val degree = "${rotation.toInt()}°"
+        val degree = com.app.hihlo.utils.RotationSnap.label(rotation)
         rotationTooltip.text = degree
         findViewById<View>(R.id.llRotationContainer)?.apply {
             visibility = View.VISIBLE
@@ -3548,7 +3548,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
     private fun hideRotationTooltip(rotation: Float) {
         val container = findViewById<View>(R.id.llRotationContainer)
-        if (rotation.toInt() == 0) {
+        if (com.app.hihlo.utils.RotationSnap.isStraight(rotation)) {
             container?.visibility = View.GONE
             rotationTooltip.visibility = View.GONE
             rotationClose.visibility = View.GONE

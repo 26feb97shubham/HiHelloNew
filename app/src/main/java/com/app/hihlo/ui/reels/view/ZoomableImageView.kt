@@ -234,7 +234,7 @@ class ZoomableImageView @JvmOverloads constructor(
 
                             // Only apply rotation when rotation mode is enabled
                             if (isRotationEnabled) {
-                                val newRotation = initialRotation + (currentAngle - initialAngle)
+                                val newRotation = com.app.hihlo.utils.RotationSnap.snap(initialRotation + (currentAngle - initialAngle))
                                 rotation = newRotation
                                 onRotationChanged?.invoke(newRotation)
                                 clampTranslation()

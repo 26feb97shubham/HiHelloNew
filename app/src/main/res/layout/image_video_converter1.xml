@@ -103,14 +103,14 @@
         android:layout_width="@dimen/_34sdp"
         android:layout_height="@dimen/_34sdp"
         android:layout_marginEnd="@dimen/_9sdp"
-        android:layout_marginBottom="@dimen/_4sdp"
+        android:layout_marginBottom="@dimen/_8sdp"
         android:elevation="@dimen/_19sdp"
         android:background="@drawable/circle_background"
         android:contentDescription="Mute/Unmute"
         android:padding="@dimen/_8sdp"
         android:src="@drawable/volume_mute"
         android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/videoTrimmerView"
+        app:layout_constraintBottom_toBottomOf="@id/mediaContainer"
         app:layout_constraintEnd_toEndOf="@id/mediaContainer" />
 
     <!-- Trim time -->

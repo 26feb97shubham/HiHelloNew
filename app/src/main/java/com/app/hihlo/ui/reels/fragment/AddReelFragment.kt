@@ -4219,11 +4219,35 @@ class AddReelFragment : Fragment() {
         postCaptionPage?.dismiss()
         val frameW = binding.pagerContainer.width
         val frameH = binding.pagerContainer.height
+        val ctx = requireContext().applicationContext
+        val filter = currentPostColorFilter()
         val items = files.mapIndexed { i, file ->
-            // Videos play from the picked clip here; the cropped one is rendered on Share.
+            // A video's prepared file is its first frame cropped exactly as on the edit page,
+            // so the caption card shows that (whole, nothing cut at the sides, Ajay
+            // 2026-12-18). The picked clip stays the source for the cover picker, whose
+            // frames get the same crop.
             val spec = postVideoSpecs[i]
-            if (spec != null) com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(spec.sourceUri, true)
-            else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
+            if (spec != null) {
+                val photo = photoAdapter?.photos?.getOrNull(i)
+                val crop = photo?.crop?.let { PostCropImageView.CropState(it.scale, it.dx, it.dy) }
+                val overlay = spec.overlayBitmap
+                val render: ((Long) -> android.graphics.Bitmap?)? =
+                    if (crop == null || frameW <= 0 || frameH <= 0) null
+                    else fun(ms: Long): android.graphics.Bitmap? {
+                        val out = File(ctx.cacheDir, "post_cover_frame_$i.jpg")
+                        return PostPhotoPagerAdapter.renderPhoto(
+                            ctx, spec.sourceUri, crop, frameW, frameH, filter,
+                            overlay?.takeIf { !it.isRecycled }, out, isVideo = true, frameMs = ms
+                        )?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
+                    }
+                com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(
+                    spec.sourceUri, true,
+                    preview = Uri.fromFile(file),
+                    clipStartMs = spec.clipStartMs,
+                    clipEndMs = spec.clipEndMs,
+                    renderFrame = render
+                )
+            } else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
         }
         postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
             activity = requireActivity(),

@@ -53,7 +53,19 @@ class PostCaptionPage private constructor(
     private val onUpload: (caption: String) -> Unit
 ) {
 
-    data class Item(val uri: Uri, val isVideo: Boolean)
+    /**
+     * [preview] = the item exactly as cropped on the edit page (a video's cropped cover frame).
+     * A video's [uri] is still the picked clip (for the cover picker); the card shows [preview]
+     * so nothing more is cut than on the edit page (Ajay 2026-12-18, "side se video cut").
+     */
+    data class Item(
+        val uri: Uri,
+        val isVideo: Boolean,
+        val preview: Uri? = null,
+        val clipStartMs: Long = 0L,
+        val clipEndMs: Long = 0L,
+        val renderFrame: ((Long) -> Bitmap?)? = null
+    )
 
     private val view: View = LayoutInflater.from(activity).inflate(R.layout.pop_up_post_caption, null)
     private val dialog = androidx.activity.ComponentDialog(activity, R.style.FullWidthDialog2).apply { setContentView(view) }
@@ -387,11 +399,15 @@ class PostCaptionPage private constructor(
             }
             // One item: the card already has the picture's ratio; fitCenter makes sure no
             // edge is ever cut. Several items keep the filled (centerCrop) cards.
-            if (items.size == 1 && !item.isVideo) {
+            // A video shows its edit-page crop whole (fitCenter): the old centre crop of the
+            // picked clip cut the sides (Ajay 2026-12-18).
+            val shown = item.preview ?: item.uri
+            if (item.isVideo || items.size == 1) {
                 holder.image.scaleType = ImageView.ScaleType.FIT_CENTER
-                Glide.with(activity).load(item.uri).fitCenter().into(holder.image)
+                Glide.with(activity).load(shown).fitCenter().into(holder.image)
             } else {
-                Glide.with(activity).load(item.uri).centerCrop().into(holder.image)
+                holder.image.scaleType = ImageView.ScaleType.CENTER_CROP
+                Glide.with(activity).load(shown).centerCrop().into(holder.image)
             }
             fitSingleVideoBox(holder)
             holder.image.visibility = View.VISIBLE
@@ -409,12 +425,12 @@ class PostCaptionPage private constructor(
             // Post video (Ajay 2026-12-18): no play option here, the video does not play;
             // only "Edit cover". The post's cover comes from its first item, so the button
             // shows on the first page when that is a video.
-            showDuration(holder, position, item.uri)
+            showDuration(holder, position, item)
             pickedCover?.takeIf { position == 0 }?.let { holder.image.setImageBitmap(it) }
             if (position == 0) {
                 holder.editCover.visibility = View.VISIBLE
                 holder.editCover.setOnClickListener {
-                    PostCoverPicker.show(activity, item.uri) { bmp ->
+                    PostCoverPicker.show(activity, item.uri, item.clipStartMs, item.clipEndMs, item.renderFrame) { bmp ->
                         pickedCover = bmp
                         holder.image.setImageBitmap(bmp)
                     }
@@ -455,7 +471,10 @@ class PostCaptionPage private constructor(
         }
     }
 
-    private fun showDuration(holder: MediaHolder, position: Int, uri: Uri) {
+    private fun showDuration(holder: MediaHolder, position: Int, item: Item) {
+        val uri = item.uri
+        // Trimmed clip: the pill shows the trimmed length.
+        if (item.clipEndMs > item.clipStartMs) durations[position] = item.clipEndMs - item.clipStartMs
         durations[position]?.let {
             holder.duration.text = formatTime(it)
             holder.duration.visibility = View.VISIBLE

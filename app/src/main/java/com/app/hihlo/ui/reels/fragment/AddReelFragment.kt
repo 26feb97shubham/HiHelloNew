@@ -456,6 +456,7 @@ class AddReelFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        (activity as? HomeActivity)?.setNavStripPageColor(null)
         photoAdapter?.releasePreview()
         postCaptionPage?.dismiss()
         postCaptionPage = null
@@ -3507,6 +3508,10 @@ class AddReelFragment : Fragment() {
         // Grey page + curved frame, like the Story / Clip upload pages (Ajay 2026-12-18,
         // replaces the 2026-12-12 square corners + thin line).
         b.root.setBackgroundColor(POST_PAGE_GREY)
+        // Ajay 2026-12-18: the grey runs down behind the phone's nav buttons too (it was
+        // the dark 70% strip there), buttons stay visible on it.
+        (activity as? HomeActivity)?.setNavStripPageColor(POST_PAGE_GREY)
+        activity?.window?.navigationBarColor = POST_PAGE_GREY
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(

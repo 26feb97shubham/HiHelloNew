@@ -587,6 +587,19 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     private var lastNavInsetsBottom: Int = 0
 
+    /** Colour behind the phone's nav buttons on a page without tabs; null = the usual 70% strip. */
+    private var navStripPageColor: Int? = null
+
+    /**
+     * A page without tabs (Post upload editor) sets its own page colour behind the phone's
+     * nav buttons, so the page looks one colour down to the screen bottom. Pass null on leave.
+     */
+    fun setNavStripPageColor(color: Int?) {
+        if (navStripPageColor == color) return
+        navStripPageColor = color
+        updateNavBarSpacer()
+    }
+
     fun updateNavBarSpacer() {
         val rootInsets = ViewCompat.getRootWindowInsets(binding.root)
         val fromInsets = rootInsets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
@@ -616,7 +629,12 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             binding.clTabsContainer.layoutParams.height +
                 (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
         else 0
-        binding.navGlassStrip.setBackgroundResource(
+        val pageColor = navStripPageColor
+        if (!tabsShown && pageColor != null) {
+            // A page that asked for its own colour behind the phone's buttons (Post editor:
+            // the grey page runs down behind them, Ajay 2026-12-18).
+            binding.navGlassStrip.setBackgroundColor(pageColor)
+        } else binding.navGlassStrip.setBackgroundResource(
             when {
                 !tabsShown -> R.color.nav_bar_glass
                 reelsPage -> R.drawable.bg_nav_clips_navy

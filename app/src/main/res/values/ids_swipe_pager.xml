@@ -10,5 +10,4 @@
     <item name="tag_header_pad" type="id" />
     <!-- SystemBarPadding.kt: state of the shared status/nav bar padding on a view. -->
     <item name="tag_system_bar_pad" type="id" />
-    <item name="tag_caption_cover_small" type="id" />
 </resources>

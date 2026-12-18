@@ -210,16 +210,15 @@ class ImageVideoConverter1 : AppCompatActivity() {
         val d = resources.displayMetrics.uiDensity
         val top = ivBack.bottom + Math.round(6 * d)
         val trimH = videoTrimmerView.layoutParams?.height?.takeIf { it > 0 } ?: videoTrimmerView.height
+        val stripTop = videoTrimmerView.stripFrameTop.toInt()
         val stripGap = Math.round(8 * d)
         val nextLp = btnNextVideo.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         val nextH = btnNextVideo.height.takeIf { it > 0 } ?: Math.round(48 * d)
-        // Ajay 2026-12-18 ("trimmer humesha frame ke niche"): the WHOLE trimmer (Total /
-        // Selected / Max row, time bubbles, strip) sits below the box, none of it on it.
-        val below = trimH + stripGap + (nextLp?.topMargin ?: 0) + nextH + Math.round(10 * d)
+        val below = (trimH - stripTop) + stripGap + (nextLp?.topMargin ?: 0) + nextH + Math.round(10 * d)
         val bottomLimit = root.height - root.paddingBottom
         val h = minOf(Math.round(w * 7f / 5f), bottomLimit - top - below).coerceAtLeast(1)
         val panelTop = top - root.paddingTop
-        val trimTop = panelTop + h + stripGap
+        val trimTop = panelTop + h + stripGap - stripTop
         val plp = panel.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
         val tlp = videoTrimmerView.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
         if (plp.height == h && plp.topMargin == panelTop && tlp.topMargin == trimTop) return

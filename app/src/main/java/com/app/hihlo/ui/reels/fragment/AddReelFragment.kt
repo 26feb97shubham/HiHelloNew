@@ -3569,9 +3569,8 @@ class AddReelFragment : Fragment() {
             val parentW = (binding.pagerContainer.parent as? View)?.width
                 ?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val aspect = PostRatio.aspect(code)
-            // Small grey gap on both sides so the curved corners show (Ajay 2026-12-18).
-            val side = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
-            val w = parentW - 2 * side
+            // Full screen width, slight curve on the corners (Ajay's reference screenshots 2026-12-18).
+            val w = parentW
             val h = (w / aspect).toInt()
             val lp = binding.pagerContainer.layoutParams
             lp.width = w

@@ -155,8 +155,8 @@ class ImageVideoConverter1 : AppCompatActivity() {
     }
 
     /**
-     * Grey page + black 5:7 card with a slight curve, like the Story / Clip trim page
-     * (Ajay 2026-12-18). The card clips the video to its rounded corners.
+     * Grey page + full-width black 5:7 panel with a slight curve (Ajay's reference
+     * screenshots 2026-12-18). The panel clips the video to its rounded corners.
      */
     private fun applyCardLook() {
         val grey = 0xFF1C1C1C.toInt()
@@ -173,6 +173,29 @@ class ImageVideoConverter1 : AppCompatActivity() {
             }
             clipToOutline = true
         }
+        val root = findViewById<View>(R.id.imageConverter1)
+        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> placePanel(v) }
+    }
+
+    /**
+     * Ajay 2026-12-18 (chose 5:7; "phone koi bhi ho screen width fill honi chahiye"):
+     * full screen width, height = width * 7 / 5, bottom a little under the trimmer. On a
+     * phone too short for that, the panel keeps the full width and its top stops just
+     * under the close button (a little shorter than 5:7). Only changes the size when it
+     * differs, so it does not loop.
+     */
+    private fun placePanel(root: View) {
+        val panel = findViewById<View>(R.id.mediaContainer) ?: return
+        val bottomGuide = findViewById<View>(R.id.trimPanelBottom) ?: return
+        val w = root.width - root.paddingLeft - root.paddingRight
+        if (w <= 0 || ivBack.bottom <= 0 || bottomGuide.top <= 0) return
+        val gap = Math.round(6 * resources.displayMetrics.uiDensity)
+        val avail = bottomGuide.top - (ivBack.bottom + gap)
+        val h = minOf(Math.round(w * 7f / 5f), avail).coerceAtLeast(1)
+        val lp = panel.layoutParams ?: return
+        if (lp.height == h) return
+        lp.height = h
+        panel.post { panel.layoutParams = lp }
     }
 
     private fun showTrimUI() {

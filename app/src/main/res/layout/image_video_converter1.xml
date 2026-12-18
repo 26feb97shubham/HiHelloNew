@@ -49,6 +49,23 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/ivBack" />
 
+    <!-- Add Post title (Ajay 2026-12-18, preview v4): Post icon + "Add a new post", centred
+         on the X row. Icon and font set in code (PostPageTitle). Hidden while the
+         "Video 1/3" counter shows. -->
+    <TextView
+        android:id="@+id/tvTrimTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="@dimen/_54sdp"
+        android:fontFamily="@font/app_font_bold"
+        android:text="Add a new post"
+        android:textColor="@android:color/white"
+        android:textSize="21sp"
+        app:layout_constraintBottom_toBottomOf="@id/ivBack"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/ivBack" />
+
     <!-- Video area (Ajay's marked screenshot 2026-12-18): stacked top to bottom, the
          5:7 black box (full screen width, slight curve) right under the X, then the
          trimmer strip, then the Next row. Total / Selected / Max and the time bubbles
@@ -140,24 +157,26 @@
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Next -->
-    <com.google.android.material.button.MaterialButton
+    <!-- Next: the same pill as the Post edit page's Next (bg_post_next_button, 28sdp), in
+         the same spot on screen (Ajay 2026-12-18, preview v4). Placed by
+         ImageVideoConverter1.placePanel(). -->
+    <TextView
         android:id="@+id/btnNextVideo"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/_12sdp"
+        android:layout_height="@dimen/_28sdp"
+        android:layout_marginEnd="@dimen/_9sdp"
         android:layout_marginTop="@dimen/_10sdp"
-        android:backgroundTint="@color/theme"
+        android:background="@drawable/bg_post_next_button"
         android:elevation="@dimen/_54sdp"
         android:fontFamily="@font/app_font_bold"
-        android:letterSpacing="0"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:minWidth="@dimen/_62sdp"
         android:paddingHorizontal="@dimen/_15sdp"
         android:text="Next"
-        android:textAllCaps="false"
         android:textColor="@android:color/white"
         android:textSize="15.5sp"
         android:visibility="gone"
-        app:cornerRadius="@dimen/_23sdp"
         app:layout_constraintTop_toBottomOf="@id/videoTrimmerView"
         app:layout_constraintEnd_toEndOf="parent" />
 

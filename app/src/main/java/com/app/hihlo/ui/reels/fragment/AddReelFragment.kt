@@ -181,6 +181,14 @@ class AddReelFragment : Fragment() {
             false
         }
 
+        // Post trim page lines up with this page (Ajay 2026-12-18): remember where Back, the
+        // 5:7 frame and Next sit on this phone (see PostNextSpot).
+        view.viewTreeObserver.addOnGlobalLayoutListener {
+            if (isAdded && this::binding.isInitialized) {
+                com.app.hihlo.utils.PostNextSpot.record(binding.btnNextPost, binding.pagerContainer, binding.backButton)
+            }
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom

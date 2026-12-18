@@ -338,6 +338,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             pickerMode == MODE_REEL -> "Add a new clip"
             else -> "Add a new post"
         }
+        // Add Post (Ajay 2026-12-18): Post icon + title, centred, like the caption page.
+        if (!coverMode && !addingToPost && pickerMode != MODE_STATUS && pickerMode != MODE_REEL) {
+            com.app.hihlo.utils.PostPageTitle.apply(binding.tvPickerTitle)
+        }
         // Story and Video pick one item, like before.
         binding.btnSelectMulti.isVisible = isPostMode && !coverMode
         if (coverMode) {

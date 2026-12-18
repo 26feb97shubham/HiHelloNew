@@ -43,18 +43,18 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:layout_marginEnd="@dimen/_8sdp"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:background="@drawable/bg_story_duration_pill"
                 android:drawableEnd="@drawable/ic_story_caption_video"
                 android:drawablePadding="@dimen/_5sdp"
                 android:fontFamily="@font/app_font_bold"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="@dimen/_8sdp"
-                android:paddingVertical="@dimen/_4sdp"
+                android:paddingHorizontal="@dimen/_6sdp"
+                android:paddingVertical="@dimen/_3sdp"
                 android:text="00:00"
                 android:textColor="@color/white"
-                android:textSize="15.5sp"
+                android:textSize="11.6sp"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView
@@ -79,11 +79,11 @@
                 android:drawablePadding="@dimen/_5sdp"
                 android:fontFamily="@font/app_font_bold"
                 android:gravity="center"
-                android:paddingHorizontal="@dimen/_11sdp"
+                android:paddingHorizontal="@dimen/_10sdp"
                 android:paddingVertical="@dimen/_5sdp"
                 android:text="Edit cover"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:visibility="gone" />
 
         </androidx.cardview.widget.CardView>

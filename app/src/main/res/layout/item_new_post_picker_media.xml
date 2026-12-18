@@ -10,7 +10,7 @@
         android:id="@+id/imgThumb"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#1C1D21"
+        android:background="#2A2A2D"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.PickerTile" />

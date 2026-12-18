@@ -623,6 +623,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 // video was already trimmed in step 1, so only Next shows here.
                 // A Clip was trimmed on page 1 (Ajay 2026-12-16), so it has no trim bar here.
                 val trimHere = isVideoMedia && !isStory && !isPostVideo && !isClipVideo
+                placeMuteAboveTrimmer(false) // back to its usual spot after the trim page
                 // Post video: this is the ratio page (chips under the card).
                 findViewById<View>(R.id.postRatioRow)?.isVisible = isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
@@ -1860,7 +1861,8 @@ class ImageVideoConverter : AppCompatActivity() {
         } else f.top
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
             if (lp.width == f.width && lp.height == f.height && lp.topMargin == top &&
-                lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID
+                lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID &&
+                lp.bottomToTop == ConstraintLayout.LayoutParams.UNSET
             ) return
             lp.dimensionRatio = null
             lp.width = f.width
@@ -1868,6 +1870,8 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
             lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            // Top only: the trimmer can sit inside the card's bottom (no circular chain).
+            lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
             lp.topMargin = top
             lp.bottomMargin = 0
             mediaContainer.layoutParams = lp
@@ -1880,6 +1884,23 @@ class ImageVideoConverter : AppCompatActivity() {
      * the design. It is anchored to Next, which already sits above the
      * navigation bar, so it is on screen from the first open.
      */
+    /** Story/Clip trim: the mute button rides just above the trimmer (inside the card). */
+    private fun placeMuteAboveTrimmer(above: Boolean) {
+        val mute = findViewById<View>(R.id.btnMuteUnmute) ?: return
+        val lp = mute.layoutParams as? ConstraintLayout.LayoutParams ?: return
+        val unset = ConstraintLayout.LayoutParams.UNSET
+        if (above) {
+            lp.bottomToBottom = unset
+            lp.bottomToTop = R.id.videoTrimmerView
+            lp.bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+        } else {
+            lp.bottomToTop = unset
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._206sdp)
+        }
+        mute.layoutParams = lp
+    }
+
     private fun placeTrimBar() {
         val d = resources.displayMetrics.uiDensity
         val unset = ConstraintLayout.LayoutParams.UNSET
@@ -1891,9 +1912,21 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.endToStart = unset
             lp.topToTop = unset
             lp.topToBottom = unset
-            lp.bottomToBottom = unset
-            lp.bottomToTop = R.id.btnNextEdit
-            lp.bottomMargin = (18 * d).toInt()
+            if ((isStory || isClipVideo) && currentStep == MediaStep.TRIM) {
+                // Ajay 2026-12-18: the trimmer hung half over the bottom edge of the black
+                // 9:16 card. It now sits wholly inside the card, a small gap above its bottom
+                // edge; Next stays below the card on the grey. The card keeps its full-width
+                // 9:16 size, so this is the same on every phone.
+                lp.bottomToTop = unset
+                lp.bottomToBottom = R.id.mediaContainer
+                lp.bottomMargin = (12 * d).toInt()
+                placeMuteAboveTrimmer(true)
+            } else {
+                placeMuteAboveTrimmer(false)
+                lp.bottomToBottom = unset
+                lp.bottomToTop = R.id.btnNextEdit
+                lp.bottomMargin = (18 * d).toInt()
+            }
             videoTrimmerView.layoutParams = lp
         }
     }

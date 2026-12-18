@@ -418,6 +418,9 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             @Suppress("DEPRECATION")
             w.statusBarColor = color
             androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = false
+            // Our own strip too: Android 15+ ignores statusBarColor, so it stayed black on
+            // Ajay's phone (2026-12-18). Grey from the very top, like the other upload pages.
+            com.app.hihlo.utils.StatusBarPaint.apply(w, color)
         }
         activity?.window?.let { w ->
             @Suppress("DEPRECATION")
@@ -1408,7 +1411,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
     companion object {
         const val GRID_COLUMNS = 3
         /** Picker page background (fragment_new_post_picker pickerRoot), also the status bar. */
-        private val PAGE_COLOR = Color.parseColor("#0E0F12")
+        private val PAGE_COLOR = Color.parseColor("#1C1C1C")
         private const val PAYLOAD_SELECTION = "selection"
         const val MODE_POST = "post"
         const val MODE_STATUS = "status"

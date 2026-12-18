@@ -187,7 +187,9 @@ class AddReelFragment : Fragment() {
             val imeInset = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
 
             (binding.headerLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = statusBarInset.coerceAtLeast(dpToPx(16))
+                // Ajay 2026-12-18: the Back / Add audio row sat right against the status bar;
+                // a small gap below it now (same on every phone, colours unchanged).
+                lp.topMargin = (statusBarInset + dpToPx(8)).coerceAtLeast(dpToPx(16))
                 binding.headerLayout.layoutParams = lp
             }
 

@@ -53,8 +53,9 @@
     <!-- Video area (Ajay 2026-12-18: "full screen width fill honi chahiye, uske
          according 9:16 ka frame"): a black 9:16 card, the FULL screen width, slight
          curve, like the Story / Clip card. ImageVideoConverter1.placeCard() sets its
-         size: full width x (width * 16 / 9), just under the status bar. The close
-         button, the Total / Selected / Max row, the trimmer and Next float over it.
+         size: full width x (width * 16 / 9), starting just under the close button (the
+         X stays on the grey, as in Ajay's screenshot). Total / Selected / Max, the
+         trimmer and Next sit inside its bottom.
          Full width on EVERY phone; on a phone too short for full-width 9:16 the card
          ends at the usable screen. The whole video shows inside (fit, nothing cut). -->
     <FrameLayout

@@ -186,21 +186,27 @@ class ImageVideoConverter1 : AppCompatActivity() {
     private fun placeCard(root: View) {
         val card = findViewById<View>(R.id.mediaContainer) ?: return
         val innerW = root.width - root.paddingLeft - root.paddingRight
-        val innerH = root.height - root.paddingTop - root.paddingBottom
-        if (innerW <= 0 || innerH <= 0) return
-        val gap = Math.round(10 * resources.displayMetrics.uiDensity)
-        // Ajay 2026-12-18: "phone koi bhi ho screen width fill honi chahiye". Always the
-        // full width; on a phone too short for full-width 9:16 the card ends at the usable
-        // screen (a little shorter than 9:16) instead of getting narrower.
+        if (innerW <= 0 || root.height <= 0 || ivBack.bottom <= 0) return
+        // Ajay's reference screenshot (2026-12-18, measured): the X sits on the grey page
+        // and the black frame starts right under it, edge to edge, with Total / Selected /
+        // Max and the trimmer inside its bottom. He also wants it 9:16 and the full screen
+        // width on every phone. So: full width, top just under the X, height = width * 16 / 9;
+        // on a phone too short for that it ends just above the navigation bar (a little
+        // shorter than 9:16), never narrower.
+        val gap = Math.round(6 * resources.displayMetrics.uiDensity)
+        val top = ivBack.bottom + gap
+        val bottomLimit = root.height - root.paddingBottom
         val w = innerW
-        val h = minOf(Math.round(w * 16f / 9f), innerH - gap)
+        val h = minOf(Math.round(w * 16f / 9f), bottomLimit - top).coerceAtLeast(1)
+        val margin = top - root.paddingTop
         val lp = card.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams ?: return
-        if (lp.width == w && lp.height == h && lp.topMargin == gap) return
+        if (lp.width == w && lp.height == h && lp.topMargin == margin) return
         lp.width = w
         lp.height = h
-        lp.topMargin = gap
+        lp.topMargin = margin
         card.post { card.layoutParams = lp }
     }
+
 
     private fun showTrimUI() {
 

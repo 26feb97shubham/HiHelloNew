@@ -32,7 +32,16 @@ object CaptionPageStyle {
             Kind.POST -> R.drawable.ic_caption_title_post to (title.textSize * 1.14f).roundToInt()
         }
         val icon: Drawable = ContextCompat.getDrawable(title.context, iconRes)?.mutate() ?: return
-        icon.setBounds(0, 0, size, size)
+        // Ajay 2026-12-18: icon centred on the title's letters. TextView centres a side icon on
+        // the whole line box (font padding, accents, descenders), which sits off the visible
+        // capitals; move it by the difference, measured from this font, on every phone.
+        val paint = title.paint
+        val fm = paint.fontMetrics
+        val caps = android.graphics.Rect().also { paint.getTextBounds("H", 0, 1, it) }
+        val lineCenter = if (title.includeFontPadding) (fm.top + fm.bottom) / 2f else (fm.ascent + fm.descent) / 2f
+        val capCenter = caps.exactCenterY() // negative: above the baseline
+        val dy = (capCenter - lineCenter).roundToInt()
+        icon.setBounds(0, dy, size, size + dy)
         title.setCompoundDrawablesRelative(icon, null, null, null)
         title.compoundDrawablePadding = sdp(com.intuit.sdp.R.dimen._7sdp)
         title.gravity = android.view.Gravity.CENTER_VERTICAL

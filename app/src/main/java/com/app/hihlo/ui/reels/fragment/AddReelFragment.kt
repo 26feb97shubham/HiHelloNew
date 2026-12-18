@@ -181,6 +181,14 @@ class AddReelFragment : Fragment() {
             false
         }
 
+        // Post trim page lines up with this page (Ajay 2026-12-18): remember where Back, the
+        // 5:7 frame and Next sit on this phone (see PostNextSpot).
+        view.viewTreeObserver.addOnGlobalLayoutListener {
+            if (isAdded && this::binding.isInitialized) {
+                com.app.hihlo.utils.PostNextSpot.record(binding.btnNextPost, binding.pagerContainer, binding.backButton)
+            }
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
@@ -432,7 +440,7 @@ class AddReelFragment : Fragment() {
         super.onResume()
         // The app resets the status bar to black whenever the activity resumes
         // (e.g. back from the caption page): grey again on the Post editor.
-        if (postGreyStatusBar) com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, POST_PAGE_GREY)
+        if (postGreyStatusBar) activity?.window?.statusBarColor = POST_PAGE_GREY
         if (!inCaptionStep) photoAdapter?.resumePreview()
 
         // The caption page went away without its back step (e.g. closed by the system):
@@ -467,7 +475,6 @@ class AddReelFragment : Fragment() {
         (activity as? HomeActivity)?.setNavStripPageColor(null)
         if (postGreyStatusBar) {
             postGreyStatusBar = false
-            com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, null)
             activity?.window?.statusBarColor = android.graphics.Color.BLACK
         }
         photoAdapter?.releasePreview()
@@ -3527,8 +3534,7 @@ class AddReelFragment : Fragment() {
         activity?.window?.navigationBarColor = POST_PAGE_GREY
         // Ajay 2026-12-18: the status bar strip (battery, clock) grey too, like the page.
         postGreyStatusBar = true
-        // A grey strip of our own (Android 15+ ignores statusBarColor; Ajay's shot was black).
-        com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, POST_PAGE_GREY)
+        activity?.window?.statusBarColor = POST_PAGE_GREY
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(
@@ -4221,35 +4227,11 @@ class AddReelFragment : Fragment() {
         postCaptionPage?.dismiss()
         val frameW = binding.pagerContainer.width
         val frameH = binding.pagerContainer.height
-        val ctx = requireContext().applicationContext
-        val filter = currentPostColorFilter()
         val items = files.mapIndexed { i, file ->
-            // A video's prepared file is its first frame cropped exactly as on the edit page,
-            // so the caption card shows that (whole, nothing cut at the sides, Ajay
-            // 2026-12-18). The picked clip stays the source for the cover picker, whose
-            // frames get the same crop.
+            // Videos play from the picked clip here; the cropped one is rendered on Share.
             val spec = postVideoSpecs[i]
-            if (spec != null) {
-                val photo = photoAdapter?.photos?.getOrNull(i)
-                val crop = photo?.crop?.let { PostCropImageView.CropState(it.scale, it.dx, it.dy) }
-                val overlay = spec.overlayBitmap
-                val render: ((Long) -> android.graphics.Bitmap?)? =
-                    if (crop == null || frameW <= 0 || frameH <= 0) null
-                    else fun(ms: Long): android.graphics.Bitmap? {
-                        val out = File(ctx.cacheDir, "post_cover_frame_$i.jpg")
-                        return PostPhotoPagerAdapter.renderPhoto(
-                            ctx, spec.sourceUri, crop, frameW, frameH, filter,
-                            overlay?.takeIf { !it.isRecycled }, out, isVideo = true, frameMs = ms
-                        )?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
-                    }
-                com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(
-                    spec.sourceUri, true,
-                    preview = Uri.fromFile(file),
-                    clipStartMs = spec.clipStartMs,
-                    clipEndMs = spec.clipEndMs,
-                    renderFrame = render
-                )
-            } else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
+            if (spec != null) com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(spec.sourceUri, true)
+            else com.app.hihlo.imageVideoConverter.PostCaptionPage.Item(Uri.fromFile(file), MultipartUtils.isVideo(file))
         }
         postCaptionPage = com.app.hihlo.imageVideoConverter.PostCaptionPage.show(
             activity = requireActivity(),

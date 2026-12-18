@@ -46,7 +46,6 @@ import androidx.core.content.res.ResourcesCompat
 import android.content.res.ColorStateList
 import androidx.viewpager2.widget.ViewPager2
 import androidx.core.view.isVisible
-import androidx.core.view.doOnNextLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsAnimationCompat
@@ -97,11 +96,6 @@ import androidx.palette.graphics.Palette
 class ImageVideoConverter : AppCompatActivity() {
 
     companion object {
-        /** Gap between the trimmer and Next under it (dp). */
-        private const val TRIM_ABOVE_NEXT_DP = 18
-        /** Story/Clip edit page: card -> Next and Next -> nav bar (the button has ~6dp inset each side). */
-        private const val EDIT_NEXT_GAP_DP = 4
-        private const val EDIT_NEXT_BOTTOM_DP = 4
         /** Story pages: grey around the black 9:16 card (Ajay screenshot 2026-12-17). */
         private val STORY_PAGE_GREY = 0xFF1C1C1C.toInt()
         /** Tag on sticker overlays (emoji with no background). */
@@ -314,7 +308,10 @@ class ImageVideoConverter : AppCompatActivity() {
             // here, which landed after the first placeTrimBar() and pushed the bar out
             // of its row, so it was missing on the first page until you came back to it.
 
-            val nextBottomMargin = dpToPx(48) + navBarInset
+            // Clip Trim + edit (Ajay 2026-12-18): Next (and the trimmer above it) about 2% of
+            // the screen height lower, never closer than 8dp to the nav buttons.
+            val clipDrop = if (isClipVideo) Math.round(resources.displayMetrics.heightPixels * 0.02f) else 0
+            val nextBottomMargin = maxOf(dpToPx(48) - clipDrop, dpToPx(8)) + navBarInset
             listOf(
                 findViewById<View>(R.id.btnNext),
                 findViewById<View>(R.id.btnNextEdit)
@@ -611,13 +608,13 @@ class ImageVideoConverter : AppCompatActivity() {
                 findViewById<View>(R.id.clipMusicPill)?.isVisible = false
                 if (isClipVideo) styleClipBack()
                 showPlayPauseButton()
-                if (isStory || isClipVideo) matchStoryViewerCardPosition() // shorter card above the trimmer
                 if (isVideoMedia) {
-                    // Whole video, fitted in the (shorter) trim card. A story's step-2 framing
-                    // was saved in cropVideoScale above and comes back on step 2.
-                    currentVideoScale = 1f
-                    videoTransX = 0f
-                    videoTransY = 0f
+                    // A story keeps the same 9:16 framing it has in step 2.
+                    if (!isStory) {
+                        currentVideoScale = 1f
+                        videoTransX = 0f
+                        videoTransY = 0f
+                    }
                     clampVideoTranslation()
                     player?.play()
                 }
@@ -625,26 +622,10 @@ class ImageVideoConverter : AppCompatActivity() {
 
             MediaStep.TEXT_OVERLAY -> {
                 // ── Step 2: Cropping & Editing ──
-                if ((isStory || isClipVideo) && isVideoMedia && previousStep == MediaStep.TRIM &&
-                    ::mediaContainer.isInitialized
-                ) {
-                    // Back to the full 9:16 card (the trim card was shorter). The framing
-                    // below reads the card's size, so run this step once it is laid out.
-                    val before = mediaContainer.layoutParams.height
-                    matchStoryViewerCardPosition()
-                    if (mediaContainer.layoutParams.height != before) {
-                        mediaContainer.doOnNextLayout {
-                            if (currentStep == MediaStep.TEXT_OVERLAY) goToStep(MediaStep.TEXT_OVERLAY)
-                        }
-                        return
-                    }
-                }
                 // Video trims right here, in one row with Next (post, reel). A story
                 // video was already trimmed in step 1, so only Next shows here.
                 // A Clip was trimmed on page 1 (Ajay 2026-12-16), so it has no trim bar here.
                 val trimHere = isVideoMedia && !isStory && !isPostVideo && !isClipVideo
-                placeMuteAboveTrimmer(false) // back to its usual spot after the trim page
-                placeNextUnderTrimmer(false)
                 // Post video: this is the ratio page (chips under the card).
                 findViewById<View>(R.id.postRatioRow)?.isVisible = isPostVideo
                 videoTrimmerView.visibility = if (trimHere) View.VISIBLE else View.GONE
@@ -666,8 +647,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 ivBack.setPadding(pBack, pBack, pBack, pBack)
                 ivBack.setImageResource(R.drawable.ic_story_back_arrow)
                 ivBack.setBackgroundResource(R.drawable.bg_close_button)
-                // Add audio pill above the card on Story too (Ajay 2026-12-18), same as Clip.
-                findViewById<View>(R.id.clipMusicPill)?.isVisible = isClipVideo || isStory
+                findViewById<View>(R.id.clipMusicPill)?.isVisible = isClipVideo
                 if (isClipVideo) styleClipBack()
                 showPlayPauseButton()
                 if (isVideoMedia) {
@@ -728,10 +708,17 @@ class ImageVideoConverter : AppCompatActivity() {
         btnNext.bringToFront()
         btnNextVideo.bringToFront()
         btnNextEdit.bringToFront()
-        if ((isStory || isClipVideo) && step == MediaStep.TEXT_OVERLAY) {
-            matchStoryViewerCardPosition()
-            placeEditTopRow()
-        } else if (isStory) placeStoryTopRow()
+        if (isStory) placeStoryTopRow()
+        // Add Story (Ajay 2026-12-18): "Add a new story" + Story icon on the Trim page only.
+        findViewById<TextView>(R.id.tvTrimTitle)?.let { t ->
+            val show = (isStory || isClipVideo) && step == MediaStep.TRIM
+            if (show && t.compoundDrawablesRelative[0] == null) {
+                if (isStory) com.app.hihlo.utils.PostPageTitle.applyStory(t)
+                else com.app.hihlo.utils.PostPageTitle.applyClip(t)
+            }
+            t.isVisible = show
+            if (show) t.bringToFront()
+        }
         ivBack.bringToFront()
         bringEditingControlsToFront()
         showPlayPauseButton()
@@ -1497,7 +1484,7 @@ class ImageVideoConverter : AppCompatActivity() {
                 addTextOverlay("🎵 $musicName", Color.WHITE, Typeface.DEFAULT_BOLD, Gravity.CENTER)
                 // Clip (Ajay 2026-12-16): the right-side tools work exactly as before; the
                 // top "Add audio" pill also shows the picked song's name.
-                if (isClipVideo || isStory) {
+                if (isClipVideo) {
                     findViewById<TextView>(R.id.tvClipMusicPillName)?.apply {
                         text = musicName
                         isSelected = true
@@ -1878,68 +1865,23 @@ class ImageVideoConverter : AppCompatActivity() {
         val f = com.app.hihlo.utils.StoryCardLayout.compute(
             root.width, root.height, storyStatusBarInset, storyNavBarInset, resources.displayMetrics.uiDensity
         )
-        // Story + Clip edit page (Ajay 2026-12-18: "add audio button frame ke upar, next button
-        // humesha frame ke niche, kuch bhi overlap na ho"): top to bottom on the grey page =
-        // Back / Add audio row, the 9:16 card right under it, then Next under the card, then
-        // the nav bar. All from this phone's real size. The card is full screen width
-        // whenever that fits; on a phone too short for it the card keeps exactly 9:16 and
-        // gets a little smaller (centred), so the row and Next never sit on it.
-        val editRowBottom = storyStatusBarInset + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
-        val editW: Int
-        val editH: Int
-        run {
-            val d = resources.displayMetrics.uiDensity
-            val nextH = editNextButton()?.height?.takeIf { it > 0 } ?: Math.round(48 * d)
-            val room = root.height - storyNavBarInset - editRowBottom -
-                Math.round(EDIT_NEXT_GAP_DP * d) - nextH - Math.round(EDIT_NEXT_BOTTOM_DP * d)
-            if (room in 1 until f.height) {
-                editH = room
-                editW = Math.round(room * 9f / 16f).coerceAtMost(f.width)
-            } else {
-                editH = f.height
-                editW = f.width
-            }
-        }
-        val top = editRowBottom
-        // Trim page = the Post trim page (Ajay 2026-12-18: "trim page teeno me same", and
-        // "trimmer humesha frame ke niche, koi bhi device"): full-width 5:7 box starting under
-        // the X row, the whole trimmer below it, then Next. On a phone too short for 5:7 the
-        // box keeps the full width and gets shorter, so box, trimmer and Next never overlap.
-        // All from this phone's real size. Whole video in it (trim step: scale 1 = fit).
-        // The edit step goes back to the 9:16 card.
-        val onTrim = currentStep == MediaStep.TRIM && isVideoMedia
-        val cardTop = if (onTrim) {
-            val drop = Math.round(resources.displayMetrics.heightPixels * 0.01f)
-            storyStatusBarInset + drop + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) +
-                Math.round(6 * resources.displayMetrics.uiDensity)
-        } else top
-        val h = if (onTrim) {
-            val d = resources.displayMetrics.uiDensity
-            val nextH = (if (::btnNextEdit.isInitialized) btnNextEdit.height else 0)
-                .takeIf { it > 0 } ?: Math.round(48 * d)
-            val trimH = videoTrimmerView.layoutParams?.height?.takeIf { it > 0 }
-                ?: resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._103sdp)
-            // Stacked under the box exactly like the Post trim page: 8dp, trimmer, 10sdp, Next,
-            // 10dp, nav bar.
-            val below = Math.round(8 * d) + trimH +
-                resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp) + nextH + Math.round(10 * d)
-            minOf(Math.round(f.width * 7f / 5f), root.height - storyNavBarInset - cardTop - below).coerceAtLeast(1)
-        } else editH
-        val w = if (onTrim) f.width else editW
+        // Clip (Ajay screenshots 2026-12-17): the card sits a little lower, right under the
+        // Back / Add audio row, which stays on the grey above it. Never lower than the nav bar.
+        val top = if (isClipVideo) {
+            val row = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp)
+            maxOf(f.top, minOf(storyStatusBarInset + row, root.height - storyNavBarInset - f.height))
+        } else f.top
         (mediaContainer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            if (lp.width == w && lp.height == h && lp.topMargin == cardTop &&
-                lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID &&
-                lp.bottomToTop == ConstraintLayout.LayoutParams.UNSET
+            if (lp.width == f.width && lp.height == f.height && lp.topMargin == top &&
+                lp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID
             ) return
             lp.dimensionRatio = null
-            lp.width = w
-            lp.height = h
+            lp.width = f.width
+            lp.height = f.height
             lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
             lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             lp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
-            // Top only (no chain to the trimmer below it).
-            lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
-            lp.topMargin = cardTop
+            lp.topMargin = top
             lp.bottomMargin = 0
             mediaContainer.layoutParams = lp
         }
@@ -1951,109 +1893,6 @@ class ImageVideoConverter : AppCompatActivity() {
      * the design. It is anchored to Next, which already sits above the
      * navigation bar, so it is on screen from the first open.
      */
-    /** Story/Clip trim: Next right under the trimmer (like Post); otherwise at the bottom. */
-    private fun placeNextUnderTrimmer(under: Boolean) {
-        if (!::btnNextEdit.isInitialized) return
-        val lp = btnNextEdit.layoutParams as? ConstraintLayout.LayoutParams ?: return
-        val unset = ConstraintLayout.LayoutParams.UNSET
-        if (under) {
-            if (lp.topToBottom == R.id.videoTrimmerView && lp.bottomToBottom == unset) return
-            lp.bottomToBottom = unset
-            lp.topToBottom = R.id.videoTrimmerView
-            lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
-        } else {
-            if (lp.topToBottom == unset && lp.bottomToBottom == ConstraintLayout.LayoutParams.PARENT_ID) return
-            lp.topToBottom = unset
-            lp.topMargin = 0
-            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-        }
-        btnNextEdit.layoutParams = lp
-    }
-
-    /** The Next button of the edit page: btnNextEdit for a video, btnNext for a photo. */
-    private fun editNextButton(): View? = when {
-        isVideoMedia && ::btnNextEdit.isInitialized -> btnNextEdit
-        !isVideoMedia && ::btnNext.isInitialized -> btnNext
-        else -> null
-    }
-
-    /**
-     * Story + Clip edit page (Ajay 2026-12-18): Next ALWAYS right under the card, never on
-     * it, on every phone (the card is sized so it fits, see matchStoryViewerCardPosition).
-     */
-    private fun placeNextUnderCard() {
-        val next = editNextButton() ?: return
-        val lp = next.layoutParams as? ConstraintLayout.LayoutParams ?: return
-        val unset = ConstraintLayout.LayoutParams.UNSET
-        val m = Math.round(EDIT_NEXT_GAP_DP * resources.displayMetrics.uiDensity)
-        if (lp.topToBottom == R.id.mediaContainer && lp.bottomToBottom == unset && lp.topMargin == m) return
-        lp.bottomToBottom = unset
-        lp.bottomToTop = unset
-        lp.topToBottom = R.id.mediaContainer
-        lp.topMargin = m
-        next.layoutParams = lp
-    }
-
-    /**
-     * Story + Clip edit page (Ajay 2026-12-18): Back left and the Add audio pill in the
-     * middle, both in the top row on the grey ABOVE the card; the Text, Stickers, Music...
-     * rail starts under that row (top right of the card). Same on Story and Clip.
-     */
-    private fun placeEditTopRow() {
-        val d = resources.displayMetrics.uiDensity
-        (ivBack.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            val unset = ConstraintLayout.LayoutParams.UNSET
-            val ms = (6 * d).toInt()
-            if (lp.topToTop == R.id.topActionBarBg && lp.bottomToBottom == R.id.topActionBarBg &&
-                lp.topMargin == 0 && lp.marginStart == ms
-            ) return@let
-            lp.topToTop = R.id.topActionBarBg
-            lp.topToBottom = unset
-            lp.bottomToBottom = R.id.topActionBarBg
-            lp.topMargin = 0
-            lp.marginStart = ms
-            ivBack.layoutParams = lp
-        }
-        (llTopTools.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
-            val m = (4 * d).toInt()
-            if (lp.topToBottom == R.id.topActionBarBg && lp.topMargin == m &&
-                lp.endToEnd == R.id.mediaContainer
-            ) return@let
-            // Right edge of the card (same as the screen edge when the card is full width).
-            lp.endToEnd = R.id.mediaContainer
-            lp.topToTop = ConstraintLayout.LayoutParams.UNSET
-            lp.topToBottom = R.id.topActionBarBg
-            lp.topMargin = m
-            llTopTools.layoutParams = lp
-        }
-        findViewById<View>(R.id.clipMusicPill)?.let { pill ->
-            pill.isVisible = true
-            pill.setOnClickListener { toolMusic.performClick() }
-            pill.bringToFront()
-        }
-        placeNextUnderCard()
-        // Mute inside the card, bottom right (like the trim page), so it can never reach
-        // the rail or Next on a short phone.
-        if (isVideoMedia) placeMuteAboveTrimmer(true)
-    }
-
-    /** Story/Clip trim: the mute button sits inside the card, at its bottom-right. */
-    private fun placeMuteAboveTrimmer(inCard: Boolean) {
-        val mute = findViewById<View>(R.id.btnMuteUnmute) ?: return
-        val lp = mute.layoutParams as? ConstraintLayout.LayoutParams ?: return
-        val unset = ConstraintLayout.LayoutParams.UNSET
-        if (inCard) {
-            lp.bottomToTop = unset
-            lp.bottomToBottom = R.id.mediaContainer
-            lp.bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp)
-        } else {
-            lp.bottomToTop = unset
-            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-            lp.bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._206sdp)
-        }
-        mute.layoutParams = lp
-    }
-
     private fun placeTrimBar() {
         val d = resources.displayMetrics.uiDensity
         val unset = ConstraintLayout.LayoutParams.UNSET
@@ -2065,27 +1904,10 @@ class ImageVideoConverter : AppCompatActivity() {
             lp.endToStart = unset
             lp.topToTop = unset
             lp.topToBottom = unset
-            val stacked = (isStory || isClipVideo) && currentStep == MediaStep.TRIM
-            if (stacked) {
-                // Same as the Post trim page: box, then the whole trimmer 8dp under it, then
-                // Next 10sdp under the trimmer (right), on every phone.
-                val m = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp)
-                lp.marginStart = m
-                lp.marginEnd = m
-                lp.bottomToBottom = unset
-                lp.bottomToTop = unset
-                lp.bottomMargin = 0
-                lp.topToBottom = R.id.mediaContainer
-                lp.topMargin = (8 * d).toInt()
-            } else {
-                lp.topMargin = 0
-                lp.bottomToBottom = unset
-                lp.bottomToTop = R.id.btnNextEdit
-                lp.bottomMargin = TRIM_ABOVE_NEXT_DP.let { (it * d).toInt() }
-            }
+            lp.bottomToBottom = unset
+            lp.bottomToTop = R.id.btnNextEdit
+            lp.bottomMargin = (18 * d).toInt()
             videoTrimmerView.layoutParams = lp
-            placeNextUnderTrimmer(stacked)
-            placeMuteAboveTrimmer(stacked)
         }
     }
 
@@ -2974,11 +2796,18 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun styleStoryClipCaptionPage(page: View, title: TextView) {
         val res = resources
         fun sdp(id: Int) = res.getDimensionPixelSize(id)
-        CaptionPageStyle.titleIcon(title, when {
-            isStory -> CaptionPageStyle.Kind.STORY
-            isClipVideo -> CaptionPageStyle.Kind.CLIP
-            else -> CaptionPageStyle.Kind.POST
-        })
+        val icon = when {
+            isStory -> R.drawable.ic_story_title_dots // 6 dots (Ajay 2026-12-18)
+            isClipVideo -> R.drawable.ic_upload_menu_clip
+            else -> R.drawable.ic_upload_menu_post
+        }
+        androidx.core.content.ContextCompat.getDrawable(this, icon)?.mutate()?.let { icon ->
+            val size = sdp(com.intuit.sdp.R.dimen._15sdp)
+            icon.setBounds(0, 0, size, size)
+            title.setCompoundDrawablesRelative(icon, null, null, null)
+            title.compoundDrawablePadding = sdp(com.intuit.sdp.R.dimen._7sdp)
+            title.gravity = android.view.Gravity.CENTER_VERTICAL
+        }
         page.findViewById<View>(R.id.previewBorder)?.let { border ->
             border.background = null
             border.setPadding(0, 0, 0, 0)
@@ -2987,8 +2816,26 @@ class ImageVideoConverter : AppCompatActivity() {
         // Post (Ajay 2026-12-18) asked only for title, no pink border and grey page: its
         // duration pill and play button stay as they were.
         // Post video too (Ajay 2026-12-18): the pill shows only the length, no video icon.
-        page.findViewById<TextView>(R.id.tvDuration)?.let { CaptionPageStyle.durationPill(it) }
-        page.findViewById<View>(R.id.btnEditCover)?.let { CaptionPageStyle.editCoverPill(it) }
+        page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
+            pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
+            pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            pill.textSize = 14.5f
+            if (isStory) {
+                // Story (Ajay 2026-12-18): the length pill like the Add Post caption page,
+                // smaller and a little higher.
+                val r = resources
+                pill.textSize = 11.6f
+                pill.setPadding(
+                    r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp), r.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp),
+                    r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp), r.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
+                )
+                (pill.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.topMargin = r.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
+                    lp.marginEnd = r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+                    pill.layoutParams = lp
+                }
+            }
+        }
     }
 
     /**
@@ -3141,11 +2988,6 @@ class ImageVideoConverter : AppCompatActivity() {
             if (isVideoMedia) Glide.with(this).asBitmap().load(it).fitCenter().into(ivImage)
             else Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
         }
-        // Ajay 2026-12-18: no thin gap between the video and the card at the sides.
-        if (isVideoMedia) {
-            ivImage.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> CaptionPageStyle.fillWhenClose(v as ImageView) }
-            ivImage.post { CaptionPageStyle.fillWhenClose(ivImage) }
-        }
 
         // Video (reel): keep "Edit cover" from the old Video caption page.
         dialogView.findViewById<View>(R.id.btnEditCover)?.let { btnEditCover ->
@@ -3156,7 +2998,6 @@ class ImageVideoConverter : AppCompatActivity() {
                     showEditCoverDialog { updated ->
                         selectedCoverBitmap = updated
                         ivImage.setImageBitmap(updated)
-                        CaptionPageStyle.fillWhenClose(ivImage)
                     }
                 }
             }
@@ -3189,15 +3030,11 @@ class ImageVideoConverter : AppCompatActivity() {
                 liveFrame.pivotY = 0f
                 // One scale for both sides, centred: the edited frame keeps its shape inside
                 // the fixed 9:16 card (a post video's 16:9 frame is no longer stretched).
-                val sx = previewCard.width / fw.toFloat()
-                val sy = previewCard.height / fh.toFloat()
-                val s = minOf(sx, sy)
-                // Same shape within 4%: fill the card exactly, no thin side gap (Ajay 2026-12-18).
-                val close = kotlin.math.abs(sx / sy - 1f) < 0.04f
-                liveFrame.scaleX = if (close) sx else s
-                liveFrame.scaleY = if (close) sy else s
-                liveFrame.translationX = (previewCard.width - fw * liveFrame.scaleX) / 2f
-                liveFrame.translationY = (previewCard.height - fh * liveFrame.scaleY) / 2f
+                val s = minOf(previewCard.width / fw.toFloat(), previewCard.height / fh.toFloat())
+                liveFrame.scaleX = s
+                liveFrame.scaleY = s
+                liveFrame.translationX = (previewCard.width - fw * s) / 2f
+                liveFrame.translationY = (previewCard.height - fh * s) / 2f
                 storyPlayerView.scaleX = currentVideoScale
                 storyPlayerView.scaleY = currentVideoScale
                 storyPlayerView.translationX = videoTransX

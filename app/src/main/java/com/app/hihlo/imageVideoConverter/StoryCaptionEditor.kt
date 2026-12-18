@@ -85,6 +85,16 @@ object StoryCaptionEditor {
         }
 
         tvTitle.text = title
+        // Add Post (Ajay 2026-12-18): Post icon + title, centred, like the caption page.
+        if (title == com.app.hihlo.utils.PostPageTitle.TEXT && greyPage) {
+            com.app.hihlo.utils.PostPageTitle.apply(tvTitle)
+        }
+        if (title == com.app.hihlo.utils.PostPageTitle.STORY_TEXT && greyPage) {
+            com.app.hihlo.utils.PostPageTitle.applyStory(tvTitle)
+        }
+        if (title == com.app.hihlo.utils.PostPageTitle.CLIP_TEXT && greyPage) {
+            com.app.hihlo.utils.PostPageTitle.applyClip(tvTitle)
+        }
         label?.let { view.findViewById<TextView>(R.id.tvCaptionLabel).text = it }
         hint?.let { etCaption.hint = it }
         if (!showMentionTags) {

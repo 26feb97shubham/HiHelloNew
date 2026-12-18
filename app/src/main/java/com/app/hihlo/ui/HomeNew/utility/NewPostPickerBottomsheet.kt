@@ -338,6 +338,18 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             pickerMode == MODE_REEL -> "Add a new clip"
             else -> "Add a new post"
         }
+        // Add Post (Ajay 2026-12-18): Post icon + title, centred, like the caption page.
+        if (!coverMode && !addingToPost && pickerMode != MODE_STATUS && pickerMode != MODE_REEL) {
+            com.app.hihlo.utils.PostPageTitle.apply(binding.tvPickerTitle)
+        }
+        // Add Story (Ajay 2026-12-18): Story icon (6 dots) + title, centred.
+        if (!coverMode && !addingToPost && pickerMode == MODE_STATUS) {
+            com.app.hihlo.utils.PostPageTitle.applyStory(binding.tvPickerTitle)
+        }
+        // Add Clip (Ajay 2026-12-18): Clip icon + title, centred.
+        if (!coverMode && !addingToPost && pickerMode == MODE_REEL) {
+            com.app.hihlo.utils.PostPageTitle.applyClip(binding.tvPickerTitle)
+        }
         // Story and Video pick one item, like before.
         binding.btnSelectMulti.isVisible = isPostMode && !coverMode
         if (coverMode) {
@@ -398,38 +410,7 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             setBackgroundColor(Color.TRANSPARENT)
             background = null
         }
-        paintStatusBar()
     }
-
-    /** Activity status bar colour before the picker painted it, put back on close. */
-    private var activityStatusBarBefore: Int? = null
-
-    /**
-     * Status bar = the picker page colour, not black (Ajay 2026-12-18). Both the sheet's own
-     * window and the activity under it are painted (the bar shows whichever draws it), white
-     * icons. Every phone: only colours change, no size or inset.
-     */
-    private fun paintStatusBar() {
-        val color = PAGE_COLOR
-        dialog?.window?.let { w ->
-            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            @Suppress("DEPRECATION")
-            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-            @Suppress("DEPRECATION")
-            w.statusBarColor = color
-            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = false
-            // Our own strip too: Android 15+ ignores statusBarColor, so it stayed black on
-            // Ajay's phone (2026-12-18). Grey from the very top, like the other upload pages.
-            com.app.hihlo.utils.StatusBarPaint.apply(w, color)
-        }
-        activity?.window?.let { w ->
-            @Suppress("DEPRECATION")
-            if (activityStatusBarBefore == null) activityStatusBarBefore = w.statusBarColor
-            @Suppress("DEPRECATION")
-            w.statusBarColor = color
-        }
-    }
-
 
     // ---------------------------------------------------------
     // Tabs: POST / STORY / REEL
@@ -1399,19 +1380,12 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     override fun onDestroyView() {
         mainHandler.removeCallbacks(hideBubble)
-        activityStatusBarBefore?.let { c ->
-            @Suppress("DEPRECATION")
-            activity?.window?.statusBarColor = c
-        }
-        activityStatusBarBefore = null
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
         const val GRID_COLUMNS = 3
-        /** Picker page background (fragment_new_post_picker pickerRoot), also the status bar. */
-        private val PAGE_COLOR = Color.parseColor("#1C1C1C")
         private const val PAYLOAD_SELECTION = "selection"
         const val MODE_POST = "post"
         const val MODE_STATUS = "status"

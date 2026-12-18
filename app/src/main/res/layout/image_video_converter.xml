@@ -98,6 +98,23 @@
             android:src="@drawable/ic_plus_white" />
     </LinearLayout>
 
+    <!-- Add Story title on the Trim page X row (Ajay 2026-12-18): Story icon (6 dots) +
+         "Add a new story", centred. Icon / font / visibility set in code. -->
+    <TextView
+        android:id="@+id/tvTrimTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="@dimen/_54sdp"
+        android:fontFamily="@font/app_font_bold"
+        android:text="Add a new story"
+        android:textColor="@android:color/white"
+        android:textSize="21sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/ivBack"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/ivBack" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnNext"
         android:layout_width="wrap_content"

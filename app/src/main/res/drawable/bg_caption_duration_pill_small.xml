@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Caption page length pill, 40% smaller (Ajay 2026-12-18): same dark grey, round. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="@dimen/_7sdp" />
-    <solid android:color="#FF303032" />
-</shape>

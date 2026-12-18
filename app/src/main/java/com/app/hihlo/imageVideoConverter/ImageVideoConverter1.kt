@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
+import androidx.constraintlayout.widget.ConstraintLayout
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -117,6 +118,12 @@ class ImageVideoConverter1 : AppCompatActivity() {
             }
         }
 
+        // Add Post title on the X row (Ajay 2026-12-18), unless the "Video 1/3" counter shows.
+        findViewById<android.widget.TextView>(R.id.tvTrimTitle)?.let { t ->
+            com.app.hihlo.utils.PostPageTitle.apply(t)
+            t.visibility = if (trimTotal > 1) View.GONE else View.VISIBLE
+        }
+
         setupVideo(uriString)
         showTrimUI()
     }
@@ -206,29 +213,76 @@ class ImageVideoConverter1 : AppCompatActivity() {
     private fun placePanel(root: View) {
         val panel = findViewById<View>(R.id.mediaContainer) ?: return
         val w = root.width - root.paddingLeft - root.paddingRight
-        if (w <= 0 || ivBack.bottom <= 0) return
+        if (w <= 0 || ivBack.height <= 0) return
         val d = resources.displayMetrics.uiDensity
-        val top = ivBack.bottom + Math.round(6 * d)
+        val rootLoc = IntArray(2).also { root.getLocationOnScreen(it) }
+        // Screen px -> topMargin of a child constrained to the (padded) parent top.
+        fun marginFor(screenY: Int) = screenY - rootLoc[1] - root.paddingTop
+        // Ajay 2026-12-18 (preview v4): this page = the Post edit page. When this phone's edit
+        // page positions are known (PostNextSpot, saved by the edit page), the X sits on the
+        // Back line, the box has the 5:7 frame's top and height, Next is in Next's spot.
+        val spot = com.app.hihlo.utils.PostNextSpot.get(this)
+        val backLp = ivBack.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
+        val backTopMargin = if (spot != null) {
+            maxOf(0, marginFor(spot.backCenterY - ivBack.height / 2))
+        } else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._18sdp)
+        val backBottomInRoot = root.paddingTop + backTopMargin + ivBack.height
         val trimH = videoTrimmerView.layoutParams?.height?.takeIf { it > 0 } ?: videoTrimmerView.height
+        val stripTop = videoTrimmerView.stripFrameTop.toInt()
         val stripGap = Math.round(8 * d)
-        val nextLp = btnNextVideo.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-        val nextH = btnNextVideo.height.takeIf { it > 0 } ?: Math.round(48 * d)
-        // Ajay 2026-12-18 ("trimmer humesha frame ke niche"): the WHOLE trimmer (Total /
-        // Selected / Max row, time bubbles, strip) sits below the box, none of it on it.
-        val below = trimH + stripGap + (nextLp?.topMargin ?: 0) + nextH + Math.round(10 * d)
+        val nextLp = btnNextVideo.layoutParams as? ConstraintLayout.LayoutParams ?: return
+        val nextH = btnNextVideo.height.takeIf { it > 0 }
+            ?: resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._28sdp)
         val bottomLimit = root.height - root.paddingBottom
-        val h = minOf(Math.round(w * 7f / 5f), bottomLimit - top - below).coerceAtLeast(1)
-        val panelTop = top - root.paddingTop
-        val trimTop = panelTop + h + stripGap
+        val panelTopInRoot: Int
+        val h: Int
+        val nextTopMargin: Int // from the parent top; -1 = right under the trimmer
+        if (spot != null) {
+            panelTopInRoot = maxOf(backBottomInRoot, spot.frameTop - rootLoc[1])
+            val nextTopInRoot = spot.nextCenterY - rootLoc[1] - nextH / 2
+            // The trimmer strip has to fit between the box and Next: on a phone where it
+            // would not, the box gets a little shorter (never the trimmer over Next).
+            val room = nextTopInRoot - Math.round(6 * d) - (trimH - stripTop) - stripGap - panelTopInRoot
+            h = minOf(spot.frameHeight, room, bottomLimit - panelTopInRoot).coerceAtLeast(1)
+            nextTopMargin = nextTopInRoot - root.paddingTop
+        } else {
+            panelTopInRoot = backBottomInRoot + Math.round(6 * d)
+            val below = (trimH - stripTop) + stripGap + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp) +
+                nextH + Math.round(10 * d)
+            h = minOf(Math.round(w * 7f / 5f), bottomLimit - panelTopInRoot - below).coerceAtLeast(1)
+            nextTopMargin = -1
+        }
+        val panelTop = panelTopInRoot - root.paddingTop
+        val trimTop = panelTop + h + stripGap - stripTop
         val plp = panel.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
         val tlp = videoTrimmerView.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
-        if (plp.height == h && plp.topMargin == panelTop && tlp.topMargin == trimTop) return
+        val nextEnd = spot?.nextRightGap?.let { maxOf(0, it - root.paddingRight) }
+            ?: resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+        val nextSame = if (nextTopMargin >= 0) {
+            nextLp.topToTop == ConstraintLayout.LayoutParams.PARENT_ID && nextLp.topMargin == nextTopMargin
+        } else nextLp.topToBottom == R.id.videoTrimmerView
+        if (plp.height == h && plp.topMargin == panelTop && tlp.topMargin == trimTop &&
+            backLp.topMargin == backTopMargin && nextSame && nextLp.marginEnd == nextEnd
+        ) return
         plp.height = h
         plp.topMargin = panelTop
         tlp.topMargin = trimTop
+        backLp.topMargin = backTopMargin
+        if (nextTopMargin >= 0) {
+            nextLp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            nextLp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+            nextLp.topMargin = nextTopMargin
+        } else {
+            nextLp.topToTop = ConstraintLayout.LayoutParams.UNSET
+            nextLp.topToBottom = R.id.videoTrimmerView
+            nextLp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
+        }
+        nextLp.marginEnd = nextEnd
         root.post {
+            ivBack.layoutParams = backLp
             panel.layoutParams = plp
             videoTrimmerView.layoutParams = tlp
+            btnNextVideo.layoutParams = nextLp
         }
     }
 
@@ -423,6 +477,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
         isProcessing = true
 
         btnNextVideo.isEnabled = false
+        btnNextVideo.alpha = 0.6f
 
         player?.pause()
 
@@ -471,6 +526,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
 
                         isProcessing = false
                         btnNextVideo.isEnabled = true
+                        btnNextVideo.alpha = 1f
 
                         Toast.makeText(
                             this,
@@ -492,6 +548,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
 
                     isProcessing = false
                     btnNextVideo.isEnabled = true
+                    btnNextVideo.alpha = 1f
 
                     Toast.makeText(
                         this,

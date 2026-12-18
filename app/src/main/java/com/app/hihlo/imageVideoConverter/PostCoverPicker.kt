@@ -34,19 +34,7 @@ object PostCoverPicker {
 
     private const val FRAMES = 8
 
-    /**
-     * [startMs]..[endMs] is the trimmed part (endMs <= 0 = to the end). [renderFrame], when
-     * given, turns a time (ms) into the frame exactly as cropped on the edit page (zoom, pan,
-     * filter, text), so the cover never shows more or less than the post (Ajay 2026-12-18).
-     */
-    fun show(
-        activity: Activity,
-        videoUri: Uri,
-        startMs: Long = 0L,
-        endMs: Long = 0L,
-        renderFrame: ((Long) -> Bitmap?)? = null,
-        onPicked: (Bitmap) -> Unit
-    ) {
+    fun show(activity: Activity, videoUri: Uri, onPicked: (Bitmap) -> Unit) {
         val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val view = activity.layoutInflater.inflate(R.layout.pop_up_edit_cover, null)
         dialog.setContentView(view)
@@ -75,15 +63,9 @@ object PostCoverPicker {
         val main = Handler(Looper.getMainLooper())
         var picked: Bitmap? = null
         var durationUs = 0L
-        var startUs = startMs.coerceAtLeast(0L) * 1000L
 
         fun frameAt(timeUs: Long, exact: Boolean, done: (Bitmap) -> Unit) {
             io.execute {
-                if (renderFrame != null) {
-                    val bmp = try { renderFrame(timeUs / 1000L) } catch (_: Exception) { null }
-                    if (bmp != null) main.post { if (dialog.isShowing) done(bmp) }
-                    return@execute
-                }
                 val r = MediaMetadataRetriever()
                 val bmp = try {
                     r.setDataSource(activity, videoUri)
@@ -106,13 +88,10 @@ object PostCoverPicker {
             val frames = mutableListOf<Bitmap>()
             try {
                 r.setDataSource(activity, videoUri)
-                val fullUs = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) * 1000L
-                if (startUs >= fullUs) startUs = 0L
-                val endUs = if (endMs > 0L) minOf(endMs * 1000L, fullUs) else fullUs
-                durationUs = (endUs - startUs).coerceAtLeast(0L)
+                durationUs = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) * 1000L
                 val step = (durationUs / FRAMES).coerceAtLeast(1L)
                 for (i in 0 until FRAMES) {
-                    r.getFrameAtTime(startUs + i * step, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { frames.add(it) }
+                    r.getFrameAtTime(i * step, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { frames.add(it) }
                 }
             } catch (_: Exception) {
             } finally {
@@ -130,11 +109,7 @@ object PostCoverPicker {
                         setImageBitmap(bmp)
                     })
                 }
-                if (renderFrame == null) {
-                    frames.firstOrNull()?.let { picked = it; ivCoverPreview.setImageBitmap(it) }
-                } else {
-                    frameAt(startUs, exact = false) { picked = it; ivCoverPreview.setImageBitmap(it) }
-                }
+                frames.firstOrNull()?.let { picked = it; ivCoverPreview.setImageBitmap(it) }
             }
         }
 
@@ -148,7 +123,7 @@ object PostCoverPicker {
                     val x = (event.x - indW / 2f).coerceIn(0f, maxX)
                     indicator.translationX = x
                     val fraction = if (maxX > 0f) x / maxX else 0f
-                    frameAt(startUs + (fraction * durationUs).toLong(), exact = event.action == MotionEvent.ACTION_UP) { bmp ->
+                    frameAt((fraction * durationUs).toLong(), exact = event.action == MotionEvent.ACTION_UP) { bmp ->
                         picked = bmp
                         ivCoverPreview.setImageBitmap(bmp)
                     }

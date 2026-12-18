@@ -706,6 +706,13 @@ class ImageVideoConverter : AppCompatActivity() {
         btnNextVideo.bringToFront()
         btnNextEdit.bringToFront()
         if (isStory) placeStoryTopRow()
+        // Add Story (Ajay 2026-12-18): "Add a new story" + Story icon on the Trim page only.
+        findViewById<TextView>(R.id.tvTrimTitle)?.let { t ->
+            val show = isStory && step == MediaStep.TRIM
+            if (show && t.compoundDrawablesRelative[0] == null) com.app.hihlo.utils.PostPageTitle.applyStory(t)
+            t.isVisible = show
+            if (show) t.bringToFront()
+        }
         ivBack.bringToFront()
         bringEditingControlsToFront()
         showPlayPauseButton()
@@ -2784,7 +2791,7 @@ class ImageVideoConverter : AppCompatActivity() {
         val res = resources
         fun sdp(id: Int) = res.getDimensionPixelSize(id)
         val icon = when {
-            isStory -> R.drawable.ic_upload_menu_story
+            isStory -> R.drawable.ic_story_title_dots // 6 dots (Ajay 2026-12-18)
             isClipVideo -> R.drawable.ic_upload_menu_clip
             else -> R.drawable.ic_upload_menu_post
         }
@@ -2807,6 +2814,21 @@ class ImageVideoConverter : AppCompatActivity() {
             pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
             pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             pill.textSize = 14.5f
+            if (isStory) {
+                // Story (Ajay 2026-12-18): the length pill like the Add Post caption page,
+                // smaller and a little higher.
+                val r = resources
+                pill.textSize = 11.6f
+                pill.setPadding(
+                    r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp), r.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp),
+                    r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp), r.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
+                )
+                (pill.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.topMargin = r.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
+                    lp.marginEnd = r.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+                    pill.layoutParams = lp
+                }
+            }
         }
     }
 

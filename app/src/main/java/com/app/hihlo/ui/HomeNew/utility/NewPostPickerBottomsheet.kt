@@ -342,6 +342,10 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
         if (!coverMode && !addingToPost && pickerMode != MODE_STATUS && pickerMode != MODE_REEL) {
             com.app.hihlo.utils.PostPageTitle.apply(binding.tvPickerTitle)
         }
+        // Add Story (Ajay 2026-12-18): Story icon (6 dots) + title, centred.
+        if (!coverMode && !addingToPost && pickerMode == MODE_STATUS) {
+            com.app.hihlo.utils.PostPageTitle.applyStory(binding.tvPickerTitle)
+        }
         // Story and Video pick one item, like before.
         binding.btnSelectMulti.isVisible = isPostMode && !coverMode
         if (coverMode) {

@@ -14,12 +14,22 @@ import com.app.hihlo.R
  */
 object PostPageTitle {
     const val TEXT = "Add a new post"
+    const val STORY_TEXT = "Add a new story"
 
-    fun apply(title: TextView, centre: Boolean = true) {
+    /** Add Story pages (Ajay 2026-12-18): same look, Story icon with 6 dots. */
+    fun applyStory(title: TextView, centre: Boolean = true) =
+        apply(title, centre, STORY_TEXT, R.drawable.ic_story_title_dots)
+
+    fun apply(
+        title: TextView,
+        centre: Boolean = true,
+        text: String = TEXT,
+        iconRes: Int = R.drawable.ic_upload_menu_post
+    ) {
         val res = title.resources
-        title.text = TEXT
+        title.text = text
         title.typeface = ResourcesCompat.getFont(title.context, R.font.app_font_bold) ?: title.typeface
-        ContextCompat.getDrawable(title.context, R.drawable.ic_upload_menu_post)?.mutate()?.let { icon ->
+        ContextCompat.getDrawable(title.context, iconRes)?.mutate()?.let { icon ->
             val size = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp)
             icon.setBounds(0, 0, size, size)
             title.setCompoundDrawablesRelative(icon, null, null, null)

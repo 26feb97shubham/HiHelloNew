@@ -420,6 +420,16 @@ class PostsAdapter(
      * shape; a photo without one stays square as before.
      */
     private fun mediaHeightFor(post: Post, width: Int): Int {
+        // Ajay 2026-12-18: a saved / reposted CLIP shows in its own size, exactly like in the
+        // Clips tab (it was squeezed to the 4:5 video-post shape). Its real picture size from
+        // ClipSizeCache (saved when it played in Clips, any ratio: 9:16, 3:4, 1:1, 16:9 ...),
+        // else 9:16, the only Clip upload shape. Fixed at bind, so the card never resizes.
+        if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP) {
+            val key = post.playback_url?.takeIf { it.isNotBlank() } ?: post.asset_url
+            val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
+            val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
+            return kotlin.math.round(width * hw).toInt()
+        }
         val code = post.post_height_size
         val known = code != null && code in com.app.hihlo.utils.PostRatio.ALL
         return if (!known && isSingleVideo(post)) {

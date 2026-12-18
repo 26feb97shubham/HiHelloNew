@@ -36,7 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_8sdp"
             android:fontFamily="@font/app_font_bold"
-            android:text="New Post"
+            android:text="Add a new post"
             android:textColor="#FFFFFF"
             android:textSize="21sp"
             app:layout_constraintBottom_toBottomOf="parent"

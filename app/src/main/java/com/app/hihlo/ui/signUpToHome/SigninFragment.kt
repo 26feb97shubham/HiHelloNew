@@ -312,6 +312,7 @@ class SigninFragment :
                     firebaseAuthWithGoogle(account.idToken!!)
                 } else {
                     logD("GoogleSignIn:: Google Sign-in failed")
+                    ProcessDialog.dismissDialog(true)
                     showToast("Google Sign-in failed")
                 }
             } catch (e: ApiException) {
@@ -329,6 +330,7 @@ class SigninFragment :
                 if (task.isSuccessful) {
                     hitSocialLoginApi(firebaseAuth.currentUser)
                 } else {
+                    ProcessDialog.dismissDialog(true)
                     showToast("Authentication Failed")
                 }
             }

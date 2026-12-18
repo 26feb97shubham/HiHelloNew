@@ -979,6 +979,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     /** Bio as plain text, no "Bio :" label (reference 2026-12-08). */
     private fun bioText(about: String?): CharSequence = about?.trim().orEmpty()
 
+    /** Bio open/closed survives a profile refresh while the bio text is the same. */
+    private var bioExpanded = false
+    private var boundBio: String? = null
+
     /**
      * Detail chips like the reference: "Male", pin + "Delhi, India", "Art".
      * Empty / "null" values are left out.
@@ -1326,10 +1330,18 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 rawUsername.isNotEmpty() -> "@$rawUsername"
                 else -> ""
             }
-            bioEditText.text = bioText(userDetails.about)
-            bioEditText.isVisible = !userDetails.about.isNullOrBlank()
+            val bio = bioText(userDetails.about)
+            bioEditText.isVisible = bio.isNotBlank()
             // Bio "more" opens the rest right below the 3 lines (Ajay, 2026-12-08).
-            com.app.hihlo.utils.MoreTextSheet.bindInline(bioEditText, bioMoreChevron, 3)
+            // Ajay 2026-12-18: the chevron sits INLINE right after the "…" (down) and right
+            // after the last word when open (up), centred on the text's font like Home captions.
+            // The old separate chevron at the far right edge stays hidden.
+            bioMoreChevron.isVisible = false
+            if (bio.toString() != boundBio) bioExpanded = false
+            boundBio = bio.toString()
+            com.app.hihlo.utils.MoreTextSheet.bindInlineThought(
+                bioEditText, bioMoreChevron, bio, 3, startExpanded = bioExpanded
+            ) { bioExpanded = it }
             binding.profileDetailsRecycler.adapter = ShowProfileDetailsAdapter(profileDetailChips(userDetails))
             Glide.with(requireContext()).load(userDetails.profile_image)
                 .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)

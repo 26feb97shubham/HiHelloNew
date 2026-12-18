@@ -216,6 +216,17 @@ interface ApiService {
         @Body request: EditProfileRequest,
     ): EditProfileResponse
 
+    /**
+     * Another user's reposts for their profile Reposts tab (Ajay 2026-12-18). BACKEND ASK, not
+     * live yet: 404 = empty tab. payload = list of posts / clips / thoughts (profile item fields)
+     * with targetType "POST" | "REEL", newest first.
+     */
+    @GET("user-reposts/{userId}")
+    suspend fun getUserReposts(
+        @Header("Authorization") token: String,
+        @Path("userId") userId: String,
+    ): com.app.hihlo.model.common_response.CommonResponse
+
     @GET("profile-detail/{userId}")
     suspend fun getOtherUserProfile(
         @Header("Authorization") token: String,

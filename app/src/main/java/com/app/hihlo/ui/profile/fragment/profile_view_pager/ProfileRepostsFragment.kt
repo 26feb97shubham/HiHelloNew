@@ -12,10 +12,16 @@ import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
 import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.app.hihlo.utils.RepostedStore
 import com.app.hihlo.utils.SavedStore
 
 /**
+ * Profile Reposts AND Saved tabs (Ajay 2026-12-18, replaces the PR 220 inline cards): the same
+ * 3-column grid as the Posts tab, each tile with its type icon (Clip / Post / Thought). Tap
+ * opens the Settings Reposts / Saved page at that item. [saved] = Saved tab ([SavedStore]).
+ *
  * Reposts tab (Ajay 2026-12-14; filled 2026-12-17). The backend has no "my reposts" list yet,
  * so on YOUR profile the grid shows what you reposted from this app ([RepostedStore], the same
  * list as Settings > Reposts), newest first, posts + Clips + Thoughts. Tap opens the Reposts
@@ -29,22 +35,61 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     private val reposts = Posts()
     private lateinit var adapter: AdapterProfileMedia
     private val isMine get() = arguments?.getString("isMyProfile") == "1"
+    private val saved get() = arguments?.getBoolean("saved") == true
 
     companion object {
-        fun newInstance(isMyProfile: String) = ProfileRepostsFragment().apply {
-            arguments = Bundle().apply { putString("isMyProfile", isMyProfile) }
+        fun newInstance(isMyProfile: String, saved: Boolean = false, userId: String? = null) = ProfileRepostsFragment().apply {
+            arguments = Bundle().apply {
+                putString("isMyProfile", isMyProfile)
+                putBoolean("saved", saved)
+                putString("userId", userId)
+            }
+        }
+
+        /** Server list -> grid items; targetType REEL (or a "type" of reel / clip) = Clip. */
+        fun parseReposts(payload: com.google.gson.JsonElement?): List<com.app.hihlo.model.get_profile.Data> {
+            val arr = when {
+                payload == null || payload.isJsonNull -> return emptyList()
+                payload.isJsonArray -> payload.asJsonArray
+                payload.isJsonObject -> payload.asJsonObject.let { o ->
+                    listOf("data", "reposts", "items", "posts").firstNotNullOfOrNull { k ->
+                        o.get(k)?.takeIf { it.isJsonArray }?.asJsonArray
+                    }
+                } ?: return emptyList()
+                else -> return emptyList()
+            }
+            val gson = com.google.gson.Gson()
+            return arr.mapNotNull { el ->
+                if (!el.isJsonObject) return@mapNotNull null
+                val o = el.asJsonObject
+                // Some APIs wrap the item: { targetType, post: {...} } / { reel: {...} }.
+                val inner = listOf("post", "reel", "target").firstNotNullOfOrNull { k ->
+                    o.get(k)?.takeIf { it.isJsonObject }?.asJsonObject
+                } ?: o
+                val type = listOf("targetType", "target_type", "type").firstNotNullOfOrNull { k ->
+                    o.get(k)?.takeIf { it.isJsonPrimitive }?.asString
+                }?.uppercase()
+                try {
+                    gson.fromJson(inner, com.app.hihlo.model.get_profile.Data::class.java)?.also {
+                        if (type == "REEL" || type == "CLIP" || o.has("reel")) it.savedKind = SavedStore.KIND_CLIP
+                    }
+                } catch (e: Exception) { null }
+            }
         }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
-        adapter = AdapterProfileMedia(reposts) { position -> open(position) }
+        adapter = AdapterProfileMedia(reposts, typeBadges = true) { position -> open(position) }
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
-        EmptyState.bind(
+        if (saved) EmptyState.bind(
+            binding.emptyState, R.drawable.ic_profile_tab_saved, R.string.empty_saved_all_title,
+            R.string.empty_saved_all_subtitle
+        ) else EmptyState.bind(
             binding.emptyState, R.drawable.ic_profile_tab_repost, R.string.empty_reposts_title,
-            if (isMine) R.string.empty_reposts_subtitle else null
+            if (isMine) R.string.empty_reposts_all_subtitle else null
         )
         EmptyState.follow(binding.emptyState, adapter)
         return binding.root
@@ -58,24 +103,63 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun reload() {
-        if (_binding == null || !isMine) return
-        val items = RepostedStore.list(requireContext())
+        if (_binding == null) return
+        if (!isMine) { loadOthers(); return }
+        val items = if (saved) SavedStore.list(requireContext()) else RepostedStore.list(requireContext())
         reposts.data.clear()
         reposts.data.addAll(items)
         adapter.notifyDataSetChanged()
     }
 
+    /**
+     * Someone else's profile (Ajay 2026-12-18): their reposts from the server, same grid + icons.
+     * BACKEND ASK: user-reposts/{userId} is not live yet; until then the tab stays empty.
+     */
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    private fun loadOthers() {
+        val uid = arguments?.getString("userId")?.takeIf { it.isNotBlank() } ?: return
+        val token = com.app.hihlo.utils.AccountDeletion.current(requireContext())?.authToken
+            ?.takeIf { it.isNotBlank() } ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val items = try {
+                val r = com.app.hihlo.network_call.RetrofitBuilder.apiService.getUserReposts("Bearer $token", uid)
+                if (r.status == 1) parseReposts(r.payload) else emptyList()
+            } catch (e: Exception) {
+                android.util.Log.d("ProfileReposts", "user-reposts not available: ${e.message}")
+                emptyList()
+            }
+            if (_binding == null) return@launch
+            reposts.data.clear()
+            reposts.data.addAll(items)
+            adapter.notifyDataSetChanged()
+            (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+        }
+    }
+
     private fun open(position: Int) {
         val item = reposts.data.getOrNull(position) ?: return
+        if (!isMine) {
+            // Same view as Settings > Reposts, read-only, at that item.
+            com.app.hihlo.ui.profile.saved.SavedFragment.otherItems = reposts.data.toList()
+            try {
+                findNavController().navigate(
+                    R.id.savedFragment,
+                    com.app.hihlo.ui.profile.saved.SavedFragment.otherArgs(item.id, item.savedKind == SavedStore.KIND_CLIP)
+                )
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileReposts", "open other Reposts page failed", e)
+            }
+            return
+        }
         try {
             findNavController().navigate(
                 R.id.savedFragment,
                 com.app.hihlo.ui.profile.saved.SavedFragment.args(
-                    reposts = true, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
+                    reposts = !saved, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("ProfileReposts", "open Reposts page failed", e)
+            android.util.Log.e("ProfileReposts", "open Reposts/Saved page failed", e)
         }
     }
 

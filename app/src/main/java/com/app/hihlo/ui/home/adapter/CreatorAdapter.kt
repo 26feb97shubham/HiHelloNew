@@ -109,11 +109,16 @@ class CreatorAdapter(
                         })
                         .into(ivImage)
                 } else if (mainImage != null) {
+                    // Ajay 2026-12-18 (Search cover zoomed after refresh): NO Glide centerCrop here.
+                    // Glide reads the tile size from the view as it is right now. On a refresh the
+                    // tile is a recycled one that still has the OLD tile's height (the new height
+                    // is only applied on the next layout), so Glide cut the cover to the wrong
+                    // shape and the ImageView's centerCrop then cut it again = zoomed cover.
+                    // Now the picture keeps its own shape and ONLY the ImageView's centerCrop
+                    // fits it to the tile, so it looks the same on first open, refresh and return.
                     Glide.with(root.context)
                         .load(mainImage)
-                        .centerCrop()
-                       // .placeholder(R.drawable.profile_placeholder)
-                       // .error(R.drawable.profile_placeholder)
+                        .dontTransform()
                         .diskCacheStrategy(DiskCacheStrategy.ALL)
                         .into(ivImage)
                 } else {

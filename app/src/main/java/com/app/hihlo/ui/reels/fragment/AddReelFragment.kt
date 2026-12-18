@@ -3488,8 +3488,9 @@ class AddReelFragment : Fragment() {
         b.videoPlayerView.isVisible = false
         b.cropOverlayView.isVisible = false
         b.bgFillImage.isVisible = false
-        // Thin border on all four sides of the frame (Ajay 2026-12-12).
-        b.ratioFrameBorder.isVisible = true
+        // Story / Clip look (Ajay 2026-12-18): no thin line, the frame has a slight
+        // curve and the page around it is grey.
+        b.ratioFrameBorder.isVisible = false
         b.tvImageCounter.isVisible = false
         b.belowPhotoToolsRow.isVisible = false
         b.selectedMusicBadge.isVisible = false
@@ -3503,8 +3504,18 @@ class AddReelFragment : Fragment() {
         b.rvThumbnailStrip.isVisible = true
         b.btnNextPost.isVisible = true
 
-        // Square corners (Ajay 2026-12-12): thin border on all four sides, no curve.
-        b.pagerContainer.clipToOutline = false
+        // Grey page + curved frame, like the Story / Clip upload pages (Ajay 2026-12-18,
+        // replaces the 2026-12-12 square corners + thin line).
+        b.root.setBackgroundColor(POST_PAGE_GREY)
+        b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(
+                    0, 0, view.width, view.height,
+                    com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.uiDensity
+                )
+            }
+        }
+        b.pagerContainer.clipToOutline = true
 
         val appCtx = requireContext().applicationContext
         val adapter = PostPhotoPagerAdapter(photos) { PostPhotoPagerAdapter.isVideoUri(appCtx, it) }
@@ -3558,7 +3569,9 @@ class AddReelFragment : Fragment() {
             val parentW = (binding.pagerContainer.parent as? View)?.width
                 ?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val aspect = PostRatio.aspect(code)
-            val w = parentW
+            // Small grey gap on both sides so the curved corners show (Ajay 2026-12-18).
+            val side = resources.getDimensionPixelSize(R.dimen._6sdp)
+            val w = parentW - 2 * side
             val h = (w / aspect).toInt()
             val lp = binding.pagerContainer.layoutParams
             lp.width = w
@@ -4489,6 +4502,8 @@ class AddReelFragment : Fragment() {
     }
 
     private companion object {
+        /** Upload page grey, same as the Story / Clip upload pages. */
+        const val POST_PAGE_GREY = 0xFF1C1C1C.toInt()
         const val MAX_POST_PHOTOS = 10
         const val POST_CLIP_MS = 30_000L
         const val TYPE_PHOTO = 0

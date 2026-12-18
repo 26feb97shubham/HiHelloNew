@@ -89,6 +89,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
         Log.d("VIDEO_FLOW", ">>> ImageVideoConverter1 OPENED")
 
         initViews()
+        applyCardLook()
         setupBackPress()
 
         val uriString = intent.getStringExtra("uri")
@@ -150,6 +151,27 @@ class ImageVideoConverter1 : AppCompatActivity() {
 
         ivBack.setOnClickListener {
             finish()
+        }
+    }
+
+    /**
+     * Grey page + black 5:7 card with a slight curve, like the Story / Clip trim page
+     * (Ajay 2026-12-18). The card clips the video to its rounded corners.
+     */
+    private fun applyCardLook() {
+        val grey = 0xFF1C1C1C.toInt()
+        window.statusBarColor = grey
+        window.navigationBarColor = grey
+        findViewById<View>(R.id.mediaContainer).apply {
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(
+                        0, 0, view.width, view.height,
+                        com.app.hihlo.utils.StoryCardLayout.RADIUS_DP * view.resources.displayMetrics.uiDensity
+                    )
+                }
+            }
+            clipToOutline = true
         }
     }
 

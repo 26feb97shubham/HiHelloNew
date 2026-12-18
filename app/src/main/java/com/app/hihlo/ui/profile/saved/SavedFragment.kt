@@ -83,7 +83,16 @@ class SavedFragment : Fragment() {
      * reposted from this app; the backend has no "my reposts" list yet), header icon = blue
      * repost (tap = undo repost), reposted icon + count blue. Undo takes the card away.
      */
-    private val repostsPage by lazy { arguments?.getString("mode") == MODE_REPOSTS }
+    private val repostsPage by lazy {
+        arguments?.getString("mode").let { it == MODE_REPOSTS || it == MODE_OTHER_REPOSTS }
+    }
+
+    /**
+     * Someone else's reposts (Ajay 2026-12-18: tile tap on ANY profile's Reposts tab opens this
+     * view). List = [otherItems] from the server (user-reposts/{userId}); read-only: no undo icon
+     * in the header and nothing is written to this phone's Saved / Reposts lists.
+     */
+    private val otherReposts by lazy { arguments?.getString("mode") == MODE_OTHER_REPOSTS }
 
     /**
      * Inside the profile Reposts / Saved tab (Ajay 2026-12-17): the same page with no header
@@ -104,6 +113,15 @@ class SavedFragment : Fragment() {
     companion object {
         private const val TAG = "SavedPage"
         const val MODE_REPOSTS = "reposts"
+        const val MODE_OTHER_REPOSTS = "otherReposts"
+        /** Another user's reposts, as the profile tab loaded them (see [otherReposts]). */
+        var otherItems: List<Data> = emptyList()
+
+        fun otherArgs(startId: Int?, startClip: Boolean) = Bundle().apply {
+            putString("mode", MODE_OTHER_REPOSTS)
+            if (startId != null) putInt(ARG_START_ID, startId)
+            putBoolean(ARG_START_CLIP, startClip)
+        }
         /** Optional: the item to start at (profile Saved / Reposts grid tap). */
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
@@ -230,7 +248,8 @@ class SavedFragment : Fragment() {
     private fun storeIds(items: List<Data>) = items.map { "${it.id}:${it.savedKind}" }
 
     private fun storeChanged(): Boolean {
-        val now = if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
+        val now = if (otherReposts) otherItems
+            else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         return storeIds(now) != storeIds(saved)
     }
 
@@ -303,7 +322,8 @@ class SavedFragment : Fragment() {
     // ── Data ─────────────────────────────────────────────────────────────────────────────
 
     private fun loadSaved() {
-        saved = if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
+        saved = if (otherReposts) otherItems.map { it.copy() }
+            else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         posts = saved.map { it.toFeedPost() }
     }
 
@@ -328,6 +348,7 @@ class SavedFragment : Fragment() {
         d.repostsCount = p.repostsCount
         d.isReposted = p.isReposted
         d.isCommentOff = p.isCommentOff
+        if (otherReposts) return
         if (repostsPage) RepostedStore.replaceAll(requireContext(), saved)
         else SavedStore.replaceAll(requireContext(), saved)
     }
@@ -447,6 +468,7 @@ class SavedFragment : Fragment() {
             )
             adapter.savedMode = true
             adapter.repostsMode = repostsPage
+            adapter.hideSavedHeaderIcon = otherReposts
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
@@ -643,7 +665,7 @@ class SavedFragment : Fragment() {
      * failed undo (rolled back) brings it back from the list.
      */
     private fun onRepostChanged(post: Post, from: PostsAdapter?) {
-        if (!repostsPage) {
+        if (!repostsPage || otherReposts) {
             remember(post)
             refreshEverywhere(post, except = from)
             return
@@ -993,7 +1015,8 @@ class SavedFragment : Fragment() {
             sheet.dismiss()
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
-            gone.forEach { p ->
+            if (otherReposts) otherItems = otherItems.filter { it.user_id?.toString() != userId && it.creator_id?.toString() != userId }
+            else gone.forEach { p ->
                 if (repostsPage) RepostedStore.remove(requireContext(), p.id, isClip(p))
                 else SavedStore.remove(requireContext(), p.id, isClip(p))
             }

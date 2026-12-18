@@ -148,14 +148,7 @@ class PostCaptionPage private constructor(
     private fun styleTitle() {
         val title = view.findViewById<TextView>(R.id.tvTitle) ?: return
         title.text = "Add a new post"
-        val res = activity.resources
-        androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.ic_upload_menu_post)?.mutate()?.let { icon ->
-            val size = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp)
-            icon.setBounds(0, 0, size, size)
-            title.setCompoundDrawablesRelative(icon, null, null, null)
-            title.compoundDrawablePadding = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._7sdp)
-            title.gravity = Gravity.CENTER_VERTICAL
-        }
+        CaptionPageStyle.titleIcon(title, CaptionPageStyle.Kind.POST)
     }
 
     val isShowing: Boolean get() = dialog.isShowing
@@ -385,8 +378,10 @@ class PostCaptionPage private constructor(
                 v.findViewById<View>(R.id.mediaBorder)?.apply { background = null; setPadding(0, 0, 0, 0) }
                 v.findViewById<androidx.cardview.widget.CardView>(R.id.mediaCard)?.radius =
                     v.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp).toFloat()
-                // Length pill = the number only, no video icon (Ajay 2026-12-18).
-                v.findViewById<TextView>(R.id.tvDuration)?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                // Length pill = the number only, 40% smaller and higher; Edit cover 20% smaller
+                // (Ajay 2026-12-18, same as the Story / Clip caption pages).
+                v.findViewById<TextView>(R.id.tvDuration)?.let { CaptionPageStyle.durationPill(it) }
+                v.findViewById<View>(R.id.btnEditCover)?.let { CaptionPageStyle.editCoverPill(it) }
             })
 
         override fun onBindViewHolder(holder: MediaHolder, position: Int) {
@@ -402,7 +397,12 @@ class PostCaptionPage private constructor(
             // A video shows its edit-page crop whole (fitCenter): the old centre crop of the
             // picked clip cut the sides (Ajay 2026-12-18).
             val shown = item.preview ?: item.uri
-            if (item.isVideo || items.size == 1) {
+            if (singleVideo && item.isVideo && item.preview != null) {
+                // The box already has the video's posted shape (fitSingleVideoBox): fill it
+                // edge to edge, no thin side gap (Ajay 2026-12-18).
+                holder.image.scaleType = ImageView.ScaleType.FIT_XY
+                Glide.with(activity).load(shown).into(holder.image)
+            } else if (item.isVideo || items.size == 1) {
                 holder.image.scaleType = ImageView.ScaleType.FIT_CENTER
                 Glide.with(activity).load(shown).fitCenter().into(holder.image)
             } else {
@@ -433,6 +433,7 @@ class PostCaptionPage private constructor(
                     PostCoverPicker.show(activity, item.uri, item.clipStartMs, item.clipEndMs, item.renderFrame) { bmp ->
                         pickedCover = bmp
                         holder.image.setImageBitmap(bmp)
+                        if (!singleVideo) CaptionPageStyle.fillWhenClose(holder.image)
                     }
                 }
             }

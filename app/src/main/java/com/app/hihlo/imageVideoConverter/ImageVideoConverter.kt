@@ -2882,18 +2882,11 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun styleStoryClipCaptionPage(page: View, title: TextView) {
         val res = resources
         fun sdp(id: Int) = res.getDimensionPixelSize(id)
-        val icon = when {
-            isStory -> R.drawable.ic_upload_menu_story
-            isClipVideo -> R.drawable.ic_upload_menu_clip
-            else -> R.drawable.ic_upload_menu_post
-        }
-        androidx.core.content.ContextCompat.getDrawable(this, icon)?.mutate()?.let { icon ->
-            val size = sdp(com.intuit.sdp.R.dimen._15sdp)
-            icon.setBounds(0, 0, size, size)
-            title.setCompoundDrawablesRelative(icon, null, null, null)
-            title.compoundDrawablePadding = sdp(com.intuit.sdp.R.dimen._7sdp)
-            title.gravity = android.view.Gravity.CENTER_VERTICAL
-        }
+        CaptionPageStyle.titleIcon(title, when {
+            isStory -> CaptionPageStyle.Kind.STORY
+            isClipVideo -> CaptionPageStyle.Kind.CLIP
+            else -> CaptionPageStyle.Kind.POST
+        })
         page.findViewById<View>(R.id.previewBorder)?.let { border ->
             border.background = null
             border.setPadding(0, 0, 0, 0)
@@ -2902,11 +2895,8 @@ class ImageVideoConverter : AppCompatActivity() {
         // Post (Ajay 2026-12-18) asked only for title, no pink border and grey page: its
         // duration pill and play button stay as they were.
         // Post video too (Ajay 2026-12-18): the pill shows only the length, no video icon.
-        page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
-            pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
-            pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
-            pill.textSize = 14.5f
-        }
+        page.findViewById<TextView>(R.id.tvDuration)?.let { CaptionPageStyle.durationPill(it) }
+        page.findViewById<View>(R.id.btnEditCover)?.let { CaptionPageStyle.editCoverPill(it) }
     }
 
     /**
@@ -3059,6 +3049,11 @@ class ImageVideoConverter : AppCompatActivity() {
             if (isVideoMedia) Glide.with(this).asBitmap().load(it).fitCenter().into(ivImage)
             else Glide.with(this).asBitmap().load(it).centerCrop().into(ivImage)
         }
+        // Ajay 2026-12-18: no thin gap between the video and the card at the sides.
+        if (isVideoMedia) {
+            ivImage.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> CaptionPageStyle.fillWhenClose(v as ImageView) }
+            ivImage.post { CaptionPageStyle.fillWhenClose(ivImage) }
+        }
 
         // Video (reel): keep "Edit cover" from the old Video caption page.
         dialogView.findViewById<View>(R.id.btnEditCover)?.let { btnEditCover ->
@@ -3069,6 +3064,7 @@ class ImageVideoConverter : AppCompatActivity() {
                     showEditCoverDialog { updated ->
                         selectedCoverBitmap = updated
                         ivImage.setImageBitmap(updated)
+                        CaptionPageStyle.fillWhenClose(ivImage)
                     }
                 }
             }
@@ -3101,11 +3097,15 @@ class ImageVideoConverter : AppCompatActivity() {
                 liveFrame.pivotY = 0f
                 // One scale for both sides, centred: the edited frame keeps its shape inside
                 // the fixed 9:16 card (a post video's 16:9 frame is no longer stretched).
-                val s = minOf(previewCard.width / fw.toFloat(), previewCard.height / fh.toFloat())
-                liveFrame.scaleX = s
-                liveFrame.scaleY = s
-                liveFrame.translationX = (previewCard.width - fw * s) / 2f
-                liveFrame.translationY = (previewCard.height - fh * s) / 2f
+                val sx = previewCard.width / fw.toFloat()
+                val sy = previewCard.height / fh.toFloat()
+                val s = minOf(sx, sy)
+                // Same shape within 4%: fill the card exactly, no thin side gap (Ajay 2026-12-18).
+                val close = kotlin.math.abs(sx / sy - 1f) < 0.04f
+                liveFrame.scaleX = if (close) sx else s
+                liveFrame.scaleY = if (close) sy else s
+                liveFrame.translationX = (previewCard.width - fw * liveFrame.scaleX) / 2f
+                liveFrame.translationY = (previewCard.height - fh * liveFrame.scaleY) / 2f
                 storyPlayerView.scaleX = currentVideoScale
                 storyPlayerView.scaleY = currentVideoScale
                 storyPlayerView.translationX = videoTransX

@@ -19,6 +19,10 @@ open class BaseViewModel : ViewModel() {
 
     fun onError(throwable: Throwable) {
         showLoading(false)
+        // Ajay 2026-12-18 (video: Google login of a deleted account): the server refused the login
+        // ("Account is deactivated") but the Google spinner (ProcessDialog) kept turning forever.
+        // Any failed call ends that spinner too, on every screen.
+        com.app.hihlo.utils.network_utils.ProcessDialog.dismiss()
         ErrorUtil.handlerGeneralError(Global.baseActivity, throwable)
     }
 

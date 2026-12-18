@@ -398,7 +398,35 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
             setBackgroundColor(Color.TRANSPARENT)
             background = null
         }
+        paintStatusBar()
     }
+
+    /** Activity status bar colour before the picker painted it, put back on close. */
+    private var activityStatusBarBefore: Int? = null
+
+    /**
+     * Status bar = the picker page colour, not black (Ajay 2026-12-18). Both the sheet's own
+     * window and the activity under it are painted (the bar shows whichever draws it), white
+     * icons. Every phone: only colours change, no size or inset.
+     */
+    private fun paintStatusBar() {
+        val color = PAGE_COLOR
+        dialog?.window?.let { w ->
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            @Suppress("DEPRECATION")
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
+            @Suppress("DEPRECATION")
+            w.statusBarColor = color
+            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = false
+        }
+        activity?.window?.let { w ->
+            @Suppress("DEPRECATION")
+            if (activityStatusBarBefore == null) activityStatusBarBefore = w.statusBarColor
+            @Suppress("DEPRECATION")
+            w.statusBarColor = color
+        }
+    }
+
 
     // ---------------------------------------------------------
     // Tabs: POST / STORY / REEL
@@ -1368,12 +1396,19 @@ class NewPostPickerBottomsheet : BottomSheetDialogFragment() {
 
     override fun onDestroyView() {
         mainHandler.removeCallbacks(hideBubble)
+        activityStatusBarBefore?.let { c ->
+            @Suppress("DEPRECATION")
+            activity?.window?.statusBarColor = c
+        }
+        activityStatusBarBefore = null
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
         const val GRID_COLUMNS = 3
+        /** Picker page background (fragment_new_post_picker pickerRoot), also the status bar. */
+        private val PAGE_COLOR = Color.parseColor("#0E0F12")
         private const val PAYLOAD_SELECTION = "selection"
         const val MODE_POST = "post"
         const val MODE_STATUS = "status"

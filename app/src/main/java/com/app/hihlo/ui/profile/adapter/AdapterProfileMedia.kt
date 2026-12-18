@@ -21,6 +21,8 @@ import com.bumptech.glide.request.RequestOptions
 class AdapterProfileMedia(
     val posts: Posts,
     val tallTiles: Boolean = false,
+    /** Saved / Reposts grids (Ajay 2026-12-18): icon by TYPE, Clip / Post / Thought. */
+    val typeBadges: Boolean = false,
     val getSelectedItem: (Int) -> Unit
 ) : RecyclerView.Adapter<AdapterProfileMedia.ViewHolder>() {
 
@@ -61,6 +63,9 @@ class AdapterProfileMedia(
         holder.binding.ivMediaType.setImageResource(
             when {
                 thought -> com.app.hihlo.R.drawable.ic_upload_menu_thought
+                typeBadges && posts.data[position].savedKind == com.app.hihlo.utils.SavedStore.KIND_CLIP ->
+                    com.app.hihlo.R.drawable.ic_media_clip
+                typeBadges -> if (multi) com.app.hihlo.R.drawable.ic_media_carousel else com.app.hihlo.R.drawable.ic_media_photo
                 multi -> com.app.hihlo.R.drawable.ic_media_carousel
                 isVideo -> com.app.hihlo.R.drawable.ic_media_clip
                 else -> com.app.hihlo.R.drawable.ic_media_photo

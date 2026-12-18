@@ -16,6 +16,10 @@ import com.app.hihlo.utils.RepostedStore
 import com.app.hihlo.utils.SavedStore
 
 /**
+ * Profile Reposts AND Saved tabs (Ajay 2026-12-18, replaces the PR 220 inline cards): the same
+ * 3-column grid as the Posts tab, each tile with its type icon (Clip / Post / Thought). Tap
+ * opens the Settings Reposts / Saved page at that item. [saved] = Saved tab ([SavedStore]).
+ *
  * Reposts tab (Ajay 2026-12-14; filled 2026-12-17). The backend has no "my reposts" list yet,
  * so on YOUR profile the grid shows what you reposted from this app ([RepostedStore], the same
  * list as Settings > Reposts), newest first, posts + Clips + Thoughts. Tap opens the Reposts
@@ -29,22 +33,29 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     private val reposts = Posts()
     private lateinit var adapter: AdapterProfileMedia
     private val isMine get() = arguments?.getString("isMyProfile") == "1"
+    private val saved get() = arguments?.getBoolean("saved") == true
 
     companion object {
-        fun newInstance(isMyProfile: String) = ProfileRepostsFragment().apply {
-            arguments = Bundle().apply { putString("isMyProfile", isMyProfile) }
+        fun newInstance(isMyProfile: String, saved: Boolean = false) = ProfileRepostsFragment().apply {
+            arguments = Bundle().apply {
+                putString("isMyProfile", isMyProfile)
+                putBoolean("saved", saved)
+            }
         }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = AdapterShowMediaViewPagerBinding.inflate(inflater, container, false)
-        adapter = AdapterProfileMedia(reposts) { position -> open(position) }
+        adapter = AdapterProfileMedia(reposts, typeBadges = true) { position -> open(position) }
         com.app.hihlo.ui.profile.fragment.lockProfileGrid(binding.showMediaRecycler)
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
-        EmptyState.bind(
+        if (saved) EmptyState.bind(
+            binding.emptyState, R.drawable.ic_profile_tab_saved, R.string.empty_saved_all_title,
+            R.string.empty_saved_all_subtitle
+        ) else EmptyState.bind(
             binding.emptyState, R.drawable.ic_profile_tab_repost, R.string.empty_reposts_title,
-            if (isMine) R.string.empty_reposts_subtitle else null
+            if (isMine) R.string.empty_reposts_all_subtitle else null
         )
         EmptyState.follow(binding.emptyState, adapter)
         return binding.root
@@ -59,7 +70,7 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun reload() {
         if (_binding == null || !isMine) return
-        val items = RepostedStore.list(requireContext())
+        val items = if (saved) SavedStore.list(requireContext()) else RepostedStore.list(requireContext())
         reposts.data.clear()
         reposts.data.addAll(items)
         adapter.notifyDataSetChanged()
@@ -71,11 +82,11 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
             findNavController().navigate(
                 R.id.savedFragment,
                 com.app.hihlo.ui.profile.saved.SavedFragment.args(
-                    reposts = true, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
+                    reposts = !saved, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("ProfileReposts", "open Reposts page failed", e)
+            android.util.Log.e("ProfileReposts", "open Reposts/Saved page failed", e)
         }
     }
 

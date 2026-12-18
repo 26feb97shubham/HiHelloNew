@@ -123,8 +123,8 @@ class ApiRepository {
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         MultipartUtils.checkReadable(mediaFiles)
-        val commentsOff = com.app.hihlo.utils.CommentsOff.beforeUpload(token, com.app.hihlo.utils.CommentsOff.KIND_POST)
-        val response = try { RetrofitBuilder.uploadApiService.addPost(
+        val commentsOff = com.app.hihlo.utils.CommentsOff.takeForUpload()
+        val response = RetrofitBuilder.uploadApiService.addPost(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
@@ -135,29 +135,29 @@ class ApiRepository {
             } else {
                 mediaFiles.map { MultipartUtils.mediaPart(it) }
             },
-            isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
-        ) } catch (e: Exception) {
-            com.app.hihlo.utils.CommentsOff.uploadThrew(commentsOff, e); throw e
-        }
-        com.app.hihlo.utils.CommentsOff.applyAfterUpload(commentsOff, response)
+            isCommentEnabled = com.app.hihlo.utils.CommentsOff.uploadPart(commentsOff)
+        )
+        com.app.hihlo.utils.CommentsOff.rememberUploaded(commentsOff, com.app.hihlo.utils.CommentsOff.KIND_POST, response)
         return response
     }
 
-    suspend fun addPostApi(token: String, request: AddPostRequest) = service.addPost(token, request)
+    suspend fun addPostApi(token: String, request: AddPostRequest) = service.addPost(
+        token, request.apply { isCommentEnabled = com.app.hihlo.utils.CommentsOff.enabledValue(com.app.hihlo.utils.CommentsOff.takeForUpload()) }
+    )
     suspend fun addThoughtApi(token: String, caption: String): CommonResponse {
-        val commentsOff = com.app.hihlo.utils.CommentsOff.beforeUpload(token, com.app.hihlo.utils.CommentsOff.KIND_POST)
-        val response = try { service.addThought(
+        val commentsOff = com.app.hihlo.utils.CommentsOff.takeForUpload()
+        val response = service.addThought(
             token,
             MultipartUtils.text("T"),
             MultipartUtils.text(caption),
-            com.app.hihlo.utils.CommentsOff.uploadPart()
-        ) } catch (e: Exception) {
-            com.app.hihlo.utils.CommentsOff.uploadThrew(commentsOff, e); throw e
-        }
-        com.app.hihlo.utils.CommentsOff.applyAfterUpload(commentsOff, response)
+            com.app.hihlo.utils.CommentsOff.uploadPart(commentsOff)
+        )
+        com.app.hihlo.utils.CommentsOff.rememberUploaded(commentsOff, com.app.hihlo.utils.CommentsOff.KIND_POST, response)
         return response
     }
-    suspend fun addReelApi(token: String, request: AddPostRequest) = service.addReel(token, request)
+    suspend fun addReelApi(token: String, request: AddPostRequest) = service.addReel(
+        token, request.apply { isCommentEnabled = com.app.hihlo.utils.CommentsOff.enabledValue(com.app.hihlo.utils.CommentsOff.takeForUpload()) }
+    )
     suspend fun addReelApiMultiPart(
         token: String,
         assetType: String,
@@ -167,8 +167,8 @@ class ApiRepository {
         onProgress: ((Int) -> Unit)? = null
     ): CommonResponse {
         MultipartUtils.checkReadable(mediaFiles)
-        val commentsOff = com.app.hihlo.utils.CommentsOff.beforeUpload(token, com.app.hihlo.utils.CommentsOff.KIND_REEL)
-        val response = try { RetrofitBuilder.uploadApiService.addReel(
+        val commentsOff = com.app.hihlo.utils.CommentsOff.takeForUpload()
+        val response = RetrofitBuilder.uploadApiService.addReel(
             token = token,
             assetType = MultipartUtils.text(assetType),
             caption = MultipartUtils.text(caption),
@@ -178,11 +178,9 @@ class ApiRepository {
             } else {
                 mediaFiles.map { MultipartUtils.mediaPart(it) }
             },
-            isCommentOff = com.app.hihlo.utils.CommentsOff.uploadPart()
-        ) } catch (e: Exception) {
-            com.app.hihlo.utils.CommentsOff.uploadThrew(commentsOff, e); throw e
-        }
-        com.app.hihlo.utils.CommentsOff.applyAfterUpload(commentsOff, response)
+            isCommentEnabled = com.app.hihlo.utils.CommentsOff.uploadPart(commentsOff)
+        )
+        com.app.hihlo.utils.CommentsOff.rememberUploaded(commentsOff, com.app.hihlo.utils.CommentsOff.KIND_REEL, response)
         return response
     }
 

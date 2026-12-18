@@ -206,7 +206,8 @@ class ProfileSettingFragment : Fragment() {
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true
         b.rowWallet.tvValue.text = "--"
-        drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings", isNew = true) {
+        // Ajay 2026-12-18: no "NEW" badge on Earnings.
+        drawerRow(b.rowEarnings, R.drawable.ic_sd_earnings, "Earnings") {
             navigateTo(R.id.earningsFragment)
         }
         drawerRow(b.rowWalletHistory, R.drawable.ic_sd_wallet_history, "Wallet History") {

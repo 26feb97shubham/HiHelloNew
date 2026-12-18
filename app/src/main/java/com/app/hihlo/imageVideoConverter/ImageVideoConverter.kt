@@ -2783,9 +2783,12 @@ class ImageVideoConverter : AppCompatActivity() {
     private fun styleStoryClipCaptionPage(page: View, title: TextView) {
         val res = resources
         fun sdp(id: Int) = res.getDimensionPixelSize(id)
-        androidx.core.content.ContextCompat.getDrawable(
-            this, if (isStory) R.drawable.ic_upload_menu_story else R.drawable.ic_upload_menu_clip
-        )?.mutate()?.let { icon ->
+        val icon = when {
+            isStory -> R.drawable.ic_upload_menu_story
+            isClipVideo -> R.drawable.ic_upload_menu_clip
+            else -> R.drawable.ic_upload_menu_post
+        }
+        androidx.core.content.ContextCompat.getDrawable(this, icon)?.mutate()?.let { icon ->
             val size = sdp(com.intuit.sdp.R.dimen._15sdp)
             icon.setBounds(0, 0, size, size)
             title.setCompoundDrawablesRelative(icon, null, null, null)
@@ -2797,12 +2800,21 @@ class ImageVideoConverter : AppCompatActivity() {
             border.setPadding(0, 0, 0, 0)
         }
         page.findViewById<CardView>(R.id.previewCard)?.radius = sdp(com.intuit.sdp.R.dimen._5sdp).toFloat()
-        page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
+        // Post (Ajay 2026-12-18) asked only for title, no pink border and grey page: its
+        // duration pill and play button stay as they were.
+        if (isStory || isClipVideo) page.findViewById<TextView>(R.id.tvDuration)?.let { pill ->
             pill.setBackgroundResource(R.drawable.bg_caption_duration_pill)
             pill.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             pill.textSize = 14.5f
         }
     }
+
+    /**
+     * Caption pages with the Story look (grey page, icon + "Add a new ..." title, no pink
+     * ring): Story, Clip, and Post (Ajay 2026-12-18). The old "New Video" upload keeps its page.
+     */
+    private val greyCaptionPage: Boolean
+        get() = isStory || isClipVideo || !isVideoUpload()
 
     /** Video upload (called "reel" in code, "Video" in the app). */
     private fun isVideoUpload(): Boolean {
@@ -2822,14 +2834,15 @@ class ImageVideoConverter : AppCompatActivity() {
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-            statusBarColor = if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK
-            navigationBarColor = if (isStory || isClipVideo) STORY_PAGE_GREY else Color.BLACK
+            statusBarColor = if (greyCaptionPage) STORY_PAGE_GREY else Color.BLACK
+            navigationBarColor = if (greyCaptionPage) STORY_PAGE_GREY else Color.BLACK
             setDimAmount(0f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
         // Story + Clip: grey page, the preview card stays black (same look as their editors;
         // Clip added 2026-12-17 with Ajay's "Add a new clip" screenshot).
-        if (isStory || isClipVideo) {
+        // Post too (Ajay 2026-12-18: "background entire gray jaise story me").
+        if (greyCaptionPage) {
             dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(STORY_PAGE_GREY))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) dialog.window?.isNavigationBarContrastEnforced = false
             dialogView.setBackgroundColor(STORY_PAGE_GREY)
@@ -2865,13 +2878,13 @@ class ImageVideoConverter : AppCompatActivity() {
             isStory -> "Add a new story"
             isClipVideo -> "Add a new clip"
             isVideoUpload() -> "New Video"
-            else -> "New Post"
+            else -> "Add a new post"
         }
         // Story + Clip caption page per Ajay's screenshot (2026-12-17), design only: the
         // Story / Clip icon before the title, no pink gradient ring around the preview (a
         // plain black card with small rounded corners), duration pill = length only on a
         // dark grey pill. Story still has no "Edit cover". Post keeps its page as it was.
-        if (isStory || isClipVideo) styleStoryClipCaptionPage(dialogView, tvTitle)
+        if (greyCaptionPage) styleStoryClipCaptionPage(dialogView, tvTitle)
         if (storyCaptionText.isEmpty()) storyCaptionText = headlineCaption
 
         // Small preview card (Ajay: the big top card looked bad): at most 60% of the

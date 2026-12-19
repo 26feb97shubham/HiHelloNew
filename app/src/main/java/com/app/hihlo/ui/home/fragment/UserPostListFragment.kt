@@ -1219,7 +1219,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         if (ownerId != null && ownerId == loginUserId) ownPostMenu(view, post) else otherPostMenu(view, post)
     }
 
-    /** Save / Remove from saved (Ajay, 2026-12-09). Kept on the phone: no save API yet. */
+    /** Save / Remove from saved (Ajay, 2026-12-09): save-content / unsave-content via SavedStore (2026-12-19). */
     private fun toggleSavedPost(post: com.app.hihlo.model.home.response.Post) {
         val act = activity ?: return
         val now = com.app.hihlo.utils.SavedStore.toggle(act, post)

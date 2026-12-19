@@ -14,9 +14,11 @@ import com.google.gson.reflect.TypeToken
  * Saved posts (Ajay, 2026-12-09): "Save" in a post's three-line menu adds it to the Saved
  * tab of your own profile; "Remove from saved" takes it out. Newest first.
  *
- * The backend has NO save API yet, so the saved posts are kept on this phone, per logged-in
- * user, as the same item the profile grid uses (get_profile.Data). When the API exists:
- * POST/DELETE save {postId} + GET saved posts, then read the tab from it instead.
+ * Save content APIs (Ajay 2026-12-19): every save / unsave here is also sent to the server
+ * (save-content / unsave-content, [SaveApi]); a failed call puts this copy back. This copy, per
+ * logged-in user, as the same item the profile grid uses (get_profile.Data), lets every menu
+ * say "Save" or "Remove from saved" at once; the Saved page reads the server list
+ * (fetch-saved-content) and writes it back here ([mergeFromServer]).
  */
 object SavedStore {
     private const val PREFS = "saved_posts"
@@ -59,16 +61,79 @@ object SavedStore {
      * Returns true when now saved.
      */
     fun toggleClip(context: Context, reel: com.app.hihlo.model.reel.response.Reel): Boolean {
+        val id = reel.id ?: return false
         val items = list(context)
-        return if (items.any { it.id == reel.id && it.isClip() }) {
-            items.removeAll { it.id == reel.id && it.isClip() }
+        val index = items.indexOfFirst { it.id == id && it.isClip() }
+        return if (index >= 0) {
+            val item = items.removeAt(index)
             write(context, items)
+            sendUnsave(context, item, index)
             false
         } else {
-            items.add(0, reel.toClipItem())
+            val item = reel.toClipItem()
+            items.add(0, item)
             write(context, items)
+            sendSave(context, item)
             true
         }
+    }
+
+    // ── Server (save-content / unsave-content) ───────────────────────────────────────────
+
+    /** Sends the save; if it fails the item leaves this copy again. */
+    private fun sendSave(context: Context, item: Data) {
+        val id = item.id ?: return
+        val app = context.applicationContext
+        SaveApi.send(app, item.isClip(), id, save = true, rollback = {
+            removeLocal(app, id, item.isClip())
+        })
+    }
+
+    /** Sends the unsave; if it fails the item comes back at [index]. */
+    private fun sendUnsave(context: Context, item: Data, index: Int, rollback: Boolean = true) {
+        val id = item.id ?: return
+        val app = context.applicationContext
+        SaveApi.send(app, item.isClip(), id, save = false, rollback = if (!rollback) null else ({
+            restoreLocal(app, item, index)
+        }))
+    }
+
+    private fun removeLocal(context: Context, id: Int, clip: Boolean) {
+        val items = list(context)
+        if (items.removeAll { it.id == id && it.isClip() == clip }) write(context, items)
+    }
+
+    private fun restoreLocal(context: Context, item: Data, index: Int) {
+        val items = list(context)
+        if (items.any { it.id == item.id && it.isClip() == item.isClip() }) return
+        items.add(index.coerceIn(0, items.size), item)
+        write(context, items)
+    }
+
+    /**
+     * The Saved page read [serverItems] (pages 1..n, in the server's order). They go first in
+     * this copy, keeping the like / repost numbers this phone already knew when the server
+     * leaves them out. [complete] = every page was read: items the server no longer has are
+     * dropped; otherwise the rest of this copy stays after them.
+     */
+    fun mergeFromServer(context: Context, serverItems: List<Data>, complete: Boolean): List<Data> {
+        val old = list(context)
+        fun key(d: Data) = "${d.id}:${d.isClip()}"
+        val oldByKey = old.associateBy(::key)
+        val merged = serverItems.map { s ->
+            val o = oldByKey[key(s)]
+            if (o != null) {
+                if (s.repostsCount == null) s.repostsCount = o.repostsCount
+                if (s.isReposted == null) s.isReposted = o.isReposted
+            }
+            s
+        }.toMutableList()
+        if (!complete) {
+            val seen = merged.map(::key).toHashSet()
+            old.filterTo(merged) { key(it) !in seen }
+        }
+        write(context, merged)
+        return merged
     }
 
     /** A Clip as a saved / reposted list item (savedKind "clip"). */
@@ -101,11 +166,19 @@ object SavedStore {
             )
     }
 
-    /** Removes a saved post ([clip] false) or Clip ([clip] true). */
-    fun remove(context: Context, id: Int?, clip: Boolean) {
+    /**
+     * Removes a saved post ([clip] false) or Clip ([clip] true) and sends the unsave.
+     * [server] false = this phone only (the item itself was deleted). [rollback] false = no
+     * putting it back if the call fails (its owner was blocked).
+     */
+    fun remove(context: Context, id: Int?, clip: Boolean, server: Boolean = true, rollback: Boolean = true) {
         id ?: return
         val items = list(context)
-        if (items.removeAll { it.id == id && it.isClip() == clip }) write(context, items)
+        val index = items.indexOfFirst { it.id == id && it.isClip() == clip }
+        if (index < 0) return
+        val item = items.removeAt(index)
+        write(context, items)
+        if (server) sendUnsave(context, item, index, rollback)
     }
 
     /** Writes the whole list back (the Saved page keeps new like / comment numbers on it). */
@@ -117,27 +190,26 @@ object SavedStore {
         if (items.any { it.id == item.id && it.isClip() == item.isClip() }) return
         items.add(index.coerceIn(0, items.size), item)
         write(context, items)
+        sendSave(context, item)
     }
 
     /** Saves the post, or removes it when it is already saved. Returns true when now saved. */
     fun toggle(context: Context, post: Post): Boolean {
         val id = post.id ?: return false
         val items = list(context)
-        return if (items.any { it.id == id && !it.isClip() }) {
-            items.removeAll { it.id == id && !it.isClip() }
+        val index = items.indexOfFirst { it.id == id && !it.isClip() }
+        return if (index >= 0) {
+            val item = items.removeAt(index)
             write(context, items)
+            sendUnsave(context, item, index)
             false
         } else {
-            items.add(0, post.toProfileItem())
+            val item = post.toProfileItem().also { it.savedKind = null }
+            items.add(0, item)
             write(context, items)
+            sendSave(context, item)
             true
         }
-    }
-
-    fun remove(context: Context, postId: Int?) {
-        postId ?: return
-        val items = list(context)
-        if (items.removeAll { it.id == postId && !it.isClip() }) write(context, items)
     }
 
     /** Home feed post -> profile grid item (the Saved tab and the opened list use it). */

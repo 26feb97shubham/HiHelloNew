@@ -20,7 +20,9 @@ import com.app.hihlo.utils.SavedStore
 /**
  * Profile Reposts AND Saved tabs (Ajay 2026-12-18, replaces the PR 220 inline cards): the same
  * 3-column grid as the Posts tab, each tile with its type icon (Clip / Post / Thought). Tap
- * opens the Settings Reposts / Saved page at that item. [saved] = Saved tab ([SavedStore]).
+ * opens the Settings Reposts / Saved page at that item. [saved] = Saved tab: the copy on this
+ * phone ([SavedStore]) shows at once, then the server list (fetch-saved-content, Ajay
+ * 2026-12-19) replaces it, page 1 first and the next page when the profile reaches the bottom.
  *
  * Reposts tab (Ajay 2026-12-14; filled 2026-12-17). The backend has no "my reposts" list yet,
  * so on YOUR profile the grid shows what you reposted from this app ([RepostedStore], the same
@@ -99,6 +101,55 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
         super.onResume()
         reload()
         (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+        // Saved tab: read the server list again from page 1 on every return (saves made elsewhere).
+        if (saved && isMine) {
+            serverPage = 0
+            serverHasNext = true
+            serverItems.clear()
+            serverKeys.clear()
+            loadSavedPage(first = true)
+        }
+    }
+
+    // ── Saved tab: server list (fetch-saved-content) ─────────────────────────────────────
+
+    private var serverPage = 0
+    private var serverHasNext = true
+    private var serverLoading = false
+    private var loadJob: kotlinx.coroutines.Job? = null
+    private val serverItems = mutableListOf<com.app.hihlo.model.get_profile.Data>()
+    private val serverKeys = HashSet<String>()
+
+    private fun keyOf(d: com.app.hihlo.model.get_profile.Data) = "${d.id}:${d.savedKind == SavedStore.KIND_CLIP}"
+
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    private fun loadSavedPage(first: Boolean = false) {
+        if (_binding == null) return
+        if (first) loadJob?.cancel() else if (serverLoading || !serverHasNext) return
+        serverLoading = true
+        val ctx = requireContext().applicationContext
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            val me = coroutineContext[kotlinx.coroutines.Job]
+            try {
+                if (first) com.app.hihlo.utils.SaveApi.migrateOnce(ctx)
+                val page = com.app.hihlo.utils.SaveApi.fetchPage(ctx, serverPage + 1) ?: return@launch
+                serverPage++
+                serverHasNext = page.hasNext && page.items.isNotEmpty()
+                page.items.forEach { if (serverKeys.add(keyOf(it))) serverItems.add(it) }
+                val merged = SavedStore.mergeFromServer(ctx, serverItems.toList(), complete = !serverHasNext)
+                if (_binding == null) return@launch
+                // Redraw only when the grid really changes (no jump when it is the same).
+                if (merged.map(::keyOf) != reposts.data.map(::keyOf)) {
+                    reposts.data.clear()
+                    reposts.data.addAll(merged)
+                    adapter.notifyDataSetChanged()
+                    (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+                }
+            } finally {
+                // A load cancelled by a newer one must not clear the newer one's flag.
+                if (loadJob === me) serverLoading = false
+            }
+        }
     }
 
     @android.annotation.SuppressLint("NotifyDataSetChanged")
@@ -163,7 +214,10 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
         }
     }
 
-    override fun onParentScrolledToBottom() = Unit
+    /** Profile reached the bottom: next Saved page (Reposts has no pages yet). */
+    override fun onParentScrolledToBottom() {
+        if (saved && isMine) loadSavedPage()
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()

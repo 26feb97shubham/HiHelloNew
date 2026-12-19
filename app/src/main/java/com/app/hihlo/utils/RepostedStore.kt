@@ -68,14 +68,15 @@ object RepostedStore {
     // ── Server list (GET profile "reposts", Ajay 2026-12-19) ─────────────────────────────
 
     /** One page of my reposts from GET profile. [totalPages] null = not sent. */
-    data class ServerPage(val items: List<Data>, val totalPages: Int?)
+    data class ServerPage(val items: List<Data>, val totalPages: Int?, val page: Int? = null)
 
     /** Reads payload.reposts of my own profile: the original item, marked reposted by me. */
     fun parse(json: com.google.gson.JsonElement?): ServerPage? {
         val root = json?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         val arr = root.get("data")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
-        val pages = root.get("pagination")?.takeIf { it.isJsonObject }?.asJsonObject
-            ?.get("total_pages")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
+        val pg = root.get("pagination")?.takeIf { it.isJsonObject }?.asJsonObject
+        val pages = pg?.get("total_pages")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
+        val current = pg?.get("current_page")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
         val items = arr.mapNotNull { el ->
             val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             val orig = o.get("originalContent")?.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
@@ -97,7 +98,7 @@ object RepostedStore {
                 it.savedKind = if (type == "REEL") SavedStore.KIND_CLIP else null
             }
         }
-        return ServerPage(items, pages)
+        return ServerPage(items, pages, current)
     }
 
     /**

@@ -1039,7 +1039,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             )
                             userDetails = it.data.payload.userDetails
                             // My reposts from the server (Ajay 2026-12-19): Reposts tab + Settings > Reposts.
-                            com.app.hihlo.utils.RepostedStore.parse(it.data.payload.reposts)?.let { p ->
+                            // Page 1 only (a later profile page must not replace the list).
+                            com.app.hihlo.utils.RepostedStore.parse(it.data.payload.reposts)?.takeIf { p -> (p.page ?: 1) == 1 }?.let { p ->
                                 com.app.hihlo.utils.RepostedStore.mergeFromServer(
                                     requireContext(), p.items, complete = (p.totalPages ?: 1) <= 1
                                 )

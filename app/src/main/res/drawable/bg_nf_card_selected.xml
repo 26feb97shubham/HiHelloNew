@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification row card while selected: blue outline. -->
+<!-- Notification row card while selected: same grey as bg_nf_card, blue outline. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="0" android:startColor="#122038" android:endColor="#0F1C30" android:type="linear" />
+    <solid android:color="@color/black_1c1c1c" />
     <stroke android:width="1.5dp" android:color="#4DA3F5" />
     <corners android:radius="7dp" />
 </shape>

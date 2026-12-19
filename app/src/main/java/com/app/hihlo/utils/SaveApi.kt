@@ -65,6 +65,7 @@ object SaveApi {
         val app = context.applicationContext
         val token = token(app) ?: return
         val t = type(clip)
+        changes++
         scope.launch {
             val ok = callLock.withLock {
                 try {
@@ -97,9 +98,55 @@ object SaveApi {
         }
     }
 
+    /** Bumped by every save / unsave tap (a background sync then keeps this phone's copy). */
+    @Volatile private var changes = 0
+    private var syncedUser: Int? = null
+
+    /**
+     * Once per app start (Home opens): old phone saves go to the server, then the whole saved
+     * list is read so every menu says "Save" / "Remove from saved" right, also on a new phone
+     * or after saving from another phone. Needed until feed responses carry isSaved.
+     */
+    fun syncInBackground(context: Context) {
+        val app = context.applicationContext
+        val uid = userId(app) ?: return
+        if (syncedUser == uid) return
+        syncedUser = uid
+        scope.launch {
+            migrateOnce(app)
+            val startChanges = changes
+            val all = ArrayList<Data>()
+            val seen = HashSet<String>()
+            var page = 1
+            var complete = false
+            while (page <= SYNC_MAX_PAGES) {
+                val p = fetchPage(app, page, SYNC_PAGE_SIZE) ?: break
+                p.items.forEach { if (seen.add("${it.id}:${it.savedKind == SavedStore.KIND_CLIP}")) all.add(it) }
+                if (!p.hasNext || p.items.isEmpty()) { complete = true; break }
+                page++
+            }
+            if (page == 1 && !complete && all.isEmpty()) {
+                syncedUser = null // nothing read (offline): try again next time Home opens
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                // A save / unsave tap during the sync: this phone's copy is newer, keep it as is.
+                if (changes == startChanges) SavedStore.mergeFromServer(app, all, complete)
+            }
+        }
+    }
+
+    private const val SYNC_PAGE_SIZE = 20
+    private const val SYNC_MAX_PAGES = 25
+
     // ── Saves kept only on this phone (builds before the API) ─────────────────────────────
 
     private fun migratedKey(context: Context) = "server_synced_${userId(context) ?: 0}"
+
+    /** Old phone saves are all on the server (until then nothing on this phone is dropped). */
+    fun isMigrated(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(migratedKey(context.applicationContext), false)
 
     /**
      * Sends every save that was kept only on this phone to the server, once per user, oldest

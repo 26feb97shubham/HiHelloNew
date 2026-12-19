@@ -128,7 +128,8 @@ object SavedStore {
             }
             s
         }.toMutableList()
-        if (!complete) {
+        // Old phone-only saves not yet on the server are never dropped.
+        if (!complete || !SaveApi.isMigrated(context)) {
             val seen = merged.map(::key).toHashSet()
             old.filterTo(merged) { key(it) !in seen }
         }

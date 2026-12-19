@@ -63,80 +63,39 @@ object SaveApi {
      */
     fun send(context: Context, clip: Boolean, id: Int, save: Boolean, rollback: (() -> Unit)?) {
         val app = context.applicationContext
-        // The screen that tapped Save: the debug error box opens there (TEMPORARY, see below).
-        val screen = java.lang.ref.WeakReference(context as? android.app.Activity)
-        val call = "${if (save) "save-content" else "unsave-content"}  {\"targetType\":\"${type(clip)}\",\"targetId\":\"$id\"}"
-        val token = token(app)
-        if (token == null) {
-            showError(screen, app, "$call\n\nNot sent: no login token on this phone.")
-            return
-        }
+        val token = token(app) ?: return
         val t = type(clip)
         changes++
         scope.launch {
-            var error: String? = null
             val ok = callLock.withLock {
                 try {
                     val res = if (save) ApiRepository().saveContentApi(token, t, id)
                         else ApiRepository().unsaveContentApi(token, t, id)
-                    Log.d(TAG, "${if (save) "save" else "unsave"} $t $id -> status=${res.status} message=${res.message}")
-                    if (!res.isSuccess()) {
-                        error = "HTTP 200\ncode=${res.code}  status=${res.status}  error=${res.error}\n" +
-                            "message=${res.message}\npayload=${res.payload}"
-                    }
+                    Log.d(TAG, "${if (save) "save" else "unsave"} $t $id -> status=${res.status} message=${res.message} payload=${res.payload}")
                     res.isSuccess()
                 } catch (e: retrofit2.HttpException) {
                     val body = try { e.response()?.errorBody()?.string() } catch (ignored: Exception) { null }
                     Log.e(TAG, "${if (save) "save" else "unsave"} $t $id HTTP ${e.code()}: $body")
-                    error = "HTTP ${e.code()} ${e.message()}\nbody=$body"
                     false
                 } catch (e: Exception) {
                     Log.e(TAG, "${if (save) "save" else "unsave"} $t $id failed", e)
-                    error = "${e.javaClass.simpleName}: ${e.message}"
                     false
                 }
             }
-            if (ok) return@launch
+            if (ok || rollback == null) return@launch
             withContext(Dispatchers.Main) {
-                showError(screen, app, "$call\n\n$error")
-                if (rollback == null) return@withContext
                 // Only if the phone copy still says what was sent (a later tap wins).
                 val now = if (clip) SavedStore.isSavedClip(app, id) else SavedStore.isSaved(app, id)
                 if (now != save) return@withContext
                 rollback()
+                Toast.makeText(
+                    app,
+                    if (save) "Couldn't save. Please try again." else "Couldn't remove from saved. Please try again.",
+                    Toast.LENGTH_SHORT
+                ).show()
                 listeners.toList().forEach { it() }
             }
         }
-    }
-
-    /**
-     * TEMPORARY debug aid (Ajay 2026-12-19, Save fails on Home): the server's whole answer in a
-     * box that stays until Close, text selectable + Copy. Replace with the short toast
-     * ("Couldn't save. Please try again.") once the cause is found.
-     */
-    private fun showError(screen: java.lang.ref.WeakReference<android.app.Activity?>, app: Context, text: String) {
-        val act = screen.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
-        if (act == null) {
-            Toast.makeText(app, text, Toast.LENGTH_LONG).show()
-            return
-        }
-        val pad = (16 * act.resources.displayMetrics.density).toInt()
-        val tv = android.widget.TextView(act).apply {
-            this.text = text
-            setTextIsSelectable(true)
-            setPadding(pad, pad, pad, pad)
-        }
-        val scroll = android.widget.ScrollView(act).apply { addView(tv) }
-        android.app.AlertDialog.Builder(act)
-            .setTitle("Save API error")
-            .setView(scroll)
-            .setPositiveButton("Close", null)
-            .setNeutralButton("Copy") { _, _ ->
-                val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("Save API error", text))
-                Toast.makeText(app, "Copied", Toast.LENGTH_SHORT).show()
-            }
-            .show()
     }
 
     /** Bumped by every save / unsave tap (a background sync then keeps this phone's copy). */

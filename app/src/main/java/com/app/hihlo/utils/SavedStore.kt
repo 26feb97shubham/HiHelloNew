@@ -84,7 +84,7 @@ object SavedStore {
     private fun sendSave(context: Context, item: Data) {
         val id = item.id ?: return
         val app = context.applicationContext
-        SaveApi.send(app, item.isClip(), id, save = true, rollback = {
+        SaveApi.send(context, item.isClip(), id, save = true, rollback = {
             removeLocal(app, id, item.isClip())
         })
     }
@@ -93,7 +93,7 @@ object SavedStore {
     private fun sendUnsave(context: Context, item: Data, index: Int, rollback: Boolean = true) {
         val id = item.id ?: return
         val app = context.applicationContext
-        SaveApi.send(app, item.isClip(), id, save = false, rollback = if (!rollback) null else ({
+        SaveApi.send(context, item.isClip(), id, save = false, rollback = if (!rollback) null else ({
             restoreLocal(app, item, index)
         }))
     }

@@ -440,7 +440,7 @@ class AddReelFragment : Fragment() {
         super.onResume()
         // The app resets the status bar to black whenever the activity resumes
         // (e.g. back from the caption page): grey again on the Post editor.
-        if (postGreyStatusBar) activity?.window?.statusBarColor = POST_PAGE_GREY
+        if (postGreyStatusBar) com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, POST_PAGE_GREY)
         if (!inCaptionStep) photoAdapter?.resumePreview()
 
         // The caption page went away without its back step (e.g. closed by the system):
@@ -475,6 +475,7 @@ class AddReelFragment : Fragment() {
         (activity as? HomeActivity)?.setNavStripPageColor(null)
         if (postGreyStatusBar) {
             postGreyStatusBar = false
+            com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, null)
             activity?.window?.statusBarColor = android.graphics.Color.BLACK
         }
         photoAdapter?.releasePreview()
@@ -3534,7 +3535,8 @@ class AddReelFragment : Fragment() {
         activity?.window?.navigationBarColor = POST_PAGE_GREY
         // Ajay 2026-12-18: the status bar strip (battery, clock) grey too, like the page.
         postGreyStatusBar = true
-        activity?.window?.statusBarColor = POST_PAGE_GREY
+        // A grey strip of our own (Android 15+ ignores statusBarColor; Ajay's shot was black).
+        com.app.hihlo.utils.StatusBarPaint.apply(activity?.window, POST_PAGE_GREY)
         b.pagerContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: android.graphics.Outline) {
                 outline.setRoundRect(

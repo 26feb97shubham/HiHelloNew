@@ -114,6 +114,28 @@ interface ApiService {
         @Part coverImage: MultipartBody.Part,
     ): com.app.hihlo.model.home.response.UpdateCoverResponse
 
+    /** Save a post / Thought ("POST") or Clip ("REEL") (Ajay 2026-12-19). */
+    @POST("save-content")
+    suspend fun saveContent(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.saved.SaveContentRequest,
+    ): com.app.hihlo.model.saved.SaveContentResponse
+
+    /** Remove a saved post / Thought ("POST") or Clip ("REEL") (Ajay 2026-12-19). */
+    @POST("unsave-content")
+    suspend fun unsaveContent(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.saved.SaveContentRequest,
+    ): com.app.hihlo.model.saved.SaveContentResponse
+
+    /** My saved posts, Thoughts and Clips, newest saved first, page by page (Ajay 2026-12-19). */
+    @GET("fetch-saved-content")
+    suspend fun fetchSavedContent(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+    ): com.app.hihlo.model.saved.SaveContentResponse
+
     /** Repost / undo repost (Ajay 2026-12-14): body {targetType: "REEL" | "POST", targetId}. */
     @POST("toggle-repost")
     suspend fun toggleRepost(

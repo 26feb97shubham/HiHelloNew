@@ -70,6 +70,17 @@ class ApiRepository {
             com.app.hihlo.model.comments_off.CommentSettingRequest(targetType, targetId, if (off) 0 else 1)
         )
 
+    /** save-content / unsave-content: targetType "REEL" (Clip) or "POST" (post / Thought). */
+    suspend fun saveContentApi(token: String, targetType: String, targetId: Int) =
+        service.saveContent(token, com.app.hihlo.model.saved.SaveContentRequest(targetType, targetId.toString()))
+
+    suspend fun unsaveContentApi(token: String, targetType: String, targetId: Int) =
+        service.unsaveContent(token, com.app.hihlo.model.saved.SaveContentRequest(targetType, targetId.toString()))
+
+    /** fetch-saved-content?page=&limit= (page starts at 1). */
+    suspend fun fetchSavedContentApi(token: String, page: Int, limit: Int) =
+        service.fetchSavedContent(token, page, limit)
+
     /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
     suspend fun toggleRepostApi(token: String, targetType: String, targetId: Int) =
         service.toggleRepost(token, com.app.hihlo.model.repost.ToggleRepostRequest(targetType, targetId))

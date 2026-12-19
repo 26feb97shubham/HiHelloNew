@@ -53,6 +53,7 @@ import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.DeleteConfirmDialog
 import com.app.hihlo.utils.PostOptionsMenu
 import com.app.hihlo.utils.RTVariable
+import com.app.hihlo.utils.SaveApi
 import com.app.hihlo.utils.SavedStore
 import com.app.hihlo.utils.RepostedStore
 import com.app.hihlo.utils.UnfollowUserDialog
@@ -69,8 +70,10 @@ import kotlinx.coroutines.launch
  * play / mute / progress line, carousels, Read full, like, comment, repost and gift all work
  * exactly as on Home. The profile Saved tab is a different screen and is unchanged.
  *
- * Data: the server has NO save / saved-list API yet, so the list is [SavedStore] on this phone
- * (posts and Thoughts saved from the post menus, Clips from the Clips menu, newest first).
+ * Data (Ajay 2026-12-19): the Saved list comes from the server, fetch-saved-content page by
+ * page ([SaveApi]); the copy on this phone ([SavedStore]) shows at once on open so nothing
+ * jumps, and the server pages then replace it. Saves made before the API are sent to the
+ * server once first. Bookmark / menu unsave = unsave-content, Undo = save-content.
  * Like / comment / repost / gift / delete / follow use the live APIs (posts: like-posts,
  * post comments, toggle-repost POST, gift type post; Clips: like-reels, reel comments,
  * toggle-repost REEL, gift type reel). New numbers are kept on the saved copy too.
@@ -205,6 +208,7 @@ class SavedFragment : Fragment() {
                 selectChip(position)
                 updateCount()
                 fitInProfile()
+                maybeLoadMore()
                 // Only the page on screen may play: stop the one left behind.
                 activeHolder?.deactivateForScroll()
                 activeHolder = null
@@ -216,6 +220,11 @@ class SavedFragment : Fragment() {
 
         setObservers()
         token()?.let { reelsViewModel.hitCoinDetailsApi(it) }
+
+        if (savedList) {
+            SaveApi.addListener(onSaveRolledBack)
+            startServerLoad()
+        }
 
         // A comment deleted inside the sheet: the count here goes down too.
         viewLifecycleOwner.lifecycleScope.launch {
@@ -301,7 +310,10 @@ class SavedFragment : Fragment() {
 
     /** The profile page scrolled: the card most on screen plays (like Home). */
     fun onProfileScrolled() {
-        if (embedded) updateActiveVideo()
+        if (embedded) {
+            updateActiveVideo()
+            maybeLoadMore()
+        }
     }
 
     override fun onPause() {
@@ -311,6 +323,8 @@ class SavedFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        SaveApi.removeListener(onSaveRolledBack)
+        serverLoading = false
         collapseAnim?.cancel()
         collapseAnim = null
         collapsed = false
@@ -337,6 +351,101 @@ class SavedFragment : Fragment() {
     }
 
     private fun isClip(p: Post) = p.savedKind == SavedStore.KIND_CLIP
+
+    // ── Server list (fetch-saved-content, Ajay 2026-12-19) ───────────────────────────────
+
+    /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
+    private val savedList get() = !repostsPage && !otherReposts
+
+    private var serverPage = 0
+    private var serverHasNext = true
+    private var serverLoading = false
+    private val serverItems = mutableListOf<Data>()
+    private val serverKeys = HashSet<String>()
+    /** Unsaved on this page: a page that was already on its way must not bring them back. */
+    private val removedHere = HashSet<String>()
+
+    private fun keyOf(d: Data) = "${d.id}:${d.savedKind == SavedStore.KIND_CLIP}"
+    private fun keyOf(p: Post) = "${p.id}:${isClip(p)}"
+
+    /** A save / unsave call failed and the phone copy was put back: show it again. */
+    private val onSaveRolledBack: () -> Unit = {
+        if (isAdded && view != null) {
+            removedHere.clear()
+            loadSaved()
+            refreshPages()
+        }
+    }
+
+    /** Old phone-only saves go to the server once, then page 1 is read. */
+    private fun startServerLoad() {
+        val ctx = requireContext().applicationContext
+        // Every open reads from page 1 again (the page may come back from the back stack).
+        serverPage = 0
+        serverHasNext = true
+        serverItems.clear()
+        serverKeys.clear()
+        removedHere.clear()
+        serverLoading = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            SaveApi.migrateOnce(ctx)
+            serverLoading = false
+            loadNextPage()
+        }
+    }
+
+    /** Reads the next server page and shows it (only redraws when the list really changed). */
+    private fun loadNextPage() {
+        if (!savedList || serverLoading || !serverHasNext || view == null) return
+        serverLoading = true
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val page = SaveApi.fetchPage(ctx, serverPage + 1)
+            if (view == null) return@launch
+            if (page == null) {
+                // Offline / server error: keep what is on screen, try again on the next scroll.
+                serverLoading = false
+                return@launch
+            }
+            serverPage++
+            serverHasNext = page.hasNext && page.items.isNotEmpty()
+            page.items.forEach { d ->
+                if (serverKeys.add(keyOf(d))) serverItems.add(d)
+            }
+            val shown = serverItems.filter { keyOf(it) !in removedHere }
+            val merged = SavedStore.mergeFromServer(ctx, shown, complete = !serverHasNext)
+            if (storeIds(merged) != storeIds(saved)) {
+                saved = merged
+                posts = saved.map { it.toFeedPost() }
+                refreshPages()
+            }
+            serverLoading = false
+            binding.root.post { maybeLoadMore() }
+        }
+    }
+
+    /**
+     * Next page when the last card the server already gave (on the page on screen) is near
+     * the bottom of the screen, or when that page has none yet (e.g. Thoughts with only posts
+     * on page 1).
+     */
+    private fun maybeLoadMore() {
+        if (!savedList || serverLoading || !serverHasNext || serverPage == 0) return
+        val rv = pageLists[currentTab] ?: return
+        val list = postsFor(Tab.values()[currentTab])
+        val lastServer = list.indexOfLast { keyOf(it) in serverKeys }
+        if (lastServer < 0) {
+            loadNextPage()
+            return
+        }
+        val rect = android.graphics.Rect()
+        var lastVisible = -1
+        for (i in 0 until rv.childCount) {
+            val c = rv.getChildAt(i)
+            if (c.getGlobalVisibleRect(rect)) lastVisible = maxOf(lastVisible, rv.getChildAdapterPosition(c))
+        }
+        if (lastVisible >= lastServer - 2) loadNextPage()
+    }
 
     private fun tabOf(p: Post): Tab = when {
         isClip(p) -> Tab.CLIPS
@@ -578,6 +687,7 @@ class SavedFragment : Fragment() {
                     if (position == currentTab) {
                         updateActiveVideo()
                         onListScrolled(recyclerView, dy)
+                        maybeLoadMore()
                     }
                 }
             })
@@ -798,6 +908,7 @@ class SavedFragment : Fragment() {
         val ctx = requireContext()
         val index = posts.indexOf(post)
         val item = saved.getOrNull(index) ?: return
+        removedHere.add(keyOf(item))
         SavedStore.remove(ctx, post.id, isClip(post))
         saved = saved.toMutableList().apply { removeAt(index) }
         posts = posts.toMutableList().apply { removeAt(index) }
@@ -805,6 +916,7 @@ class SavedFragment : Fragment() {
         activity?.let { act ->
             PostOptionsMenu.snackbar(act, "Removed from saved", onUndo = {
                 if (!isAdded) return@snackbar
+                removedHere.remove(keyOf(item))
                 SavedStore.restore(act, item, index)
                 saved = saved.toMutableList().apply { add(index.coerceIn(0, size), item) }
                 posts = posts.toMutableList().apply { add(index.coerceIn(0, size), post) }
@@ -1114,7 +1226,8 @@ class SavedFragment : Fragment() {
             if (otherReposts) otherItems = otherItems.filter { it.user_id?.toString() != userId && it.creator_id?.toString() != userId }
             else gone.forEach { p ->
                 if (repostsPage) RepostedStore.remove(requireContext(), p.id, isClip(p))
-                else SavedStore.remove(requireContext(), p.id, isClip(p))
+                // Unsave on the server too; no putting it back if that call fails.
+                else SavedStore.remove(requireContext(), p.id, isClip(p), rollback = false)
             }
             loadSaved()
             refreshPages()
@@ -1143,7 +1256,8 @@ class SavedFragment : Fragment() {
     private fun onDeleted() {
         val post = deleting ?: return
         deleting = null
-        SavedStore.remove(requireContext(), post.id, isClip(post))
+        // The item itself is gone: only this phone's copy is cleared (no unsave call).
+        SavedStore.remove(requireContext(), post.id, isClip(post), server = false)
         RepostedStore.remove(requireContext(), post.id, isClip(post))
         val i = posts.indexOf(post)
         if (i >= 0) {

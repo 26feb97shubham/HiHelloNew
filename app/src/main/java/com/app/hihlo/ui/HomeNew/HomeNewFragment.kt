@@ -153,6 +153,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         RTVariable.bottom_page = 0
         super.onViewCreated(view, savedInstanceState)
+        // Saved list from the server once per app start, so menus say Save / Remove from saved right.
+        com.app.hihlo.utils.SaveApi.syncInBackground(requireContext())
 
         context?.let { ctx ->
             binding.progressBar.indeterminateDrawable = ctx.createPinkProgressDrawable()
@@ -1158,7 +1160,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    /** Save / Remove from saved (Ajay, 2026-12-09). Kept on the phone: no save API yet. */
+    /** Save / Remove from saved (Ajay, 2026-12-09): save-content / unsave-content via SavedStore (2026-12-19). */
     private fun toggleSavedPost(post: com.app.hihlo.model.home.response.Post) {
         val act = activity ?: return
         val now = com.app.hihlo.utils.SavedStore.toggle(act, post)
@@ -1228,7 +1230,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     /**
      * Three-line menu on someone else's post (Ajay reference 2026-12-09):
      * Save / Share / Copy link / Interested / Not interested / Block / Report.
-     * Save, Interested and Not interested have no API yet (Interested only shows the
+     * Save uses save-content / unsave-content; Interested and Not interested have no API yet (Interested only shows the
      * snackbar, Not interested hides the post from this feed with Undo).
      */
     private fun openOtherPostMenu(

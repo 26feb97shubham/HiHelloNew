@@ -811,7 +811,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
 
         // Other user's clip: same menu as a Home post (Ajay reference 2026-12-09).
-        // Save / Interested / Not interested have no API yet.
+        // Save uses save-content / unsave-content; Interested / Not interested have no API yet.
         val targetUser = reelCreatorId.ifEmpty { userId }
         com.app.hihlo.utils.PostOptionsMenu.show(
             view,
@@ -2738,7 +2738,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         )
     }
 
-    /** Clip menu Save / Remove from saved (kept on this phone, like saved posts: no save API yet). */
+    /** Clip menu Save / Remove from saved: save-content / unsave-content REEL via SavedStore (2026-12-19). */
     private fun toggleSavedClip(reel: Reel) {
         val act = activity ?: return
         val now = com.app.hihlo.utils.SavedStore.toggleClip(act, reel)

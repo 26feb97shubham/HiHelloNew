@@ -115,6 +115,15 @@ object RepostedStore {
             old.filterTo(merged) { k(it) !in seen }
         }
         write(context, merged)
+        // Lists that don't send isRepost (e.g. the Clips feed) read RepostStore: mark the
+        // server's reposts there too, so the repost icon is right on a new phone.
+        val rs = com.app.hihlo.ui.repost.RepostStore
+        serverItems.forEach { d ->
+            val id = d.id ?: return@forEach
+            val kind = if (d.isClip()) com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP else com.app.hihlo.ui.repost.RepostSheet.KIND_POST
+            val key = rs.key(kind, id)
+            if (!rs.isReposted(context, key)) rs.save(context, key, "")
+        }
         if (merged.map(::k) != old.map(::k)) listeners.toList().forEach { it() }
         return merged
     }

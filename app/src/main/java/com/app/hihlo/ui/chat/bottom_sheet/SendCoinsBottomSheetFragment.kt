@@ -240,7 +240,11 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_add_plus_white) },
                 FrameLayout.LayoutParams(dp(10f), dp(10f), Gravity.CENTER))
             setOnClickListener {
-                try { startActivity(Intent(ctx, com.app.hihlo.ui.profile.activity.RechargeCoinsActivity::class.java)) } catch (_: Exception) {}
+                try {
+                    // Straight to the Buy Coins sheet on the Wallet page (Ajay 2026-12-19).
+                    startActivity(Intent(ctx, com.app.hihlo.ui.profile.activity.RechargeCoinsActivity::class.java)
+                        .putExtra(com.app.hihlo.ui.profile.activity.RechargeCoinsActivity.EXTRA_OPEN_BUY_COINS, true))
+                } catch (_: Exception) {}
             }
         }, LinearLayout.LayoutParams(dp(20f), dp(20f)))
         row.addView(chip)

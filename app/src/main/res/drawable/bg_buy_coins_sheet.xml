@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buy Coins sheet (Ajay screenshot 2026-12-19): solid black, rounded top, thin grey line on the top edge. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#363638" />
+            <corners android:topLeftRadius="@dimen/_14sdp" android:topRightRadius="@dimen/_14sdp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+    <item android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#000000" />
+            <corners android:topLeftRadius="@dimen/_14sdp" android:topRightRadius="@dimen/_14sdp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>

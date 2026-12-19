@@ -26,13 +26,23 @@ import com.app.hihlo.ui.profile.view_model.WalletHistoryViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.app.hihlo.utils.network_utils.Status
+import com.app.hihlo.model.add_coins.AddCoinsRequest
+import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
+import com.app.hihlo.ui.profile.fragment.BuyCoinsBottomSheet
+import com.app.hihlo.ui.profile.fragment.BuyCoinsHost
+import com.app.hihlo.ui.profile.fragment.CoinPayment
+import com.app.hihlo.ui.profile.view_model.RechargeCoinsViewModel
+import com.razorpay.PaymentResultListener
 
 /**
  * Transaction History (Ajay reference 2026-12-14), opened from the Wallet screen's
  * History button and "See all". Uses the same wallet-history API as the Wallet screen:
- * Received / Sent / Purchased totals, filter chips and rows grouped by day.
+ * Received / Sent / Total coins card, filter chips and rows grouped by day.
+ * Ajay 2026-12-19: the third column shows the wallet balance ("Total coins", was Purchased) with
+ * a plus icon; tapping it opens the same Buy Coins sheet as the Wallet page.
  */
-class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBinding>() {
+class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBinding>(),
+    PaymentResultListener, BuyCoinsHost {
 
     private val viewModel: WalletHistoryViewModel by viewModels()
     private var history: List<WalletHistoryResponse.Payload.History> = emptyList()
@@ -42,6 +52,10 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
     private val pageAdapters = arrayOfNulls<AdapterTransactionHistory>(5)
     private val pageEmpty = arrayOfNulls<TextView>(5)
     private var myName: String? = null
+    private var user: com.app.hihlo.ui.signUpToHome.LoginPayload? = null
+    private val viewModelRecharge: RechargeCoinsViewModel by viewModels()
+    private var packages: List<RechargePackageListResponse.Payload>? = null
+    override var selectedCoins = ""
 
     override fun getLayoutId(): Int = R.layout.activity_transaction_history
 
@@ -50,6 +64,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
         binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
         val user = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
+        this.user = user
         myName = user?.name
         setUpPager()
         binding.backButton.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
@@ -59,7 +74,8 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         binding.summarySent.ivIcon.setImageResource(R.drawable.ic_txn_summary_sent)
         binding.summarySent.tvLabel.text = "Sent"
         binding.summaryPurchased.ivIcon.setImageResource(R.drawable.ic_txn_summary_purchased)
-        binding.summaryPurchased.tvLabel.text = "Purchased"
+        binding.summaryPurchased.tvLabel.text = "Total coins"
+        binding.summaryPurchased.root.setOnClickListener { openBuyCoins() }
 
         binding.chipAll.setOnClickListener { binding.txnPager.setCurrentItem(0, true) }
         binding.chipReceived.setOnClickListener { binding.txnPager.setCurrentItem(1, true) }
@@ -71,14 +87,38 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
 
         observe()
         viewModel.hitWalletHistoryDataApi("Bearer " + user?.authToken)
+        viewModelRecharge.hitRechargeCoinsApi()
     }
 
     private fun observe() {
+        viewModelRecharge.getRechargeCoinsLiveData().observe(this) {
+            // Packs load quietly in the background (no spinner over the history).
+            when (it.status) {
+                Status.SUCCESS -> setPackages(CoinPayment.packagesOrDefault(it.data?.payload))
+                Status.ERROR -> setPackages(CoinPayment.DEFAULT_PACKAGES)
+                Status.LOADING -> Unit
+            }
+        }
+        viewModelRecharge.getAddCoinsLiveData().observe(this) {
+            when (it.status) {
+                Status.SUCCESS -> {
+                    ProcessDialog.dismissDialog(true)
+                    // New balance + the new "Coins purchased" row.
+                    if (it.data?.code == 200) viewModel.hitWalletHistoryDataApi("Bearer " + user?.authToken)
+                }
+                Status.LOADING -> ProcessDialog.showDialog(this, true)
+                Status.ERROR -> {
+                    Log.e("TransactionHistory", "add coins failed: ${it.message}")
+                    ProcessDialog.dismissDialog(true)
+                }
+            }
+        }
         viewModel.getWalletHistoryLiveData().observe(this) {
             when (it.status) {
                 Status.SUCCESS -> {
                     if (it.data?.status == 1 && it.data.code == 200) {
                         history = it.data.payload?.history ?: emptyList()
+                        totalCoins = it.data.payload?.totalCoins ?: 0
                         // Withdrawal status values the server really sends (for the status pills).
                         history.filter { h -> TxnInfo.isWithdrawal(h) }.map { h -> h.status to h.withdrawal_type }
                             .distinct().takeIf { s -> s.isNotEmpty() }
@@ -107,7 +147,44 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         fun total(kind: TxnKind) = history.filter { TxnInfo.kind(it) == kind }.sumOf { it.coins ?: 0 }
         binding.summaryReceived.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.RECEIVED))
         binding.summarySent.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.SENT))
-        binding.summaryPurchased.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.PURCHASED))
+        binding.summaryPurchased.tvCount.text = AdapterRechargeCoins.formatCount(totalCoins)
+    }
+
+    private var totalCoins = 0
+
+    // ---- Buy Coins sheet (same sheet as the Wallet page) ----
+
+    private fun openBuyCoins() {
+        if (isFinishing || supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(BuyCoinsBottomSheet.TAG) != null) return
+        BuyCoinsBottomSheet().show(supportFragmentManager, BuyCoinsBottomSheet.TAG)
+    }
+
+    private fun setPackages(list: List<RechargePackageListResponse.Payload>) {
+        packages = list
+        if (list.none { it.coins.toString() == selectedCoins }) {
+            selectedCoins = list.firstOrNull()?.coins?.toString().orEmpty()
+        }
+        (supportFragmentManager.findFragmentByTag(BuyCoinsBottomSheet.TAG) as? BuyCoinsBottomSheet)
+            ?.showPackages(list)
+    }
+
+    override fun currentPackages(): List<RechargePackageListResponse.Payload> =
+        packages ?: CoinPayment.DEFAULT_PACKAGES
+
+    override fun startCoinPayment() = CoinPayment.open(this, selectedCoins, user)
+
+    override fun onPaymentSuccess(razorpayPaymentID: String) {
+        Toast.makeText(this, "Payment Successful", Toast.LENGTH_SHORT).show()
+        viewModelRecharge.hitAddCoinsApi(
+            token = "Bearer " + user?.authToken,
+            request = AddCoinsRequest(payment_id = razorpayPaymentID, coins = selectedCoins, amount = selectedCoins)
+        )
+    }
+
+    override fun onPaymentError(code: Int, response: String?) {
+        Toast.makeText(this, "Payment Failed: $response", Toast.LENGTH_SHORT).show()
+        Log.e("Razorpay", "Error ($code): $response")
     }
 
     /**

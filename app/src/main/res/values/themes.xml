@@ -67,6 +67,15 @@
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
     </style>
 
+    <!-- Wallet Buy Coins sheet (Ajay screenshot 2026-12-19): page behind dimmed (and blurred in
+         code on Android 12+), sheet reaches the screen bottom. -->
+    <style name="BuyCoinsSheetTheme" parent="BottomSheetDialogTheme">
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+
     <style name="ReelCommentBottomSheetDialogTheme" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
         <item name="android:backgroundDimEnabled">false</item>

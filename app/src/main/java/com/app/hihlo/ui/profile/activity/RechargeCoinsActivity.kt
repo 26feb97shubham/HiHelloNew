@@ -29,6 +29,15 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.profile.adapter.AdapterRechargeCoins
 import com.app.hihlo.ui.profile.adapter.AdapterWalletHistory
 import com.app.hihlo.ui.profile.fragment.WithdrawCoinsFragment
+import com.app.hihlo.ui.profile.fragment.BuyCoinsBottomSheet
+import com.app.hihlo.ui.profile.fragment.BuyCoinsHost
+import com.app.hihlo.ui.profile.fragment.CoinPayment
+import com.app.hihlo.ui.profile.adapter.TxnInfo
+import com.app.hihlo.ui.profile.adapter.TxnKind
+import com.app.hihlo.utils.padForSystemBars
+import java.text.NumberFormat
+import java.util.Calendar
+import java.util.Locale
 import com.app.hihlo.ui.profile.view_model.RechargeCoinsViewModel
 import com.app.hihlo.ui.profile.view_model.WalletHistoryViewModel
 import com.app.hihlo.ui.signUpToHome.LoginPayload
@@ -42,10 +51,14 @@ import com.razorpay.PaymentResultListener
 import org.json.JSONObject
 
 
-class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , PaymentResultListener {
+class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , PaymentResultListener, BuyCoinsHost {
     companion object {
         /** Open the Withdraw page right away (Earnings page "Withdraw" button). */
         const val EXTRA_OPEN_WITHDRAW = "open_withdraw"
+        /** Open the Buy Coins sheet right away (e.g. the "+" next to the balance in the gift sheet). */
+        const val EXTRA_OPEN_BUY_COINS = "open_buy_coins"
+        /** Wallet page shows the latest few rows; "See all" opens the full Transaction History. */
+        private const val WALLET_HISTORY_ROWS = 5
     }
 
 
@@ -54,20 +67,13 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
     private val viewModel: WalletHistoryViewModel by viewModels()
     private val viewModelRecharge: RechargeCoinsViewModel by viewModels()
 
-    var selectedCoins = ""
+    override var selectedCoins = ""
+    /** Pack list for the Buy Coins sheet; null until recharge-packages answers. */
+    private var packages: List<RechargePackageListResponse.Payload>? = null
 
     var currentCoins: Int?=null
     var loginResponse: LoginPayload?=null
-    private val defaultPackages = listOf(25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 15000, 20000, 50000).map { coinsCount ->
-        RechargePackageListResponse.Payload(
-            base_price = "$coinsCount",
-            coins = coinsCount,
-            final_price = "$coinsCount",
-            gst_rate = "18.00",
-            id = coinsCount,
-            is_most_popular = if (coinsCount == 100) 1 else 0
-        )
-    }
+    private val defaultPackages = CoinPayment.DEFAULT_PACKAGES
 
     override fun getLayoutId(): Int {
         return R.layout.activity_recharge_coins // Ensure this points to the correct layout resource
@@ -87,10 +93,18 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
 
     }
 
+    override fun onRestart() {
+        super.onRestart()
+        // Coins may have been bought / sent on another screen (Transaction History sheet).
+        viewModel.hitWalletHistoryDataApi("Bearer " + loginResponse?.authToken)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
         binding.headerLayout.marginBelowStatusBar(binding.headerLayout.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
+        // Buy Coins button stays above the phone's nav buttons on every phone.
+        binding.buyBar.padForSystemBars(top = false, bottom = true)
 //        binding = ActivityRechargeCoinsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         loginResponse = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload ?: LoginPayload()
@@ -106,6 +120,9 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
             supportFragmentManager.addOnBackStackChangedListener {
                 if (supportFragmentManager.backStackEntryCount == 0) finish()
             }
+        }
+        if (intent.getBooleanExtra(EXTRA_OPEN_BUY_COINS, false) && savedInstanceState == null) {
+            binding.root.post { openBuyCoins() }
         }
     }
 
@@ -127,11 +144,9 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.backButton.setOnClickListener {
             onBackPressed()
         }
-        // Wallet reference (Ajay 2026-12-14): a tile tap only selects a pack; the gradient
-        // "Buy N coins" button starts the payment for the selected pack.
-        binding.btnBuyCoins.setOnClickListener {
-            if (selectedCoins.isNotBlank()) startPayment(this)
-        }
+        // Ajay 2026-12-19: the Wallet page shows only the wallet; the bottom "Buy Coins" button
+        // opens the coin pack sheet, where the payment starts.
+        binding.btnBuyCoins.setOnClickListener { openBuyCoins() }
         // History button and "See all" open the full Transaction History page.
         val openHistory = View.OnClickListener {
             startActivity(Intent(this, TransactionHistoryActivity::class.java))
@@ -140,50 +155,50 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.tvSeeAll.setOnClickListener(openHistory)
     }
 
-    private fun setPackages(packages: List<RechargePackageListResponse.Payload>) {
-        val adapter = AdapterRechargeCoins(packages, ::getSelectedCoins)
-        val keep = packages.indexOfFirst { it.coins.toString() == selectedCoins }
-        adapter.selectedPosition = if (keep >= 0) keep else 0
-        binding.rechargeCoinsRecycler.adapter = adapter
-        packages.getOrNull(adapter.selectedPosition)?.let { updateBuyButton(it) }
+    private fun openBuyCoins() {
+        if (isFinishing || supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(BuyCoinsBottomSheet.TAG) != null) return
+        BuyCoinsBottomSheet().show(supportFragmentManager, BuyCoinsBottomSheet.TAG)
     }
 
-    private fun updateBuyButton(data: RechargePackageListResponse.Payload) {
-        selectedCoins = data.coins.toString()
-        val count = AdapterRechargeCoins.formatCount(data.coins)
-        // 1 Rupee per coin
-        binding.btnBuyCoins.text = "Buy $count coins  \u00B7  \u20B9$count"
+    /** Packs for the Buy Coins sheet: the server list once loaded, else the default packs. */
+    override fun currentPackages(): List<RechargePackageListResponse.Payload> = packages ?: defaultPackages
+
+    override fun startCoinPayment() = startPayment(this)
+
+    private fun setPackages(list: List<RechargePackageListResponse.Payload>) {
+        packages = list
+        if (list.none { it.coins.toString() == selectedCoins }) {
+            selectedCoins = list.firstOrNull()?.coins?.toString().orEmpty()
+        }
+        (supportFragmentManager.findFragmentByTag(BuyCoinsBottomSheet.TAG) as? BuyCoinsBottomSheet)
+            ?.showPackages(list)
+    }
+
+    /** Received / Spent this month cards, worked out from wallet-history on the phone. */
+    private fun showMonthTotals(history: List<WalletHistoryResponse.Payload.History>) {
+        val now = Calendar.getInstance()
+        var received = 0L
+        var spent = 0L
+        for (h in history) {
+            val d = TxnInfo.date(h) ?: continue
+            val c = Calendar.getInstance().apply { time = d }
+            if (c.get(Calendar.YEAR) != now.get(Calendar.YEAR) || c.get(Calendar.MONTH) != now.get(Calendar.MONTH)) continue
+            val coins = kotlin.math.abs((h.coins ?: 0).toLong())
+            when (TxnInfo.kind(h)) {
+                TxnKind.RECEIVED, TxnKind.PURCHASED ->
+                    if (h.transaction_source?.uppercase(Locale.US)?.contains("REFUND") != true) received += coins
+                TxnKind.SENT -> spent += coins
+                TxnKind.WITHDRAWAL -> Unit
+            }
+        }
+        val fmt = NumberFormat.getIntegerInstance(Locale.US)
+        binding.tvReceivedCoins.text = fmt.format(received)
+        binding.tvSpentCoins.text = fmt.format(spent)
     }
 
     fun startPayment(activity: Activity) {
-        val checkout = Checkout()
-        val razorPayId = loginResponse?.RAZOR_PAY_DETAILS?.RAZOR_PAYID.takeIf { !it.isNullOrBlank() }
-            ?: "rzp_test_b3OUKR1FfVBM3j"
-        checkout.setKeyID(razorPayId)
-
-        try {
-            val coinCount = selectedCoins.toLongOrNull() ?: 50L
-            val amountInPaise = coinCount * 100L // 1 Rupee per coin = 100 paise
-
-            val options = JSONObject()
-            options.put("name", "HiHlo")
-            options.put("description", "Recharge $coinCount Coins")
-            options.put("theme.color", "#EA4359")
-            options.put("currency", "INR")
-            options.put("amount", amountInPaise.toString()) // Amount in paise
-
-            val prefill = JSONObject()
-            prefill.put("email", loginResponse?.email.takeIf { !it.isNullOrBlank() } ?: "user@hihlo.com")
-            prefill.put("contact", loginResponse?.phone.takeIf { !it.isNullOrBlank() } ?: "9999999999")
-            options.put("prefill", prefill)
-
-            checkout.open(activity, options)
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Log.i("TAG", "startPayment: "+e.message)
-            Toast.makeText(activity, "Error in payment: ${e.message}", Toast.LENGTH_LONG).show()
-        }
+        CoinPayment.open(activity, selectedCoins, loginResponse)
     }
     override fun onPaymentSuccess(razorpayPaymentID: String) {
         Toast.makeText(this, "Payment Successful", Toast.LENGTH_SHORT).show()
@@ -239,12 +254,14 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                         if (it.data.code == 200){
                             currentCoins = it.data.payload?.totalCoins
                             binding.coinNumber.text=it.data.payload?.totalCoins.toString()
-                            val walletHistory = it.data.payload?.history ?: listOf()
+                            val fullHistory = it.data.payload?.history ?: listOf()
+                            showMonthTotals(fullHistory)
+                            val walletHistory = fullHistory.take(WALLET_HISTORY_ROWS)
                             com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, walletHistory) {
                                 binding.rcvWalletPackage.adapter?.notifyDataSetChanged()
                             }
                             binding.rcvWalletPackage.adapter = AdapterWalletHistory(
-                                it.data.payload?.history ?: listOf(),
+                                walletHistory,
                                 it.data.payload?.user ?: WalletHistoryResponse.Payload.User()
                             ) { userId ->
                                 val intent = android.content.Intent(this@RechargeCoinsActivity, com.app.hihlo.ui.home.activity.HomeActivity::class.java).apply {
@@ -277,14 +294,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "Recharge packages success: ${Gson().toJson(it)}")
-                    val apiPayload = it.data?.payload
-                    val packages = if (!apiPayload.isNullOrEmpty() && apiPayload.size >= 6) {
-                        apiPayload
-                    } else {
-                        defaultPackages
-                    }
-
-                    setPackages(packages)
+                    setPackages(CoinPayment.packagesOrDefault(it.data?.payload))
                     ProcessDialog.dismissDialog(true)
                 }
                 Status.LOADING -> {
@@ -322,10 +332,6 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                 }
             }
         }
-    }
-
-    fun getSelectedCoins(data: RechargePackageListResponse.Payload){
-        updateBuyButton(data)
     }
 
 }

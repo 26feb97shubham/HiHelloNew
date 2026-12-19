@@ -11,7 +11,6 @@ import android.view.ViewGroup
 import com.app.hihlo.R
 import com.app.hihlo.databinding.BottomSheetBuyCoinsBinding
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
-import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.adapter.AdapterRechargeCoins
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -20,9 +19,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 /**
  * Buy Coins sheet (Ajay 2026-12-19): the Wallet page's bottom "Buy Coins" button opens this.
  * Same coin pack tiles as before; a tile tap only selects it, the gradient "Buy N coins" button
- * starts the Razorpay payment. Payment, add-coins API and the pack list stay in
- * [RechargeCoinsActivity] (it is the Razorpay PaymentResultListener); this sheet only shows
- * them. Opens fully (no half state); the page behind is dimmed and, on Android 12+, blurred.
+ * starts the Razorpay payment. Payment, add-coins API and the pack list stay in the
+ * [BuyCoinsHost] activity (Wallet page, Transaction History; it is the Razorpay
+ * PaymentResultListener); this sheet only shows them. Opens fully (no half state); the page behind is dimmed and, on Android 12+, blurred.
  */
 class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
 
@@ -34,7 +33,7 @@ class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
     private var blurredView: View? = null
 
-    private val host get() = activity as? RechargeCoinsActivity
+    private val host get() = activity as? BuyCoinsHost
 
     override fun getTheme(): Int = R.style.BuyCoinsSheetTheme
 
@@ -47,10 +46,10 @@ class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         showPackages(host?.currentPackages() ?: emptyList())
         binding.btnBuy.setOnClickListener {
-            val activity = host ?: return@setOnClickListener
-            if (activity.selectedCoins.isBlank()) return@setOnClickListener
+            val h = host ?: return@setOnClickListener
+            if (h.selectedCoins.isBlank()) return@setOnClickListener
             dismiss()
-            activity.startPayment(activity)
+            h.startCoinPayment()
         }
     }
 

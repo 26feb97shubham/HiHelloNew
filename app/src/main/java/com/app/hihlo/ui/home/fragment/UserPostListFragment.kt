@@ -250,7 +250,11 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             creatorDetail = creator,
             is_cover = is_cover,
             selectedImageIndex = selectedImageIndex,
-            selectedImageUrl = selectedImageUrl
+            selectedImageUrl = selectedImageUrl,
+            // Server state from GET profile (2026-12-19).
+            repostsCount = repostsCount,
+            isReposted = isReposted,
+            isSaved = isSaved
         )
     }
 
@@ -1244,7 +1248,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             onEdit = { resumeFeedVideo() },
             onPin = { resumeFeedVideo() },
             onSave = { toggleSavedPost(post); resumeFeedVideo() },
-            isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
+            isSaved = com.app.hihlo.utils.SavedStore.resolve(requireContext(), post.id, false, post.isSaved),
             onShare = { sharePost(post.asset_url.toString()) },
             // Turn off / on commenting (Ajay 2026-12-15): hides the comment button on this post.
             onTurnOffComments = {
@@ -1282,7 +1286,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             anchor,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
                 onSave = { toggleSavedPost(post); resumeFeedVideo() },
-                isSaved = com.app.hihlo.utils.SavedStore.isSaved(ctx, post.id),
+                isSaved = com.app.hihlo.utils.SavedStore.resolve(ctx, post.id, false, post.isSaved),
                 onShare = { sharePost(post.asset_url.toString()) },
                 onCopyLink = {
                     copyPostLink(post)

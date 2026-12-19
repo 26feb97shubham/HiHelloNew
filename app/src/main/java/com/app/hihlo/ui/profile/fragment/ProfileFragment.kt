@@ -324,6 +324,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 likesCount = data.likesCount ?: 0,
                 status = data.status ?: "",
                 updatedAt = data.updated_at ?: "",
+                // Server state from GET profile (2026-12-19): saved / reposted by me + count.
+                isSaved = data.isSaved,
+                isReposted = data.isReposted,
+                repostsCount = data.repostsCount,
                 lastPlaybackPosition = 0L
             )
         }
@@ -1034,6 +1038,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                                 it.data.payload.userDetails.following_count
                             )
                             userDetails = it.data.payload.userDetails
+                            // My reposts from the server (Ajay 2026-12-19): Reposts tab + Settings > Reposts.
+                            com.app.hihlo.utils.RepostedStore.parse(it.data.payload.reposts)?.let { p ->
+                                com.app.hihlo.utils.RepostedStore.mergeFromServer(
+                                    requireContext(), p.items, complete = (p.totalPages ?: 1) <= 1
+                                )
+                            }
                             ///Log.e(TAG, "setObserver: ", )
                             updateProfileDetails(it.data.payload.userDetails)
                             Log.d(

@@ -77,9 +77,9 @@ class ApiRepository {
     suspend fun unsaveContentApi(token: String, targetType: String, targetId: Int) =
         service.unsaveContent(token, com.app.hihlo.model.saved.SaveContentRequest(targetType, targetId.toString()))
 
-    /** fetch-saved-content?page=&limit= (page starts at 1). */
-    suspend fun fetchSavedContentApi(token: String, page: Int, limit: Int) =
-        service.fetchSavedContent(token, page, limit)
+    /** fetch-saved-content?page=&limit=&status= (page starts at 1; status All / Posts / Clips / Thoughts). */
+    suspend fun fetchSavedContentApi(token: String, page: Int, limit: Int, status: String? = null) =
+        service.fetchSavedContent(token, page, limit, status)
 
     /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
     suspend fun toggleRepostApi(token: String, targetType: String, targetId: Int) =

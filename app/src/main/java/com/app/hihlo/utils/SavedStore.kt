@@ -61,20 +61,48 @@ object SavedStore {
      * Returns true when now saved.
      */
     fun toggleClip(context: Context, reel: com.app.hihlo.model.reel.response.Reel): Boolean {
-        val id = reel.id ?: return false
+        val id = reel.id
+        val now = !resolve(context, id, clip = true, server = reel.isSaved)
+        setState(context, id, clip = true, saved = now, item = { reel.toClipItem() })
+        reel.isSaved = if (now) 1 else 0
+        return now
+    }
+
+    // ── Saved or not (Ajay 2026-12-19: server isSaved) ───────────────────────────────────
+
+    /** Taps made since the app started ("id:clip" -> saved): newer than any loaded list. */
+    private val recent = HashMap<String, Boolean>()
+    private fun rkey(id: Int, clip: Boolean) = "$id:$clip"
+
+    /**
+     * Is post / Clip [id] saved? A tap made since the app started wins, then the item's own
+     * isSaved from the server ([server], null = that list doesn't send it), then this copy.
+     */
+    fun resolve(context: Context, id: Int?, clip: Boolean, server: Int?): Boolean {
+        id ?: return false
+        recent[rkey(id, clip)]?.let { return it }
+        if (server != null) return server == 1
+        return if (clip) isSavedClip(context, id) else isSaved(context, id)
+    }
+
+    /**
+     * Saves ([saved] true, [item] goes to the top of this copy) or unsaves, and sends it.
+     * An unsave also works for an item the server has but this copy doesn't.
+     */
+    private fun setState(context: Context, id: Int, clip: Boolean, saved: Boolean, item: () -> Data) {
+        recent[rkey(id, clip)] = saved
         val items = list(context)
-        val index = items.indexOfFirst { it.id == id && it.isClip() }
-        return if (index >= 0) {
-            val item = items.removeAt(index)
+        val index = items.indexOfFirst { it.id == id && it.isClip() == clip }
+        if (saved) {
+            val d = item().also { it.savedKind = if (clip) KIND_CLIP else null; it.isSaved = 1 }
+            if (index >= 0) items.removeAt(index)
+            items.add(0, d)
             write(context, items)
-            sendUnsave(context, item, index)
-            false
+            sendSave(context, d)
         } else {
-            val item = reel.toClipItem()
-            items.add(0, item)
-            write(context, items)
-            sendSave(context, item)
-            true
+            val d = if (index >= 0) items.removeAt(index) else item().also { it.savedKind = if (clip) KIND_CLIP else null }
+            if (index >= 0) write(context, items)
+            sendUnsave(context, d, index.coerceAtLeast(0))
         }
     }
 
@@ -99,11 +127,13 @@ object SavedStore {
     }
 
     private fun removeLocal(context: Context, id: Int, clip: Boolean) {
+        recent[rkey(id, clip)] = false
         val items = list(context)
         if (items.removeAll { it.id == id && it.isClip() == clip }) write(context, items)
     }
 
     private fun restoreLocal(context: Context, item: Data, index: Int) {
+        item.id?.let { recent[rkey(it, item.isClip())] = true }
         val items = list(context)
         if (items.any { it.id == item.id && it.isClip() == item.isClip() }) return
         items.add(index.coerceIn(0, items.size), item)
@@ -163,6 +193,7 @@ object SavedStore {
                 playback_url = reel.playback_url,
                 repostsCount = reel.repostsCount,
                 isReposted = reel.isReposted,
+                isSaved = reel.isSaved,
                 savedKind = KIND_CLIP
             )
     }
@@ -172,11 +203,19 @@ object SavedStore {
      * [server] false = this phone only (the item itself was deleted). [rollback] false = no
      * putting it back if the call fails (its owner was blocked).
      */
-    fun remove(context: Context, id: Int?, clip: Boolean, server: Boolean = true, rollback: Boolean = true) {
+    fun remove(
+        context: Context, id: Int?, clip: Boolean, server: Boolean = true, rollback: Boolean = true,
+        /** The item, for an unsave of something saved on the server but not in this copy. */
+        fallback: Data? = null,
+    ) {
         id ?: return
+        recent[rkey(id, clip)] = false
         val items = list(context)
         val index = items.indexOfFirst { it.id == id && it.isClip() == clip }
-        if (index < 0) return
+        if (index < 0) {
+            if (server && fallback != null) sendUnsave(context, fallback, 0, rollback)
+            return
+        }
         val item = items.removeAt(index)
         write(context, items)
         if (server) sendUnsave(context, item, index, rollback)
@@ -187,6 +226,7 @@ object SavedStore {
 
     /** Puts an item back at [index] (undo after removing it from the Saved page). */
     fun restore(context: Context, item: Data, index: Int) {
+        item.id?.let { recent[rkey(it, item.isClip())] = true }
         val items = list(context)
         if (items.any { it.id == item.id && it.isClip() == item.isClip() }) return
         items.add(index.coerceIn(0, items.size), item)
@@ -197,20 +237,10 @@ object SavedStore {
     /** Saves the post, or removes it when it is already saved. Returns true when now saved. */
     fun toggle(context: Context, post: Post): Boolean {
         val id = post.id ?: return false
-        val items = list(context)
-        val index = items.indexOfFirst { it.id == id && !it.isClip() }
-        return if (index >= 0) {
-            val item = items.removeAt(index)
-            write(context, items)
-            sendUnsave(context, item, index)
-            false
-        } else {
-            val item = post.toProfileItem().also { it.savedKind = null }
-            items.add(0, item)
-            write(context, items)
-            sendSave(context, item)
-            true
-        }
+        val now = !resolve(context, id, clip = false, server = post.isSaved)
+        setState(context, id, clip = false, saved = now, item = { post.toProfileItem() })
+        post.isSaved = if (now) 1 else 0
+        return now
     }
 
     /** Home feed post -> profile grid item (the Saved tab and the opened list use it). */
@@ -240,6 +270,7 @@ object SavedStore {
             repostsCount = repostsCount,
             isReposted = isReposted,
             savedKind = savedKind,
+            isSaved = isSaved,
             media = media.orEmpty().map {
                 Media(
                     id = it.id, post_id = it.post_id, media_type = it.media_type,

@@ -134,6 +134,8 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
+        /** All, Posts, Clips or Thoughts (Ajay 2026-12-19). */
+        @Query("status") status: String? = null,
     ): com.app.hihlo.model.saved.SaveContentResponse
 
     /** Repost / undo repost (Ajay 2026-12-14): body {targetType: "REEL" | "POST", targetId}. */

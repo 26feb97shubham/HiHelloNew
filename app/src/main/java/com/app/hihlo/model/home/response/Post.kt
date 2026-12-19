@@ -31,7 +31,8 @@ data class Post(
     var is_cover: String?=null,
     // ---- Repost (no API yet). When the backend sends a reposted item in the feed,
     // the post fields above are the ORIGINAL post and these describe who reposted it.
-    @SerializedName("reposted_by", alternate = ["repostedBy", "repost_by", "reposter"])
+    // Home feed repost entry (Ajay 2026-12-19): repostDetail = who reposted (+ its created_at).
+    @SerializedName("reposted_by", alternate = ["repostedBy", "repost_by", "reposter", "repostDetail"])
     val repostedBy: Reposter? = null,
     @SerializedName("repost_caption", alternate = ["repostCaption"])
     val repostCaption: String? = null,
@@ -39,7 +40,8 @@ data class Post(
     val repostedAt: String? = null,
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
     var repostsCount: Int? = null,
-    @SerializedName("isReposted", alternate = ["is_reposted"])
+    // isRepost (2026-12-19): 1 = reposted by me, 0 / 2 = not.
+    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
     var isReposted: Int? = null,
     // Comments turned off by the owner (Ajay 2026-12-15). Null = the server doesn't send it yet;
     // CommentsOff then falls back to what was set on this phone.
@@ -50,7 +52,10 @@ data class Post(
     var selectedImageIndex: Int? = 0,
     var selectedImageUrl: String? = null,
     /** Saved page only: "clip" for a saved Clip, else a post (never sent by the server). */
-    var savedKind: String? = null
+    var savedKind: String? = null,
+    /** isSaved from the server (2026-12-19): 1 = saved, 0 = not, null = not sent (phone copy decides). */
+    @SerializedName("isSaved", alternate = ["is_saved"])
+    var isSaved: Int? = null,
 ): Parcelable
 
 @Parcelize
@@ -72,5 +77,8 @@ data class Reposter(
     val name: String? = null,
     val username: String? = null,
     val profile_image: String? = null,
-    val is_creator: Int? = null
+    val is_creator: Int? = null,
+    /** When it was reposted (home repostDetail.created_at). */
+    @SerializedName("created_at", alternate = ["reposted_at", "repostedAt"])
+    val created_at: String? = null,
 ) : Parcelable

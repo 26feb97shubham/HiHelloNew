@@ -787,7 +787,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 view,
                 // Save (Ajay 2026-12-17): saved Clips show on the Settings > Saved page.
                 onSave = { reel?.let { toggleSavedClip(it) } },
-                isSaved = com.app.hihlo.utils.SavedStore.isSavedClip(requireContext(), reel?.id),
+                isSaved = com.app.hihlo.utils.SavedStore.resolve(requireContext(), reel?.id, true, reel?.isSaved),
                 onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
                 // Turn off / on commenting (Ajay 2026-12-15): rail comment row + bar follow.
                 onTurnOffComments = {
@@ -817,7 +817,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             view,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
                 onSave = { reel?.let { toggleSavedClip(it) } },
-                isSaved = com.app.hihlo.utils.SavedStore.isSavedClip(requireContext(), reel?.id),
+                isSaved = com.app.hihlo.utils.SavedStore.resolve(requireContext(), reel?.id, true, reel?.isSaved),
                 onShare = { reel?.assetUrl?.let { shareReelSelected(it) } },
                 onCopyLink = {
                     val raw = reel?.assetUrl

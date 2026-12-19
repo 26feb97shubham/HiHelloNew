@@ -85,7 +85,7 @@ object SaveApi {
             if (ok || rollback == null) return@launch
             withContext(Dispatchers.Main) {
                 // Only if the phone copy still says what was sent (a later tap wins).
-                val now = if (clip) SavedStore.isSavedClip(app, id) else SavedStore.isSaved(app, id)
+                val now = SavedStore.resolve(app, id, clip, null)
                 if (now != save) return@withContext
                 rollback()
                 Toast.makeText(
@@ -189,15 +189,19 @@ object SaveApi {
 
     // ── fetch-saved-content ───────────────────────────────────────────────────────────────
 
-    data class Page(val items: List<Data>, val hasNext: Boolean)
+    /** [total] = pagination.totalRecords for this status (null when the server leaves it out). */
+    data class Page(val items: List<Data>, val hasNext: Boolean, val total: Int? = null)
 
-    /** One page of the saved list (page starts at 1). Null = failed (keep what is shown). */
-    suspend fun fetchPage(context: Context, page: Int, limit: Int = PAGE_SIZE): Page? {
+    /**
+     * One page of the saved list (page starts at 1). [status]: All, Posts, Clips or Thoughts.
+     * Null = failed (keep what is shown).
+     */
+    suspend fun fetchPage(context: Context, page: Int, limit: Int = PAGE_SIZE, status: String = "All"): Page? {
         val token = token(context.applicationContext) ?: return null
         return withContext(Dispatchers.IO) {
             try {
                 // Waits for save / unsave calls still on their way, so the list includes them.
-                val res = callLock.withLock { ApiRepository().fetchSavedContentApi(token, page, limit) }
+                val res = callLock.withLock { ApiRepository().fetchSavedContentApi(token, page, limit, status) }
                 if (!res.isSuccess()) {
                     Log.e(TAG, "fetch-saved-content page $page: ${res.message}")
                     return@withContext null
@@ -208,8 +212,9 @@ object SaveApi {
                 val pg = payload?.get("pagination")?.takeIf { it.isJsonObject }?.asJsonObject
                 val hasNext = pg?.bool("hasNextPage")
                     ?: (list != null && list.size() >= limit)
-                Log.d(TAG, "fetch-saved-content page $page -> ${items.size} items, hasNext=$hasNext")
-                Page(items, hasNext)
+                val total = pg?.int("totalRecords") ?: pg?.int("total")
+                Log.d(TAG, "fetch-saved-content $status page $page -> ${items.size} items, hasNext=$hasNext, total=$total")
+                Page(items, hasNext, total)
             } catch (e: Exception) {
                 Log.e(TAG, "fetch-saved-content page $page failed", e)
                 null
@@ -250,8 +255,9 @@ object SaveApi {
                 creator_id = o.int("creatorId") ?: o.int("user_id"),
                 is_story_uploaded = c?.int("isStoryUploaded"),
                 playback_url = o.str("playbackUrl") ?: o.str("playback_url"),
-                repostsCount = o.int("repostsCount") ?: o.int("reposts_count"),
-                isReposted = o.int("isReposted") ?: o.int("is_reposted"),
+                repostsCount = o.int("repostCount") ?: o.int("repost_count") ?: o.int("repostsCount"),
+                isReposted = (o.int("isRepost") ?: o.int("isReposted"))?.let { if (it == 1) 1 else 0 },
+                isSaved = 1,
                 savedKind = SavedStore.KIND_CLIP
             )
         } else {
@@ -269,6 +275,9 @@ object SaveApi {
                 userCity = c?.str("city"),
                 userCountry = c?.str("country"),
                 is_story_uploaded = c?.int("isStoryUploaded"),
+                // isRepost: 1 = reposted by me, 0 / 2 = not.
+                isReposted = base.isReposted?.let { if (it == 1) 1 else 0 },
+                isSaved = 1,
                 savedKind = null
             )
         }

@@ -146,6 +146,10 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
                 likesCount = data.likesCount ?: 0,
                 status = data.status ?: "",
                 updatedAt = data.updated_at ?: "",
+                // Server state from GET profile (2026-12-19): saved / reposted by me + count.
+                isSaved = data.isSaved,
+                isReposted = data.isReposted,
+                repostsCount = data.repostsCount,
                 lastPlaybackPosition = 0L,
                 thumbnail = data.thumbnail ?: com.app.hihlo.utils.CoverPhotoCache.getCover(requireContext(), data.asset_url)
             )

@@ -1425,8 +1425,8 @@ class PostsAdapter(
         /**
          * Repost card (Ajay mockup): reposter header + caption + one divider on top,
          * then the original post as usual. Also the Repost count / pink state in the
-         * action row. Backend has no repost API yet, so this shows only when the feed
-         * item carries `reposted_by`.
+         * action row. Shows when the feed item carries who reposted it (`repostDetail` on
+         * Home since 2026-12-19, or `reposted_by`).
          */
         private fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
@@ -1434,7 +1434,8 @@ class PostsAdapter(
             if (by != null) {
                 binding.repostUserName.text = by.name?.takeIf { it.isNotBlank() } ?: by.username.orEmpty()
                 binding.repostVerifiedTick.isVisible = by.is_creator == 1
-                val time = TimeUtils.getRelativeTime(post.repostedAt)
+                // Home repostDetail carries the repost time inside it (2026-12-19).
+                val time = TimeUtils.getRelativeTime(post.repostedAt ?: by.created_at)
                 binding.repostLabel.text = if (time.isNotEmpty()) "Repost \u00B7 $time" else "Repost"
                 val cap = post.repostCaption?.trim().orEmpty()
                 binding.repostCaption.isVisible = cap.isNotEmpty()

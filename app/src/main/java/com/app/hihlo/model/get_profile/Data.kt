@@ -54,10 +54,14 @@ data class Data(
     // Repost state + count (toggle-repost, 2026-12-14). Null = the server doesn't send them here yet.
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
     var repostsCount: Int? = null,
-    @SerializedName("isReposted", alternate = ["is_reposted"])
+    // isRepost (Ajay 2026-12-19 responses): 1 = reposted by me, 0 / 2 = not.
+    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
     var isReposted: Int? = null,
     /** Saved list on this phone: "clip" for a saved Clip, else a post. */
     var savedKind: String? = null,
+    /** isSaved from the server (home / profile / saved list, 2026-12-19): 1 = saved, 0 = not, null = not sent. */
+    @SerializedName("isSaved", alternate = ["is_saved"])
+    var isSaved: Int? = null,
 ): Parcelable
 
 @Parcelize

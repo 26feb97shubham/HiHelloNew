@@ -368,7 +368,7 @@ class MyThoughtsFragment : Fragment() {
                         onUndo = { SavedStore.toggle(act, post) })
                 }
             },
-            isSaved = SavedStore.isSaved(ctx, item.id),
+            isSaved = SavedStore.resolve(ctx, item.id, false, item.isSaved),
             onShare = { shareText(item.caption.orEmpty()) },
             onTurnOffComments = {
                 activity?.let { act ->
@@ -527,7 +527,8 @@ class MyThoughtsFragment : Fragment() {
             user_id = user_id ?: creator_id,
             creatorDetail = creator,
             repostsCount = repostsCount,
-            isReposted = isReposted
+            isReposted = isReposted,
+            isSaved = isSaved
         )
     }
 }

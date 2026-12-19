@@ -31,7 +31,8 @@ data class Reel(
     val updatedAt: String,
     var lastPlaybackPosition: Long = 0L,
     // Repost (toggle-repost API, 2026-12-14). Null = the feed doesn't send it yet.
-    @SerializedName("isReposted", alternate = ["is_reposted"])
+    // isRepost (2026-12-19): 1 = reposted by me, 0 / 2 = not.
+    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
     var isReposted: Int? = null,
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
     var repostsCount: Int? = null,
@@ -41,4 +42,7 @@ data class Reel(
     @SerializedName("is_comment_enabled", alternate = ["isCommentEnabled"])
     @com.google.gson.annotations.JsonAdapter(com.app.hihlo.model.comments_off.CommentEnabledAdapter::class)
     var isCommentOff: Int? = null,
+    /** isSaved from the server (2026-12-19): 1 = saved, 0 = not, null = not sent (phone copy decides). */
+    @SerializedName("isSaved", alternate = ["is_saved"])
+    var isSaved: Int? = null,
 ): Parcelable

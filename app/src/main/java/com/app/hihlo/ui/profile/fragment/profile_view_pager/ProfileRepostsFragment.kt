@@ -94,7 +94,16 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
             if (isMine) R.string.empty_reposts_all_subtitle else null
         )
         EmptyState.follow(binding.emptyState, adapter)
+        // Own Reposts tab: the profile's server reposts list arrived (RepostedStore).
+        if (!saved && isMine) RepostedStore.addListener(onRepostsChanged)
         return binding.root
+    }
+
+    private val onRepostsChanged: () -> Unit = {
+        if (_binding != null) {
+            reload()
+            (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
+        }
     }
 
     override fun onResume() {
@@ -220,6 +229,7 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     }
 
     override fun onDestroyView() {
+        RepostedStore.removeListener(onRepostsChanged)
         super.onDestroyView()
         _binding = null
     }

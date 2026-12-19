@@ -224,6 +224,17 @@ class SavedFragment : Fragment() {
         if (savedList) {
             SaveApi.addListener(onSaveRolledBack)
             startServerLoad()
+        } else if (repostsPage && !otherReposts) {
+            // My reposts from the server (GET profile "reposts", Ajay 2026-12-19); the copy on
+            // this phone shows first, the server list replaces it when it differs.
+            val ctx = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val list = RepostedStore.syncFromProfile(ctx) ?: return@launch
+                if (view != null && storeIds(list) != storeIds(saved)) {
+                    loadSaved()
+                    refreshPages()
+                }
+            }
         }
 
         // A comment deleted inside the sheet: the count here goes down too.
@@ -324,7 +335,7 @@ class SavedFragment : Fragment() {
 
     override fun onDestroyView() {
         SaveApi.removeListener(onSaveRolledBack)
-        serverLoading = false
+        feeds.forEach { it.loading = false }
         collapseAnim?.cancel()
         collapseAnim = null
         collapsed = false
@@ -347,8 +358,16 @@ class SavedFragment : Fragment() {
     private fun loadSaved() {
         saved = if (otherReposts) otherItems.map { it.copy() }
             else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
-        posts = saved.map { it.toFeedPost() }
+        postCache.clear()
+        posts = saved.map(::feedPost)
     }
+
+    /**
+     * One card object per item for every tab (All + its own tab), so a like / comment on one
+     * tab redraws the same card on the other (PostsAdapter.refreshPost compares objects).
+     */
+    private val postCache = HashMap<String, Post>()
+    private fun feedPost(d: Data): Post = postCache.getOrPut(keyOf(d)) { d.toFeedPost() }
 
     private fun isClip(p: Post) = p.savedKind == SavedStore.KIND_CLIP
 
@@ -357,16 +376,34 @@ class SavedFragment : Fragment() {
     /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
     private val savedList get() = !repostsPage && !otherReposts
 
-    private var serverPage = 0
-    private var serverHasNext = true
-    private var serverLoading = false
-    private val serverItems = mutableListOf<Data>()
-    private val serverKeys = HashSet<String>()
-    /** Unsaved on this page: a page that was already on its way must not bring them back. */
+    /**
+     * One server list per chip (Ajay 2026-12-19): fetch-saved-content?status=All / Posts /
+     * Clips / Thoughts, each with its own pages and its own total (the count in the header).
+     * All also refreshes the copy on this phone; the other chips are read when first opened.
+     */
+    private class TabFeed {
+        val items = mutableListOf<Data>()
+        val keys = HashSet<String>()
+        var page = 0
+        var hasNext = true
+        var loading = false
+        var total: Int? = null
+        fun reset() { items.clear(); keys.clear(); page = 0; hasNext = true; loading = false; total = null }
+    }
+    private val feeds = Array(Tab.values().size) { TabFeed() }
+
+    /** Unsaved / deleted / blocked on this page: a page already on its way must not bring them back. */
     private val removedHere = HashSet<String>()
 
     private fun keyOf(d: Data) = "${d.id}:${d.savedKind == SavedStore.KIND_CLIP}"
     private fun keyOf(p: Post) = "${p.id}:${isClip(p)}"
+
+    private fun statusOf(tab: Tab) = when (tab) {
+        Tab.ALL -> "All"
+        Tab.POSTS -> "Posts"
+        Tab.CLIPS -> "Clips"
+        Tab.THOUGHTS -> "Thoughts"
+    }
 
     /** A save / unsave call failed and the phone copy was put back: show it again. */
     private val onSaveRolledBack: () -> Unit = {
@@ -377,65 +414,76 @@ class SavedFragment : Fragment() {
         }
     }
 
-    /** Old phone-only saves go to the server once, then page 1 is read. */
+    /** Old phone-only saves go to the server once, then page 1 of All (and the open chip). */
     private fun startServerLoad() {
         val ctx = requireContext().applicationContext
         // Every open reads from page 1 again (the page may come back from the back stack).
-        serverPage = 0
-        serverHasNext = true
-        serverItems.clear()
-        serverKeys.clear()
+        feeds.forEach { it.reset() }
         removedHere.clear()
-        serverLoading = true
+        feeds[Tab.ALL.ordinal].loading = true
         viewLifecycleOwner.lifecycleScope.launch {
             SaveApi.migrateOnce(ctx)
-            serverLoading = false
-            loadNextPage()
+            feeds[Tab.ALL.ordinal].loading = false
+            loadNextPage(Tab.ALL)
+            val open = Tab.values()[currentTab]
+            if (open != Tab.ALL) loadNextPage(open)
         }
     }
 
-    /** Reads the next server page and shows it (only redraws when the list really changed). */
-    private fun loadNextPage() {
-        if (!savedList || serverLoading || !serverHasNext || view == null) return
-        serverLoading = true
+    /** Reads the next server page of [tab] and shows it (redraws only when the list changed). */
+    private fun loadNextPage(tab: Tab) {
+        val f = feeds[tab.ordinal]
+        if (!savedList || f.loading || !f.hasNext || view == null) return
+        f.loading = true
         val ctx = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            val page = SaveApi.fetchPage(ctx, serverPage + 1)
+            val page = SaveApi.fetchPage(ctx, f.page + 1, status = statusOf(tab))
             if (view == null) return@launch
-            if (page == null) {
-                // Offline / server error: keep what is on screen, try again on the next scroll.
-                serverLoading = false
-                return@launch
+            f.loading = false
+            if (page == null) return@launch // offline / error: keep what is shown, retry on scroll
+            val before = postsFor(tab).map(::keyOf)
+            f.page++
+            f.hasNext = page.hasNext && page.items.isNotEmpty()
+            if (page.total != null) f.total = page.total
+            page.items.forEach { d -> if (f.keys.add(keyOf(d))) f.items.add(d) }
+            if (tab == Tab.ALL) {
+                val shown = f.items.filter { keyOf(it) !in removedHere }
+                val merged = SavedStore.mergeFromServer(ctx, shown, complete = !f.hasNext)
+                if (storeIds(merged) != storeIds(saved)) {
+                    saved = merged
+                    loadSavedFrom(merged)
+                }
             }
-            serverPage++
-            serverHasNext = page.hasNext && page.items.isNotEmpty()
-            page.items.forEach { d ->
-                if (serverKeys.add(keyOf(d))) serverItems.add(d)
-            }
-            val shown = serverItems.filter { keyOf(it) !in removedHere }
-            val merged = SavedStore.mergeFromServer(ctx, shown, complete = !serverHasNext)
-            if (storeIds(merged) != storeIds(saved)) {
-                saved = merged
-                posts = saved.map { it.toFeedPost() }
-                refreshPages()
-            }
-            serverLoading = false
+            if (postsFor(tab).map(::keyOf) != before) refreshPages() else updateCount()
             binding.root.post { maybeLoadMore() }
         }
     }
 
+    private fun loadSavedFrom(items: List<Data>) {
+        saved = items
+        postCache.clear()
+        posts = saved.map(::feedPost)
+    }
+
     /**
-     * Next page when the last card the server already gave (on the page on screen) is near
-     * the bottom of the screen, or when that page has none yet (e.g. Thoughts with only posts
-     * on page 1).
+     * Next page when the last server card of the chip on screen is near the bottom of the
+     * screen. A chip not read yet is read now.
      */
     private fun maybeLoadMore() {
-        if (!savedList || serverLoading || !serverHasNext || serverPage == 0) return
+        if (!savedList) return
+        val tab = Tab.values()[currentTab]
+        val f = feeds[tab.ordinal]
+        if (f.loading || !f.hasNext) return
+        if (f.page == 0) {
+            // All waits for the one-time upload of old phone saves (startServerLoad).
+            if (tab != Tab.ALL) loadNextPage(tab)
+            return
+        }
         val rv = pageLists[currentTab] ?: return
-        val list = postsFor(Tab.values()[currentTab])
-        val lastServer = list.indexOfLast { keyOf(it) in serverKeys }
+        val list = postsFor(tab)
+        val lastServer = list.indexOfLast { keyOf(it) in f.keys }
         if (lastServer < 0) {
-            loadNextPage()
+            loadNextPage(tab)
             return
         }
         val rect = android.graphics.Rect()
@@ -444,7 +492,7 @@ class SavedFragment : Fragment() {
             val c = rv.getChildAt(i)
             if (c.getGlobalVisibleRect(rect)) lastVisible = maxOf(lastVisible, rv.getChildAdapterPosition(c))
         }
-        if (lastVisible >= lastServer - 2) loadNextPage()
+        if (lastVisible >= lastServer - 2) loadNextPage(tab)
     }
 
     private fun tabOf(p: Post): Tab = when {
@@ -453,8 +501,13 @@ class SavedFragment : Fragment() {
         else -> Tab.POSTS
     }
 
-    private fun postsFor(tab: Tab): List<Post> =
-        if (tab == Tab.ALL) posts else posts.filter { tabOf(it) == tab }
+    private fun postsFor(tab: Tab): List<Post> {
+        if (tab == Tab.ALL) return posts
+        // Saved page: the chip's own server list once read (status filter), else All filtered.
+        val f = feeds[tab.ordinal]
+        if (savedList && f.page > 0) return f.items.filter { keyOf(it) !in removedHere }.map(::feedPost)
+        return posts.filter { tabOf(it) == tab }
+    }
 
     /** Keeps the new like / comment / repost numbers on the saved copy (shown next time too). */
     private fun remember(p: Post) {
@@ -480,7 +533,8 @@ class SavedFragment : Fragment() {
 
     private fun updateCount() {
         val tab = Tab.values()[currentTab]
-        val n = postsFor(tab).size
+        // Saved page: the server's total for this chip (status filter), else what is listed.
+        val n = feeds[tab.ordinal].total?.takeIf { savedList }?.coerceAtLeast(0) ?: postsFor(tab).size
         val word = when (tab) {
             Tab.ALL -> if (repostsPage) (if (n == 1) "repost" else "reposts") else "saved"
             Tab.POSTS -> if (n == 1) "post" else "posts"
@@ -886,8 +940,7 @@ class SavedFragment : Fragment() {
     /** Real saved state (the Reposts page menu shows Save / Remove from saved). */
     private fun isSavedHere(post: Post): Boolean =
         if (!repostsPage) true
-        else if (isClip(post)) SavedStore.isSavedClip(requireContext(), post.id)
-        else SavedStore.isSaved(requireContext(), post.id)
+        else SavedStore.resolve(requireContext(), post.id, isClip(post), post.isSaved)
 
     /** Menu Save: Saved page = unsave (Undo); Reposts page = save / unsave in SavedStore. */
     private fun onMenuSave(post: Post) {
@@ -897,32 +950,50 @@ class SavedFragment : Fragment() {
         }
         val act = activity ?: return
         val nowSaved = if (isClip(post)) {
-            if (SavedStore.isSavedClip(act, post.id)) { SavedStore.remove(act, post.id, true); false }
-            else { SavedStore.restore(act, with(SavedStore) { post.toProfileItem() }.also { it.savedKind = SavedStore.KIND_CLIP }, 0); true }
+            val item = with(SavedStore) { post.toProfileItem() }.also { it.savedKind = SavedStore.KIND_CLIP }
+            if (SavedStore.resolve(act, post.id, true, post.isSaved)) { SavedStore.remove(act, post.id, true, fallback = item); false }
+            else { SavedStore.restore(act, item, 0); true }
         } else SavedStore.toggle(act, post)
+        post.isSaved = if (nowSaved) 1 else 0
         PostOptionsMenu.snackbar(act, if (nowSaved) "Saved" else "Removed from saved")
     }
 
     /** Bookmark tap: out of saved at once, Undo puts it back in the same place. */
     private fun unsave(post: Post) {
         val ctx = requireContext()
-        val index = posts.indexOf(post)
-        val item = saved.getOrNull(index) ?: return
-        removedHere.add(keyOf(item))
-        SavedStore.remove(ctx, post.id, isClip(post))
-        saved = saved.toMutableList().apply { removeAt(index) }
-        posts = posts.toMutableList().apply { removeAt(index) }
+        val key = keyOf(post)
+        val index = posts.indexOfFirst { keyOf(it) == key }
+        // The item may be only in a chip's own list (its All page not read yet).
+        val item = saved.getOrNull(index)
+            ?: feeds.firstNotNullOfOrNull { f -> f.items.firstOrNull { keyOf(it) == key } }
+            ?: return
+        removedHere.add(key)
+        changeTotals(item, -1)
+        SavedStore.remove(ctx, post.id, isClip(post), fallback = item)
+        if (index >= 0) {
+            saved = saved.toMutableList().apply { removeAt(index) }
+            posts = posts.toMutableList().apply { removeAt(index) }
+        }
         refreshPages()
         activity?.let { act ->
             PostOptionsMenu.snackbar(act, "Removed from saved", onUndo = {
                 if (!isAdded) return@snackbar
-                removedHere.remove(keyOf(item))
-                SavedStore.restore(act, item, index)
-                saved = saved.toMutableList().apply { add(index.coerceIn(0, size), item) }
-                posts = posts.toMutableList().apply { add(index.coerceIn(0, size), post) }
+                removedHere.remove(key)
+                changeTotals(item, +1)
+                SavedStore.restore(act, item, index.coerceAtLeast(0))
+                if (index >= 0) {
+                    saved = saved.toMutableList().apply { add(index.coerceIn(0, size), item) }
+                    posts = posts.toMutableList().apply { add(index.coerceIn(0, size), post) }
+                }
                 refreshPages()
             })
         }
+    }
+
+    /** Header totals of All and the item's own chip go down / up with an unsave / undo. */
+    private fun changeTotals(item: Data, by: Int) {
+        val tab = tabOf(feedPost(item))
+        for (t in listOf(Tab.ALL, tab)) feeds[t.ordinal].total = feeds[t.ordinal].total?.plus(by)?.coerceAtLeast(0)
     }
 
     private fun openProfile(post: Post) {
@@ -1224,10 +1295,18 @@ class SavedFragment : Fragment() {
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
             if (otherReposts) otherItems = otherItems.filter { it.user_id?.toString() != userId && it.creator_id?.toString() != userId }
-            else gone.forEach { p ->
-                if (repostsPage) RepostedStore.remove(requireContext(), p.id, isClip(p))
-                // Unsave on the server too; no putting it back if that call fails.
-                else SavedStore.remove(requireContext(), p.id, isClip(p), rollback = false)
+            else if (repostsPage) gone.forEach { p -> RepostedStore.remove(requireContext(), p.id, isClip(p)) }
+            else {
+                // Saved page: every item of theirs (All and each chip's own list) is unsaved on
+                // the server too, with no putting it back if that call fails.
+                val theirs = saved.filter { (it.user_id ?: it.creator_id)?.toString() == userId } +
+                    feeds.flatMap { f -> f.items.filter { (it.user_id ?: it.creator_id)?.toString() == userId } }
+                theirs.forEach { d ->
+                    if (removedHere.add(keyOf(d))) {
+                        SavedStore.remove(requireContext(), d.id, d.savedKind == SavedStore.KIND_CLIP, rollback = false, fallback = d)
+                        changeTotals(d, -1)
+                    }
+                }
             }
             loadSaved()
             refreshPages()
@@ -1259,7 +1338,13 @@ class SavedFragment : Fragment() {
         // The item itself is gone: only this phone's copy is cleared (no unsave call).
         SavedStore.remove(requireContext(), post.id, isClip(post), server = false)
         RepostedStore.remove(requireContext(), post.id, isClip(post))
-        val i = posts.indexOf(post)
+        val key = keyOf(post)
+        if (savedList && removedHere.add(key)) {
+            (saved.firstOrNull { keyOf(it) == key }
+                ?: feeds.firstNotNullOfOrNull { f -> f.items.firstOrNull { keyOf(it) == key } })
+                ?.let { changeTotals(it, -1) }
+        }
+        val i = posts.indexOfFirst { keyOf(it) == keyOf(post) }
         if (i >= 0) {
             saved = saved.toMutableList().apply { removeAt(i) }
             posts = posts.toMutableList().apply { removeAt(i) }
@@ -1361,7 +1446,8 @@ class SavedFragment : Fragment() {
             creatorDetail = creator,
             repostsCount = repostsCount,
             isReposted = isReposted,
-            savedKind = savedKind
+            savedKind = savedKind,
+            isSaved = isSaved
         )
     }
 }

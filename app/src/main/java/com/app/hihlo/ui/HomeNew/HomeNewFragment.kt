@@ -1186,7 +1186,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             onEdit = { updateActiveVideo() },
             onPin = { updateActiveVideo() },
             onSave = { toggleSavedPost(post); updateActiveVideo() },
-            isSaved = com.app.hihlo.utils.SavedStore.isSaved(requireContext(), post.id),
+            isSaved = com.app.hihlo.utils.SavedStore.resolve(requireContext(), post.id, false, post.isSaved),
             onShare = { sharePost(post.asset_url.toString()) },
             // Turn off / on commenting (Ajay 2026-12-15): hides the comment button on this post.
             onTurnOffComments = {
@@ -1246,7 +1246,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             anchor,
             com.app.hihlo.utils.PostOptionsMenu.Actions(
                 onSave = { toggleSavedPost(post); updateActiveVideo() },
-                isSaved = com.app.hihlo.utils.SavedStore.isSaved(ctx, post.id),
+                isSaved = com.app.hihlo.utils.SavedStore.resolve(ctx, post.id, false, post.isSaved),
                 onShare = { sharePost(post.asset_url.toString()) },
                 onCopyLink = {
                     copyPostLink(post)

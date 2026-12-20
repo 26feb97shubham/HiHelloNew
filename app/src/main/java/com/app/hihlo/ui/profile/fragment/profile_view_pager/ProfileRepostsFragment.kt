@@ -24,11 +24,11 @@ import com.app.hihlo.utils.SavedStore
  * phone ([SavedStore]) shows at once, then the server list (fetch-saved-content, Ajay
  * 2026-12-19) replaces it, page 1 first and the next page when the profile reaches the bottom.
  *
- * Reposts tab (Ajay 2026-12-14; filled 2026-12-17). The backend has no "my reposts" list yet,
- * so on YOUR profile the grid shows what you reposted from this app ([RepostedStore], the same
- * list as Settings > Reposts), newest first, posts + Clips + Thoughts. Tap opens the Reposts
- * page (same as Settings > Reposts) at that item. Other people's profiles stay empty until
- * the API exists; then fill [reposts] from it.
+ * Reposts tab. YOUR profile: what you reposted, newest first, posts + Clips + Thoughts, from
+ * GET my-reposts (Ajay 2026-12-20) through [RepostedStore] (the same list as Settings >
+ * Reposts; the phone copy shows at once). Tap opens the Reposts page at that item.
+ * Someone else's profile: the "reposts" block of GET profile-detail/{id} (Ajay 2026-12-20),
+ * page 1 first, the next page when the profile reaches the bottom.
  */
 class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
@@ -40,42 +40,14 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     private val saved get() = arguments?.getBoolean("saved") == true
 
     companion object {
+        /** Reposts per profile-detail page on someone else's profile. */
+        private const val OTHERS_LIMIT = 10
+
         fun newInstance(isMyProfile: String, saved: Boolean = false, userId: String? = null) = ProfileRepostsFragment().apply {
             arguments = Bundle().apply {
                 putString("isMyProfile", isMyProfile)
                 putBoolean("saved", saved)
                 putString("userId", userId)
-            }
-        }
-
-        /** Server list -> grid items; targetType REEL (or a "type" of reel / clip) = Clip. */
-        fun parseReposts(payload: com.google.gson.JsonElement?): List<com.app.hihlo.model.get_profile.Data> {
-            val arr = when {
-                payload == null || payload.isJsonNull -> return emptyList()
-                payload.isJsonArray -> payload.asJsonArray
-                payload.isJsonObject -> payload.asJsonObject.let { o ->
-                    listOf("data", "reposts", "items", "posts").firstNotNullOfOrNull { k ->
-                        o.get(k)?.takeIf { it.isJsonArray }?.asJsonArray
-                    }
-                } ?: return emptyList()
-                else -> return emptyList()
-            }
-            val gson = com.google.gson.Gson()
-            return arr.mapNotNull { el ->
-                if (!el.isJsonObject) return@mapNotNull null
-                val o = el.asJsonObject
-                // Some APIs wrap the item: { targetType, post: {...} } / { reel: {...} }.
-                val inner = listOf("post", "reel", "target").firstNotNullOfOrNull { k ->
-                    o.get(k)?.takeIf { it.isJsonObject }?.asJsonObject
-                } ?: o
-                val type = listOf("targetType", "target_type", "type").firstNotNullOfOrNull { k ->
-                    o.get(k)?.takeIf { it.isJsonPrimitive }?.asString
-                }?.uppercase()
-                try {
-                    gson.fromJson(inner, com.app.hihlo.model.get_profile.Data::class.java)?.also {
-                        if (type == "REEL" || type == "CLIP" || o.has("reel")) it.savedKind = SavedStore.KIND_CLIP
-                    }
-                } catch (e: Exception) { null }
             }
         }
     }
@@ -109,6 +81,12 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     override fun onResume() {
         super.onResume()
         reload()
+        // Own Reposts tab: my-reposts again (reposts made / undone elsewhere); the grid redraws
+        // through the store listener only when the list changed. At most every 20 s.
+        if (!saved && isMine) {
+            val ctx = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch { RepostedStore.syncFromServer(ctx, minGapMs = 20_000L) }
+        }
         (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
         // Saved tab: read the server list again from page 1 on every return (saves made elsewhere).
         if (saved && isMine) {
@@ -164,33 +142,55 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
     @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun reload() {
         if (_binding == null) return
-        if (!isMine) { loadOthers(); return }
+        if (!isMine) {
+            // Read once per view; Back to this profile keeps what was loaded.
+            if (othersPage == 0 && !othersLoading) loadOthers()
+            return
+        }
         val items = if (saved) SavedStore.list(requireContext()) else RepostedStore.list(requireContext())
         reposts.data.clear()
         reposts.data.addAll(items)
         adapter.notifyDataSetChanged()
     }
 
+    // ── Someone else's profile: profile-detail/{id} "reposts" (Ajay 2026-12-20) ──────────
+
+    private var othersPage = 0
+    private var othersTotalPages: Int? = null
+    private var othersLoading = false
+
     /**
-     * Someone else's profile (Ajay 2026-12-18): their reposts from the server, same grid + icons.
-     * BACKEND ASK: user-reposts/{userId} is not live yet; until then the tab stays empty.
+     * Next page of their reposts from GET profile-detail/{userId}?page=&limit= (the reposts
+     * block pages with the same page number as posts / reels). Same grid + type icons.
      */
     @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun loadOthers() {
+        if (othersLoading) return
+        if (othersPage > 0 && (othersTotalPages ?: 1) <= othersPage) return
         val uid = arguments?.getString("userId")?.takeIf { it.isNotBlank() } ?: return
         val token = com.app.hihlo.utils.AccountDeletion.current(requireContext())?.authToken
             ?.takeIf { it.isNotBlank() } ?: return
+        othersLoading = true
+        val next = othersPage + 1
         viewLifecycleOwner.lifecycleScope.launch {
-            val items = try {
-                val r = com.app.hihlo.network_call.RetrofitBuilder.apiService.getUserReposts("Bearer $token", uid)
-                if (r.status == 1) parseReposts(r.payload) else emptyList()
+            val page = try {
+                val r = com.app.hihlo.network_call.RetrofitBuilder.apiService
+                    .getOtherUserProfile("Bearer $token", uid, next.toString(), OTHERS_LIMIT.toString())
+                if (r.status == 1) RepostedStore.parse(r.payload?.reposts, mine = false) else null
             } catch (e: Exception) {
-                android.util.Log.d("ProfileReposts", "user-reposts not available: ${e.message}")
-                emptyList()
+                android.util.Log.e("ProfileReposts", "profile-detail reposts page $next failed", e)
+                null
+            } finally {
+                othersLoading = false
             }
-            if (_binding == null) return@launch
-            reposts.data.clear()
-            reposts.data.addAll(items)
+            if (_binding == null || page == null) return@launch
+            othersPage = next
+            othersTotalPages = page.totalPages
+                ?: if (page.items.size >= OTHERS_LIMIT) next + 1 else next
+            val known = reposts.data.map { "${it.id}:${it.savedKind}" }.toHashSet()
+            val fresh = page.items.filter { known.add("${it.id}:${it.savedKind}") }
+            if (fresh.isEmpty() && next > 1) return@launch
+            reposts.data.addAll(fresh)
             adapter.notifyDataSetChanged()
             (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.updatePagerHeight()
         }
@@ -223,9 +223,10 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
         }
     }
 
-    /** Profile reached the bottom: next Saved page (Reposts has no pages yet). */
+    /** Profile reached the bottom: next Saved page, or next page of their reposts. */
     override fun onParentScrolledToBottom() {
         if (saved && isMine) loadSavedPage()
+        else if (!isMine) loadOthers()
     }
 
     override fun onDestroyView() {

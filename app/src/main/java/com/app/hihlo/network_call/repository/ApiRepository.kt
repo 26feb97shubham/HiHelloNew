@@ -81,6 +81,10 @@ class ApiRepository {
     suspend fun fetchSavedContentApi(token: String, page: Int, limit: Int, status: String? = null) =
         service.fetchSavedContent(token, page, limit, status)
 
+    /** my-reposts?page=&limit=&status= (page starts at 1; status All / Posts / Clips / Thoughts). */
+    suspend fun fetchMyRepostsApi(token: String, page: Int, limit: Int, status: String? = null) =
+        service.fetchMyReposts(token, page, limit, status)
+
     /** toggle-repost: targetType "REEL" or "POST", targetId = reel / post id. */
     suspend fun toggleRepostApi(token: String, targetType: String, targetId: Int) =
         service.toggleRepost(token, com.app.hihlo.model.repost.ToggleRepostRequest(targetType, targetId))

@@ -109,7 +109,10 @@ class NotificationViewModel: ViewModel() {
     fun getDeleteNotificationLiveData(): LiveData<Resources<CommonResponse>> {
         return deleteNotificationLiveData
     }
-    fun hitDeleteNotificationDataApi(token: String, id: Int? = null, source: String? = null) {
+    fun hitDeleteNotificationDataApi(
+        token: String,
+        items: List<com.app.hihlo.model.notification.request.DeleteNotificationRequest.Item>? = null,
+    ) {
 
         try {
             deleteNotificationLiveData.postValue(Resources.loading(null))
@@ -117,7 +120,7 @@ class NotificationViewModel: ViewModel() {
                 try {
                     deleteNotificationLiveData.postValue(
                         Resources.success(
-                            ApiRepository().notificationDeleteApi(token, id, source
+                            ApiRepository().notificationDeleteApi(token, items
                             )
                         )
                     )

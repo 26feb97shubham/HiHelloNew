@@ -437,14 +437,17 @@ class ApiRepository {
     suspend fun notificationReadApi(token: String) = service.notificationRead(token)
 
     /**
-     * One id = that notification (body notification_id + notification_source);
-     * no id = all of them, via notification-delete-all (token only, no body).
+     * Picked rows = one notification-delete call, body {notifications: [{id, source}]};
+     * null/empty = all of them, via notification-delete-all (token only, no body).
      */
-    suspend fun notificationDeleteApi(token: String, id: Int? = null, source: String? = null) =
-        if (id == null) service.notificationDeleteAll(token)
+    suspend fun notificationDeleteApi(
+        token: String,
+        items: List<com.app.hihlo.model.notification.request.DeleteNotificationRequest.Item>? = null,
+    ) =
+        if (items.isNullOrEmpty()) service.notificationDeleteAll(token)
         else service.notificationDelete(
             token,
-            com.app.hihlo.model.notification.request.DeleteNotificationRequest(id, source)
+            com.app.hihlo.model.notification.request.DeleteNotificationRequest(items)
         )
 
     suspend fun saveCallDetailsApi(token: String, request: SaveCallRequest) =

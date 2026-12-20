@@ -642,15 +642,20 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     }
 
     /**
-     * Deletes the picked rows: removed from the list at once, then one notification-delete
-     * call per row (the backend has no many-at-once delete yet).
+     * Deletes the picked rows: removed from the list at once, then ONE notification-delete
+     * call with all of them, body {notifications: [{id, source}]} (Ajay 2026-12-20).
      */
     private fun deleteSelected() {
         if (selectedKeys.isEmpty()) return
         val gone = items.filter { it.rowKey in selectedKeys }
         items.removeAll { it.rowKey in selectedKeys }
         RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
-        gone.forEach { viewModel.hitDeleteNotificationDataApi(token, it.id, it.notification_source) }
+        viewModel.hitDeleteNotificationDataApi(
+            token,
+            gone.map {
+                com.app.hihlo.model.notification.request.DeleteNotificationRequest.Item(it.id, it.notification_source)
+            }
+        )
         exitSelectMode()
         showItems()
         updateEmptyState()

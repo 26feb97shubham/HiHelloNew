@@ -637,7 +637,7 @@ interface ApiService {
     @POST("notification-delete-all")
     suspend fun notificationDeleteAll(@Header("Authorization") token: String): CommonResponse
 
-    /** Deletes one notification row. JSON body {notification_id, notification_source} (Ajay 2026-12-20). */
+    /** Deletes the picked rows in one call. JSON body {notifications: [{id, source}]} (Ajay 2026-12-20). */
     @POST("notification-delete")
     suspend fun notificationDelete(
         @Header("Authorization") token: String,

@@ -650,7 +650,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         val gone = items.filter { it.rowKey in selectedKeys }
         items.removeAll { it.rowKey in selectedKeys }
         RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
-        gone.forEach { viewModel.hitDeleteNotificationDataApi(token, it.id.toString()) }
+        gone.forEach { viewModel.hitDeleteNotificationDataApi(token, it.id, it.notification_source) }
         exitSelectMode()
         showItems()
         updateEmptyState()

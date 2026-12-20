@@ -637,10 +637,11 @@ interface ApiService {
     @POST("notification-delete-all")
     suspend fun notificationDeleteAll(@Header("Authorization") token: String): CommonResponse
 
+    /** Deletes one notification row. JSON body {notification_id, notification_source} (Ajay 2026-12-20). */
     @POST("notification-delete")
     suspend fun notificationDelete(
         @Header("Authorization") token: String,
-        @Query("id") id: String? = null
+        @Body request: com.app.hihlo.model.notification.request.DeleteNotificationRequest,
     ): CommonResponse
 
     @POST("save-call-details")

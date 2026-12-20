@@ -648,6 +648,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     private fun deleteSelected() {
         if (selectedKeys.isEmpty()) return
         val gone = items.filter { it.rowKey in selectedKeys }
+        // Never send an empty list: the repository would treat that as "delete all".
+        if (gone.isEmpty()) { exitSelectMode(); return }
         items.removeAll { it.rowKey in selectedKeys }
         RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
         viewModel.hitDeleteNotificationDataApi(

@@ -76,6 +76,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     private var canLoadMore = true
     private var readMarked = false
     private var deleteAllRequested = false
+
+    /**
+     * Quiet reload after a delete (Ajay 2026-12-20: "delete ke turant baad page refresh").
+     * While it runs, pages collect here and the list is swapped ONCE at the end, so the
+     * page never empties, flashes or jumps (no loader, no shrink-then-grow).
+     */
+    private var refreshBuffer: MutableList<Notif>? = null
+    private var refreshQueued = false
     private var myPosts: Posts? = null
     private var myReels: Posts? = null
 
@@ -191,7 +199,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         viewModel.getNotificationLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.LOADING -> {
-                    if (pendingPage == 1 && items.isEmpty() && !binding.swipeRefresh.isRefreshing)
+                    if (refreshBuffer == null && pendingPage == 1 && items.isEmpty() && !binding.swipeRefresh.isRefreshing)
                         ProcessDialog.showDialog(requireContext(), true)
                     // Later pages load by themselves in the background: no bar blinking at the bottom.
                 }
@@ -200,6 +208,10 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                     isRequesting = false
                     binding.paginationProgressBar.isVisible = false
                     val body = it.data
+                    if (refreshBuffer != null) {
+                        onQuietRefreshPage(body)
+                        return@observe
+                    }
                     Log.e(
                         "NOTIFICATION>>",
                         "add predefined chat user success: ${Gson().toJson(it)}"
@@ -220,7 +232,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                         // Read every page (Ajay 2026-12-17): Today / Yesterday / Earlier and each tab
                         // are then complete, and every tab scrolls to its real end even when its
                         // first rows don't fill the screen (scroll-to-load never fired there).
-                        if (canLoadMore && currentPage < MAX_AUTO_PAGES) loadPage(currentPage + 1)
+                        if (refreshQueued) startQuietRefresh()
+                        else if (canLoadMore && currentPage < MAX_AUTO_PAGES) loadPage(currentPage + 1)
                         if (!readMarked) {
                             readMarked = true
                             viewModel.hitReadNotificationDataApi(token)
@@ -241,8 +254,11 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                 Status.ERROR -> {
                     isRequesting = false
                     binding.paginationProgressBar.isVisible = false
+                    // A failed quiet reload keeps the list as it is.
+                    refreshBuffer = null
                     ProcessDialog.dismissDialog(true)
                     binding.swipeRefresh.finishRefresh()
+                    if (refreshQueued) startQuietRefresh()
                 }
             }
         }
@@ -280,6 +296,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         }
 
         viewModel.getDeleteNotificationLiveData().observe(viewLifecycleOwner) {
+            if (it.status == Status.SUCCESS || it.status == Status.ERROR) {
+                // Every delete answer (ok or not) reloads the page from the server, so the
+                // list always shows what the server really has.
+                if (!deleteAllRequested && !(it.data?.status == 1 && it.data.code == 200)) {
+                    deleteSelectedFailed(it.data?.message ?: it.message)
+                }
+                requestQuietRefresh()
+            }
             if (it.status == Status.SUCCESS) {
                 if (deleteAllRequested && it.data?.status == 1 && it.data.code == 200) {
                     deleteAllRequested = false
@@ -535,6 +559,58 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         ).show()
     }
 
+    private fun deleteSelectedFailed(message: String?) {
+        if (!isAdded) return
+        android.widget.Toast.makeText(
+            requireContext(),
+            message?.takeIf { it.isNotBlank() } ?: "Couldn't delete notification. Please try again.",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    // ---------------------------------------------------------------- quiet refresh after delete
+
+    private fun requestQuietRefresh() {
+        if (_binding == null) return
+        refreshQueued = true
+        if (!isRequesting) startQuietRefresh()
+        // else: the page load in flight finishes first, then starts it (see the list observer).
+    }
+
+    private fun startQuietRefresh() {
+        refreshQueued = false
+        refreshBuffer = mutableListOf()
+        loadPage(1)
+    }
+
+    /** One page of the quiet reload: collect, ask for the next, swap the list once at the end. */
+    private fun onQuietRefreshPage(body: com.app.hihlo.model.notification.response.GetNotificationListResponse?) {
+        val buffer = refreshBuffer ?: return
+        binding.swipeRefresh.finishRefresh()
+        if (body?.status != 1 || body.code != 200) {
+            refreshBuffer = null // keep the list as it is
+            if (refreshQueued) startQuietRefresh()
+            return
+        }
+        val page = pendingPage
+        val seen = buffer.map { n -> n.rowKey }.toHashSet()
+        buffer.addAll(body.payload.filter { n -> seen.add(n.rowKey) })
+        val more = body.payload.size >= PAGE_SIZE
+        if (refreshQueued) { startQuietRefresh(); return }
+        if (more && page < MAX_AUTO_PAGES) { loadPage(page + 1); return }
+        refreshBuffer = null
+        currentPage = page
+        canLoadMore = more
+        items.clear()
+        items.addAll(buffer)
+        showItems()
+        seedFollowStateCacheFromItems()
+        RTVariable.notificationListGlobal.clear()
+        RTVariable.notificationListGlobal.addAll(items)
+        RTVariable.IS_NOTIFICATION_LOADED = true
+        updateEmptyState()
+    }
+
     private fun deleteAll() {
         deleteAllRequested = true
         viewModel.hitDeleteNotificationDataApi(token)
@@ -642,15 +718,22 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     }
 
     /**
-     * Deletes the picked rows: removed from the list at once, then one notification-delete
-     * call per row (the backend has no many-at-once delete yet).
+     * Deletes the picked rows: removed from the list at once, then ONE notification-delete
+     * call with all of them, body {notifications: [{id, source}]} (Ajay 2026-12-20).
      */
     private fun deleteSelected() {
         if (selectedKeys.isEmpty()) return
         val gone = items.filter { it.rowKey in selectedKeys }
+        // Never send an empty list: the repository would treat that as "delete all".
+        if (gone.isEmpty()) { exitSelectMode(); return }
         items.removeAll { it.rowKey in selectedKeys }
         RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
-        gone.forEach { viewModel.hitDeleteNotificationDataApi(token, it.id.toString()) }
+        viewModel.hitDeleteNotificationDataApi(
+            token,
+            gone.map {
+                com.app.hihlo.model.notification.request.DeleteNotificationRequest.Item(it.id, it.notification_source)
+            }
+        )
         exitSelectMode()
         showItems()
         updateEmptyState()

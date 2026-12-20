@@ -41,7 +41,7 @@ data class Post(
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
     var repostsCount: Int? = null,
     // isRepost (2026-12-19): 1 = reposted by me, 0 / 2 = not.
-    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
+    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost", "is_repost"])
     var isReposted: Int? = null,
     // Comments turned off by the owner (Ajay 2026-12-15). Null = the server doesn't send it yet;
     // CommentsOff then falls back to what was set on this phone.

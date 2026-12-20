@@ -54,8 +54,9 @@ data class Data(
     // Repost state + count (toggle-repost, 2026-12-14). Null = the server doesn't send them here yet.
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])
     var repostsCount: Int? = null,
-    // isRepost (Ajay 2026-12-19 responses): 1 = reposted by me, 0 / 2 = not.
-    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
+    // isRepost (Ajay 2026-12-19 responses): 1 = reposted by me, 0 / 2 = not. profile-detail
+    // posts, reels and reposts originalContent will send it too (backend, Ajay 2026-12-20).
+    @SerializedName("isReposted", alternate = ["is_reposted", "isRepost", "is_repost"])
     var isReposted: Int? = null,
     /** Saved list on this phone: "clip" for a saved Clip, else a post. */
     var savedKind: String? = null,

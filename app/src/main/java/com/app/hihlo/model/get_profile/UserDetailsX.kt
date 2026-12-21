@@ -36,6 +36,8 @@ data class UserDetailsX(
     var profileImage: String?=null,
     val reels_count: Int?=null,
     val is_following: Int?=null,
+    /** profile-detail/{id}: true when the id is my own (Ajay 2026-12-20 response). */
+    val is_own_profile: Boolean?=null,
     /** 1 = this person follows me. Optional: used by the message request profile block. */
     @SerializedName("is_follower", alternate = ["isFollower", "follows_you", "followsYou", "follows_me"])
     val is_follower: Int?=null,

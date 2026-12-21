@@ -9,12 +9,11 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
 /**
- * What you reposted, as full items, for the Reposts page (Settings drawer > Reposts, Ajay
- * 2026-12-17). toggle-repost is live, but the backend has NO "my reposts" list API yet, so
- * every repost made in this app (Home, opened posts, Saved / Reposts pages, Clips, My
- * Thoughts) also keeps a copy of the item here, on this phone, per logged-in user, newest
- * first. Undo removes it. Clips carry savedKind "clip" (Clip and post ids can be the same).
- * When the list API exists, read the Reposts page from it instead.
+ * What you reposted, as full items, for the Reposts page (Settings drawer > Reposts) and the
+ * own profile Reposts tab. The server list is GET my-reposts (Ajay 2026-12-20, [fetchPage] /
+ * [syncFromServer]); this copy on the phone (per logged-in user, newest first) shows at once
+ * and is replaced by the server list. Every repost made in this app also lands here right away
+ * (RepostSheet), undo removes it. Clips carry savedKind "clip" (Clip and post ids can be the same).
  */
 object RepostedStore {
     private const val PREFS = "reposted_items"
@@ -70,8 +69,13 @@ object RepostedStore {
     /** One page of my reposts from GET profile. [totalPages] null = not sent. */
     data class ServerPage(val items: List<Data>, val totalPages: Int?, val page: Int? = null)
 
-    /** Reads payload.reposts of my own profile: the original item, marked reposted by me. */
-    fun parse(json: com.google.gson.JsonElement?): ServerPage? {
+    /**
+     * Reads payload.reposts of GET profile / GET profile-detail/{id}: {data: [{repost_id,
+     * target_type, target_id, reposted_at, reposted_by, originalContent}], pagination}.
+     * [mine] = my own reposts: each item is marked reposted by me. Someone else's reposts
+     * (profile-detail, Ajay 2026-12-20) keep the server's isRepost (null when not sent).
+     */
+    fun parse(json: com.google.gson.JsonElement?, mine: Boolean = true): ServerPage? {
         val root = json?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         val arr = root.get("data")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
         val pg = root.get("pagination")?.takeIf { it.isJsonObject }?.asJsonObject
@@ -92,8 +96,9 @@ object RepostedStore {
                 creator_id = d.creator_id ?: d.user_id,
             ).also {
                 // It is in MY reposts list, so it is reposted by me (originalContent.isRepost
-                // can say 0 here).
-                it.isReposted = 1
+                // can say 0 here). Someone else's list: 1 = I reposted it too, else not.
+                if (mine) it.isReposted = 1
+                else it.isReposted = it.isReposted?.let { r -> if (r == 1) 1 else 0 }
                 if (count != null) it.repostsCount = count
                 it.savedKind = if (type == "REEL") SavedStore.KIND_CLIP else null
             }
@@ -133,11 +138,80 @@ object RepostedStore {
     fun addListener(l: () -> Unit) { listeners.add(l) }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
 
+    // ── GET my-reposts (Ajay 2026-12-20) ─────────────────────────────────────────────────
+
+    const val PAGE_SIZE = 10
+    private const val SYNC_PAGE_SIZE = 20
+
+    private fun bearer(context: Context): String? =
+        Preferences.getCustomModelPreference<LoginResponse>(context.applicationContext, LOGIN_DATA)
+            ?.payload?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
+
     /**
-     * Reads every page of my reposts from GET profile (at most [maxPages]) into this copy.
-     * Returns the new list, or null when page 1 could not be read.
+     * One page of my reposts (page starts at 1), newest first. [status]: All, Posts, Clips or
+     * Thoughts (the same chips as Saved). Null = failed (keep what is shown).
      */
-    suspend fun syncFromProfile(context: Context, maxPages: Int = 10): List<Data>? {
+    suspend fun fetchPage(context: Context, page: Int, limit: Int = PAGE_SIZE, status: String = "All"): SaveApi.Page? {
+        val token = bearer(context) ?: return null
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val res = com.app.hihlo.network_call.repository.ApiRepository().fetchMyRepostsApi(token, page, limit, status)
+                if (!res.isSuccess()) {
+                    android.util.Log.e("RepostedStore", "my-reposts $status page $page: ${res.message}")
+                    return@withContext null
+                }
+                SaveApi.parsePage(res.payload, "reposts", limit, repost = true).also {
+                    android.util.Log.d("RepostedStore", "my-reposts $status page $page -> ${it.items.size} items, hasNext=${it.hasNext}, total=${it.total}")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("RepostedStore", "my-reposts $status page $page failed", e)
+                null
+            }
+        }
+    }
+
+    @Volatile private var syncing = false
+    private var lastSync = 0L
+
+    /**
+     * Reads every page of my reposts (my-reposts, status All, at most [maxPages]) into this
+     * copy; listeners (profile Reposts grid) are told when it changed. When my-reposts can't be
+     * read, falls back to the reposts block of GET profile. Returns the new list, or null when
+     * nothing could be read. [minGapMs]: skip when the last sync is newer than that.
+     */
+    suspend fun syncFromServer(context: Context, maxPages: Int = 25, minGapMs: Long = 0L): List<Data>? {
+        val app = context.applicationContext
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (syncing || (minGapMs > 0 && lastSync != 0L && now - lastSync < minGapMs)) return null
+        syncing = true
+        try {
+            val all = ArrayList<Data>()
+            val seen = HashSet<String>()
+            var page = 1
+            var complete = false
+            var failed = false
+            while (page <= maxPages) {
+                val p = fetchPage(app, page, SYNC_PAGE_SIZE)
+                if (p == null) { failed = page == 1; break }
+                p.items.forEach { if (seen.add("${it.id}:${it.isClip()}")) all.add(it) }
+                if (!p.hasNext || p.items.isEmpty()) { complete = true; break }
+                page++
+            }
+            if (failed) return syncFromProfile(app)
+            lastSync = android.os.SystemClock.elapsedRealtime()
+            return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                mergeFromServer(app, all, complete)
+            }
+        } finally {
+            syncing = false
+        }
+    }
+
+    /**
+     * Fallback (my-reposts not answering): every page of my reposts from GET profile (at most
+     * [maxPages]) into this copy. Returns the new list, or null when page 1 could not be read.
+     */
+    private suspend fun syncFromProfile(context: Context, maxPages: Int = 10): List<Data>? {
         val app = context.applicationContext
         val token = Preferences.getCustomModelPreference<LoginResponse>(app, LOGIN_DATA)
             ?.payload?.authToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" } ?: return null

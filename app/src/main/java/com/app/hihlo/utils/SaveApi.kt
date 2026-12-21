@@ -206,15 +206,9 @@ object SaveApi {
                     Log.e(TAG, "fetch-saved-content page $page: ${res.message}")
                     return@withContext null
                 }
-                val payload = res.payload?.takeIf { it.isJsonObject }?.asJsonObject
-                val list = payload?.get("savedContent")?.takeIf { it.isJsonArray }?.asJsonArray
-                val items = list?.mapNotNull { e -> e.takeIf { it.isJsonObject }?.asJsonObject?.let(::toItem) }.orEmpty()
-                val pg = payload?.get("pagination")?.takeIf { it.isJsonObject }?.asJsonObject
-                val hasNext = pg?.bool("hasNextPage")
-                    ?: (list != null && list.size() >= limit)
-                val total = pg?.int("totalRecords") ?: pg?.int("total")
-                Log.d(TAG, "fetch-saved-content $status page $page -> ${items.size} items, hasNext=$hasNext, total=$total")
-                Page(items, hasNext, total)
+                val p = parsePage(res.payload, "savedContent", limit, repost = false)
+                Log.d(TAG, "fetch-saved-content $status page $page -> ${p.items.size} items, hasNext=${p.hasNext}, total=${p.total}")
+                p
             } catch (e: Exception) {
                 Log.e(TAG, "fetch-saved-content page $page failed", e)
                 null
@@ -223,11 +217,27 @@ object SaveApi {
     }
 
     /**
+     * A fetch-saved-content ([listKey] "savedContent") or my-reposts ([listKey] "reposts",
+     * [repost] true) payload as one [Page]. Both send pagination {hasNextPage, totalRecords}.
+     */
+    internal fun parsePage(payload: JsonElement?, listKey: String, limit: Int, repost: Boolean): Page {
+        val root = payload?.takeIf { it.isJsonObject }?.asJsonObject
+        val list = root?.get(listKey)?.takeIf { it.isJsonArray }?.asJsonArray
+        val items = list?.mapNotNull { e -> e.takeIf { it.isJsonObject }?.asJsonObject?.let { toItem(it, repost) } }.orEmpty()
+        val pg = root?.obj("pagination")
+        val hasNext = pg?.bool("hasNextPage") ?: (list != null && list.size() >= limit)
+        val total = pg?.int("totalRecords") ?: pg?.int("total") ?: if (repost) root?.int("totalReposts") else null
+        return Page(items, hasNext, total)
+    }
+
+    /**
      * One saved item as the Saved page's card data. POST items use the post names (asset_url,
      * user_id, creatorDetail.profile_image, ...); REEL items use the Clip names (assetUrl,
      * creatorId, creator.profileImage, ...). Both end up in the same [Data].
+     * [repost] = an item of my-reposts (same names, Ajay 2026-12-20): reposted by me, isSaved
+     * as the server sends it.
      */
-    private fun toItem(o: JsonObject): Data? {
+    private fun toItem(o: JsonObject, repost: Boolean = false): Data? {
         val clip = o.str("targetType").equals("REEL", true)
         val id = o.int("targetId") ?: o.int("id") ?: return null
         return if (clip) {
@@ -256,8 +266,8 @@ object SaveApi {
                 is_story_uploaded = c?.int("isStoryUploaded"),
                 playback_url = o.str("playbackUrl") ?: o.str("playback_url"),
                 repostsCount = o.int("repostCount") ?: o.int("repost_count") ?: o.int("repostsCount"),
-                isReposted = (o.int("isRepost") ?: o.int("isReposted"))?.let { if (it == 1) 1 else 0 },
-                isSaved = 1,
+                isReposted = if (repost) 1 else (o.int("isRepost") ?: o.int("isReposted"))?.let { if (it == 1) 1 else 0 },
+                isSaved = if (repost) o.int("isSaved")?.let { if (it == 1) 1 else 0 } else 1,
                 savedKind = SavedStore.KIND_CLIP
             )
         } else {
@@ -276,8 +286,8 @@ object SaveApi {
                 userCountry = c?.str("country"),
                 is_story_uploaded = c?.int("isStoryUploaded"),
                 // isRepost: 1 = reposted by me, 0 / 2 = not.
-                isReposted = base.isReposted?.let { if (it == 1) 1 else 0 },
-                isSaved = 1,
+                isReposted = if (repost) 1 else base.isReposted?.let { if (it == 1) 1 else 0 },
+                isSaved = if (repost) base.isSaved?.let { if (it == 1) 1 else 0 } else 1,
                 savedKind = null
             )
         }

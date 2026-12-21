@@ -221,21 +221,10 @@ class SavedFragment : Fragment() {
         setObservers()
         token()?.let { reelsViewModel.hitCoinDetailsApi(it) }
 
-        if (savedList) {
-            SaveApi.addListener(onSaveRolledBack)
-            startServerLoad()
-        } else if (repostsPage && !otherReposts) {
-            // My reposts from the server (GET profile "reposts", Ajay 2026-12-19); the copy on
-            // this phone shows first, the server list replaces it when it differs.
-            val ctx = requireContext().applicationContext
-            viewLifecycleOwner.lifecycleScope.launch {
-                val list = RepostedStore.syncFromProfile(ctx) ?: return@launch
-                if (view != null && storeIds(list) != storeIds(saved)) {
-                    loadSaved()
-                    refreshPages()
-                }
-            }
-        }
+        if (savedList) SaveApi.addListener(onSaveRolledBack)
+        // Saved: fetch-saved-content. My reposts: my-reposts (Ajay 2026-12-20). The copy on
+        // this phone shows first, each chip's server list replaces it when it differs.
+        if (serverList) startServerLoad()
 
         // A comment deleted inside the sheet: the count here goes down too.
         viewLifecycleOwner.lifecycleScope.launch {
@@ -376,9 +365,16 @@ class SavedFragment : Fragment() {
     /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
     private val savedList get() = !repostsPage && !otherReposts
 
+    /** My reposts (Settings > Reposts or the own profile Reposts tab): GET my-reposts. */
+    private val myReposts get() = repostsPage && !otherReposts
+
+    /** Chips, pages and totals come from the server (Saved or my reposts). */
+    private val serverList get() = savedList || myReposts
+
     /**
      * One server list per chip (Ajay 2026-12-19): fetch-saved-content?status=All / Posts /
      * Clips / Thoughts, each with its own pages and its own total (the count in the header).
+     * The Reposts page does the same with my-reposts?status=... (Ajay 2026-12-20).
      * All also refreshes the copy on this phone; the other chips are read when first opened.
      */
     private class TabFeed {
@@ -422,7 +418,7 @@ class SavedFragment : Fragment() {
         removedHere.clear()
         feeds[Tab.ALL.ordinal].loading = true
         viewLifecycleOwner.lifecycleScope.launch {
-            SaveApi.migrateOnce(ctx)
+            if (savedList) SaveApi.migrateOnce(ctx)
             feeds[Tab.ALL.ordinal].loading = false
             loadNextPage(Tab.ALL)
             val open = Tab.values()[currentTab]
@@ -433,11 +429,12 @@ class SavedFragment : Fragment() {
     /** Reads the next server page of [tab] and shows it (redraws only when the list changed). */
     private fun loadNextPage(tab: Tab) {
         val f = feeds[tab.ordinal]
-        if (!savedList || f.loading || !f.hasNext || view == null) return
+        if (!serverList || f.loading || !f.hasNext || view == null) return
         f.loading = true
         val ctx = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            val page = SaveApi.fetchPage(ctx, f.page + 1, status = statusOf(tab))
+            val page = if (savedList) SaveApi.fetchPage(ctx, f.page + 1, status = statusOf(tab))
+                else RepostedStore.fetchPage(ctx, f.page + 1, status = statusOf(tab))
             if (view == null) return@launch
             f.loading = false
             if (page == null) return@launch // offline / error: keep what is shown, retry on scroll
@@ -448,7 +445,8 @@ class SavedFragment : Fragment() {
             page.items.forEach { d -> if (f.keys.add(keyOf(d))) f.items.add(d) }
             if (tab == Tab.ALL) {
                 val shown = f.items.filter { keyOf(it) !in removedHere }
-                val merged = SavedStore.mergeFromServer(ctx, shown, complete = !f.hasNext)
+                val merged = if (savedList) SavedStore.mergeFromServer(ctx, shown, complete = !f.hasNext)
+                    else RepostedStore.mergeFromServer(ctx, shown, complete = !f.hasNext)
                 if (storeIds(merged) != storeIds(saved)) {
                     saved = merged
                     loadSavedFrom(merged)
@@ -470,7 +468,7 @@ class SavedFragment : Fragment() {
      * screen. A chip not read yet is read now.
      */
     private fun maybeLoadMore() {
-        if (!savedList) return
+        if (!serverList) return
         val tab = Tab.values()[currentTab]
         val f = feeds[tab.ordinal]
         if (f.loading || !f.hasNext) return
@@ -503,9 +501,11 @@ class SavedFragment : Fragment() {
 
     private fun postsFor(tab: Tab): List<Post> {
         if (tab == Tab.ALL) return posts
-        // Saved page: the chip's own server list once read (status filter), else All filtered.
+        // Saved / my Reposts: the chip's own server list once read (status filter), else All
+        // filtered. The type is checked here too, in case the server ignores the status.
         val f = feeds[tab.ordinal]
-        if (savedList && f.page > 0) return f.items.filter { keyOf(it) !in removedHere }.map(::feedPost)
+        if (serverList && f.page > 0) return f.items.filter { keyOf(it) !in removedHere }.map(::feedPost)
+            .filter { tabOf(it) == tab }
         return posts.filter { tabOf(it) == tab }
     }
 
@@ -534,7 +534,7 @@ class SavedFragment : Fragment() {
     private fun updateCount() {
         val tab = Tab.values()[currentTab]
         // Saved page: the server's total for this chip (status filter), else what is listed.
-        val n = feeds[tab.ordinal].total?.takeIf { savedList }?.coerceAtLeast(0) ?: postsFor(tab).size
+        val n = feeds[tab.ordinal].total?.takeIf { serverList }?.coerceAtLeast(0) ?: postsFor(tab).size
         val word = when (tab) {
             Tab.ALL -> if (repostsPage) (if (n == 1) "repost" else "reposts") else "saved"
             Tab.POSTS -> if (n == 1) "post" else "posts"
@@ -930,6 +930,16 @@ class SavedFragment : Fragment() {
             refreshEverywhere(post, except = from)
             return
         }
+        // Undo: out of every chip's server list and the totals; a failed undo (back to
+        // reposted) puts it back.
+        val key = keyOf(post)
+        val item = saved.firstOrNull { keyOf(it) == key }
+            ?: feeds.firstNotNullOfOrNull { f -> f.items.firstOrNull { keyOf(it) == key } }
+        if (post.isReposted == 1) {
+            if (removedHere.remove(key)) item?.let { changeTotals(it, +1) }
+        } else if (removedHere.add(key)) {
+            item?.let { changeTotals(it, -1) }
+        }
         pageLists[currentTab]?.postDelayed({
             if (!isAdded || view == null) return@postDelayed
             loadSaved()
@@ -1295,7 +1305,12 @@ class SavedFragment : Fragment() {
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
             if (otherReposts) otherItems = otherItems.filter { it.user_id?.toString() != userId && it.creator_id?.toString() != userId }
-            else if (repostsPage) gone.forEach { p -> RepostedStore.remove(requireContext(), p.id, isClip(p)) }
+            else if (repostsPage) {
+                val theirs = saved.filter { (it.user_id ?: it.creator_id)?.toString() == userId } +
+                    feeds.flatMap { f -> f.items.filter { (it.user_id ?: it.creator_id)?.toString() == userId } }
+                theirs.forEach { d -> if (removedHere.add(keyOf(d))) changeTotals(d, -1) }
+                gone.forEach { p -> RepostedStore.remove(requireContext(), p.id, isClip(p)) }
+            }
             else {
                 // Saved page: every item of theirs (All and each chip's own list) is unsaved on
                 // the server too, with no putting it back if that call fails.
@@ -1339,7 +1354,7 @@ class SavedFragment : Fragment() {
         SavedStore.remove(requireContext(), post.id, isClip(post), server = false)
         RepostedStore.remove(requireContext(), post.id, isClip(post))
         val key = keyOf(post)
-        if (savedList && removedHere.add(key)) {
+        if (serverList && removedHere.add(key)) {
             (saved.firstOrNull { keyOf(it) == key }
                 ?: feeds.firstNotNullOfOrNull { f -> f.items.firstOrNull { keyOf(it) == key } })
                 ?.let { changeTotals(it, -1) }

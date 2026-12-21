@@ -114,6 +114,20 @@ interface ApiService {
         @Part coverImage: MultipartBody.Part,
     ): com.app.hihlo.model.home.response.UpdateCoverResponse
 
+    /**
+     * My reposts (Ajay 2026-12-20), newest first, page by page. status: All (sample), and the
+     * same chips as Saved (Posts / Clips / Thoughts, not confirmed by backend yet).
+     * payload = {reposts: [...], totalReposts, pagination {totalRecords, hasNextPage, ...}};
+     * REEL items use the Clip names, POST items the post names (like fetch-saved-content).
+     */
+    @GET("my-reposts")
+    suspend fun fetchMyReposts(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("status") status: String? = null,
+    ): com.app.hihlo.model.saved.SaveContentResponse
+
     /** Save a post / Thought ("POST") or Clip ("REEL") (Ajay 2026-12-19). */
     @POST("save-content")
     suspend fun saveContent(
@@ -239,17 +253,6 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body request: EditProfileRequest,
     ): EditProfileResponse
-
-    /**
-     * Another user's reposts for their profile Reposts tab (Ajay 2026-12-18). BACKEND ASK, not
-     * live yet: 404 = empty tab. payload = list of posts / clips / thoughts (profile item fields)
-     * with targetType "POST" | "REEL", newest first.
-     */
-    @GET("user-reposts/{userId}")
-    suspend fun getUserReposts(
-        @Header("Authorization") token: String,
-        @Path("userId") userId: String,
-    ): com.app.hihlo.model.common_response.CommonResponse
 
     @GET("profile-detail/{userId}")
     suspend fun getOtherUserProfile(

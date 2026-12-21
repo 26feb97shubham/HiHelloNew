@@ -15,10 +15,11 @@ import com.app.hihlo.ui.signUpToHome.LoginResponse
  * of Home. After the 15 days the backend erases the data and the same email signs up as new.
  *
  * Where the dates come from:
- *  1. The server, when login / social login return deleteRequestedAt / deleteScheduledAt (or
- *     accountStatus = "pending_deletion"). BACKEND ASK: not returned yet.
- *  2. Until then, this phone remembers the delete it sent (own prefs file, so log out does not
- *     wipe it), keyed by user id. That works on this phone only.
+ *  1. The server: delete-user-account answers accountStatus DELETE_PENDING + deletionRequestedAt /
+ *     deletionScheduledAt / restoreDays (saved into the login data), and login should return the
+ *     same. accountStatus ACTIVE from the server wins over anything this phone remembers.
+ *  2. This phone also remembers the delete it sent (own prefs file, so log out does not wipe
+ *     it), keyed by user id, for logins that don't carry the status yet.
  */
 object AccountDeletion {
 
@@ -38,10 +39,23 @@ object AccountDeletion {
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Delete Account succeeded on this phone: remember it for [userId]. */
-    fun remember(ctx: Context, userId: Int?, requestedAt: Long = System.currentTimeMillis()) {
+    /** Delete Account succeeded on this phone: remember it for [userId] (server dates when given). */
+    fun remember(ctx: Context, userId: Int?, requestedAt: Long = System.currentTimeMillis(),
+                 deleteAt: Long = requestedAt + GRACE_DAYS * DAY_MS) {
         userId ?: return
-        prefs(ctx).edit().putLong("u_$userId", requestedAt).apply()
+        prefs(ctx).edit().remove("u_$userId").putString("u_$userId", "$requestedAt|$deleteAt").apply()
+    }
+
+    /** Stored value: "requested|deleteAt" now; a plain Long (requested) from older builds. */
+    private fun stored(ctx: Context, userId: Int): Schedule? = when (val v = prefs(ctx).all["u_$userId"]) {
+        is Long -> v.takeIf { it > 0L }?.let { Schedule(it, it + GRACE_DAYS * DAY_MS) }
+        is String -> {
+            val parts = v.split("|")
+            val req = parts.getOrNull(0)?.toLongOrNull()
+            val at = parts.getOrNull(1)?.toLongOrNull()
+            if (req != null && req > 0L) Schedule(req, at?.takeIf { it > req } ?: (req + GRACE_DAYS * DAY_MS)) else null
+        }
+        else -> null
     }
 
     /** Restored (or the window is over): forget it. */
@@ -57,6 +71,11 @@ object AccountDeletion {
     fun pending(ctx: Context, p: LoginPayload? = current(ctx)): Schedule? {
         p ?: return null
         val now = System.currentTimeMillis()
+        if (p.accountStatus.equals(AccountApi.STATUS_ACTIVE, ignoreCase = true)) {
+            // Server says the account is active (restored, maybe on another phone).
+            forget(ctx, p.userId)
+            return null
+        }
         val serverReq = TimeUtils.parseDate(p.deleteRequestedAt)?.time
         val serverAt = TimeUtils.parseDate(p.deleteScheduledAt)?.time
         val flagged = p.accountStatus?.lowercase()?.let { "delet" in it } == true
@@ -66,9 +85,9 @@ object AccountDeletion {
                 Schedule(req, serverAt ?: (req + GRACE_DAYS * DAY_MS))
             }
             else -> {
-                val local = p.userId?.let { prefs(ctx).getLong("u_$it", 0L) } ?: 0L
+                val local = p.userId?.let { stored(ctx, it) }
                 when {
-                    local > 0L -> Schedule(local, local + GRACE_DAYS * DAY_MS)
+                    local != null -> local
                     flagged -> Schedule(now, now + GRACE_DAYS * DAY_MS)
                     else -> null
                 }

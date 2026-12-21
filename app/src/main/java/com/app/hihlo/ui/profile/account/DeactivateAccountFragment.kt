@@ -25,7 +25,6 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.utils.AccountDeactivation
 import com.app.hihlo.utils.padForSystemBars
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import retrofit2.HttpException
 import com.google.android.material.chip.ChipGroup
 import java.text.SimpleDateFormat
@@ -38,35 +37,29 @@ import java.util.Locale
  * HOW LONG? chips, REASON (OPTIONAL) box, Cancel + Continue pinned; Continue opens the password
  * sheet ("Deactivate your account?").
  *
- * Deactivate (Ajay 2026-12-17): POST deactivate-account, then "Your account is deactivated"
- * (AccountDeactivatedFragment) replaces Home now and on every login until Reactivate or the
- * chosen end date (utils/AccountDeactivation).
- * BACKEND NOT LIVE YET: deactivate-account answers 404 today. Then the phone still records the
- * deactivation and shows the screen, but the server does not hide anything and the password is
- * not checked. Needed from backend: POST deactivate-account { password, duration, deactivatedUntil,
- * reason } that checks the password, hides the profile / content / search everywhere, keeps the
- * username reserved, blocks messages, calls and gifts; POST reactivate-account; login returns
- * deactivatedAt / deactivatedUntil.
+ * Deactivate (APIs from Ajay 2026-12-21): REASON list = GET account-deactivate-reasons (first
+ * one picked by default); Deactivate = POST deactivate-user-account { reasonId, duration }. On
+ * success the server's accountStatus / deactivatedAt / deactivatedUntil are saved into the login
+ * data and "Your account is deactivated" (AccountDeactivatedFragment) replaces Home now and on
+ * every login until Reactivate or the end date (utils/AccountDeactivation). Any server error
+ * shows the server's message in red on the sheet; nothing is recorded then.
+ * The API takes no password: the sheet still asks for it (approved design) but it is not sent.
  */
 class DeactivateAccountFragment : Fragment() {
 
     companion object {
         private val DURATIONS = AccountDeactivation.OPTIONS
-        val REASONS = listOf(
-            "I need a break",
-            "Too many notifications",
-            "I spend too much time here",
-            "Privacy concerns",
-            "I have another account",
-            "Something else",
-        )
+        /** Shown before the server list arrives (same text as the server's first reason). */
+        private const val DEFAULT_REASON = "I need a break"
     }
 
     private lateinit var binding: FragmentAccountLeaveBinding
     private lateinit var kit: AccountLeaveKit
 
     private var duration = DURATIONS.size - 1
-    private var reason: String = REASONS[0]
+    /** Server reasons (id, text); empty until account-deactivate-reasons answers. */
+    private var reasons: List<Pair<Int, String>> = emptyList()
+    private var reason: Pair<Int, String>? = null
     private val chipViews = mutableListOf<TextView>()
     private lateinit var hint: TextView
     private lateinit var reasonText: TextView
@@ -86,6 +79,29 @@ class DeactivateAccountFragment : Fragment() {
         binding.btnContinue.setBackgroundResource(R.drawable.bg_rr_submit)
         binding.btnContinue.setOnClickListener { openConfirm() }
         build()
+        loadReasons()
+    }
+
+    private fun token(): String? = AccountDeactivation.current(requireContext())?.authToken?.takeIf { it.isNotBlank() }
+
+    /** GET account-deactivate-reasons; the first one is picked unless the user already chose. */
+    private fun loadReasons(onDone: (() -> Unit)? = null) {
+        val t = token() ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val list = try {
+                RetrofitBuilder.apiService.accountDeactivateReasons("Bearer $t").pairs()
+            } catch (e: Exception) {
+                Log.e("DeactivateAccount", "account-deactivate-reasons failed: ${e.message}")
+                emptyList()
+            }
+            if (!isAdded || list.isEmpty()) { onDone?.invoke(); return@launch }
+            reasons = list
+            if (reason == null || list.none { it == reason }) {
+                reason = list.first()
+                if (::reasonText.isInitialized) reasonText.text = list.first().second
+            }
+            onDone?.invoke()
+        }
     }
 
     private fun px(id: Int) = kit.px(id)
@@ -148,9 +164,13 @@ class DeactivateAccountFragment : Fragment() {
         })
 
         kit.section(root, "REASON (OPTIONAL)", com.intuit.sdp.R.dimen._10sdp)
-        reasonText = kit.reasonBox(root, reason) {
-            kit.reasonSheet(requireActivity(), "Why are you leaving?", REASONS, reason) { r ->
-                reason = r
+        reasonText = kit.reasonBox(root, reason?.second ?: DEFAULT_REASON) {
+            if (reasons.isEmpty()) {
+                loadReasons { if (isAdded && reasons.isNotEmpty()) (reasonText.parent as? View)?.performClick() }
+                return@reasonBox
+            }
+            kit.reasonSheet(requireActivity(), "Why are you leaving?", reasons.map { it.second }, reason?.second) { r ->
+                reason = reasons.firstOrNull { it.second == r } ?: reason
                 reasonText.text = r
             }
         }
@@ -189,11 +209,11 @@ class DeactivateAccountFragment : Fragment() {
     private var busy = false
 
     /**
-     * POST deactivate-account. Success = the server hides the account. 404 = the API is not live
-     * yet: the phone still records it so the deactivated screen and Reactivate / log out work
-     * (the server hides nothing until the backend is done). Other errors (e.g. wrong password)
-     * stay on the sheet in red.
+     * POST deactivate-user-account { reasonId, duration }. Success: save the server's status and
+     * dates, remember it on this phone, open "Your account is deactivated". Errors stay on the
+     * sheet in red with the server's own message.
      */
+    @Suppress("UNUSED_PARAMETER")
     private fun deactivate(password: String, sheet: com.google.android.material.bottomsheet.BottomSheetDialog, showError: (String) -> Unit) {
         if (busy) return
         val ctx = requireContext()
@@ -201,37 +221,45 @@ class DeactivateAccountFragment : Fragment() {
         val token = payload?.authToken
         if (payload == null || token.isNullOrBlank() || payload.userId == null) { showError("Please log in again and try once more."); return }
         val opt = DURATIONS[duration]
-        val from = System.currentTimeMillis()
-        val until = opt.until(from)
-        val body = AccountDeactivation.Request(
-            password = password,
-            duration = opt.code,
-            deactivatedUntil = until?.let { AccountDeactivation.iso(it) }.orEmpty(),
-            reason = reason,
-        )
         busy = true
         sheet.setCancelable(false)
         viewLifecycleOwner.lifecycleScope.launch {
-            var serverSide = false
+            var result: com.app.hihlo.ui.profile.model.AccountStatusPayload? = null
             val error: String? = try {
-                val r = RetrofitBuilder.apiService.deactivateAccount("Bearer $token", body)
-                if (r.status == 1 && r.code == 200) { serverSide = true; null }
-                else r.message.takeIf { it.isNotBlank() } ?: "Couldn't deactivate. Please try again."
+                // The API needs a reasonId: fetch the list now if it never arrived.
+                if (reason == null) {
+                    reasons = RetrofitBuilder.apiService.accountDeactivateReasons("Bearer $token").pairs()
+                    reason = reasons.firstOrNull()
+                }
+                val id = reason?.first
+                if (id == null) "Couldn't load the reasons. Please try again."
+                else {
+                    val r = RetrofitBuilder.apiService.deactivateUserAccount("Bearer $token",
+                        com.app.hihlo.ui.profile.model.DeactivateUserRequest(reasonId = id, duration = opt.code))
+                    if (r.ok()) { result = r.payload; null }
+                    else r.message?.takeIf { it.isNotBlank() } ?: "Couldn't deactivate. Please try again."
+                }
             } catch (e: HttpException) {
-                Log.e("DeactivateAccount", "deactivate-account HTTP ${e.code()}")
-                if (e.code() == 404) null   // API not live yet: phone-only for now
-                else try {
-                    e.response()?.errorBody()?.string()?.let { JSONObject(it).optString("message") }
-                } catch (_: Exception) { null }?.takeIf { it.isNotBlank() } ?: "Couldn't deactivate. Please try again."
+                Log.e("DeactivateAccount", "deactivate-user-account HTTP ${e.code()}")
+                com.app.hihlo.utils.AccountApi.serverMessage(e) ?: "Couldn't deactivate. Please try again."
             } catch (e: Exception) {
-                Log.e("DeactivateAccount", "deactivate-account failed: ${e.message}")
+                Log.e("DeactivateAccount", "deactivate-user-account failed: ${e.message}")
                 "Couldn't deactivate. Check your internet and try again."
             }
             busy = false
             sheet.setCancelable(true)
             if (!isAdded) return@launch
             if (error != null) { showError(error); return@launch }
-            AccountDeactivation.remember(ctx, payload.userId, AccountDeactivation.State(from, until, serverSide))
+            val now = System.currentTimeMillis()
+            val from = com.app.hihlo.utils.TimeUtils.parseDate(result?.deactivatedAt)?.time ?: now
+            val until = com.app.hihlo.utils.TimeUtils.parseDate(result?.deactivatedUntil)?.time ?: opt.until(from)
+            val status = result?.accountStatus?.takeIf { it.isNotBlank() } ?: "DEACTIVATED"
+            com.app.hihlo.utils.AccountApi.updateLogin(ctx) { p ->
+                p.copy(accountStatus = status,
+                    deactivatedAt = result?.deactivatedAt ?: AccountDeactivation.iso(from),
+                    deactivatedUntil = result?.deactivatedUntil ?: until?.let { AccountDeactivation.iso(it) })
+            }
+            AccountDeactivation.remember(ctx, payload.userId, AccountDeactivation.State(from, until, serverSide = true))
             sheet.dismiss()
             AccountDeactivation.open(requireActivity())
             requireActivity().finish()

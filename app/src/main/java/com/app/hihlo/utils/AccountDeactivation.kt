@@ -16,25 +16,17 @@ import java.util.TimeZone
  * & log out) instead of Home. A timed deactivation ends by itself on its end date.
  *
  * Where the state comes from:
- *  1. The server, when login returns deactivatedAt / deactivatedUntil (or accountStatus contains
- *     "deactiv"). BACKEND ASK: not returned yet.
- *  2. Until then, this phone remembers the deactivation it made (own prefs file, so log out does
- *     not wipe it), keyed by user id. [State.serverSide] = the server accepted deactivate-account.
+ *  1. The server: deactivate-user-account answers accountStatus DEACTIVATED + deactivatedAt /
+ *     deactivatedUntil (saved into the login data), and login should return the same.
+ *     accountStatus ACTIVE from the server wins over anything this phone remembers.
+ *  2. This phone also remembers the deactivation it made (own prefs file, so log out does not
+ *     wipe it), keyed by user id, for logins that don't carry the status yet.
+ *     [State.serverSide] = the server accepted it (reactivate-user-account is called then).
  */
 object AccountDeactivation {
 
     private const val PREFS = "hihlo_deactivated"
     private const val DAY_MS = 24L * 60 * 60 * 1000
-
-    /** Body of POST deactivate-account (backend ask). */
-    data class Request(
-        val password: String,
-        /** "1w" | "2w" | "1m" | "2m" | "3m" | "none" (until the user reactivates). */
-        val duration: String,
-        /** End date, ISO UTC; empty when there is no end date. */
-        val deactivatedUntil: String,
-        val reason: String,
-    )
 
     data class State(val from: Long, val until: Long?, val serverSide: Boolean) {
         /** Whole days from start to end ("15 days"), null = no end date. */
@@ -49,13 +41,18 @@ object AccountDeactivation {
         }
     }
 
+    /**
+     * code = "duration" sent to deactivate-user-account. Only "1_MONTH" is confirmed by the
+     * backend file (2026-12-21); the others follow the same pattern and must be checked with the
+     * backend. A code the server refuses shows the server's message on the sheet.
+     */
     val OPTIONS = listOf(
-        Option("1 week", "1w", Calendar.DAY_OF_YEAR, 7),
-        Option("2 weeks", "2w", Calendar.DAY_OF_YEAR, 14),
-        Option("1 month", "1m", Calendar.MONTH, 1),
-        Option("2 months", "2m", Calendar.MONTH, 2),
-        Option("3 months", "3m", Calendar.MONTH, 3),
-        Option("Until I reactivate", "none", Calendar.DAY_OF_YEAR, 0),
+        Option("1 week", "1_WEEK", Calendar.DAY_OF_YEAR, 7),
+        Option("2 weeks", "2_WEEKS", Calendar.DAY_OF_YEAR, 14),
+        Option("1 month", "1_MONTH", Calendar.MONTH, 1),
+        Option("2 months", "2_MONTHS", Calendar.MONTH, 2),
+        Option("3 months", "3_MONTHS", Calendar.MONTH, 3),
+        Option("Until I reactivate", "UNTIL_REACTIVATE", Calendar.DAY_OF_YEAR, 0),
     )
 
     fun iso(ms: Long): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
@@ -79,6 +76,11 @@ object AccountDeactivation {
     fun pending(ctx: Context, p: LoginPayload? = current(ctx)): State? {
         p ?: return null
         val now = System.currentTimeMillis()
+        if (p.accountStatus.equals(AccountApi.STATUS_ACTIVE, ignoreCase = true)) {
+            // Server says the account is active (reactivated, maybe on another phone).
+            forget(ctx, p.userId)
+            return null
+        }
         val serverFrom = TimeUtils.parseDate(p.deactivatedAt)?.time
         val serverUntil = TimeUtils.parseDate(p.deactivatedUntil)?.time
         val flagged = p.accountStatus?.lowercase()?.let { "deactiv" in it } == true

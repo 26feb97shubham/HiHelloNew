@@ -171,7 +171,8 @@ class GetStartedFragment :
         mViewModel.socialLoginCheckResponse.observe(this) {
             if (it?.peekContent() != null) {
                 val response = it.peekContent()
-                if (response?.error == false && response.payload != null) {
+                if ((response?.error == false && response.payload != null) ||
+                    com.app.hihlo.utils.AccountApi.isHeldAccount(response)) {
                     // Exists! Log them in directly to Home
                     showToast(response?.message ?: "")
                     Preferences.setStringPreference(requireContext(), IS_LOGIN, "2")

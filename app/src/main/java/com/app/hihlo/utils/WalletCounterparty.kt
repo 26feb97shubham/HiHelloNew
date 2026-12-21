@@ -15,7 +15,8 @@ import kotlinx.coroutines.launch
  * a "Sent" row, who sent them for a "Received" row. Never the logged-in user: the old rows
  * showed the user's own name and a placeholder DP on every line.
  *
- * Reads whichever counterparty fields the wallet-history API sends (sender_id / receiver_id /
+ * Reads related_user_* / relatedUser first (what wallet-history sends since 2026-12-21), then
+ * the older guesses (sender_id / receiver_id /
  * recipient_id / caller_id, from_user_* / to_user_* / receiver_* / recipient_*, or user_* when
  * user_id is not me). When only an id is known, the name and DP come from profile-detail/{id}
  * (cached for the session) and the list refreshes once they arrive.
@@ -37,6 +38,9 @@ object WalletCounterparty {
     /** The other person's id, or null when the entry has none (purchases, withdrawals, old rows). */
     fun otherId(context: Context, h: History): String? {
         val myId = me(context)?.userId?.toString()
+        // related_user_id / relatedUser.id (wallet-history 2026-12-21) is the other person.
+        listOf(h.related_user_id, h.relatedUser?.id).mapNotNull { it.nb() }
+            .firstOrNull { it != myId && it != "0" }?.let { return it }
         val userId = h.user_id?.takeIf { it != 0 }?.toString()
         val candidates = if (isCredit(h)) {
             listOf(h.sender_id, h.caller_id, userId, h.receiver_id, h.recipient_id)
@@ -53,12 +57,14 @@ object WalletCounterparty {
         val myName = self?.name.nb()
         val myImage = self?.profileImage.nb()
         val userIsOther = h.user_id != null && h.user_id != 0 && h.user_id.toString() != myId
-        val names = if (isCredit(h)) {
+        val related = listOf(h.related_user_name, h.relatedUser?.name,
+            h.related_user_username, h.relatedUser?.username)
+        val names = related + if (isCredit(h)) {
             listOf(h.from_user_name, if (userIsOther) h.user_name else null)
         } else {
             listOf(h.to_user_name, h.receiver_name, h.recipient_name, if (userIsOther) h.user_name else null)
         }
-        val images = if (isCredit(h)) {
+        val images = listOf(h.related_user_profile_image, h.relatedUser?.profile_image) + if (isCredit(h)) {
             listOf(h.from_user_profile_image, if (userIsOther) h.user_profile_image else null)
         } else {
             listOf(h.to_user_profile_image, h.receiver_profile_image, h.recipient_profile_image,

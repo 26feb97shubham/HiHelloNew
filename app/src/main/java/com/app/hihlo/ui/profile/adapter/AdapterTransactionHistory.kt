@@ -57,6 +57,9 @@ object TxnInfo {
         kind(h) == TxnKind.PURCHASED -> "Coins purchased"
         isWithdrawal(h) -> "Withdrawal"
         else -> com.app.hihlo.utils.WalletCounterparty.resolve(context, h).name
+            // No person on the row (calls / chat today): the server's own text,
+            // "Video call earnings", "Chat charges".
+            ?: h.description.nb()?.takeUnless { it.length > 32 }
             ?: if (h.transaction_source.equals("GIFT", ignoreCase = true)) {
                 if (isCredit(h)) "Gift received" else "Gift sent"
             } else {
@@ -113,7 +116,10 @@ object TxnInfo {
                 val base = if (isCredit(h)) "Gift received" else "Gift sent"
                 h.gift_name.nb()?.let { "$base · $it" } ?: base
             }
+            source.contains("VIDEO_CALL") -> if (isCredit(h)) "Video call earning" else "Video call"
+            source.contains("AUDIO_CALL") -> if (isCredit(h)) "Audio call earning" else "Audio call"
             source.contains("CALL") -> if (isCredit(h)) "Call earning" else "Call"
+            source.contains("CHAT") -> if (isCredit(h)) "Chat earning" else "Chat"
             isCredit(h) -> "Received"
             else -> "Sent"
         }

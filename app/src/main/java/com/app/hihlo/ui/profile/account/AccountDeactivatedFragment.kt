@@ -37,9 +37,10 @@ import java.util.Locale
  *
  * - Date it was deactivated; card "Deactivated for" = "N days" + pink "Till <date>", or
  *   "Until I reactivate" + "No end date".
- * - Reactivate my account: the account is active again at once and Home opens. If the server
- *   took the deactivation (deactivate-account), POST reactivate-account first (BACKEND ASK, not
- *   live). If only this phone recorded it (API not live yet), nothing on the server needs undoing.
+ * - Reactivate my account: POST reactivate-user-account (live, Ajay 2026-12-21), then the account
+ *   is active again at once and Home opens; an error shows the server's message. Only a
+ *   deactivation made by an older build on this phone alone skips the call (nothing on the
+ *   server to undo).
  * - Stay deactivated & log out: logs out; logging in again shows this screen again.
  * - Need help? Contact support: Contact Us page.
  * Back leaves the app (Home is not reachable while the account is deactivated).
@@ -141,15 +142,14 @@ class AccountDeactivatedFragment : Fragment() {
         setBusy(true)
         viewLifecycleOwner.lifecycleScope.launch {
             val error: String? = try {
-                val r = RetrofitBuilder.apiService.reactivateAccount("Bearer $token")
-                if (r.status == 1 && r.code == 200) null
-                else r.message.takeIf { it.isNotBlank() } ?: "Couldn't reactivate your account. Please try again."
+                val r = RetrofitBuilder.apiService.reactivateUserAccount("Bearer $token")
+                if (r.ok()) null
+                else r.message?.takeIf { it.isNotBlank() } ?: "Couldn't reactivate your account. Please try again."
             } catch (e: HttpException) {
-                Log.e("AccountDeactivated", "reactivate-account HTTP ${e.code()}")
-                if (e.code() == 404) "Reactivate isn't available yet. Please try again later."
-                else "Couldn't reactivate your account. Please try again."
+                Log.e("AccountDeactivated", "reactivate-user-account HTTP ${e.code()}")
+                com.app.hihlo.utils.AccountApi.serverMessage(e) ?: "Couldn't reactivate your account. Please try again."
             } catch (e: Exception) {
-                Log.e("AccountDeactivated", "reactivate-account failed: ${e.message}")
+                Log.e("AccountDeactivated", "reactivate-user-account failed: ${e.message}")
                 "Couldn't reactivate. Check your internet and try again."
             }
             if (_binding == null) return@launch
@@ -169,7 +169,7 @@ class AccountDeactivatedFragment : Fragment() {
         val p = saved.payload
         val clean = saved.copy(payload = p?.copy(
             deactivatedAt = null, deactivatedUntil = null,
-            accountStatus = p.accountStatus?.takeUnless { "deactiv" in it.lowercase() }))
+            accountStatus = com.app.hihlo.utils.AccountApi.STATUS_ACTIVE))
         Preferences.setCustomModelPreference(ctx, LOGIN_DATA, clean)
         AccountSessionManager.saveSession(ctx, clean)
         openHome()

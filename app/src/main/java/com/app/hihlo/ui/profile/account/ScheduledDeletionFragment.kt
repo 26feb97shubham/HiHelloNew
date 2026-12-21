@@ -35,9 +35,9 @@ import java.util.Locale
  * "Your account is scheduled for deletion", built to Ajay's screenshot (2026-12-17).
  *
  * - Days left, a bar of how much of the 15 days has passed, the date it is erased for good.
- * - Restore my account: POST restore-account; on success the account is normal again at once
- *   and Home opens. BACKEND ASK: restore-account does not exist yet, so for now this shows
- *   "Restore isn't available yet" (nothing pretends to be restored).
+ * - Restore my account: POST restore-user-account (live, Ajay 2026-12-21); on success
+ *   (accountStatus ACTIVE) the account is normal again at once and Home opens. An error shows the
+ *   server's own message under the button.
  * - Delete permanently & log out: logs out only. The account stays scheduled and is erased when
  *   the 15 days end; logging in before that shows this screen again.
  * - Need help? Contact support: Contact Us page.
@@ -122,15 +122,14 @@ class ScheduledDeletionFragment : Fragment() {
         setBusy(true)
         viewLifecycleOwner.lifecycleScope.launch {
             val error: String? = try {
-                val r = RetrofitBuilder.apiService.restoreAccount("Bearer $token")
-                if (r.status == 1 && r.code == 200) null
-                else r.message.takeIf { it.isNotBlank() } ?: "Couldn't restore your account. Please try again."
+                val r = RetrofitBuilder.apiService.restoreUserAccount("Bearer $token")
+                if (r.ok()) null
+                else r.message?.takeIf { it.isNotBlank() } ?: "Couldn't restore your account. Please try again."
             } catch (e: HttpException) {
-                Log.e("ScheduledDeletion", "restore-account HTTP ${e.code()}")
-                if (e.code() == 404) "Restore isn't available yet. Please try again later."
-                else "Couldn't restore your account. Please try again."
+                Log.e("ScheduledDeletion", "restore-user-account HTTP ${e.code()}")
+                com.app.hihlo.utils.AccountApi.serverMessage(e) ?: "Couldn't restore your account. Please try again."
             } catch (e: Exception) {
-                Log.e("ScheduledDeletion", "restore-account failed: ${e.message}")
+                Log.e("ScheduledDeletion", "restore-user-account failed: ${e.message}")
                 "Couldn't restore. Check your internet and try again."
             }
             if (_binding == null) return@launch
@@ -143,7 +142,7 @@ class ScheduledDeletionFragment : Fragment() {
             val ctx = requireContext()
             AccountDeletion.forget(ctx, saved.payload?.userId)
             val clean = saved.copy(payload = saved.payload?.copy(
-                deleteRequestedAt = null, deleteScheduledAt = null, accountStatus = null))
+                deleteRequestedAt = null, deleteScheduledAt = null, accountStatus = com.app.hihlo.utils.AccountApi.STATUS_ACTIVE))
             Preferences.setCustomModelPreference(ctx, LOGIN_DATA, clean)
             AccountSessionManager.saveSession(ctx, clean)
             openHome()

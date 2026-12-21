@@ -115,7 +115,11 @@ class SignUpToHomeViewModel : BaseViewModel() {
                 socialLoginCheckResponse.postValue(com.app.hihlo.utils.LiveDataEvent(response))
             } catch (e: Exception) {
                 showLoading(false)
-                socialLoginCheckResponse.postValue(com.app.hihlo.utils.LiveDataEvent(com.app.hihlo.ui.signUpToHome.LoginResponse(error = true, message = e.message)))
+                // Deactivated / delete-pending account: the server may refuse but still send the
+                // token; then log in (Reactivate / Restore screen) instead of trying sign-up.
+                val held = com.app.hihlo.utils.AccountApi.heldLoginFromError(e)
+                socialLoginCheckResponse.postValue(com.app.hihlo.utils.LiveDataEvent(
+                    held ?: com.app.hihlo.ui.signUpToHome.LoginResponse(error = true, message = e.message)))
             }
         }
     }
@@ -324,7 +328,10 @@ class SignUpToHomeViewModel : BaseViewModel() {
                     showLoading(false)
                     loginResponse.postValue(LiveDataEvent(response))
                 } catch (e: Exception) {
-                    onError(e)
+                    // Deactivated / delete-pending account refused with a token: still log in so
+                    // the Reactivate / Restore screen opens (Ajay 2026-12-21).
+                    val held = com.app.hihlo.utils.AccountApi.heldLoginFromError(e)
+                    if (held != null) loginResponse.postValue(LiveDataEvent(held)) else onError(e)
                 } finally {
                     showLoading(false)
                 }
@@ -369,7 +376,8 @@ class SignUpToHomeViewModel : BaseViewModel() {
                 showLoading(false)
                 loginResponse.postValue(LiveDataEvent(response))
             } catch (e: Exception) {
-                onError(e)
+                val held = com.app.hihlo.utils.AccountApi.heldLoginFromError(e)
+                if (held != null) loginResponse.postValue(LiveDataEvent(held)) else onError(e)
             } finally {
                 showLoading(false)
             }

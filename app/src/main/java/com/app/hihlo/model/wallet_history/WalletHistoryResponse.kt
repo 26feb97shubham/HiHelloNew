@@ -32,6 +32,15 @@ data class WalletHistoryResponse(
             @SerializedName("to_user_name") val to_user_name: String? = null,
             @SerializedName("to_user_profile_image") val to_user_profile_image: String? = null,
             @SerializedName("status") val status: String? = null,
+            // The other person on this entry (wallet-history API 2026-12-21): receiver on a sent
+            // gift, sender on a received one. Null on purchases, withdrawals and (for now) calls/chat.
+            @SerializedName(value = "related_user_id", alternate = ["relatedUserId"]) val related_user_id: String? = null,
+            @SerializedName(value = "related_user_name", alternate = ["relatedUserName"]) val related_user_name: String? = null,
+            @SerializedName(value = "related_user_username", alternate = ["relatedUserUsername"]) val related_user_username: String? = null,
+            @SerializedName(value = "related_user_profile_image", alternate = ["relatedUserProfileImage"]) val related_user_profile_image: String? = null,
+            @SerializedName("relatedUser") val relatedUser: RelatedUser? = null,
+            // Server text for the row: "Gift sent to X", "Coins purchased", "Video call earnings", "Chat charges".
+            @SerializedName("description") val description: String? = null,
             @SerializedName("user_id") val user_id: Int? = null,
             @SerializedName("user_name") val user_name: String? = null,
             @SerializedName("user_profile_image") val user_profile_image: String? = null,
@@ -42,13 +51,20 @@ data class WalletHistoryResponse(
             // Optional extras for Transaction History subtitles ("Gift received - Heart",
             // "Recharge - Rs 100"). Null when the backend does not send them.
             @SerializedName(value = "gift_name", alternate = ["giftName", "gift_title"]) val gift_name: String? = null,
-            @SerializedName(value = "amount", alternate = ["price", "paid_amount"]) val amount: String? = null,
+            @SerializedName(value = "amount", alternate = ["price", "paid_amount", "payment_amount"]) val amount: String? = null,
             // Optional extras for the Earnings page (Ajay 2026-12-15). Null until the backend sends them:
             // call_type "audio" / "video" on call rows, call duration in seconds (or "hh:mm:ss"),
             // and gift_context "story" on gifts sent from a story.
             @SerializedName(value = "call_type", alternate = ["callType"]) val call_type: String? = null,
             @SerializedName(value = "call_duration", alternate = ["callDuration", "duration", "duration_seconds"]) val call_duration: String? = null,
             @SerializedName(value = "gift_context", alternate = ["giftContext", "gift_type", "context"]) val gift_context: String? = null
+        )
+
+        data class RelatedUser(
+            @SerializedName("id") val id: String? = null,
+            @SerializedName("name") val name: String? = null,
+            @SerializedName("username") val username: String? = null,
+            @SerializedName("profile_image") val profile_image: String? = null
         )
 
         data class Pagination(

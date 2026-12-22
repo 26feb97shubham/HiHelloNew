@@ -4,10 +4,13 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.app.hihlo.constant.IntentConstant
 import com.app.hihlo.firebase.AppLifecycleTracker
+import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.utils.CustomRefreshHeader
 import com.app.hihlo.utils.ProgressDialog
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -47,6 +50,9 @@ class HiHloApplication : Application(), LifecycleObserver {
         com.app.hihlo.utils.UiScale.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) = SocketManager.disconnect()
+        })
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {
@@ -63,6 +69,9 @@ class HiHloApplication : Application(), LifecycleObserver {
 
             override fun onActivityResumed(activity: Activity) {
                 applyBlackSystemBars(activity)
+                // Every login, logout and account switch opens a new activity, so this keeps
+                // the socket on the current account.
+                SocketManager.sync(activity)
             }
 
             override fun onActivityPaused(activity: Activity) {}

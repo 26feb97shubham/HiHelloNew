@@ -187,6 +187,11 @@ dependencies {
     //Okhttp
     implementation(libs.bundles.okhttp.all)
 
+    //Socket.IO (org.json is already part of Android)
+    implementation(libs.socket.io.client) {
+        exclude(group = "org.json", module = "json")
+    }
+
     //Gson
     implementation(libs.gson)
 

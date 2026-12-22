@@ -18,6 +18,7 @@ rxandroid = "2.1.1"
 rxjava = "2.2.21"
 rxbinding = "2.2.0"
 okhttp = "5.3.2"
+socketIoClient = "2.1.2"
 lifecycle = "2.10.0"
 firebase-bom = "34.11.0"
 firebase-crashlytics = "2.9.9"
@@ -74,6 +75,8 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
 okhttp-urlconnection = { group = "com.squareup.okhttp3", name = "okhttp-urlconnection", version.ref = "okhttp" }
 okhttp-logging = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
+
+socket-io-client = { module = "io.socket:socket.io-client", version.ref = "socketIoClient" }
 
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 lifecycle-livedata = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "lifecycle" }

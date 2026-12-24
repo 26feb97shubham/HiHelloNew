@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Message request chat: bottom panel (Ajay screenshot 2026-12-15, 738px shot, 1sdp = 2.46px).
-    "Accept message request from <name>?", note, Block / Delete / Accept, "Report this account".
-    Replaces the message box until the request is accepted. Non-ASCII only as entities.
+    Message request chat: line above the message box (Ajay screenshot 2026-12-24, 738px shot,
+    1sdp = 2.46px). "Reply to move this chat to your inbox", Block / Delete / Report.
+    Shown until I reply. Non-ASCII only as entities (Windows build).
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
 
@@ -16,52 +15,27 @@
         android:id="@+id/requestPanelRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_cx_request_panel"
+        android:background="@color/screen_background_black"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/_11sdp"
-        android:paddingTop="@dimen/_14sdp"
-        android:paddingBottom="@dimen/_16sdp">
+        android:paddingBottom="@dimen/_15sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_medium"
             android:includeFontPadding="false"
-            android:text="Accept message request from"
-            android:textColor="#D9D8DE"
-            android:textSize="13sp" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvPanelName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_4sdp"
-            android:ellipsize="end"
-            android:fontFamily="@font/app_font_bold"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            tools:text="Gretchen Alexander?" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_6sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:gravity="center"
-            android:lineSpacingExtra="@dimen/_1sdp"
-            android:text="They won&#8217;t know you&#8217;ve seen it until you accept.\nCalls are available only after you accept."
-            android:textColor="#8B8A92"
-            android:textSize="9sp" />
+            android:text="Reply to move this chat to your inbox"
+            android:textColor="#ECECEE"
+            android:textSize="13.5sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_27sdp"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginTop="@dimen/_8sdp"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -74,8 +48,8 @@
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_9sdp"
-                    android:layout_height="@dimen/_9sdp"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_cx_ban"
                     app:tint="#F17374" />
@@ -88,7 +62,7 @@
                     android:includeFontPadding="false"
                     android:text="Block"
                     android:textColor="#F17374"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -102,10 +76,11 @@
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_9sdp"
-                    android:layout_height="@dimen/_9sdp"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_cx_trash" />
+                    android:src="@drawable/ic_cx_trash"
+                    app:tint="#FFFFFF" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="wrap_content"
@@ -114,24 +89,25 @@
                     android:fontFamily="@font/app_font_semibold"
                     android:includeFontPadding="false"
                     android:text="Delete"
-                    android:textColor="@color/white"
-                    android:textSize="12.5sp" />
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/btnPanelAccept"
+                android:id="@+id/btnPanelReport"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/bg_cx_blue_gradient"
+                android:background="@drawable/bg_cx_gray_pill"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_9sdp"
-                    android:layout_height="@dimen/_9sdp"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_10sdp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_cx_check" />
+                    android:src="@drawable/ic_cx_flag"
+                    app:tint="#FFFFFF" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="wrap_content"
@@ -139,22 +115,10 @@
                     android:layout_marginStart="@dimen/_4sdp"
                     android:fontFamily="@font/app_font_semibold"
                     android:includeFontPadding="false"
-                    android:text="Accept"
-                    android:textColor="@color/white"
-                    android:textSize="12.5sp" />
+                    android:text="Report"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/btnPanelReport"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_9sdp"
-            android:fontFamily="@font/app_font_semibold"
-            android:includeFontPadding="false"
-            android:padding="@dimen/_3sdp"
-            android:text="Report this account"
-            android:textColor="#F0717C"
-            android:textSize="11.5sp" />
     </LinearLayout>
 </layout>

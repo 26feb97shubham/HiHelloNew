@@ -625,6 +625,8 @@ class ChatViewModel : ViewModel() {
         quote: String?,
         replyToMessageId: Long?,
         deductCoin: Boolean,
+        /** recent-chats id of a message request that this reply accepts. */
+        requestChatId: String? = null,
     ) {
         val friend = friendId.toIntOrNull() ?: return
         val localId = "sending_" + UUID.randomUUID()
@@ -662,6 +664,7 @@ class ChatViewModel : ViewModel() {
                     Log.e("ChatViewModel", "message not kept in Firestore", e)
                 }
             }
+            if (requestChatId != null) acceptRequest(token, requestChatId)
             if (deductCoin) deductFirstMessageCoin(token, friendId)
             // Keeps the Chats / Requests tabs of both people up to date.
             try {
@@ -671,6 +674,15 @@ class ChatViewModel : ViewModel() {
             } catch (e: Exception) {
                 Log.e("ChatViewModel", "save-recent-chat failed", e)
             }
+        }
+    }
+
+    private suspend fun acceptRequest(token: String, chatId: String) {
+        handleMessageRequestLiveData.value = try {
+            Resources.success(ApiRepository().handleMessageRequestApi(token, chatId, "accept"))
+        } catch (e: Exception) {
+            Log.e("ChatViewModel", "request not accepted", e)
+            Resources.error(e.localizedMessage, null)
         }
     }
 

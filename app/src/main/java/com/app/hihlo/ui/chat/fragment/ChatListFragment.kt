@@ -49,6 +49,7 @@ import com.app.hihlo.ui.calling.activity.SingleVideoCallActivity
 import com.app.hihlo.ui.calling.view_model.CallStateViewModel
 import com.app.hihlo.ui.chat.ChatArchive
 import com.app.hihlo.ui.chat.ChatListRules
+import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.chat.SocketChat
 import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.ui.chat.adapter.AdapterChatList
@@ -222,6 +223,10 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         viewPagerAdapter.updateList(archived.filter(::matches), ChatListViewPagerAdapter.PAGE_ARCHIVED)
         viewPagerAdapter.updateList(requests.filter(::matches), ChatListViewPagerAdapter.PAGE_REQUESTS)
 
+        if (RTVariable.IS_CHAT_LOADED && !inboxLoading && !requestsLoading && !listFailed) {
+            MutedChats.save(ctx, myId, archived, requests)
+        }
+
         showCount(binding.chipUnreadCount, unread.size)
         showCount(binding.chipRequestsCount, requests.size)
         binding.llChatChips.requestLayout()
@@ -254,10 +259,12 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 
     private var inboxLoading = false
     private var requestsLoading = false
+    private var listFailed = false
 
     private fun loadRecentChats() {
         inboxLoading = true
         requestsLoading = true
+        listFailed = false
         viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
         viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
     }
@@ -368,6 +375,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     private fun setObserver() {
         viewModel.getRecentChatLiveData().observe(viewLifecycleOwner) {
             if (it.status != Status.LOADING) inboxLoading = false
+            if (it.status == Status.ERROR) listFailed = true
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get recent success: ${Gson().toJson(it)}")
@@ -414,6 +422,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
         viewModel.getRequestChatLiveData().observe(viewLifecycleOwner) {
             if (it.status != Status.LOADING) requestsLoading = false
+            if (it.status == Status.ERROR) listFailed = true
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get request success: ${Gson().toJson(it)}")
@@ -542,7 +551,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     }
                     return@showCustomDialogWithBinding
                 }
-                deletedUserId = id
+                deletedUserId = participantId.toString()
                 deletedParticipantId = participantId
                 viewModel.hitDeleteRecentChatDataApi("Bearer $authToken", SaveRecentChatRequest(toUserId = id))
             },
@@ -593,13 +602,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         }
                     }
                 }
-                AdapterChatList.CLICK_DECLINE -> {
-                    // Decline a request = delete the chat (same call as "Delete from both sides").
-                    openDeleteCompleteConfirmationDialog(data)
-                }
-                AdapterChatList.CLICK_ACCEPT -> {
-                    viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "accept")
-                }
+                AdapterChatList.CLICK_DELETE -> openDeleteCompleteConfirmationDialog(data)
                 1 -> if (data.chatId == null) openConversation(data) else {
                     Log.i("TAG", "setObserver: ${UserPreference.CHAT_PUSH_NOTIFICATION_ID}")
                     data.userDetails?.let {

@@ -46,6 +46,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.updateLayoutParams
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.viewModels
@@ -54,7 +55,9 @@ import com.app.hihlo.base.BaseFragment
 import com.app.hihlo.databinding.FragmentChatBinding
 import com.app.hihlo.databinding.PopupChatMoreOptionsBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.chat.SocketChat
+import com.app.hihlo.ui.chat.adapter.IncomingAvatarDecoration
 import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.ui.chat.view_model.ChatViewModel
 import com.app.hihlo.ui.chat.adapter.MessageAdapter
@@ -126,7 +129,6 @@ import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.MediaUtils.uriToFile
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.RTVariable
-import com.app.hihlo.utils.padForSystemBars
 import com.app.hihlo.utils.ReusableAudioVideoPopup
 import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.getLength
@@ -158,7 +160,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var chatId = ""
     /** "audio" / "video" when opened by Call again: start that call once coins are loaded. */
     private var pendingAutoCall: String? = null
-    /** Unaccepted message request (Ajay screenshot 2026-12-15): profile block + Accept panel. */
+    /** Message request I have not replied to yet (Ajay screenshot 2026-12-24). */
     private var requestMode = false
     private var callerName = ""
     private var callerImage = ""
@@ -513,27 +515,18 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         )
         popup.show()
     }
-    // ── Message request chat (Ajay screenshot 2026-12-15) ─────────────────────────────────────
+    // ── Message request chat (Ajay screenshot 2026-12-24) ─────────────────────────────────────
 
     private fun setupRequestMode() {
         requestMode = from == "request"
         val panel = binding.requestPanel
-        val prof = binding.requestProfile
-        panel.tvPanelName.text = "${otherUserDetails?.name?.takeIf { it.isNotBlank() } ?: otherUserDetails?.username.orEmpty()}?"
-        panel.btnPanelAccept.setOnClickListener {
-            if (chatId.isBlank() || chatId == "null") {
-                Toast.makeText(requireContext(), "Could not accept this request, please reopen the chat.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            viewModel.hitHandleMessageRequestDataApi(authHeader(), chatId = chatId, action = "accept")
-        }
         panel.btnPanelDelete.setOnClickListener { confirmDeleteRequest() }
         panel.btnPanelBlock.setOnClickListener { openBlockFlagSheet("block") }
         panel.btnPanelReport.setOnClickListener { openBlockFlagSheet("flag") }
-        prof.btnReqViewProfile.setOnClickListener { binding.viewProfile.performClick() }
-        // Panel stays above the phone's nav buttons (shared helper, PR 162).
-        panel.root.padForSystemBars(top = false, bottom = true)
-        if (!requestMode) return  // normal chats keep their layout exactly as before
+        binding.requestProfile.btnReqViewProfile.setOnClickListener { binding.viewProfile.performClick() }
+        if (!requestMode) return
+        binding.requestProfile.root.isVisible = true
+        binding.defaultProfileBlock.isVisible = false
         bindRequestProfile(otherUserDetails)
         applyRequestMode()
         loadRequestProfileCounts()
@@ -541,39 +534,31 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     private fun authHeader() = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
 
-    /** Shows / hides everything that differs in a request chat. */
+    /** The request line and buttons above the message box, and the header. The profile block stays. */
     private fun applyRequestMode() {
         val on = requestMode
         binding.apply {
-            requestPanel.root.isVisible = on
-            requestProfile.root.isVisible = on
-            defaultProfileBlock.isVisible = !on
-            horizontalLine.isVisible = on
+            showRequestPanel(on)
             callIcon.isVisible = !on
             if (on) {
                 backButton.setImageResource(R.drawable.ic_cx_arrow_left)
                 userLocation.text = "Message request"
                 userLocation.setTextColor(android.graphics.Color.parseColor("#EC5DA6"))
-                bottomLayout.isVisible = false
-                sendButton.isVisible = false
-                recordAudioButton.isVisible = false
-                predefinedTextRecycler.isVisible = false
-                // Last messages must not hide behind the panel.
-                requestPanel.root.post {
-                    if (!requestMode) return@post
-                    scrollView.clipToPadding = false
-                    scrollView.setPadding(0, 0, 0, requestPanel.root.height)
-                }
             } else {
-                backButton.setImageResource(R.drawable.back_button_pink_small)
                 userLocation.text = com.app.hihlo.utils.PlaceName.pretty(otherUserDetails?.city + ", " + otherUserDetails?.country)
                 userLocation.setTextColor(android.graphics.Color.WHITE)
-                scrollView.setPadding(0, 0, 0, 0)
-                if (otherUserDetails?.blockStatus?.isBlocked != 1) {
-                    bottomLayout.isVisible = true
-                    onEmptyChatBox()
-                }
             }
+        }
+    }
+
+    /** Only with the message box: not while recording a voice note or when one of us is blocked. */
+    private fun showRequestPanel(show: Boolean) {
+        val block = otherUserDetails?.blockStatus
+        val visible = show && requestMode && block?.isBlocked != 1 && block?.iBlockedThem != 1
+        binding.requestPanel.root.isVisible = visible
+        // Messages end above the panel.
+        binding.scrollView.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            bottomToTop = if (visible) R.id.requestPanel else R.id.waveLayout
         }
     }
 
@@ -581,7 +566,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         val prof = binding.requestProfile
         Glide.with(requireContext()).load(user?.profileImage ?: user?.profile_image)
             .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(prof.ivReqDp)
-        prof.ivReqDot.setImageResource(if (user?.user_live_status == "1") R.drawable.online_status_green else R.drawable.offline_status_red)
         prof.tvReqName.text = user?.name?.takeIf { it.isNotBlank() } ?: user?.username.orEmpty()
         prof.ivReqTick.isVisible = user?.isCreator == 1
         prof.tvReqUsername.text = user?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }.orEmpty()
@@ -589,28 +573,14 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         val city = com.app.hihlo.utils.PlaceName.pretty(listOfNotNull(user?.city, user?.country)
             .filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(", "))
         prof.tvReqCity.text = city
-        prof.llReqCity.isVisible = city.isNotBlank()
-        val followers = user?.followers_count
-        val posts = user?.posts_count
-        prof.tvReqCounts.isVisible = followers != null || posts != null
+        prof.tvReqCity.isVisible = city.isNotBlank()
         prof.tvReqCounts.text = listOfNotNull(
-            followers?.let { "$it ${if (it == 1) "Follower" else "Followers"}" },
-            posts?.let { "$it ${if (it == 1) "Post" else "Posts"}" }
+            user?.followers_count?.let { "${RTVariable.formatCount(it)} ${if (it == 1) "follower" else "followers"}" },
+            user?.following_count?.let { "${RTVariable.formatCount(it)} following" }
         ).joinToString("  \u00B7  ")
-        // Follow line: "follows you" needs is_follower from the server; without it we only say
-        // what we know (never claim they don't follow you).
-        val iFollow = user?.is_following == 1
-        val theyFollow = user?.is_follower
-        prof.tvReqFollow.text = when {
-            iFollow && theyFollow == 1 -> "You follow each other"
-            iFollow -> "You follow them"
-            theyFollow == 1 -> "Follows you"
-            theyFollow == 0 -> "You don\u2019t follow each other"
-            else -> "You don\u2019t follow them"
-        }
     }
 
-    /** Followers / posts counts come from profile-detail (recent-chats does not send them). */
+    /** Followers / following counts come from profile-detail (recent-chats does not send them). */
     private fun loadRequestProfileCounts() {
         val id = otherUserId.takeIf { it > 0 } ?: return
         viewLifecycleOwner.lifecycleScope.launch {
@@ -629,15 +599,16 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
     }
 
+    /** My reply accepted the request on the server: this is a normal inbox chat now. */
     private fun onRequestAccepted() {
         requestMode = false
         from = "inbox"
         arguments?.putString("from", "inbox")
         RTVariable.IS_CHAT_LOADED = false
+        MutedChats.unmuteChat(requireContext(), myId.toIntOrNull(), chatId)
         applyRequestMode()
         SocketChat.onChatOpened(otherUserId)
         viewModel.hitReadMessagesApi(authHeader(), otherUserId.toString(), null)
-        Toast.makeText(requireContext(), "Request accepted", Toast.LENGTH_SHORT).show()
     }
 
     /** Delete = same as Chats "Delete from both sides": delete-chats + the chat's messages. */
@@ -653,6 +624,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                                 receiver = otherUserId.toString(),
                                 Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: ""
                             )
+                            SocketChat.onChatDeleted(otherUserId)
                             RTVariable.IS_CHAT_LOADED = false
                             findNavController().popBackStack()
                         } else {
@@ -711,7 +683,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             delay(500)
             viewModel.hitCoinDetailsApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
             viewModel.hitCheckChatHistoryApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString())
-            // Request chats: "They won't know you've seen it until you accept" -> read on Accept.
+            // A request is marked read only once I reply.
             if (!requestMode) {
                 viewModel.hitReadMessagesApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString(), /*if (chatId.isEmpty()) otherUserId.toString() else */null )
             }
@@ -835,9 +807,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                         if (it.data.payload.isFirstTime==1){
                             viewModel.paid.value = "0"
                             binding.coinDeductionTextLayout.isVisible=true
+                            binding.requestProfile.tvReqCoins.text = binding.coinDeductionText.text
+                            binding.requestProfile.tvReqCoins.isVisible = true
                         }else{
                             viewModel.paid.value = "1"
                             binding.coinDeductionTextLayout.isVisible=false
+                            binding.requestProfile.tvReqCoins.isVisible = false
 
                         }
                     }else{
@@ -1109,7 +1084,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
             binding.blockedStatusText.isVisible=true
             binding.blockedStatusText.text = "You blocked this user."
+            showRequestPanel(false)
         }else{
+            showRequestPanel(true)
             binding.apply {
                 predefinedTextRecycler.isVisible = true
                 openPredefinedChatScreen.isVisible = true
@@ -1231,7 +1208,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 giftButton.isVisible=true
                 openPredefinedChatScreen.isVisible=true
                 recordAudioButton.isVisible=true
-                chatEdittext.hint = "Message"
+                chatEdittext.hint = "Message..."
                 chatEdittext.setText("")
             }
         }
@@ -1243,6 +1220,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             stopRecording(true)
             binding.bottomLayout.isVisible=true
             binding.waveLayout.isVisible=false
+            showRequestPanel(true)
         }
         binding.openPredefinedChatScreen.setOnClickListener {
             isEditPredefinedChatSelected=false
@@ -1368,7 +1346,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             giftButton.isVisible=true
             openPredefinedChatScreen.isVisible=true
             addPredefinedChat.isVisible=false
-            binding.chatEdittext.hint = "Message"
+            binding.chatEdittext.hint = "Message..."
             binding.chatEdittext.setText("")
         }
     }
@@ -1548,6 +1526,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 if (isText) {
                     sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = true)
                 } else {
+                    acceptRequestOnReply()
                     hitCoinDeductApi()
                     viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
                     hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
@@ -1555,9 +1534,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 binding.chatEdittext.setText("")
             }
         }else{
-            if (from=="request"&&isRequestMessageSent==false){
-                viewModel.hitHandleMessageRequestDataApi("Bearer "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: "", chatId= chatId, action = "accept")
-            }
+            if (!isText) acceptRequestOnReply()
             if (isText) {
                 sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = false)
             } else {
@@ -1596,8 +1573,17 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             text = message.trim(),
             quote = if (isReply) repliedMessage.orEmpty() else null,
             replyToMessageId = if (isReply) replyToMessageId else null,
-            deductCoin = deductCoin
+            deductCoin = deductCoin,
+            requestChatId = requestChatId()
         )
+    }
+
+    /** recent-chats id while this chat is still a request; null in a normal chat. */
+    private fun requestChatId() = chatId.takeIf { requestMode && !isRequestMessageSent && it.isNotBlank() && it != "null" }
+
+    /** Photos, voice notes and coins; a text accepts the request once the server has saved it. */
+    private fun acceptRequestOnReply() {
+        requestChatId()?.let { viewModel.hitHandleMessageRequestDataApi(authHeader(), chatId = it, action = "accept") }
     }
 
     /** Not sent: the text (and the reply it was) comes back, unless something new is typed. */
@@ -1734,6 +1720,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
         adapter = MessageAdapter(::getSelectedItem, listType, ::onLongTap, Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId, ::closeKeyboard, this, swipeListener)
         binding.chatRecycler.adapter = adapter
+        binding.chatRecycler.addItemDecoration(IncomingAvatarDecoration(
+            binding.chatRecycler,
+            otherUserDetails?.profileImage ?: otherUserDetails?.profile_image,
+            online = otherUserDetails?.user_live_status == "1",
+            isIncoming = adapter::isIncoming
+        ))
 
         val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
             0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
@@ -2047,6 +2039,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 recordAudioButton.isVisible=false
                 waveLayout.isVisible=true
                 bottomLayout.isVisible=false
+                showRequestPanel(false)
                 playPauseAudio.setImageResource(R.drawable.voice_pause)
                 startRecording()
             }else{
@@ -2098,6 +2091,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             waveLayout.isVisible=false
             bottomLayout.isVisible=true
             recordAudioButton.isVisible=true
+            showRequestPanel(true)
         }
     }
 

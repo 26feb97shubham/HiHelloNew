@@ -614,7 +614,7 @@
                 android:paddingEnd="@dimen/_12sdp"
                 android:imeOptions="actionDone"
                 android:paddingBottom="@dimen/_10sdp"
-                android:hint="Message"
+                android:hint="Message..."
                 android:fontFamily="@font/app_font_regular"
                 android:textSize="16.5sp"
                 android:textColorHint="@color/white"
@@ -734,7 +734,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 

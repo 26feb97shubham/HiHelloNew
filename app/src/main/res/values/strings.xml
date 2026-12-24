@@ -200,7 +200,7 @@
     <string name="empty_unread_subtitle">Chats with new messages\nwill show up here.</string>
     <string name="empty_archived_title">No archived chats</string>
     <string name="empty_archived_subtitle">Long-press a chat in All and tap Archive\nto hide it from your chat list.</string>
-    <string name="chats_archived_hint">Archived chats are hidden from All. Long-press a chat to unarchive.</string>
-    <string name="chats_requests_hint">Messages from people you don\'t follow.</string>
+    <string name="chats_archived_hint">Messages and calls are muted</string>
+    <string name="chats_requests_hint">Messages are muted until you reply</string>
     <string name="empty_calls_subtitle">Your audio and video calls will\nshow up here.</string>
 </resources>

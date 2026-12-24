@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.app.hihlo.R
 import com.app.hihlo.model.staticModel.NotificationsTypeModel
 import com.app.hihlo.preferences.FCM_TOKEN
+import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.NOTIFICATION_TOGGLE
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.preferences.UserPreference
@@ -26,7 +27,9 @@ import com.app.hihlo.preferences.UserPreference.OTHER_USER_ID
 import com.app.hihlo.preferences.UserPreference.USER_NAME
 import com.app.hihlo.preferences.UserPreference.U_ID
 import com.app.hihlo.ui.calling.activity.OldIncomingCallActivity
+import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.home.activity.HomeActivity
+import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.AgoraUtils.isAppOnForeground
 import com.app.hihlo.utils.AgoraUtils.isForegroundServiceRunning
 import com.app.hihlo.utils.CommonUtils.launchActivityWithBundle
@@ -59,7 +62,11 @@ class MyFirebaseService : FirebaseMessagingService() {
 
         Log.i("TAG", "onMessageReceived: $title - $message")
         Log.i("TAG", "onMessageReceived: ${Gson().toJson(remoteMessage)}")
-        if (callStatusType=="incoming_call"){
+        val myId = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload?.userId
+        val callerMuted = MutedChats.isCallerMuted(this, myId, data["callerId"])
+        if (callStatusType == "incoming_call" && callerMuted) {
+            Log.i("TAG", "onMessageReceived: call from an archived chat, not ringing")
+        } else if (callStatusType=="incoming_call"){
             val agoraToken = data["agoraToken"] ?: ""
             val channelName = data["channelName"] ?: ""
             val callerId = data["callerId"] ?: ""
@@ -99,7 +106,9 @@ class MyFirebaseService : FirebaseMessagingService() {
         // (cached by NotificationSettingFragment) plus the on-device-only rows. Same push types as
         // before are shown; each one now follows its own switch, and Pause all hides them all.
         val shownTypes = setOf("like", "comment", "login", "message", "follow", "display")
-        if (notificationType in shownTypes &&
+        val muted = callerMuted ||
+            (notificationType == "message" && MutedChats.isChatMuted(this, myId, data["chatId"]))
+        if (notificationType in shownTypes && !muted &&
             NotificationPrefs.shouldShow(this, notificationType, callType)
         ) {
             if (notificationType != "message" || UserPreference.isChatFragmentOpen == "0") {

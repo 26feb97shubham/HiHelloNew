@@ -193,8 +193,9 @@ MessageAdapter(
         }
         root.addView(TextView(ctx).apply {
             id = R.id.date
-            textSize = 13.5f
-            setTextColor(0xFF9A9AA3.toInt())
+            textSize = 11f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.app_font_medium)
+            setTextColor(0xFFA3A3A8.toInt())
             gravity = android.view.Gravity.CENTER
             setPadding(0, dp(8f, ctx), 0, dp(8f, ctx))
             visibility = View.GONE
@@ -310,7 +311,7 @@ MessageAdapter(
                 if (mine) androidx.core.content.ContextCompat.getColor(text.context, R.color.theme)
                 else androidx.core.content.ContextCompat.getColor(text.context, R.color.gray_303030)
             )
-            time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             val longPress = View.OnLongClickListener { v ->
                 onLongTap(message, v, mine)
@@ -322,8 +323,14 @@ MessageAdapter(
         }
     }
 
+    fun isIncoming(position: Int) = listOfMessage.getOrNull(position)?.sender != currentUserId.toString()
+
     private fun setDay(holder: BaseViewHolder, position: Int) {
         holder.date?.let { date ->
+            // Incoming rows start after the DP: move the date back to the middle of the screen.
+            date.translationX = if (isIncoming(position)) {
+                -date.resources.getDimensionPixelSize(IncomingAvatarDecoration.INSET) / 2f
+            } else 0f
             if (position > 0) {
                 if (listOfMessage[position - 1].date != listOfMessage[position].date) {
                     date.isVisible = true
@@ -368,7 +375,7 @@ MessageAdapter(
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 //            if (listType== toggleChatsType[0]){
             Log.i("TAG", "check mess bind: "+message)
                 binding.statusIcon.setImageResource(checkMessageStatus(message))
@@ -420,7 +427,7 @@ MessageAdapter(
             binding.pause.setOnClickListener {
                 audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
             }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             binding.playerTime.text = chatMessage.duration ?: ""
             binding.topLayout.setOnClickListener { closeKeyboard() }
         }
@@ -457,7 +464,7 @@ MessageAdapter(
             binding.pause.setOnClickListener {
                 audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
             }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             binding.playerTime.text = chatMessage.duration ?: ""
             binding.topLayout.setOnClickListener { closeKeyboard() }
         }
@@ -484,7 +491,7 @@ MessageAdapter(
 //                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
 //            }
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             when(message.messageType) {
                 MediaType.IMAGE.name ->{
                     binding.videoIcon.isVisible=false
@@ -533,7 +540,7 @@ MessageAdapter(
 //            }
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
 //            binding.reaction.text = message.reaction["0"]?.emoji
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 //            if (listType== toggleChatsType[0]){
                 binding.statusIcon.setImageResource(checkMessageStatus(message))
 //            }else{
@@ -596,7 +603,7 @@ MessageAdapter(
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
         }
     }
 
@@ -624,7 +631,7 @@ MessageAdapter(
 //            binding.reaction.text = message.reaction["0"]?.emoji
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
 //            binding.showMessage.visibility = View.VISIBLE
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             if (currentUserId.toString() == message.sender ){
                 val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams
@@ -680,7 +687,7 @@ MessageAdapter(
                     binding.callImage.setImageResource(R.drawable.video_incoming)
                 }            }
             binding.callType.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             if (currentUserId.toString() == message.sender ){
                 val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams

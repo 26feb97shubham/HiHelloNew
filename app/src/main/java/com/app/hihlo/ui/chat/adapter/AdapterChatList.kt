@@ -16,7 +16,9 @@ import com.app.hihlo.model.get_recent_chat.response.RecentChat
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.ui.chat.ChatListRules
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.RTVariable
 import com.bumptech.glide.Glide
@@ -146,8 +148,10 @@ class AdapterChatList(
 
             outgoingMessageStatus.isVisible = mine && !isCall && preview.kind != ChatListRules.Kind.COINS
             if (outgoingMessageStatus.isVisible) {
-                val read = chat.readStatus.equals("read", true)
-                outgoingMessageStatus.setImageResource(if (read) R.drawable.ic_cx_checks else R.drawable.ic_cx_check)
+                val status = ChatReceipts.lastStatus.value[user?.id?.toString()]
+                val read = chat.readStatus.equals("read", true) || status == MessageStatus.SEEN.name
+                val reached = read || status == MessageStatus.DELIVERED.name
+                outgoingMessageStatus.setImageResource(if (reached) R.drawable.ic_cx_checks else R.drawable.ic_cx_check)
                 ImageViewCompat.setImageTintList(outgoingMessageStatus, ColorStateList.valueOf(if (read) TICK_BLUE else GREY))
             }
 

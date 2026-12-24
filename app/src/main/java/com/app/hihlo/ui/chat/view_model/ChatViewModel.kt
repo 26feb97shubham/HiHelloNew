@@ -12,6 +12,9 @@ import com.app.hihlo.enum.MediaType
 import com.app.hihlo.model.block_user.request.BlockUserRequest
 import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.typingBubble
+import com.app.hihlo.network_call.SocketManager
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.model.chat_history.ChatHistoryResponse
 import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
@@ -41,6 +44,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -367,13 +373,15 @@ class ChatViewModel : ViewModel() {
             }
 
             val messageId = UUID.randomUUID().toString()
+            // The same in the message and in both Chats rows: the ticks compare them.
+            val time = ChatUtils.getTime()
             val hashMap = hashMapOf<String, Any>(
                 "sender" to sender,
                 "receiver" to receiver,
 //                if (messageType== MediaType.AUDIO.name) "url" to url else "message" to "message",
 //                if (messageType== MediaType.TEXT.name) "url" to "url" else "message" to message,
                 if (message.isEmpty()) "url" to url else "message" to message,
-                "time" to ChatUtils.getTime(),
+                "time" to time,
                 "statusSent" to MessageStatus.SENT.name,
                 "messageType" to messageType,
                 "messageId" to messageId,
@@ -404,7 +412,7 @@ class ChatViewModel : ViewModel() {
                     // all work for recent list
                     val setHashap = hashMapOf<String, Any>(
                         "friendId" to receiver,
-                        "time" to ChatUtils.getTime(),
+                        "time" to time,
                         "sender" to currentUid,
                         "message" to message,
                         "friendImage" to friendImage,
@@ -435,7 +443,7 @@ class ChatViewModel : ViewModel() {
                             chatDocRef
                                 .update(
                                     "message", message,
-                                    "time", ChatUtils.getTime(),
+                                    "time", time,
                                     "person", name.value ?: "",
                                     "friendImage", imageUrl.value ?: "",
                                     "name", name.value ?: "",
@@ -448,7 +456,7 @@ class ChatViewModel : ViewModel() {
                         } else {
                             val setHashmap = hashMapOf<String, Any>(
                                 "message" to message,
-                                "time" to ChatUtils.getTime(),
+                                "time" to time,
                                 "person" to name.value.toString(),
                                 "friendImage" to imageUrl.value.toString(),
                                 "name" to name.value.toString(),
@@ -514,6 +522,9 @@ class ChatViewModel : ViewModel() {
     }
 
     fun startMessagesListener(friendId: String, userId: String) {
+        this.friendId = friendId
+        this.userId = userId
+        watchTyping()
         // remove old listener if exists
         messagesListener?.remove()
 
@@ -530,14 +541,12 @@ class ChatViewModel : ViewModel() {
                 val messagesList = snapshot?.documents?.mapNotNull { document ->
                     document.toObject(Messages::class.java)?.apply {
                         date = ChatUtils.getDay(time ?: "", "yyyy-MM-dd HH:mm:ss")
-//                        if (sender != userId && statusSent != MessageStatus.SEEN.name) {
-                            changeSentStatus(this, friendId, userId)
-//                        }
                     }
                 } ?: emptyList()
                 firestoreMessages = messagesList
                 messagesList.forEach { live.remove(SocketText.serverId(it)) }
                 publishMessages()
+                markSeen()
             }
     }
     private var messagesListener: ListenerRegistration? = null
@@ -547,26 +556,44 @@ class ChatViewModel : ViewModel() {
         messagesListener = null
     }
 
-    private fun changeSentStatus(message: Messages?, friendId: String, userId: String) {
-        val hashMap = hashMapOf<String, Any>(
-            "sender" to message?.sender.toString(),
-            "receiver" to message?.receiver.toString(),
-            "message" to message?.message.toString(),
-            "time" to message?.time.toString(),
-            "statusSent" to MessageStatus.SEEN.name,
-        )
-        firestore.collection("Messages")
-            .document(friendId+"_"+userId)
-            .collection("chats")
-            .document(message?.messageId.toString())
-            .update(hashMap).addOnCompleteListener {
-                if (it.isSuccessful) {
-//                    Log.i("TAG", "getMessages: " + "Updated success")
-                } else {
-                    Log.i("TAG", "getMessages: " + "Update failed")
+    // ── Ticks and typing (ChatReceipts) ───────────────────────────────────────────────────────
+
+    private var friendId = ""
+    private var userId = ""
+    private var onScreen = false
+    private var typingJob: Job? = null
+    private var friendTyping = false
+    /** Their messages up to here are marked as seen. */
+    private var seenUpTo: String? = null
+
+    /** Only a chat that is on screen, and not a request I have not replied to, marks "seen". */
+    fun setChatOnScreen(friendId: String, visible: Boolean) {
+        onScreen = visible
+        ChatReceipts.onChatVisible(friendId, visible)
+        markSeen()
+    }
+
+    private fun markSeen() {
+        if (!onScreen) return
+        val theirs = firestoreMessages.filter { it.sender == friendId }
+        val newest = theirs.lastOrNull()?.let { "${theirs.size} ${it.messageId}" } ?: return
+        if (newest != seenUpTo) ChatReceipts.markSeen(userId, friendId) { seenUpTo = newest }
+    }
+
+    private fun watchTyping() {
+        if (typingJob != null) return
+        typingJob = viewModelScope.launch {
+            launch {
+                ChatReceipts.typing.map { friendId in it }.distinctUntilChanged().collect {
+                    friendTyping = it
+                    publishMessages()
                 }
             }
+            // Back online: what was seen meanwhile is reported now.
+            launch { SocketManager.connected.filter { it }.collect { markSeen() } }
+        }
     }
+
     // ── Text messages over the socket ─────────────────────────────────────────────────────────
     // The chat shows Firestore (the history) plus what is not there yet: messages that just came
     // over the socket and messages still being sent. A saved text has the same id in both.
@@ -586,7 +613,8 @@ class ChatViewModel : ViewModel() {
     private fun publishMessages() {
         val saved = (firestoreMessages + live.values)
             .sortedWith(compareBy({ it.time.orEmpty() }, { SocketText.serverId(it) ?: 0L }))
-        _messagesFlow.value = saved + sending.values
+        val messages = saved + sending.values
+        _messagesFlow.value = if (friendTyping) messages + typingBubble(friendId, messages.lastOrNull()?.date) else messages
     }
 
     /** Shows this person's socket messages for as long as the chat exists. */
@@ -597,6 +625,7 @@ class ChatViewModel : ViewModel() {
                 val mine = message.senderId.toString() == userId
                 val inThisChat = if (mine) message.conversationId == SocketChat.knownConversationId(friendId)
                     else message.senderId == friendId
+                if (inThisChat && !mine) ChatReceipts.hideTyping(friendId.toString())
                 if (inThisChat) showSaved(message, userId, friendId.toString(), quote = null)
             }
         }

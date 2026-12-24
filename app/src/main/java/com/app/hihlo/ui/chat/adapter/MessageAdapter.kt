@@ -29,6 +29,7 @@ import com.app.hihlo.databinding.ChatMediaRightBinding
 import com.app.hihlo.databinding.ChatitemleftBinding
 import com.app.hihlo.databinding.ChatitemrightBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.isTyping
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.ChatUtils.checkMessageStatus
 import com.app.hihlo.enum.MediaType
@@ -65,6 +66,7 @@ MessageAdapter(
     private val VIEW_TYPE_COIN = 7
     private val VIEW_TYPE_CALLING = 8
     private val VIEW_TYPE_STORY = 9
+    private val VIEW_TYPE_TYPING = 10
     private var previousActivePos=-1
 
 
@@ -121,6 +123,9 @@ MessageAdapter(
                 )
             }
             VIEW_TYPE_STORY -> StoryReplyViewHolder(buildStoryReplyView(parent))
+            VIEW_TYPE_TYPING -> BaseViewHolder(
+                LayoutInflater.from(parent.context).inflate(R.layout.chat_typing, parent, false)
+            )
             VIEW_TYPE_CALLING -> {
                 CallingViewHolder(
                     DataBindingUtil.inflate(
@@ -712,6 +717,7 @@ MessageAdapter(
        val currentUser = currentUserId.toString()
         Log.i("TAG", "getItemViewType: "+sender+"   "+currentUser)
 
+        if (listOfMessage[position].isTyping) return VIEW_TYPE_TYPING
         if (!listOfMessage[position].storyUrl.isNullOrBlank()) return VIEW_TYPE_STORY
         return if (sender == currentUser && (type==MediaType.TEXT.name||type==MediaType.REPLY.name)) {
            RIGHT_TEXT
@@ -734,6 +740,28 @@ MessageAdapter(
            0
        }
         return LEFT_TEXT
+    }
+
+    /**
+     * Shows [newList]. When only ticks or the typing bubble changed, just those rows are redrawn.
+     * True when messages were added or removed.
+     */
+    fun update(newList: List<Messages>): Boolean {
+        val old = listOfMessage
+        val oldCount = old.count { !it.isTyping }
+        val count = newList.count { !it.isTyping }
+        listOfMessage = newList.toMutableList()
+        if (oldCount != count || (0 until count).any { old[it].messageId != newList[it].messageId }) {
+            notifyDataSetChanged()
+            return true
+        }
+        // The payload redraws the row in place, without the fade.
+        for (i in 0 until count) if (old[i] != newList[i]) notifyItemChanged(i, "status")
+        val wasTyping = old.size > oldCount
+        val isTyping = newList.size > count
+        if (wasTyping && !isTyping) notifyItemRemoved(count)
+        if (!wasTyping && isTyping) notifyItemInserted(count)
+        return false
     }
 
     fun setList(newList: MutableList<Messages>) {

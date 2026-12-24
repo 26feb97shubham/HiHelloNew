@@ -153,9 +153,14 @@ object SocketManager {
         else -> first.toString()
     }
 
-    private fun loginToken(context: Context): String? {
-        if (Preferences.getStringPreference(context, IS_LOGIN) != LOGGED_IN) return null
-        return Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)
-            ?.payload?.authToken?.takeIf { it.isNotBlank() }
-    }
+    private fun login(context: Context) =
+        if (Preferences.getStringPreference(context, IS_LOGIN) != LOGGED_IN) null
+        else Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload
+
+    private fun loginToken(context: Context): String? =
+        login(context)?.authToken?.takeIf { it.isNotBlank() }
+
+    /** Id of the logged-in user, null when nobody is. */
+    fun loginId(context: Context): String? =
+        login(context)?.userId?.toString()?.takeIf { it.isNotBlank() && it != "0" }
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Typing" bubble, always the last row of the chat (Ajay screenshot 2026-12-24). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="@dimen/_3sdp">
+
+    <FrameLayout
+        android:id="@+id/innerLayout"
+        android:layout_width="@dimen/_42sdp"
+        android:layout_height="@dimen/_29sdp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:background="@drawable/bg_cx_bubble"
+        android:contentDescription="@string/chat_typing">
+
+        <com.app.hihlo.ui.chat.adapter.TypingDotsView
+            android:layout_width="@dimen/_22sdp"
+            android:layout_height="@dimen/_5sdp"
+            android:layout_gravity="center" />
+    </FrameLayout>
+</FrameLayout>

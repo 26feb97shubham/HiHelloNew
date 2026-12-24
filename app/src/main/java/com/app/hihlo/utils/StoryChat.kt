@@ -12,10 +12,6 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.android.gms.tasks.Task
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import java.util.UUID
 
 /**
@@ -188,16 +184,6 @@ object StoryChat {
                     "messageType" to messageType
                 )
             ).await()
-        }
-    }
-
-    /** Small Task.await (the project has no kotlinx-coroutines-play-services). */
-    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
-        addOnCompleteListener { t ->
-            val e = t.exception
-            if (e != null) cont.resumeWithException(e)
-            else if (t.isCanceled) cont.cancel()
-            else @Suppress("UNCHECKED_CAST") cont.resume(t.result as T)
         }
     }
 }

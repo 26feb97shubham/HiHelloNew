@@ -20,9 +20,9 @@ object ChatUtils {
             MessageStatus.SENT.name -> {
                 return R.drawable.ic_cx_tick_sent
             }
-//            MessageStatus.DELIVERED.name -> {
-//                return R.drawable.seen_icon
-//            }
+            MessageStatus.DELIVERED.name -> {
+                return R.drawable.ic_cx_tick_delivered
+            }
             MessageStatus.SEEN.name -> {
                 return R.drawable.ic_cx_tick_seen
             }

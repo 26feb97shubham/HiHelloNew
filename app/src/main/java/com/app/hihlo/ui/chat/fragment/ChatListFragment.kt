@@ -50,6 +50,7 @@ import com.app.hihlo.ui.calling.view_model.CallStateViewModel
 import com.app.hihlo.ui.chat.ChatArchive
 import com.app.hihlo.ui.chat.ChatListRules
 import com.app.hihlo.ui.chat.MutedChats
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SocketChat
 import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.ui.chat.adapter.AdapterChatList
@@ -274,6 +275,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { SocketChat.listChanged.collect { refreshPages() } }
+                launch { ChatReceipts.lastStatus.drop(1).collect { refreshPages() } }
                 launch { SocketChat.refresh() }
                 // Connected again: messages may have come in the meantime.
                 launch { SocketManager.connected.drop(1).filter { it }.collect { SocketChat.refresh() } }

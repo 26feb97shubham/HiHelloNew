@@ -55,6 +55,8 @@ import com.app.hihlo.base.BaseFragment
 import com.app.hihlo.databinding.FragmentChatBinding
 import com.app.hihlo.databinding.PopupChatMoreOptionsBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.isTyping
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.chat.SocketChat
@@ -256,6 +258,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                         onNonEmptyChatBox()
                     }
                 }
+                // Nobody sees me typing on a request before I reply, or while I add a quick message.
+                val typing = !it.isNullOrBlank() && chatEdittext.hasFocus() && !preLayout.isVisible && !requestMode
+                ChatReceipts.setTyping(otherUserId.toString(), typing)
             }
         }
     }
@@ -286,6 +291,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         super.onResume()
         UserPreference.isChatFragmentOpen="1"
         if (!requestMode) SocketChat.onChatOpened(otherUserId)
+        viewModel.setChatOnScreen(otherUserId.toString(), visible = !requestMode)
         (activity as? HomeActivity)?.applyBottomBarPadding = false
     }
 
@@ -297,6 +303,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         super.onPause()
         UserPreference.isChatFragmentOpen="0"
         SocketChat.onChatClosed()
+        viewModel.setChatOnScreen(otherUserId.toString(), visible = false)
+        ChatReceipts.setTyping(otherUserId.toString(), typing = false)
         (activity as? HomeActivity)?.applyBottomBarPadding = true
         // Restore default for other screens
         requireActivity().window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
@@ -609,6 +617,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         arguments?.putString("from", "inbox")
         RTVariable.IS_CHAT_LOADED = false
         MutedChats.unmuteChat(requireContext(), myId.toIntOrNull(), chatId)
+        if (isResumed) viewModel.setChatOnScreen(otherUserId.toString(), visible = true)
         applyRequestMode()
         SocketChat.onChatOpened(otherUserId)
         viewModel.hitReadMessagesApi(authHeader(), otherUserId.toString(), null)
@@ -1156,11 +1165,16 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         sv.scrollTo(0, bottom)
     }
 
+    private fun isChatAtBottom(): Boolean {
+        val sv = _binding?.scrollView ?: return true
+        return !sv.canScrollVertically(1)
+    }
+
     private fun addMessageInRecyclerView(list: MutableList<Messages>) {
         if (list.isNotEmpty()){
             Log.i("TAG", "addMessageInRecyclerView: "+list)
-            adapter.setList(list.toMutableList())
-            adapter.notifyDataSetChanged()
+            val wasAtBottom = isChatAtBottom()
+            val newMessages = adapter.update(list)
             if (!openedAtBottom) {
                 // Ajay 2026-12-16 (no fluctuation): the chat used to draw the oldest messages
                 // first and slide down to the newest half a second later. On open it now sits
@@ -1176,6 +1190,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                         sv.alpha = 1f
                     }
                 }
+            } else if (!newMessages) {
+                // Ticks or the typing bubble: stay where the person is reading.
+                if (wasAtBottom) binding.scrollView.doOnPreDraw { scrollChatToBottomNow() }
             } else {
                 lifecycleScope.launch {
                     delay(500)
@@ -1754,6 +1771,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 if (position == RecyclerView.NO_POSITION) return 0
 
                 val message = adapter.listOfMessage[position]
+                if (message.isTyping) return 0
 
                 return if (message.sender == myId) {
                     // 👉 outgoing → allow LEFT swipe only

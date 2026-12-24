@@ -37,3 +37,10 @@ data class Messages(
     val id: String get() = "$sender-$receiver-$message-$time"
 }
 
+private const val TYPING = "TYPING"
+
+/** The "typing" bubble: a last row that is only on this phone. */
+val Messages.isTyping: Boolean get() = messageType == TYPING
+
+fun typingBubble(friendId: String, date: String?) =
+    Messages(sender = friendId, date = date, messageType = TYPING, messageId = TYPING)

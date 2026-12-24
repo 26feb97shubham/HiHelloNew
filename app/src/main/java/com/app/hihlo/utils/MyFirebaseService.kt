@@ -27,6 +27,7 @@ import com.app.hihlo.preferences.UserPreference.OTHER_USER_ID
 import com.app.hihlo.preferences.UserPreference.USER_NAME
 import com.app.hihlo.preferences.UserPreference.U_ID
 import com.app.hihlo.ui.calling.activity.OldIncomingCallActivity
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -36,6 +37,7 @@ import com.app.hihlo.utils.CommonUtils.launchActivityWithBundle
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.google.gson.Gson
+import kotlinx.coroutines.runBlocking
 import java.util.Random
 
 class MyFirebaseService : FirebaseMessagingService() {
@@ -115,6 +117,8 @@ class MyFirebaseService : FirebaseMessagingService() {
                 showNotificationNormal(title, message, data)
             }
         }
+        // The sender gets the second tick, also when this phone's app is closed.
+        if (notificationType == "message") runBlocking { ChatReceipts.onMessagePush(applicationContext) }
     }
     private fun callEnd() {
         val callEnd = Intent("callEnd")

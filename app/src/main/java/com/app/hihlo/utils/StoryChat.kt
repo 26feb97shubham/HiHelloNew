@@ -102,7 +102,8 @@ object StoryChat {
         }
     }
 
-    private suspend fun writeFirestore(
+    /** Writes one message to both people's Firestore copies and both recentChats rows. */
+    suspend fun writeFirestore(
         sender: String,
         receiver: String,
         friendName: String,
@@ -111,11 +112,12 @@ object StoryChat {
         myImage: String,
         messageType: String,
         message: String,
-        story: StoryRef?
+        story: StoryRef? = null,
+        messageId: String = UUID.randomUUID().toString(),
+        time: String = ChatUtils.getTime(),
+        repliedMessage: String = STORY_LABEL
     ) {
         val db = FirebaseFirestore.getInstance()
-        val messageId = UUID.randomUUID().toString()
-        val time = ChatUtils.getTime()
         val msg = hashMapOf<String, Any>(
             "sender" to sender,
             "receiver" to receiver,
@@ -125,7 +127,7 @@ object StoryChat {
             "messageType" to messageType,
             "messageId" to messageId
         )
-        if (messageType == MediaType.REPLY.name) msg["repliedMessage"] = STORY_LABEL
+        if (messageType == MediaType.REPLY.name) msg["repliedMessage"] = repliedMessage
         // Lets the chat draw it like Instagram: story thumbnail + "reacted to / replied to".
         if (story != null && story.url.isNotBlank()) {
             msg["storyUrl"] = story.url
@@ -151,7 +153,7 @@ object StoryChat {
             "archived" to "0",
             "messageType" to messageType
         )
-        if (messageType == MediaType.REPLY.name) mine["repliedMessage"] = STORY_LABEL
+        if (messageType == MediaType.REPLY.name) mine["repliedMessage"] = repliedMessage
         db.collection("recentChats").document(sender).collection("chats").document(receiver).set(mine).await()
 
         // Their chat list row for me.

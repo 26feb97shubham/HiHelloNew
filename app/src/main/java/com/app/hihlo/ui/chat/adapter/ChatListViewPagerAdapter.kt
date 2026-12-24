@@ -27,6 +27,8 @@ class ChatListViewPagerAdapter(
      * Archive is kept on this phone only until the backend has an archive API (see ChatArchive).
      */
     private val onSwipeArchive: (chat: RecentChat, archive: Boolean) -> Unit,
+    /** Scrolled to less than one screen from the end: time for the next page. */
+    private val onNearEnd: () -> Unit,
 ) : RecyclerView.Adapter<ChatListViewPagerAdapter.PageViewHolder>() {
 
     companion object {
@@ -176,7 +178,9 @@ class ChatListViewPagerAdapter(
             binding.nestedScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
                 if (holder.isRestoring) return@setOnScrollChangeListener
                 val child = binding.nestedScrollView.getChildAt(0) ?: return@setOnScrollChangeListener
-                if (child.height - binding.nestedScrollView.height <= 0) return@setOnScrollChangeListener
+                val scrollable = child.height - binding.nestedScrollView.height
+                if (scrollable <= 0) return@setOnScrollChangeListener
+                if (scrollable - scrollY < binding.nestedScrollView.height) onNearEnd()
                 UserDataManager.saveChatScrollPosition(binding.root.context, SCROLL_KEYS[page], scrollY)
             }
         }

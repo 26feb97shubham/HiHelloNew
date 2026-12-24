@@ -54,6 +54,8 @@ import com.app.hihlo.base.BaseFragment
 import com.app.hihlo.databinding.FragmentChatBinding
 import com.app.hihlo.databinding.PopupChatMoreOptionsBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.ui.chat.SocketChat
+import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.ui.chat.view_model.ChatViewModel
 import com.app.hihlo.ui.chat.adapter.MessageAdapter
 
@@ -182,6 +184,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var elapsedTimeSeconds: Int = 0
     var isReplySelected = false
     var repliedMessageText = ""
+    /** Server id of the message being answered; null for messages the server does not have. */
+    private var replyToMessageId: Long? = null
 
     private var selectedMediaType: String = "I"
 
@@ -276,6 +280,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     override fun onResume() {
         super.onResume()
         UserPreference.isChatFragmentOpen="1"
+        if (!requestMode) SocketChat.onChatOpened(otherUserId)
         (activity as? HomeActivity)?.applyBottomBarPadding = false
     }
 
@@ -286,6 +291,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     override fun onPause() {
         super.onPause()
         UserPreference.isChatFragmentOpen="0"
+        SocketChat.onChatClosed()
         (activity as? HomeActivity)?.applyBottomBarPadding = true
         // Restore default for other screens
         requireActivity().window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
@@ -629,6 +635,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         arguments?.putString("from", "inbox")
         RTVariable.IS_CHAT_LOADED = false
         applyRequestMode()
+        SocketChat.onChatOpened(otherUserId)
         viewModel.hitReadMessagesApi(authHeader(), otherUserId.toString(), null)
         Toast.makeText(requireContext(), "Request accepted", Toast.LENGTH_SHORT).show()
     }
@@ -697,6 +704,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
         Log.i("TAG", "setObserver: "+otherUserId.toString()+"  "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId)
+        viewModel.startSocketMessages(otherUserId, myId)
+        viewModel.getUnsentTextLiveData().observe(viewLifecycleOwner, ::restoreUnsentText)
         viewModel.startMessagesListener(otherUserId.toString(), Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString())
         lifecycleScope.launch {
             delay(500)
@@ -1215,6 +1224,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             binding.apply {
                 isReplySelected = false
                 repliedMessageText=""
+                replyToMessageId = null
                 replyLayout.isVisible=false
                 addPredefinedChat.isVisible=false
                 openGallery.isVisible=true
@@ -1527,30 +1537,81 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         Log.d("ChatFragment", "url: $url")
         Log.d("ChatFragment", "duration: $duration")
         Log.d("ChatFragment", "repliedMessage: $repliedMessage")
+        val isText = messageType == MediaType.TEXT.name || messageType == MediaType.REPLY.name
+        if (isText && message.isBlank()) return
         if (viewModel.paid.value=="0"){
             if ((totalAvailableCoins ?: 0) < MIN_COINS_TO_INITIATE_CHAT){
                 Toast.makeText(requireContext(), "You need atleast $MIN_COINS_TO_INITIATE_CHAT coins to initiate a chat", Toast.LENGTH_SHORT).show()
                 findNavController().navigate(R.id.chatAdDetailFragment)
             }else{
 //                Toast.makeText(requireContext(), "Coins are deducted", Toast.LENGTH_SHORT).show()
-                hitCoinDeductApi()
-                viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
-                hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
+                if (isText) {
+                    sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = true)
+                } else {
+                    hitCoinDeductApi()
+                    viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
+                    hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
+                }
                 binding.chatEdittext.setText("")
             }
         }else{
             if (from=="request"&&isRequestMessageSent==false){
                 viewModel.hitHandleMessageRequestDataApi("Bearer "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: "", chatId= chatId, action = "accept")
             }
-            viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
-            hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
+            if (isText) {
+                sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = false)
+            } else {
+                viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
+                hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
+            }
             binding.chatEdittext.setText("")
         }
         if (isReplySelected){
             isReplySelected=false
             repliedMessageText=""
+            replyToMessageId = null
             binding.replyLayout.isVisible=false
         }
+    }
+
+    private fun sendTextOverSocket(
+        receiver: String,
+        friendName: String,
+        friendImage: String,
+        messageType: String,
+        message: String,
+        repliedMessage: String?,
+        deductCoin: Boolean,
+    ) {
+        val me = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload
+        val isReply = messageType == MediaType.REPLY.name
+        viewModel.sendText(
+            token = authHeader(),
+            userId = myId,
+            userName = me?.name ?: me?.fullName.orEmpty(),
+            userImage = me?.profileImage.orEmpty(),
+            friendId = receiver,
+            friendName = friendName,
+            friendImage = friendImage,
+            text = message.trim(),
+            quote = if (isReply) repliedMessage.orEmpty() else null,
+            replyToMessageId = if (isReply) replyToMessageId else null,
+            deductCoin = deductCoin
+        )
+    }
+
+    /** Not sent: the text (and the reply it was) comes back, unless something new is typed. */
+    private fun restoreUnsentText(unsent: ChatViewModel.UnsentText) {
+        if (!binding.chatEdittext.text.isNullOrEmpty() || binding.preLayout.isVisible || isReplySelected) return
+        if (unsent.quote != null) {
+            isReplySelected = true
+            repliedMessageText = unsent.quote
+            replyToMessageId = unsent.replyToMessageId
+            binding.replyUserMessage.text = unsent.quote
+            binding.replyLayout.isVisible = true
+        }
+        binding.chatEdittext.setText(unsent.text)
+        binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
     }
 
     private fun hitCoinDeductApi() {
@@ -1656,6 +1717,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             override fun onMessageSwiped(message: Messages) {
                 resetChatEditTextConstraints()
                 isReplySelected = true
+                replyToMessageId = SocketText.serverId(message)
                 binding.replyLayout.isVisible = true
                 binding.preLayout.isVisible = false
                 binding.replyUserMessage.text = if (message.messageType== MediaType.COIN.name ) message.message+" Coins" else if (message.message?.isEmpty()==true) message.messageType.toString() else message.message.toString()
@@ -1804,6 +1866,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 onOption1Click = {
                     resetChatEditTextConstraints()
                     isReplySelected = true
+                    replyToMessageId = SocketText.serverId(message)
                     repliedMessageText = if (message.messageType== MediaType.COIN.name ) message.message.toString() else if (message.message?.isEmpty()==true) message.messageType.toString() else message.message.toString()
                     binding.replyLayout.isVisible = true
                     binding.preLayout.isVisible = false
@@ -1839,6 +1902,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 onOption1Click = {
                     resetChatEditTextConstraints()
                     isReplySelected = true
+                    replyToMessageId = SocketText.serverId(message)
                     repliedMessageText = message.message.toString()
                     binding.replyLayout.isVisible = true
                     binding.preLayout.isVisible = false

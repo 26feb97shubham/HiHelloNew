@@ -30,12 +30,22 @@ data class Messages(
     val giftName: String? = "",
     val giftQuantity: String? = "",
     val giftId: String? = "",
+    /** Server time of the last edit; empty when the text was never edited. */
+    val editedAt: String? = "",
+    /** "1" when the text was forwarded from another chat. */
+    val forwarded: String? = "",
 //    var reaction:  Map<String, Reaction> = mapOf(),
     var statusSent: String = MessageStatus.SENT.name
 ): Parcelable {
 
     val id: String get() = "$sender-$receiver-$message-$time"
 }
+
+const val FORWARDED = "1"
+
+// Not inside the class: Firestore would take them for fields of the message.
+val Messages.isEdited: Boolean get() = !editedAt.isNullOrEmpty()
+val Messages.isForwarded: Boolean get() = forwarded == FORWARDED
 
 private const val TYPING = "TYPING"
 

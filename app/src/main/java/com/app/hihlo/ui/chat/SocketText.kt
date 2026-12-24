@@ -1,8 +1,10 @@
 package com.app.hihlo.ui.chat
 
 import com.app.hihlo.enum.MediaType
+import com.app.hihlo.model.chat.FORWARDED
 import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.isEdited
 import com.app.hihlo.model.chat_conversation.SocketMessage
 import com.app.hihlo.utils.ChatUtils
 import java.text.SimpleDateFormat
@@ -26,8 +28,23 @@ object SocketText {
             time = phoneTime(message.createdAt),
             quote = quote,
             status = MessageStatus.SENT
+        ).copy(
+            editedAt = if (message.isEdited == 1) editTime(message) else "",
+            forwarded = if (message.forwardedFromMessageId != null) FORWARDED else ""
         )
     }
+
+    fun editTime(message: SocketMessage): String =
+        message.updatedAt?.takeIf { it.isNotBlank() } ?: message.createdAt.orEmpty().ifBlank { "0" }
+
+    /** [message] with the text of [edit], unless it already has this or a later one. */
+    fun withEdit(message: Messages, edit: SocketMessage): Messages {
+        val editedAt = editTime(edit)
+        if (message.isEdited && millis(message.editedAt) >= millis(editedAt)) return message
+        return message.copy(message = edit.message.orEmpty(), editedAt = editedAt)
+    }
+
+    private fun millis(time: String?) = ChatListRules.parse(time)?.time ?: 0
 
     fun sending(id: String, userId: String, friendId: String, text: String, quote: String?) =
         create(id, userId, friendId, text, ChatUtils.getTime(), quote, MessageStatus.NOT_SENT)

@@ -121,6 +121,7 @@ import com.app.hihlo.preferences.UserPreference.CALLER_USER_IMAGE
 import com.app.hihlo.ui.chat.adapter.AdapterPredefinedChat
 import com.app.hihlo.preferences.UserPreference.CITY_COUNTRY
 import com.app.hihlo.preferences.UserPreference.USER_NAME
+import com.app.hihlo.ui.chat.bottom_sheet.ForwardMessageSheet
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
@@ -250,14 +251,15 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.apply {
             chatEdittext.doAfterTextChanged {
                 if (!binding.preLayout.isVisible){
-                    if (chatEdittext.text?.isEmpty() == true){
+                    // While editing, the box keeps its Send button also when it is empty.
+                    if (chatEdittext.text?.isEmpty() == true && editing == null){
                         onEmptyChatBox()
                     }else{
                         onNonEmptyChatBox()
                     }
                 }
                 // Nobody sees me typing on a request before I reply, or while I add a quick message.
-                val typing = !it.isNullOrBlank() && chatEdittext.hasFocus() && !preLayout.isVisible && !requestMode
+                val typing = !it.isNullOrBlank() && chatEdittext.hasFocus() && !preLayout.isVisible && !requestMode && editing == null
                 ChatReceipts.setTyping(otherUserId.toString(), typing)
             }
         }
@@ -689,6 +691,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         Log.i("TAG", "setObserver: "+otherUserId.toString()+"  "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId)
         viewModel.startSocketMessages(otherUserId, myId)
         viewModel.getUnsentTextLiveData().observe(viewLifecycleOwner, ::restoreUnsentText)
+        viewModel.getFailedEditLiveData().observe(viewLifecycleOwner, ::restoreFailedEdit)
         viewModel.startMessagesListener(otherUserId.toString(), Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString())
         lifecycleScope.launch {
             delay(500)
@@ -1185,6 +1188,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
         binding.closeReply.setOnClickListener {
+            if (editing != null) {
+                stopEditing()
+                return@setOnClickListener
+            }
             binding.apply {
                 isReplySelected = false
                 repliedMessageText=""
@@ -1210,6 +1217,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             showRequestPanel(true)
         }
         binding.openPredefinedChatScreen.setOnClickListener {
+            stopEditing()
             isEditPredefinedChatSelected=false
             setChatEditTextConstraints()
             binding.apply {
@@ -1288,6 +1296,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             bottomSheetFragment.show(requireActivity().supportFragmentManager, "")
         }
         binding.sendButton.setOnClickListener {
+            editing?.let {
+                saveEdit(it)
+                return@setOnClickListener
+            }
             Log.i("TAG", "onClick: "+binding.chatEdittext.text.toString())
             sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
                 otherUserId.toString(),
@@ -1509,7 +1521,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
             hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
         }
-        binding.chatEdittext.setText("")
+        if (editing == null) binding.chatEdittext.setText("")
         if (isReplySelected){
             isReplySelected=false
             repliedMessageText=""
@@ -1553,6 +1565,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     /** Not sent: the text (and the reply it was) comes back, unless something new is typed. */
     private fun restoreUnsentText(unsent: ChatViewModel.UnsentText) {
+        if (editing != null) {
+            if (draftBeforeEdit.isEmpty()) draftBeforeEdit = unsent.text
+            return
+        }
         if (!binding.chatEdittext.text.isNullOrEmpty() || binding.preLayout.isVisible || isReplySelected) return
         if (unsent.quote != null) {
             isReplySelected = true
@@ -1662,6 +1678,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private fun initRecyclerView() {
         val swipeListener = object : MessageAdapter.OnMessageSwipeListener {
             override fun onMessageSwiped(message: Messages) {
+                stopEditing()
                 resetChatEditTextConstraints()
                 isReplySelected = true
                 replyToMessageId = SocketText.serverId(message)
@@ -1827,9 +1844,11 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private fun onLongTap(message: Messages, view: View, isMyMessage: Boolean){
         val mine = myId == message.sender
         val isText = message.messageType == MediaType.TEXT.name || message.messageType == MediaType.REPLY.name
-        class Option(val text: String, val icon: Int, val onClick: () -> Unit)
+        // Only texts that the server has can be edited or forwarded.
+        val serverId = SocketText.serverId(message).takeIf { isText }
 
-        val reply = Option("Reply", R.drawable.reply) {
+        val reply = ReusablePopup.Option("Reply", R.drawable.reply) {
+            stopEditing()
             resetChatEditTextConstraints()
             isReplySelected = true
             replyToMessageId = SocketText.serverId(message)
@@ -1840,14 +1859,19 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             binding.replyUserName.text = if (mine) "You" else otherUserDetails?.name
             CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
         }
-        // The popup has room for four; it also closes with a tap outside.
         val options = listOfNotNull(
             reply,
-            if (isText) Option("Copy", R.drawable.copy) { setClipboard(message.message.toString()) } else null,
-            Option("<font color='#FF0000'>Delete for me</font>", R.drawable.ic_nf_trash_red) { viewModel.deleteMessage(message, everyone = false) },
-            if (mine) Option("<font color='#FF0000'>Unsend</font>", R.drawable.unsend) { viewModel.deleteMessage(message, everyone = true) } else null,
-            Option("Cancel", R.drawable.cancel) {}
-        ).take(4)
+            if (isText) ReusablePopup.Option("Copy", R.drawable.copy) { setClipboard(message.message.toString()) } else null,
+            if (mine && serverId != null) ReusablePopup.Option("Edit", R.drawable.edit_chat) {
+                startEditing(message, message.message.orEmpty())
+            } else null,
+            serverId?.let {
+                ReusablePopup.Option("Forward", R.drawable.ic_chat_forward) { ForwardMessageSheet.show(childFragmentManager, it) }
+            },
+            ReusablePopup.Option("<font color='#FF0000'>Delete for me</font>", R.drawable.ic_nf_trash_red) { viewModel.deleteMessage(message, everyone = false) },
+            if (mine) ReusablePopup.Option("<font color='#FF0000'>Unsend</font>", R.drawable.unsend) { viewModel.deleteMessage(message, everyone = true) }
+            else ReusablePopup.Option("Cancel", R.drawable.cancel) {}
+        )
         ReusablePopup(
             context = requireContext(),
             anchorView = view,
@@ -1859,13 +1883,70 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             option2Text = options[1].text,
             option3Text = options[2].text,
             option4Text = options.getOrNull(3)?.text,
-            option1ImageRes = options[0].icon,
-            option2ImageRes = options[1].icon,
-            option3ImageRes = options[2].icon,
-            option4ImageRes = options.getOrNull(3)?.icon,
-            alignEnd = mine
+            option1ImageRes = options[0].imageRes,
+            option2ImageRes = options[1].imageRes,
+            option3ImageRes = options[2].imageRes,
+            option4ImageRes = options.getOrNull(3)?.imageRes,
+            alignEnd = mine,
+            moreOptions = options.drop(4)
         ).show()
     }
+
+    // ── Editing a sent text ───────────────────────────────────────────────────────────────────
+
+    /** My message whose new text is in the message box. */
+    private var editing: Messages? = null
+    /** What was in the message box before; it comes back after the edit. */
+    private var draftBeforeEdit = ""
+
+    private fun startEditing(message: Messages, text: String) {
+        if (binding.preLayout.isVisible) closePredefined()
+        if (editing == null) draftBeforeEdit = binding.chatEdittext.text.toString()
+        isReplySelected = false
+        repliedMessageText = ""
+        replyToMessageId = null
+        editing = message
+        showEditBar(message)
+        binding.chatEdittext.setText(text)
+        binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
+        CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
+    }
+
+    private fun showEditBar(message: Messages) {
+        resetChatEditTextConstraints()
+        binding.replyUserName.text = "Edit message"
+        binding.replyUserMessage.text = message.message
+        binding.replyLayout.isVisible = true
+    }
+
+    /** Back from another screen: the message box has its text again, so the bar belongs there too. */
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        editing?.let(::showEditBar)
+    }
+
+    private fun stopEditing() {
+        if (editing == null) return
+        editing = null
+        binding.replyLayout.isVisible = false
+        binding.chatEdittext.setText(draftBeforeEdit)
+        binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
+        draftBeforeEdit = ""
+    }
+
+    private fun saveEdit(message: Messages) {
+        val text = binding.chatEdittext.text.toString().trim()
+        if (text.isEmpty()) return
+        stopEditing()
+        if (text != message.message?.trim()) viewModel.editMessage(message, text)
+    }
+
+    /** Not saved: the new text comes back, unless something else is being written. */
+    private fun restoreFailedEdit(failed: ChatViewModel.FailedEdit) {
+        if (!binding.chatEdittext.text.isNullOrEmpty() || binding.preLayout.isVisible || isReplySelected || editing != null) return
+        startEditing(failed.message, failed.text)
+    }
+
     private fun setClipboard(text: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.HONEYCOMB) {
             val clipboard =

@@ -10,7 +10,9 @@ import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.PopupWindow
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.app.hihlo.R
 import com.app.hihlo.databinding.LayoutPopupMenuBinding
@@ -36,8 +38,12 @@ class ReusablePopup(
     private val profileName: String? = null,
     private val profileImage: String? = null,
     private val profileHandle: String? = null,
-    private val onDismiss: (() -> Unit)? = null
+    private val onDismiss: (() -> Unit)? = null,
+    /** Rows after option 4. */
+    private val moreOptions: List<Option> = emptyList()
 ) {
+    class Option(val text: String, val imageRes: Int, val onClick: () -> Unit)
+
     private var popupWindow: PopupWindow? = null
 
     fun show() {
@@ -123,6 +129,17 @@ class ReusablePopup(
             binding.tvOption4.setOnClickListener(click4)
         } else {
             binding.llOption4.visibility = View.GONE
+        }
+
+        moreOptions.forEach { option ->
+            val row = LayoutInflater.from(context).inflate(R.layout.item_popup_menu_option, binding.popupRoot, false)
+            row.findViewById<TextView>(R.id.tvOption).text = Html.fromHtml(option.text, Html.FROM_HTML_MODE_LEGACY)
+            row.findViewById<ImageView>(R.id.ivOption).setImageResource(option.imageRes)
+            row.setOnClickListener {
+                option.onClick()
+                popupWindow?.dismiss()
+            }
+            binding.popupRoot.addView(row)
         }
 
         val originalBackground = anchorView.background

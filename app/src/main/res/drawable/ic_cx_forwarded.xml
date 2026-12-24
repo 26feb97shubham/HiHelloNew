@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small arrow before "Forwarded" in a chat bubble. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/_9sdp"
+    android:height="@dimen/_9sdp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#B8B2B7"
+        android:pathData="M14,9V5l7,7l-7,7v-4.1c-5,0 -8.5,1.6 -11,5.1c1,-5 4,-10 11,-11z" />
+</vector>

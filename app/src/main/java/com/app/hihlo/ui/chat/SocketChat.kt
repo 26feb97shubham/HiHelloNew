@@ -46,6 +46,8 @@ object SocketChat {
     private const val ANSWER_TIMEOUT_MS = 15_000L
 
     private const val DELETE_FAILED = "Message not deleted. Check your connection."
+    private const val EDIT_FAILED = "Message not edited. Check your connection."
+    private const val FORWARD_FAILED = "Message not forwarded. Check your connection."
 
     /** [message] can be shown to the user. */
     class SendException(override val message: String) : Exception(message)
@@ -87,6 +89,10 @@ object SocketChat {
     private val _deleted = MutableSharedFlow<Long>(extraBufferCapacity = 64)
     /** Ids of messages that were deleted, for me or for everyone. */
     val deleted: SharedFlow<Long> = _deleted.asSharedFlow()
+
+    private val _edited = MutableSharedFlow<SocketMessage>(extraBufferCapacity = 64)
+    /** Messages whose text was changed, by me or by someone else. */
+    val edited: SharedFlow<SocketMessage> = _edited.asSharedFlow()
 
     private val _readChanged = signal()
     /** Someone read my messages: [readUpTo] has changed. */
@@ -261,7 +267,15 @@ object SocketChat {
 
     private val sendLock = Mutex()
     private var outgoing: Outgoing? = null
-    private var deleting: Pair<Long, CompletableDeferred<Unit>>? = null
+
+    /** A delete, edit or forward of [messageId] that waits for the event [answeredBy]. */
+    private class Action(val answeredBy: String, val messageId: Long, val failedText: String) {
+        var conversationId = 0L
+        val answer = CompletableDeferred<SocketMessage?>()
+    }
+
+    private var action: Action? = null
+
     /** An earlier send got no answer in time, so an old message_sent may still come. */
     private var lateAnswerPossible = false
 
@@ -304,29 +318,56 @@ object SocketChat {
     }
 
     /**
-     * Deletes one message, for me or (only my own message) for everyone. Takes its turn with the
-     * sends, because message_error does not say what it answers.
+     * Deletes one message, for me or (only my own message) for everyone.
      *
      * @throws SendException when it was not deleted.
      */
-    suspend fun deleteMessage(participantId: Int, messageId: Long, everyone: Boolean) = sendLock.withLock {
+    suspend fun deleteMessage(participantId: Int, messageId: Long, everyone: Boolean) {
+        perform("delete_message", Action("message_deleted", messageId, DELETE_FAILED), participantId) { conversationId ->
+            put("conversation_id", conversationId)
+            put("delete_type", if (everyone) "EVERYONE" else "ME")
+        }
+    }
+
+    /**
+     * Changes the text of my own message and returns it as the server saved it.
+     *
+     * @throws SendException when it was not changed.
+     */
+    suspend fun editMessage(participantId: Int, messageId: Long, text: String): SocketMessage =
+        perform("edit_message", Action("message_edited", messageId, EDIT_FAILED), participantId) { conversationId ->
+            put("conversation_id", conversationId)
+            put("message", text)
+        } ?: throw SendException(EDIT_FAILED)
+
+    /**
+     * Copies a text message into the chat with [toParticipantId] and returns the new message.
+     *
+     * @throws SendException when it was not forwarded.
+     */
+    suspend fun forwardMessage(messageId: Long, toParticipantId: Int): SocketMessage =
+        perform("forward_message", Action("message_forwarded", messageId, FORWARD_FAILED), toParticipantId) { conversationId ->
+            put("target_conversation_id", conversationId)
+        } ?: throw SendException(FORWARD_FAILED)
+
+    /** Takes its turn with the sends, because message_error does not say what it answers. */
+    private suspend fun perform(
+        event: String, current: Action, participantId: Int, fields: JSONObject.(conversationId: Long) -> Unit
+    ): SocketMessage? = sendLock.withLock {
         val conversationId = try {
             conversationId(participantId)
         } catch (e: SendException) {
-            throw SendException(DELETE_FAILED)
+            throw SendException(current.failedText)
         }
-        if (!SocketManager.awaitConnected(CONNECT_TIMEOUT_MS)) throw SendException(DELETE_FAILED)
-        val answer = CompletableDeferred<Unit>()
-        deleting = messageId to answer
+        if (!SocketManager.awaitConnected(CONNECT_TIMEOUT_MS)) throw SendException(current.failedText)
+        current.conversationId = conversationId
+        action = current
         try {
-            SocketManager.emit("delete_message", JSONObject().apply {
-                put("conversation_id", conversationId)
-                put("message_id", messageId)
-                put("delete_type", if (everyone) "EVERYONE" else "ME")
-            })
-            withTimeoutOrNull(ANSWER_TIMEOUT_MS) { answer.await() } ?: throw SendException(DELETE_FAILED)
+            SocketManager.emit(event, JSONObject().put("message_id", current.messageId).apply { fields(conversationId) })
+            withTimeoutOrNull(ANSWER_TIMEOUT_MS) { current.answer.join() } ?: throw SendException(current.failedText)
+            current.answer.await()
         } finally {
-            deleting = null
+            action = null
         }
     }
 
@@ -334,7 +375,7 @@ object SocketChat {
         if (!response.optBoolean("success", true)) return onMessageError(response)
         val messageId = response.optJSONObject("data")?.optLong("message_id") ?: 0
         if (messageId == 0L || !useCurrentAccount()) return
-        deleting?.let { (id, answer) -> if (id == messageId) answer.complete(Unit) }
+        action?.takeIf { it.answeredBy == "message_deleted" && it.messageId == messageId }?.answer?.complete(null)
         _deleted.tryEmit(messageId)
         // It was the last message of its chat: the list shows the one before it.
         val (participantId, conversation) = conversations.entries
@@ -343,6 +384,31 @@ object SocketChat {
         conversations.remove(participantId)
         _listChanged.tryEmit(Unit)
         scope.launch { refresh() }
+    }
+
+    fun onMessageEdited(response: JSONObject) {
+        if (!response.optBoolean("success", true)) return onMessageError(response)
+        val message = parse(response) ?: return
+        if (!useCurrentAccount()) return
+        action?.takeIf { it.answeredBy == "message_edited" && it.messageId == message.id }?.answer?.complete(message)
+        _edited.tryEmit(message)
+        // It is the last message of its chat: the list shows the new text.
+        val (participantId, conversation) = conversations.entries
+            .firstOrNull { it.value.lastMessageId == message.id } ?: return
+        rememberOldText(participantId, message.id, conversation.lastMessage)
+        conversations[participantId] = conversation.copy(lastMessage = message.message)
+        _listChanged.tryEmit(Unit)
+    }
+
+    /** I forwarded a message: [response] has the new one, in the chat it was forwarded to. */
+    fun onMessageForwarded(response: JSONObject) {
+        if (!response.optBoolean("success", true)) return onMessageError(response)
+        val message = parse(response) ?: return
+        if (!useCurrentAccount()) return
+        record(message)
+        action?.takeIf { it.answeredBy == "message_forwarded" && it.conversationId == message.conversationId }
+            ?.answer?.complete(message)
+        _messages.tryEmit(message)
     }
 
     fun onMessageSent(response: JSONObject) {
@@ -372,7 +438,7 @@ object SocketChat {
         Log.e(TAG, "message_error: $response")
         val text = response.optString("message")
         outgoing?.answer?.completeExceptionally(SendException(text.ifBlank { "Message not sent." }))
-        deleting?.second?.completeExceptionally(SendException(text.ifBlank { DELETE_FAILED }))
+        action?.let { it.answer.completeExceptionally(SendException(text.ifBlank { it.failedText })) }
     }
 
     private fun parse(response: JSONObject): SocketMessage? = try {
@@ -515,16 +581,27 @@ object SocketChat {
         return !text.isNullOrEmpty() && text == prefs()?.getString("deleted_text_$participantId", null)
     }
 
+    /** recent-chats keeps the text from before an edit. Of several edits, the first one's old text. */
+    private fun rememberOldText(participantId: Int, messageId: Long, text: String?) {
+        val key = "edited_text_$participantId"
+        if (prefs()?.getString(key, null)?.startsWith("$messageId ") == true) return
+        prefs()?.edit()?.putString(key, "$messageId ${text?.trim()}")?.apply()
+    }
+
+    private fun showsOldText(chat: RecentChat, participantId: Int, messageId: Long?): Boolean =
+        "$messageId ${chat.message?.trim()}" == prefs()?.getString("edited_text_$participantId", null)
+
     private fun latest(chat: RecentChat, participantId: Int, conversation: Conversation): RecentChat {
         val sentAt = ChatListRules.parse(conversation.lastMessageAt)?.time ?: return chat
         val savedAt = ChatListRules.parse(chat.chatUpdatedAt)?.time ?: 0
         val sameMessage = chat.message?.trim() == conversation.lastMessage?.trim()
-        val replacesDeleted = !sameMessage && showsDeleted(chat, participantId)
-        if (!sameMessage && !replacesDeleted && sentAt < savedAt) return chat
+        val isOutdated = !sameMessage &&
+            (showsDeleted(chat, participantId) || showsOldText(chat, participantId, conversation.lastMessageId))
+        if (!sameMessage && !isOutdated && sentAt < savedAt) return chat
         return chat.copy(
             message = conversation.lastMessage,
             messageSentBy = conversation.lastMessageSenderId,
-            chatUpdatedAt = if (sentAt > savedAt || replacesDeleted) conversation.lastMessageAt else chat.chatUpdatedAt,
+            chatUpdatedAt = if (sentAt > savedAt || isOutdated) conversation.lastMessageAt else chat.chatUpdatedAt,
             readStatus = when {
                 isLastSeen(participantId, conversation) -> "read"
                 sameMessage -> chat.readStatus

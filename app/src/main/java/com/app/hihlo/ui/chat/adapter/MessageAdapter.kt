@@ -29,6 +29,8 @@ import com.app.hihlo.databinding.ChatMediaRightBinding
 import com.app.hihlo.databinding.ChatitemleftBinding
 import com.app.hihlo.databinding.ChatitemrightBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.isEdited
+import com.app.hihlo.model.chat.isForwarded
 import com.app.hihlo.model.chat.isTyping
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.ChatUtils.checkMessageStatus
@@ -384,8 +386,9 @@ MessageAdapter(
             }
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
+            binding.forwardedLabel.isVisible = message.isForwarded
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
+            binding.timeView.text = textTime(message)
 //            if (listType== toggleChatsType[0]){
             Log.i("TAG", "check mess bind: "+message)
                 binding.statusIcon.setImageResource(checkMessageStatus(message))
@@ -612,8 +615,14 @@ MessageAdapter(
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
+            binding.forwardedLabel.isVisible = message.isForwarded
+            binding.timeView.text = textTime(message)
         }
+    }
+
+    private fun textTime(message: Messages): String {
+        val time = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
+        return if (message.isEdited) "Edited  $time" else time
     }
 
     /** Gift sent in the chat: a card drawn by the app, never a picture. */

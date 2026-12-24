@@ -201,7 +201,7 @@ MessageAdapter(
         }
         root.addView(TextView(ctx).apply {
             id = R.id.date
-            textSize = 11f
+            textSize = 10.5f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.app_font_medium)
             setTextColor(0xFFA3A3A8.toInt())
             gravity = android.view.Gravity.CENTER

@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <androidx.appcompat.widget.AppCompatTextView
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:fontFamily="@font/app_font_medium"
             android:textColor="#A3A3A8"
             android:visibility="gone"

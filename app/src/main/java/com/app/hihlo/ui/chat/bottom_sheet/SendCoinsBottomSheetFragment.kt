@@ -61,6 +61,11 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
 
     private var selected = 0
     private var qty = 1
+
+    /** What is being sent, for the gift card in the chat. */
+    val giftName: String get() = gifts[selected].name
+    val giftQuantity: Int get() = qty
+
     private val cards = mutableListOf<LinearLayout>()
     private val circles = mutableListOf<View>()
     private lateinit var tvQty: TextView

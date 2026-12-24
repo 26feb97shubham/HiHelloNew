@@ -27,20 +27,35 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/tvPageHint"
+                <LinearLayout
+                    android:id="@+id/pageHint"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_13sdp"
-                    android:layout_marginTop="@dimen/_2sdp"
-                    android:layout_marginBottom="@dimen/_5sdp"
-                    android:fontFamily="@font/app_font_regular"
+                    android:layout_height="@dimen/_27sdp"
                     android:gravity="center"
-                    android:textColor="#9C9BA0"
-                    android:textSize="9.5sp"
+                    android:orientation="horizontal"
+                    android:paddingBottom="@dimen/_3sdp"
                     android:visibility="gone"
-                    tools:text="Messages from people you don&#8217;t follow."
-                    tools:visibility="visible" />
+                    tools:visibility="visible">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cx_bell_off"
+                        app:tint="#A9A9AD" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvPageHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_5sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#A9A9AD"
+                        android:textSize="13sp"
+                        tools:text="Messages are muted until you reply" />
+                </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/chatListRecycler"

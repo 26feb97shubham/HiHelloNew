@@ -88,7 +88,7 @@ class ChatListViewPagerAdapter(
             val res = binding.root.resources
 
             // Hint line (Archived / Requests), as in the screenshots.
-            binding.tvPageHint.isVisible = page == PAGE_ARCHIVED || page == PAGE_REQUESTS
+            binding.pageHint.isVisible = page == PAGE_ARCHIVED || page == PAGE_REQUESTS
             if (page == PAGE_ARCHIVED) binding.tvPageHint.setText(R.string.chats_archived_hint)
             if (page == PAGE_REQUESTS) binding.tvPageHint.setText(R.string.chats_requests_hint)
 

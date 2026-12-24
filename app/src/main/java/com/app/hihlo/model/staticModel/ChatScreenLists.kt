@@ -11,6 +11,5 @@ val chatMoreOptionsList = listOf(
     ProfileDetailModel(R.drawable.mike_icon_black, "Mike")
 )
 
-val MIN_COINS_TO_INITIATE_CHAT = 10
 val MIN_COINS_FOR_AUDIO = 10
 val MIN_COINS_FOR_VIDEO = 15

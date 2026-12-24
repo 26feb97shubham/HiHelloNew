@@ -318,35 +318,6 @@
                                 android:textSize="16sp"/>
                         </androidx.constraintlayout.widget.ConstraintLayout>
                     </LinearLayout>
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/coinDeductionTextLayout"
-                        android:visibility="gone"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_marginEnd="@dimen/_minus15sdp"
-                            android:id="@+id/idCoinToDeduct"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintEnd_toStartOf="@+id/coinDeductionText"
-                            android:layout_width="@dimen/_15sdp"
-                            android:layout_height="@dimen/_15sdp"
-                            android:src="@drawable/coin_icon"/>
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:gravity="center_horizontal"
-                            android:layout_marginStart="@dimen/_23sdp"
-                            android:visibility="visible"
-                            android:id="@+id/coinDeductionText"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/white"
-                            android:text="5 will be deducted for starting new chat"
-                            android:fontFamily="@font/app_font_regular"
-                            android:textSize="16sp"/>
-                    </androidx.constraintlayout.widget.ConstraintLayout>
                 </LinearLayout>
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/chatRecycler"
@@ -432,7 +403,7 @@
             android:layout_width="@dimen/_35sdp"
             android:layout_height="@dimen/_35sdp"
             android:layout_marginTop="@dimen/_14sdp"
-            android:src="@drawable/send_button_chat"
+            android:src="@drawable/chat_send_purple"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/playPauseAudio"/>
 
@@ -614,7 +585,7 @@
                 android:paddingEnd="@dimen/_12sdp"
                 android:imeOptions="actionDone"
                 android:paddingBottom="@dimen/_10sdp"
-                android:hint="Message"
+                android:hint="Message..."
                 android:fontFamily="@font/app_font_regular"
                 android:textSize="16.5sp"
                 android:textColorHint="@color/white"
@@ -694,7 +665,7 @@
             android:layout_width="@dimen/_35sdp"
             android:layout_height="@dimen/_35sdp"
             android:layout_marginEnd="@dimen/_4sdp"
-            android:src="@drawable/send_button_chat"
+            android:src="@drawable/chat_send_purple"
             app:layout_constraintEnd_toStartOf="@id/recordAudioButton"
             app:layout_constraintBottom_toBottomOf="@id/bottomLayout"/>
         <androidx.appcompat.widget.AppCompatImageView
@@ -734,7 +705,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 

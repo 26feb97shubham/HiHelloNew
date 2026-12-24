@@ -8,7 +8,6 @@ import com.app.hihlo.model.block_user.request.BlockUserRequest
 import com.app.hihlo.model.common_response.CommonResponse
 import com.app.hihlo.model.contact_us.request.ContactUsRequest
 import com.app.hihlo.model.deduct_call_coin.DeductCallCoinRequest
-import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.edit_profile.request.EditProfileRequest
 import com.app.hihlo.model.end_call.request.EndCallRequest
 import com.app.hihlo.model.flag_user.request.FlagUserRequest
@@ -470,13 +469,7 @@ class ApiRepository {
     suspend fun deductCallCoinsApi(token: String, request: DeductCallCoinRequest) =
         service.deductCallCoin(token, request)
 
-    suspend fun deductCoinsOnChatApi(token: String, request: DeductChatCoinRequest) =
-        service.deductCallCoinOnChat(token, request)
-
     suspend fun getAdsApi(token: String) = service.getAds(token)
-
-    suspend fun checkChatHistoryApi(token: String, toUserId: String) =
-        service.checkChatHistory(token, toUserId)
 
     suspend fun viewAdsApi(token: String, adId: String) = service.viewAds(token, adId)
 

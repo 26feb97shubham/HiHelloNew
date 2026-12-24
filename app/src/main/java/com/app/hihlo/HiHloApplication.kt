@@ -11,6 +11,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.app.hihlo.constant.IntentConstant
 import com.app.hihlo.firebase.AppLifecycleTracker
 import com.app.hihlo.network_call.SocketManager
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.utils.CustomRefreshHeader
 import com.app.hihlo.utils.ProgressDialog
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -51,7 +52,10 @@ class HiHloApplication : Application(), LifecycleObserver {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) = SocketManager.closeInBackground()
+            override fun onStop(owner: LifecycleOwner) {
+                SocketManager.closeInBackground()
+                ChatReceipts.stop()
+            }
         })
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
@@ -72,6 +76,7 @@ class HiHloApplication : Application(), LifecycleObserver {
                 // Every login, logout and account switch opens a new activity, so this keeps
                 // the socket on the current account.
                 SocketManager.sync(activity)
+                ChatReceipts.start(activity)
             }
 
             override fun onActivityPaused(activity: Activity) {}

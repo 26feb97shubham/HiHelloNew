@@ -3,18 +3,13 @@ package com.app.hihlo.utils
 import android.content.Context
 import android.util.Log
 import com.app.hihlo.enum.MediaType
-import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
-import com.app.hihlo.model.staticModel.MIN_COINS_TO_INITIATE_CHAT
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.android.gms.tasks.Task
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import java.util.UUID
 
 /**
@@ -25,16 +20,12 @@ import java.util.UUID
  *
  * Text and emoji go as a REPLY message quoting [STORY_LABEL], so the chat shows it was a
  * reply to their story. Coins go as a COIN message, exactly like a gift sent in chat.
- *
- * The paid-chat rule of ChatFragment is kept: if this is the first message to that person
- * (chat-history isFirstTime == 1) you need MIN_COINS_TO_INITIATE_CHAT coins and the chat
- * coin is deducted. A gift is already paid for, so it skips that check.
  */
 object StoryChat {
 
     const val STORY_LABEL = "Replied to your story"
 
-    enum class Result { SENT, NEED_COINS, FAILED }
+    enum class Result { SENT, FAILED }
 
     /** The story a message answers. [kind] is KIND_REACTION, KIND_REPLY or KIND_COINS. */
     data class StoryRef(val url: String, val isVideo: Boolean, val kind: String)
@@ -50,32 +41,14 @@ object StoryChat {
         toImage: String,
         message: String,
         messageType: String = MediaType.REPLY.name,
-        availableCoins: Int? = null,
-        chargeFirstMessage: Boolean = true,
-        story: StoryRef? = null
+        story: StoryRef? = null,
+        gift: SentGift? = null
     ): Result {
         val me = Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload
         val myId = me?.userId?.toString().orEmpty()
         if (myId.isEmpty() || toUserId.isEmpty() || message.isBlank()) return Result.FAILED
         val token = "Bearer " + (me?.authToken ?: "")
         val repo = ApiRepository()
-
-        if (chargeFirstMessage) {
-            val firstTime = try {
-                repo.checkChatHistoryApi(token, toUserId).payload.isFirstTime == 1
-            } catch (e: Exception) {
-                Log.e("StoryChat", "chat-history failed", e)
-                false
-            }
-            if (firstTime) {
-                if ((availableCoins ?: 0) < MIN_COINS_TO_INITIATE_CHAT) return Result.NEED_COINS
-                try {
-                    repo.deductCoinsOnChatApi(token, DeductChatCoinRequest(toUserId = toUserId))
-                } catch (e: Exception) {
-                    Log.e("StoryChat", "chat coin deduct failed", e)
-                }
-            }
-        }
 
         return try {
             writeFirestore(
@@ -87,7 +60,8 @@ object StoryChat {
                 myImage = me?.profileImage ?: "",
                 messageType = messageType,
                 message = message,
-                story = story
+                story = story,
+                gift = gift
             )
             try {
                 val recent = if (messageType == MediaType.COIN.name) "$message Coins" else message
@@ -115,7 +89,8 @@ object StoryChat {
         story: StoryRef? = null,
         messageId: String = UUID.randomUUID().toString(),
         time: String = ChatUtils.getTime(),
-        repliedMessage: String = STORY_LABEL
+        repliedMessage: String = STORY_LABEL,
+        gift: SentGift? = null
     ) {
         val db = FirebaseFirestore.getInstance()
         val msg = hashMapOf<String, Any>(
@@ -134,6 +109,7 @@ object StoryChat {
             msg["storyType"] = if (story.isVideo) "V" else "I"
             msg["storyKind"] = story.kind
         }
+        gift?.let { msg.putAll(it.fields()) }
 
         db.collection("Messages").document(sender + "_" + receiver)
             .collection("chats").document(messageId).set(msg).await()
@@ -183,16 +159,6 @@ object StoryChat {
                     "messageType" to messageType
                 )
             ).await()
-        }
-    }
-
-    /** Small Task.await (the project has no kotlinx-coroutines-play-services). */
-    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
-        addOnCompleteListener { t ->
-            val e = t.exception
-            if (e != null) cont.resumeWithException(e)
-            else if (t.isCanceled) cont.cancel()
-            else @Suppress("UNCHECKED_CAST") cont.resume(t.result as T)
         }
     }
 }

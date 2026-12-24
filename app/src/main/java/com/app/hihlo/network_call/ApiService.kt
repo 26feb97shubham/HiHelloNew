@@ -14,12 +14,10 @@ import com.app.hihlo.model.ads_list.GetAdsListResponse
 import com.app.hihlo.model.block_reasons.response.BlockReasonsResponse
 import com.app.hihlo.model.block_user.request.BlockUserRequest
 import com.app.hihlo.model.blocked_userlist.BlockedUsersResponse
-import com.app.hihlo.model.chat_history.ChatHistoryResponse
 import com.app.hihlo.model.city_list.response.CityListResponse
 import com.app.hihlo.model.contact_us.request.ContactUsRequest
 import com.app.hihlo.model.deduct_call_coin.DeductCallCoinRequest
 import com.app.hihlo.model.deduct_call_coin.DeductCallCoinResponse
-import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.delete_comment.DeleteResponse
 import com.app.hihlo.model.edit_profile.request.EditProfileRequest
 import com.app.hihlo.model.edit_profile.response.EditProfileResponse
@@ -703,21 +701,8 @@ interface ApiService {
         @Body request: DeductCallCoinRequest,
     ): DeductCallCoinResponse
 
-    @POST("deduct-coins-on-chat")
-    suspend fun deductCallCoinOnChat(
-        @Header("Authorization") token: String,
-        @Body request: DeductChatCoinRequest,
-    ): CommonResponse
-
     @GET("get-ads")
     suspend fun getAds(@Header("Authorization") token: String): GetAdsListResponse
-
-    @FormUrlEncoded
-    @POST("chat-history")
-    suspend fun checkChatHistory(
-        @Header("Authorization") token: String,
-        @Field("toUserId") toUserId: String,
-    ): ChatHistoryResponse
 
     @FormUrlEncoded
     @POST("view-ads")

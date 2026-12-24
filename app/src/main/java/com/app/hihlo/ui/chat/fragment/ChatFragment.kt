@@ -107,13 +107,11 @@ import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
 import com.app.hihlo.enum.MediaType
 import com.app.hihlo.model.block_user.request.BlockUserRequest
-import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.predefined_chats.PredefinedChatsResponse
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.model.staticModel.MIN_COINS_FOR_AUDIO
 import com.app.hihlo.model.staticModel.MIN_COINS_FOR_VIDEO
-import com.app.hihlo.model.staticModel.MIN_COINS_TO_INITIATE_CHAT
 import com.app.hihlo.model.staticModel.StaticLists.longPressMessageList
 import com.app.hihlo.model.unblock_user.request.UnblockUserRequest
 import com.app.hihlo.network_call.RetrofitBuilder
@@ -694,7 +692,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         lifecycleScope.launch {
             delay(500)
             viewModel.hitCoinDetailsApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
-            viewModel.hitCheckChatHistoryApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString())
             // A request is marked read only once I reply.
             if (!requestMode) {
                 viewModel.hitReadMessagesApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString(), /*if (chatId.isEmpty()) otherUserId.toString() else */null )
@@ -811,36 +808,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 }
             }
         }
-        viewModel.getCheckChatHistoryLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "check chat history success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        if (it.data.payload.isFirstTime==1){
-                            viewModel.paid.value = "0"
-                            binding.coinDeductionTextLayout.isVisible=true
-                            binding.requestProfile.tvReqCoins.text = binding.coinDeductionText.text
-                            binding.requestProfile.tvReqCoins.isVisible = true
-                        }else{
-                            viewModel.paid.value = "1"
-                            binding.coinDeductionTextLayout.isVisible=false
-                            binding.requestProfile.tvReqCoins.isVisible = false
-
-                        }
-                    }else{
-//                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-//                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
         viewModel.getReadMessagesLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
@@ -862,27 +829,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
 
-        viewModel.getChatCoinDeductLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "coins details success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-//                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        viewModel.paid.value = "1"
-                    }else{
-//                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-//                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
         viewModel.getCoinDetailsLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
@@ -1541,34 +1487,14 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         Log.d("ChatFragment", "repliedMessage: $repliedMessage")
         val isText = messageType == MediaType.TEXT.name || messageType == MediaType.REPLY.name
         if (isText && message.isBlank()) return
-        val tooFewCoins = (totalAvailableCoins ?: 0) < MIN_COINS_TO_INITIATE_CHAT
-        // A gift is already paid: its card is always sent, also when few coins are left after it.
-        if (viewModel.paid.value=="0" && !(gift != null && tooFewCoins)){
-            if (tooFewCoins){
-                Toast.makeText(requireContext(), "You need atleast $MIN_COINS_TO_INITIATE_CHAT coins to initiate a chat", Toast.LENGTH_SHORT).show()
-                findNavController().navigate(R.id.chatAdDetailFragment)
-            }else{
-//                Toast.makeText(requireContext(), "Coins are deducted", Toast.LENGTH_SHORT).show()
-                if (isText) {
-                    sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = true)
-                } else {
-                    acceptRequestOnReply()
-                    hitCoinDeductApi()
-                    viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
-                    hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
-                }
-                binding.chatEdittext.setText("")
-            }
-        }else{
-            if (!isText) acceptRequestOnReply()
-            if (isText) {
-                sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = false)
-            } else {
-                viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
-                hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
-            }
-            binding.chatEdittext.setText("")
+        if (isText) {
+            sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage)
+        } else {
+            acceptRequestOnReply()
+            viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
+            hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
         }
+        binding.chatEdittext.setText("")
         if (isReplySelected){
             isReplySelected=false
             repliedMessageText=""
@@ -1584,7 +1510,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         messageType: String,
         message: String,
         repliedMessage: String?,
-        deductCoin: Boolean,
     ) {
         val me = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload
         val isReply = messageType == MediaType.REPLY.name
@@ -1599,7 +1524,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             text = message.trim(),
             quote = if (isReply) repliedMessage.orEmpty() else null,
             replyToMessageId = if (isReply) replyToMessageId else null,
-            deductCoin = deductCoin,
             requestChatId = requestChatId()
         )
     }
@@ -1624,10 +1548,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
         binding.chatEdittext.setText(unsent.text)
         binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
-    }
-
-    private fun hitCoinDeductApi() {
-        viewModel.hitChatCoinDeductApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, DeductChatCoinRequest(toUserId = otherUserId.toString()))
     }
 
     private fun openSideOptionsPopup() {

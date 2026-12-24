@@ -2092,20 +2092,11 @@ class PlayStatusActivity : AppCompatActivity() {
                 appContext, toId, toName, toImage, message,
                 messageType = if (coins) com.app.hihlo.enum.MediaType.COIN.name
                     else com.app.hihlo.enum.MediaType.REPLY.name,
-                availableCoins = availableCoins,
-                chargeFirstMessage = !coins,
                 story = storyRef,
                 gift = gift
             )
-            when (result) {
-                com.app.hihlo.utils.StoryChat.Result.NEED_COINS -> Toast.makeText(
-                    appContext,
-                    "You need atleast ${com.app.hihlo.model.staticModel.MIN_COINS_TO_INITIATE_CHAT} coins to initiate a chat",
-                    Toast.LENGTH_SHORT
-                ).show()
-                com.app.hihlo.utils.StoryChat.Result.FAILED ->
-                    Toast.makeText(appContext, "Couldn't send. Try again.", Toast.LENGTH_SHORT).show()
-                else -> if (!coins) giftViewModel.hitCoinDetailsApi(authToken())
+            if (result == com.app.hihlo.utils.StoryChat.Result.FAILED) {
+                Toast.makeText(appContext, "Couldn't send. Try again.", Toast.LENGTH_SHORT).show()
             }
         }
     }

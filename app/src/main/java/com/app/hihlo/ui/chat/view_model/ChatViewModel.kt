@@ -16,8 +16,6 @@ import com.app.hihlo.model.chat.typingBubble
 import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SentGift
-import com.app.hihlo.model.chat_history.ChatHistoryResponse
-import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.generate_agora_token.response.AgoraTokenResponse
 import com.app.hihlo.model.post_comments.response.PostCommentsResponse
 import com.app.hihlo.model.predefined_chats.PredefinedChatsResponse
@@ -52,36 +50,7 @@ import java.util.UUID
 
 class ChatViewModel : ViewModel() {
     val isChatDeleted = MutableLiveData(false)
-    var paid = MutableLiveData("0")
     var creator = MutableLiveData("0")
-
-
-    private val checkChatHistoryLiveData = SingleLiveEvent<Resources<ChatHistoryResponse>>()
-
-    fun getCheckChatHistoryLiveData(): LiveData<Resources<ChatHistoryResponse>> {
-        return checkChatHistoryLiveData
-    }
-    fun hitCheckChatHistoryApi(token: String, toUserId: String) {
-
-        try {
-            checkChatHistoryLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    checkChatHistoryLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().checkChatHistoryApi(token, toUserId)
-                        )
-                    )
-                } catch (ex: Exception) {
-                    checkChatHistoryLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
 
 
     private val readMessagesLiveData = SingleLiveEvent<Resources<CommonResponse>>()
@@ -138,35 +107,6 @@ class ChatViewModel : ViewModel() {
             ex.printStackTrace()
         }
     }
-
-
-    private val chatCoinDeductLiveData = SingleLiveEvent<Resources<CommonResponse>>()
-
-    fun getChatCoinDeductLiveData(): LiveData<Resources<CommonResponse>> {
-        return chatCoinDeductLiveData
-    }
-    fun hitChatCoinDeductApi(token: String, request: DeductChatCoinRequest) {
-
-        try {
-            chatCoinDeductLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    chatCoinDeductLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().deductCoinsOnChatApi(token, request)
-                        )
-                    )
-                } catch (ex: Exception) {
-                    chatCoinDeductLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
 
 
     private val getSendGiftLiveData = SingleLiveEvent<Resources<SendGiftResponse>>()
@@ -643,7 +583,7 @@ class ChatViewModel : ViewModel() {
 
     /**
      * Sends a text over the socket. The bubble shows at once, without a tick until the server
-     * has saved it. [deductCoin]: this is the paid first message; charged only once it is sent.
+     * has saved it.
      */
     fun sendText(
         token: String,
@@ -656,7 +596,6 @@ class ChatViewModel : ViewModel() {
         text: String,
         quote: String?,
         replyToMessageId: Long?,
-        deductCoin: Boolean,
         /** recent-chats id of a message request that this reply accepts. */
         requestChatId: String? = null,
     ) {
@@ -697,7 +636,6 @@ class ChatViewModel : ViewModel() {
                 }
             }
             if (requestChatId != null) acceptRequest(token, requestChatId)
-            if (deductCoin) deductFirstMessageCoin(token, friendId)
             // Keeps the Chats / Requests tabs of both people up to date.
             try {
                 saveRecentChatLiveData.value = Resources.success(
@@ -715,20 +653,6 @@ class ChatViewModel : ViewModel() {
         } catch (e: Exception) {
             Log.e("ChatViewModel", "request not accepted", e)
             Resources.error(e.localizedMessage, null)
-        }
-    }
-
-    private var coinDeducted = false
-
-    private suspend fun deductFirstMessageCoin(token: String, friendId: String) {
-        if (coinDeducted) return
-        coinDeducted = true
-        try {
-            val response = ApiRepository().deductCoinsOnChatApi(token, DeductChatCoinRequest(toUserId = friendId))
-            if (response.status == 1) paid.value = "1" else coinDeducted = false
-        } catch (e: Exception) {
-            coinDeducted = false
-            Log.e("ChatViewModel", "chat coin deduct failed", e)
         }
     }
 

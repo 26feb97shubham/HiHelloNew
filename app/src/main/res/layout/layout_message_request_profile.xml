@@ -114,16 +114,5 @@
             android:text="View Profile"
             android:textColor="@color/white"
             android:textSize="16sp" />
-
-        <!-- Same note as a normal chat: the first message to this person costs coins. -->
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvReqCoins"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_8sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:textColor="@color/white"
-            android:textSize="13.5sp"
-            android:visibility="gone" />
     </LinearLayout>
 </layout>

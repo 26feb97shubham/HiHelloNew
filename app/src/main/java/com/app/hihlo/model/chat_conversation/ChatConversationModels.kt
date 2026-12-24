@@ -9,8 +9,6 @@ data class CreateConversationRequest(
 
 data class CreateConversationResponse(
     val error: Boolean? = null,
-    val code: Int? = null,
-    val status: Int? = null,
     val message: String? = null,
     val payload: Payload? = null,
 ) {
@@ -24,24 +22,35 @@ data class CreateConversationResponse(
 /** GET chat/conversations-list?page=&limit= */
 data class ConversationListResponse(
     val error: Boolean? = null,
-    val code: Int? = null,
-    val status: Int? = null,
     val message: String? = null,
     val payload: Payload? = null,
 ) {
     data class Payload(
         val conversations: List<Conversation>? = null,
-        val pagination: Pagination? = null,
-    )
-
-    data class Pagination(
-        val page: Int? = null,
-        val limit: Int? = null,
-        val total: Int? = null,
-        @SerializedName("total_pages") val totalPages: Int? = null,
-        @SerializedName("has_more") val hasMore: Boolean? = null,
+        val pagination: ChatPagination? = null,
     )
 }
+
+/** GET chat/conversations/{conversationId}/messages?page=&limit= */
+data class ConversationMessagesResponse(
+    val error: Boolean? = null,
+    val message: String? = null,
+    val payload: Payload? = null,
+) {
+    data class Payload(
+        val messages: List<SocketMessage>? = null,
+        val pagination: ChatPagination? = null,
+    )
+}
+
+/**
+ * The chat APIs name these fields in two ways. Their "status" is left out of the answers above:
+ * it is a number in one API and true / false in another.
+ */
+data class ChatPagination(
+    @SerializedName("total_pages", alternate = ["totalPages"]) val totalPages: Int? = null,
+    @SerializedName("has_more", alternate = ["hasNextPage"]) val hasMore: Boolean? = null,
+)
 
 data class Conversation(
     @SerializedName("conversation_id") val conversationId: Long? = null,
@@ -55,11 +64,10 @@ data class Conversation(
     @SerializedName("last_message_type") val lastMessageType: String? = null,
     @SerializedName("last_message") val lastMessage: String? = null,
     @SerializedName("last_message_at") val lastMessageAt: String? = null,
-    @SerializedName("is_last_message_mine") val isLastMessageMine: Int? = null,
     @SerializedName("unread_count") val unreadCount: Int? = null,
 )
 
-/** The saved message in the message_sent and new_message socket events. */
+/** A saved message: in the message_sent and new_message socket events and in the history. */
 data class SocketMessage(
     val id: Long = 0,
     @SerializedName("conversation_id") val conversationId: Long = 0,
@@ -68,4 +76,7 @@ data class SocketMessage(
     val message: String? = null,
     @SerializedName("reply_to_message_id") val replyToMessageId: Long? = null,
     @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("is_deleted") val isDeleted: Int? = null,
+    /** Text of the message this one answers; only in the history. */
+    @SerializedName("reply_message") val replyMessage: String? = null,
 )

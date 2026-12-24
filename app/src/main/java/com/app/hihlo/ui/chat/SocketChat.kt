@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.model.chat_conversation.Conversation
+import com.app.hihlo.model.chat_conversation.ConversationMessagesResponse
 import com.app.hihlo.model.chat_conversation.SocketMessage
 import com.app.hihlo.model.get_profile.UserDetailsX
 import com.app.hihlo.model.get_recent_chat.response.RecentChat
@@ -32,9 +33,9 @@ import retrofit2.HttpException
 /**
  * Text messages over the shared socket ([SocketManager]) and the server's conversation list.
  *
- * The server has no message history, read status or delete API yet, so:
- * - text messages are also kept in Firestore (ChatViewModel), which stays the chat's history;
- * - "read up to" and "deleted up to" are remembered on this phone.
+ * Texts are also kept in Firestore (ChatViewModel), next to the photos, voice notes, gifts and
+ * calls that are only there. The server has no API to delete a whole chat and does not list how
+ * far the other person has read, so both are remembered on this phone.
  *
  * Main thread only.
  */
@@ -43,6 +44,8 @@ object SocketChat {
     private const val PAGE_SIZE = 20
     private const val CONNECT_TIMEOUT_MS = 10_000L
     private const val ANSWER_TIMEOUT_MS = 15_000L
+
+    private const val DELETE_FAILED = "Message not deleted. Check your connection."
 
     /** [message] can be shown to the user. */
     class SendException(override val message: String) : Exception(message)
@@ -81,6 +84,14 @@ object SocketChat {
     /** A message arrived for a conversation that is not loaded: the list must be fetched again. */
     val unknownChat: SharedFlow<Unit> = _unknownChat.asSharedFlow()
 
+    private val _deleted = MutableSharedFlow<Long>(extraBufferCapacity = 64)
+    /** Ids of messages that were deleted, for me or for everyone. */
+    val deleted: SharedFlow<Long> = _deleted.asSharedFlow()
+
+    private val _readChanged = signal()
+    /** Someone read my messages: [readUpTo] has changed. */
+    val readChanged: SharedFlow<Unit> = _readChanged.asSharedFlow()
+
     private fun signal() =
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -97,6 +108,7 @@ object SocketChat {
             conversationIds.clear()
             loadedPages = 0
             lookedUp.clear()
+            readSent.clear()
             hasMore = false
             openChat = null
         }
@@ -173,6 +185,74 @@ object SocketChat {
         if (count < mark.count) saveReadMark(participantId, mark.copy(count = count))
     }
 
+    // ── History ──────────────────────────────────────────────────────────────────────────────
+
+    /** One page of the chat with [participantId], null when the server did not give it. */
+    suspend fun historyPage(participantId: Int, page: Int): ConversationMessagesResponse.Payload? = try {
+        val conversationId = conversationId(participantId)
+        val account = userId
+        repository.getConversationMessagesApi(token, conversationId, page, PAGE_SIZE)
+            .takeIf { it.error != true && account == userId }?.payload
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "history failed", e)
+        null
+    }
+
+    /** I deleted this chat after [message], so the message stays away. */
+    fun isInDeletedChat(participantId: Int, message: SocketMessage): Boolean {
+        if (message.id <= (prefs()?.getLong("deleted_$participantId", 0) ?: 0)) return true
+        val deletedAt = prefs()?.getLong("deleted_at_$participantId", 0) ?: 0
+        return deletedAt > 0 && (ChatListRules.parse(message.createdAt)?.time ?: 0) <= deletedAt
+    }
+
+    // ── Read receipts ────────────────────────────────────────────────────────────────────────
+
+    /** Newest message of theirs that the server was told I have read, by the other person's id. */
+    private val readSent = HashMap<Int, Long>()
+
+    /** A new connection: what was read is reported again, the last report may have been lost. */
+    fun onConnected() = readSent.clear()
+
+    /** The chat with [participantId] is on screen and shows their messages up to [messageId]. */
+    fun sendRead(participantId: Int, messageId: Long) {
+        val conversationId = conversationIds[participantId] ?: return
+        if (!SocketManager.connected.value || messageId <= (readSent[participantId] ?: 0)) return
+        readSent[participantId] = messageId
+        SocketManager.emit("messages_read", JSONObject().put("conversation_id", conversationId))
+    }
+
+    fun onMessagesRead(response: JSONObject) {
+        val data = response.optJSONObject("data") ?: return
+        if (!response.optBoolean("success", true) || !useCurrentAccount()) return
+        val reader = data.optInt("user_id")
+        if (reader == userId) {
+            // Read on another device of mine.
+            val conversationId = data.optLong("conversation_id")
+            conversationIds.entries.firstOrNull { it.value == conversationId }?.let { markRead(it.key) }
+        } else {
+            val upTo = data.optLong("last_read_message_id")
+            if (reader == 0 || upTo <= readUpTo(reader)) return
+            prefs()?.edit()?.putLong("their_read_$reader", upTo)?.apply()
+            _readChanged.tryEmit(Unit)
+        }
+        _listChanged.tryEmit(Unit)
+    }
+
+    /** [participantId] has read my messages up to this id. */
+    fun readUpTo(participantId: Int): Long = prefs()?.getLong("their_read_$participantId", 0) ?: 0
+
+    // ── Typing ───────────────────────────────────────────────────────────────────────────────
+
+    fun sendTyping(participantId: Int, typing: Boolean) {
+        val conversationId = conversationIds[participantId] ?: return
+        SocketManager.emit(
+            if (typing) "typing_start" else "typing_stop",
+            JSONObject().put("conversation_id", conversationId)
+        )
+    }
+
     // ── Socket events ────────────────────────────────────────────────────────────────────────
 
     private class Outgoing(val conversationId: Long, val text: String) {
@@ -181,6 +261,7 @@ object SocketChat {
 
     private val sendLock = Mutex()
     private var outgoing: Outgoing? = null
+    private var deleting: Pair<Long, CompletableDeferred<Unit>>? = null
     /** An earlier send got no answer in time, so an old message_sent may still come. */
     private var lateAnswerPossible = false
 
@@ -222,6 +303,48 @@ object SocketChat {
         }
     }
 
+    /**
+     * Deletes one message, for me or (only my own message) for everyone. Takes its turn with the
+     * sends, because message_error does not say what it answers.
+     *
+     * @throws SendException when it was not deleted.
+     */
+    suspend fun deleteMessage(participantId: Int, messageId: Long, everyone: Boolean) = sendLock.withLock {
+        val conversationId = try {
+            conversationId(participantId)
+        } catch (e: SendException) {
+            throw SendException(DELETE_FAILED)
+        }
+        if (!SocketManager.awaitConnected(CONNECT_TIMEOUT_MS)) throw SendException(DELETE_FAILED)
+        val answer = CompletableDeferred<Unit>()
+        deleting = messageId to answer
+        try {
+            SocketManager.emit("delete_message", JSONObject().apply {
+                put("conversation_id", conversationId)
+                put("message_id", messageId)
+                put("delete_type", if (everyone) "EVERYONE" else "ME")
+            })
+            withTimeoutOrNull(ANSWER_TIMEOUT_MS) { answer.await() } ?: throw SendException(DELETE_FAILED)
+        } finally {
+            deleting = null
+        }
+    }
+
+    fun onMessageDeleted(response: JSONObject) {
+        if (!response.optBoolean("success", true)) return onMessageError(response)
+        val messageId = response.optJSONObject("data")?.optLong("message_id") ?: 0
+        if (messageId == 0L || !useCurrentAccount()) return
+        deleting?.let { (id, answer) -> if (id == messageId) answer.complete(Unit) }
+        _deleted.tryEmit(messageId)
+        // It was the last message of its chat: the list shows the one before it.
+        val (participantId, conversation) = conversations.entries
+            .firstOrNull { it.value.lastMessageId == messageId } ?: return
+        prefs()?.edit()?.putString("deleted_text_$participantId", conversation.lastMessage?.trim())?.apply()
+        conversations.remove(participantId)
+        _listChanged.tryEmit(Unit)
+        scope.launch { refresh() }
+    }
+
     fun onMessageSent(response: JSONObject) {
         if (!response.optBoolean("success", true)) return onMessageError(response)
         val message = parse(response) ?: return
@@ -247,8 +370,9 @@ object SocketChat {
 
     fun onMessageError(response: JSONObject) {
         Log.e(TAG, "message_error: $response")
-        val text = response.optString("message").ifBlank { "Message not sent." }
-        outgoing?.answer?.completeExceptionally(SendException(text))
+        val text = response.optString("message")
+        outgoing?.answer?.completeExceptionally(SendException(text.ifBlank { "Message not sent." }))
+        deleting?.second?.completeExceptionally(SendException(text.ifBlank { DELETE_FAILED }))
     }
 
     private fun parse(response: JSONObject): SocketMessage? = try {
@@ -280,7 +404,6 @@ object SocketChat {
             lastMessageType = message.messageType,
             lastMessage = message.message,
             lastMessageAt = message.createdAt,
-            isLastMessageMine = if (mine) 1 else 0,
             unreadCount = (current.unreadCount ?: 0) + if (mine) 0 else 1
         )
         if (openChat == participantId) markRead(participantId)
@@ -309,9 +432,15 @@ object SocketChat {
         saveReadMark(participantId, ReadMark(conversation.lastMessageId ?: 0, conversation.unreadCount ?: 0))
     }
 
+    private fun isLastMine(conversation: Conversation) = conversation.lastMessageSenderId == userId
+
+    /** The last message is mine and they have read it. */
+    private fun isLastSeen(participantId: Int, conversation: Conversation) =
+        isLastMine(conversation) && (conversation.lastMessageId ?: 0) in 1..readUpTo(participantId)
+
     private fun unread(participantId: Int, conversation: Conversation): Int {
         val mark = readMark(participantId)
-        if (conversation.isLastMessageMine == 1 || (conversation.lastMessageId ?: 0) <= mark.messageId) return 0
+        if (isLastMine(conversation) || (conversation.lastMessageId ?: 0) <= mark.messageId) return 0
         val count = conversation.unreadCount ?: 0
         return if (count > mark.count) count - mark.count else count
     }
@@ -372,21 +501,35 @@ object SocketChat {
         return chats.map { chat ->
             val participantId = chat.userDetails?.id
             val conversation = conversations[participantId]
-            if (participantId == null || conversation == null || isDeleted(participantId, conversation)) chat
+            if (participantId == null) chat
+            else if (conversation == null) {
+                // recent-chats still has the text of a deleted message.
+                if (showsDeleted(chat, participantId)) chat.copy(message = " ") else chat
+            } else if (isDeleted(participantId, conversation)) chat
             else latest(chat, participantId, conversation)
         }
+    }
+
+    private fun showsDeleted(chat: RecentChat, participantId: Int): Boolean {
+        val text = chat.message?.trim()
+        return !text.isNullOrEmpty() && text == prefs()?.getString("deleted_text_$participantId", null)
     }
 
     private fun latest(chat: RecentChat, participantId: Int, conversation: Conversation): RecentChat {
         val sentAt = ChatListRules.parse(conversation.lastMessageAt)?.time ?: return chat
         val savedAt = ChatListRules.parse(chat.chatUpdatedAt)?.time ?: 0
         val sameMessage = chat.message?.trim() == conversation.lastMessage?.trim()
-        if (!sameMessage && sentAt < savedAt) return chat
+        val replacesDeleted = !sameMessage && showsDeleted(chat, participantId)
+        if (!sameMessage && !replacesDeleted && sentAt < savedAt) return chat
         return chat.copy(
             message = conversation.lastMessage,
             messageSentBy = conversation.lastMessageSenderId,
-            chatUpdatedAt = if (sentAt > savedAt) conversation.lastMessageAt else chat.chatUpdatedAt,
-            readStatus = if (sameMessage) chat.readStatus else "unread",
+            chatUpdatedAt = if (sentAt > savedAt || replacesDeleted) conversation.lastMessageAt else chat.chatUpdatedAt,
+            readStatus = when {
+                isLastSeen(participantId, conversation) -> "read"
+                sameMessage -> chat.readStatus
+                else -> "unread"
+            },
             unreadCount = unread(participantId, conversation)
         )
     }
@@ -401,7 +544,7 @@ object SocketChat {
                 message = conversation.lastMessage,
                 messageSentBy = conversation.lastMessageSenderId,
                 chatUpdatedAt = conversation.lastMessageAt,
-                readStatus = "unread",
+                readStatus = if (isLastSeen(id, conversation)) "read" else "unread",
                 unreadCount = unread(id, conversation),
                 userDetails = UserDetailsX(
                     id = id,

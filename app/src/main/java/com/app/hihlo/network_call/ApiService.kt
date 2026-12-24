@@ -1,6 +1,7 @@
 package com.app.hihlo.network_call
 
 import com.app.hihlo.model.chat_conversation.ConversationListResponse
+import com.app.hihlo.model.chat_conversation.ConversationMessagesResponse
 import com.app.hihlo.model.chat_conversation.CreateConversationRequest
 import com.app.hihlo.model.chat_conversation.CreateConversationResponse
 import com.app.hihlo.model.GetUserIdResponse.GetUserIdByUserNameResponse
@@ -494,6 +495,14 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): ConversationListResponse
+
+    @GET("chat/conversations/{conversationId}/messages")
+    suspend fun getConversationMessages(
+        @Header("Authorization") token: String,
+        @Path("conversationId") conversationId: Long,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+    ): ConversationMessagesResponse
 
     @GET("predefined-chats")
     suspend fun getPredefinedChats(@Header("Authorization") token: String): PredefinedChatsResponse

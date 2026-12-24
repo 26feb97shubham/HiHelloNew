@@ -1105,6 +1105,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     /** The newest message is on screen (true) or the person is reading older ones. */
     private var stickToBottom = true
 
+    /** Older messages were just put above the ones on screen. */
+    private var olderAdded = false
+
     /**
      * Like WhatsApp (Ajay 2026-12-24): the newest message stays right above the message box when
      * the keyboard opens, a message comes or a picture loads. Someone reading older messages is
@@ -1117,6 +1120,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         stickToBottom = true
         sv.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, y, _, _ ->
             stickToBottom = content.height - sv.height - y <= nearBottom
+            if (!stickToBottom && y < sv.height) viewModel.loadOlderMessages()
         })
         sv.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             val shorter = (oldBottom - oldTop) - (bottom - top)
@@ -1124,7 +1128,13 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             if (stickToBottom) scrollChatToBottomNow() else sv.scrollBy(0, shorter)
         }
         content.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (stickToBottom && bottom - top != oldBottom - oldTop) scrollChatToBottomNow()
+            val taller = (bottom - top) - (oldBottom - oldTop)
+            if (stickToBottom) {
+                if (taller != 0) scrollChatToBottomNow()
+            } else if (olderAdded && taller > 0) {
+                sv.scrollBy(0, taller)
+            }
+            if (taller != 0) olderAdded = false
         }
     }
 
@@ -1135,6 +1145,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             val newest = list.lastOrNull { !it.isTyping }
             // My own new message is always shown, also when I was reading older ones.
             if (newest != null && newest.sender == myId && newest.messageId != lastId) stickToBottom = true
+            val before = adapter.listOfMessage.count { !it.isTyping }
+            olderAdded = before > 0 && newest?.messageId == lastId && list.count { !it.isTyping } > before
             adapter.update(list)
             if (!openedAtBottom) {
                 // Ajay 2026-12-16 (no fluctuation): the chat used to draw the oldest messages
@@ -1813,75 +1825,46 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     }
     private fun onLongTap(message: Messages, view: View, isMyMessage: Boolean){
-        if (myId==message.sender){
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view, // show popup below this item
-                onOption1Click = {
-                    resetChatEditTextConstraints()
-                    isReplySelected = true
-                    replyToMessageId = SocketText.serverId(message)
-                    repliedMessageText = if (message.messageType== MediaType.COIN.name ) message.message.toString() else if (message.message?.isEmpty()==true) message.messageType.toString() else message.message.toString()
-                    binding.replyLayout.isVisible = true
-                    binding.preLayout.isVisible = false
-                    binding.replyUserMessage.text = message.message
-                    binding.replyUserName.text = "You"
-                    CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
+        val mine = myId == message.sender
+        val isText = message.messageType == MediaType.TEXT.name || message.messageType == MediaType.REPLY.name
+        class Option(val text: String, val icon: Int, val onClick: () -> Unit)
 
-                },
-                onOption2Click = {
-                    if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) setClipboard(message.message.toString())
-                    else viewModel.deleteMessage( "", message, listType)
-                },
-                onOption3Click = {
-                    if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) viewModel.deleteMessage( "", message, listType)
-                    else null
-                },
-                {},
-                "Reply",
-                if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) "Copy" else "<font color='#FF0000'>Unsend</font>",
-                if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) "<font color='#FF0000'>Unsend</font>" else "Cancel",
-                if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) "Cancel" else null,
-                option1ImageRes = R.drawable.reply,
-                option2ImageRes = if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) R.drawable.copy else R.drawable.unsend,
-                option3ImageRes = if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) R.drawable.unsend else R.drawable.cancel,
-                option4ImageRes = if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) R.drawable.cancel else null,
-                alignEnd = if (myId==message.sender) true else false
-            )
-            popup.show()
-        }else{
-            val popup = ReusablePopup(
-                context = requireContext(),
-                anchorView = view, // show popup below this item
-                onOption1Click = {
-                    resetChatEditTextConstraints()
-                    isReplySelected = true
-                    replyToMessageId = SocketText.serverId(message)
-                    repliedMessageText = message.message.toString()
-                    binding.replyLayout.isVisible = true
-                    binding.preLayout.isVisible = false
-                    binding.replyUserMessage.text = message.message
-                    binding.replyUserName.text = myName
-                    CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
-                },
-                onOption2Click = {
-                    if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) setClipboard(message.message.toString())
-                    else null
-                },
-                {},
-                {},
-                "Reply",
-                if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) "Copy" else "Cancel",
-                if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) "Cancel" else null,
-                option1ImageRes = R.drawable.reply,
-                option2ImageRes = if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) R.drawable.copy else R.drawable.cancel,
-                option3ImageRes = if (message.messageType== MediaType.TEXT.name||message.messageType== MediaType.REPLY.name) R.drawable.cancel else null,
-                alignEnd = if (myId==message.sender) true else false
-            )
-            popup.show()
+        val reply = Option("Reply", R.drawable.reply) {
+            resetChatEditTextConstraints()
+            isReplySelected = true
+            replyToMessageId = SocketText.serverId(message)
+            repliedMessageText = message.message?.takeIf { it.isNotEmpty() } ?: message.messageType.toString()
+            binding.replyLayout.isVisible = true
+            binding.preLayout.isVisible = false
+            binding.replyUserMessage.text = message.message
+            binding.replyUserName.text = if (mine) "You" else otherUserDetails?.name
+            CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
         }
-        Log.i("TAG", "onLongTap: "+message)
-
+        // The popup has room for four; it also closes with a tap outside.
+        val options = listOfNotNull(
+            reply,
+            if (isText) Option("Copy", R.drawable.copy) { setClipboard(message.message.toString()) } else null,
+            Option("<font color='#FF0000'>Delete for me</font>", R.drawable.ic_nf_trash_red) { viewModel.deleteMessage(message, everyone = false) },
+            if (mine) Option("<font color='#FF0000'>Unsend</font>", R.drawable.unsend) { viewModel.deleteMessage(message, everyone = true) } else null,
+            Option("Cancel", R.drawable.cancel) {}
+        ).take(4)
+        ReusablePopup(
+            context = requireContext(),
+            anchorView = view,
+            onOption1Click = options[0].onClick,
+            onOption2Click = options[1].onClick,
+            onOption3Click = options[2].onClick,
+            onOption4Click = options.getOrNull(3)?.onClick,
+            option1Text = options[0].text,
+            option2Text = options[1].text,
+            option3Text = options[2].text,
+            option4Text = options.getOrNull(3)?.text,
+            option1ImageRes = options[0].icon,
+            option2ImageRes = options[1].icon,
+            option3ImageRes = options[2].icon,
+            option4ImageRes = options.getOrNull(3)?.icon,
+            alignEnd = mine
+        ).show()
     }
     private fun setClipboard(text: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.HONEYCOMB) {
@@ -1900,7 +1883,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     fun openDeleteMessageConfirmationDialog(message: Messages) {
         /*showCustomDialogWithBinding(requireContext(), "Are you sure you want to delete the message?",
             onYes = {
-                viewModel.deleteMessage( "", message, listType)
+                viewModel.deleteMessage(message, everyone = message.sender == myId)
             },
             onNo = {
                 //dismiss()
@@ -1913,7 +1896,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.listPopupRecycler.adapter = AdapterListPopup(longPressMessageList){
             when(it){
                 longPressMessageList[0]->{
-                    viewModel.deleteMessage( "", message, listType)
+                    viewModel.deleteMessage(message, everyone = message.sender == myId)
                     dialog.dismiss()
                 }
                 longPressMessageList[1]->{

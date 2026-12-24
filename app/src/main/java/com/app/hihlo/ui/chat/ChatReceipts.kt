@@ -26,13 +26,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 
 /**
  * Ticks and "typing" like WhatsApp (Ajay 2026-12-24): one tick = sent, two grey ticks = reached
  * the other phone, two blue ticks = seen.
  *
- * The server has no delivered / seen / typing events yet, so the phones tell each other through
- * the Firestore chat they already share:
+ * Seen (messages_read) and typing (typing_start / typing_stop) of text chats come over the socket
+ * (SocketChat). The server has no "delivered", and photos, voice notes, gifts and calls are only
+ * in Firestore, so the phones also tell each other through the Firestore chat they share:
  * - Messages/{sender}_{receiver}/chats/{id}.statusSent: set to DELIVERED / SEEN by the receiver;
  * - recentChats/{sender}/chats/{receiver}: the same for the last message ([STATUS], [STATUS_TIME]);
  * - recentChats/{receiver}/chats/{typist}.[TYPING]: a new number while typing, 0 when stopped.
@@ -46,6 +48,10 @@ object ChatReceipts {
     private const val WATCHED_CHATS = 100L
     private const val TYPING_REPEAT_MS = 3_000L
     private const val TYPING_SHOWN_MS = 6_000L
+    /** typing_start comes once, so it stays until typing_stop. This is for a stop that got lost. */
+    private const val SOCKET_TYPING_SHOWN_MS = 60_000L
+    /** No key pressed for this long: not typing any more. */
+    private const val TYPING_PAUSE_MS = 2_000L
     private const val PUSH_LIMIT_MS = 8_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -60,6 +66,8 @@ object ChatReceipts {
     private var synced = false
     private val typingValues = HashMap<String, Long>()
     private val typingTimers = HashMap<String, Job>()
+    /** People whose typing comes over the socket: their slower Firestore typing is not used. */
+    private val typingOverSocket = HashSet<String>()
 
     /** The person whose chat is on screen: their messages go straight to SEEN. */
     private var openChat: String? = null
@@ -113,7 +121,9 @@ object ChatReceipts {
             val value = (row.get(TYPING) as? Number)?.toLong()
             if (value != null) {
                 val isNew = typingValues.put(friend, value) != value
-                if (value == 0L) hideTyping(friend) else if (isNew && live) showTyping(friend)
+                if (friend !in typingOverSocket) {
+                    if (value == 0L) hideTyping(friend) else if (isNew && live) showTyping(friend, TYPING_SHOWN_MS)
+                }
             }
         }
         _lastStatus.value = statuses
@@ -195,11 +205,20 @@ object ChatReceipts {
 
     // ── Typing ───────────────────────────────────────────────────────────────────────────────
 
-    private fun showTyping(friend: String) {
+    /** typing_start / typing_stop from the server. */
+    fun onSocketTyping(event: JSONObject, typing: Boolean) {
+        val data = event.optJSONObject("data") ?: event
+        val friend = data.optInt("user_id").takeIf { it > 0 }?.toString() ?: return
+        if (userId == null || friend == userId) return
+        typingOverSocket += friend
+        if (typing) showTyping(friend, SOCKET_TYPING_SHOWN_MS) else hideTyping(friend)
+    }
+
+    private fun showTyping(friend: String, forMs: Long) {
         typingTimers.remove(friend)?.cancel()
         _typing.update { it + friend }
         typingTimers[friend] = scope.launch {
-            delay(TYPING_SHOWN_MS)
+            delay(forMs)
             hideTyping(friend)
         }
     }
@@ -213,21 +232,44 @@ object ChatReceipts {
     private var typingTo: String? = null
     private var typingSentAt = 0L
 
-    /** I am typing to [friend], or stopped. Repeated every few seconds while typing goes on. */
+    private var typingPause: Job? = null
+
+    /** Called for every change of the text: I am typing to [friend], or stopped. */
     fun setTyping(friend: String, typing: Boolean) {
-        val me = userId ?: return
-        val now = System.currentTimeMillis()
-        if (typing) {
-            if (typingTo == friend && now - typingSentAt < TYPING_REPEAT_MS) return
-            if (!SocketManager.connected.value) return
-            typingTo = friend
-            typingSentAt = now
-        } else {
-            if (typingTo != friend) return
-            typingTo = null
+        if (!typing) {
+            if (typingTo == friend) stopTyping()
+            return
         }
+        if (userId == null || !SocketManager.connected.value) return
+        val now = System.currentTimeMillis()
+        if (typingTo != friend) {
+            stopTyping()
+            typingTo = friend
+            typingSentAt = 0
+            friend.toIntOrNull()?.let { SocketChat.sendTyping(it, typing = true) }
+        }
+        if (now - typingSentAt >= TYPING_REPEAT_MS) {
+            typingSentAt = now
+            saveTyping(friend, now)
+        }
+        typingPause?.cancel()
+        typingPause = scope.launch {
+            delay(TYPING_PAUSE_MS)
+            stopTyping()
+        }
+    }
+
+    private fun stopTyping() {
+        val friend = typingTo ?: return
+        typingTo = null
+        typingPause?.cancel()
+        friend.toIntOrNull()?.let { SocketChat.sendTyping(it, typing = false) }
+        saveTyping(friend, 0L)
+    }
+
+    private fun saveTyping(friend: String, value: Long) {
         // update(): no chat row is made for someone I have never written to.
-        chatsOf(friend).document(me).update(TYPING, if (typing) now else 0L)
+        chatsOf(friend).document(userId ?: return).update(TYPING, value)
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────────────────

@@ -488,7 +488,7 @@ interface ApiService {
         @Body request: CreateConversationRequest,
     ): CreateConversationResponse
 
-    @GET("chat/conversations")
+    @GET("chat/conversations-list")
     suspend fun getConversations(
         @Header("Authorization") token: String,
         @Query("page") page: Int,

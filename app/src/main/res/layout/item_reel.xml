@@ -131,7 +131,8 @@
                 app:tint="@color/white" />
         </LinearLayout>
 
-        <!-- Rotate button (Ajay screenshot 2026-12-16): bottom left, just above the name / DP row.
+        <!-- Rotate button (Ajay screenshot 2026-12-16): bottom left, just above the name / DP row
+             (above the reposter row when the clip is a repost).
              Expand arrows (ic_clip_expand) while the clip is upright and paused; once the clip
              is turned it shows the collapse arrows (ic_clip_collapse) in the same place, all
              the time, and a tap brings the normal Clip back. Shown from ReelsAdapter. -->
@@ -147,7 +148,8 @@
             android:padding="@dimen/_7sdp"
             android:src="@drawable/ic_clip_expand"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/userDetailsLayout"
+            app:layout_constraintBottom_toTopOf="@id/repostLayout"
+            app:layout_goneMarginBottom="@dimen/_22sdp"
             app:layout_constraintStart_toStartOf="parent" />
 
         <androidx.constraintlayout.widget.Guideline
@@ -464,6 +466,142 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Reposted clip (Ajay screenshot 2026-12-24): the person who reposted it, above the
+             creator's row, same sizes as that row, with "Repost" + time in place of city,
+             country and the repost arrows between the two photos. It sits outside
+             userDetailsLayout so the right rail and the three-line icon stay where they are.
+             The whole block opens the reposter's profile. Gone on normal clips. -->
+        <LinearLayout
+            android:id="@+id/repostLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_11sdp"
+            android:layout_marginEnd="@dimen/_50sdp"
+            android:clipChildren="false"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toTopOf="@id/userDetailsLayout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_35sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="@dimen/_29sdp"
+                    android:layout_height="@dimen/_29sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:layout_marginEnd="@dimen/_3sdp"
+                    app:cardCornerRadius="@dimen/_15sdp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/repostUserImage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/profile_placeholder" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_5sdp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/repostUserName"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/app_font_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:shadowColor="#000000"
+                            android:shadowDx="0"
+                            android:shadowDy="0"
+                            android:shadowRadius="4"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/post_header_name_text"
+                            tools:text="Shachish Singh" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/repostVerifiedTick"
+                            android:layout_width="@dimen/_11sdp"
+                            android:layout_height="@dimen/_11sdp"
+                            android:layout_marginStart="@dimen/_5sdp"
+                            android:src="@drawable/ic_verified_badge" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_regular"
+                            android:maxLines="1"
+                            android:shadowColor="#000000"
+                            android:shadowDx="0"
+                            android:shadowDy="0"
+                            android:shadowRadius="4"
+                            android:text="@string/clip_repost_label"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/post_header_sub_text" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/repostTimeIcon"
+                            android:layout_width="9.5dp"
+                            android:layout_height="9.5dp"
+                            android:layout_marginStart="3.5dp"
+                            android:src="@drawable/ic_watch_time"
+                            app:tint="#CCCCCC" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/repostTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2.4dp"
+                            android:fontFamily="@font/app_font_regular"
+                            android:maxLines="1"
+                            android:shadowColor="#000000"
+                            android:shadowDx="0"
+                            android:shadowDy="0"
+                            android:shadowRadius="4"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/post_header_sub_text"
+                            tools:text="5d" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 11sdp between the two photo boxes; the arrows are 14sdp, centred in that gap. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_35sdp"
+                android:layout_height="@dimen/_14sdp"
+                android:layout_marginTop="@dimen/_minus1sdp"
+                android:layout_marginBottom="@dimen/_minus2sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_repost_checked" />
+        </LinearLayout>
 
         <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
              to the screen edge so the caption "more" box sits under this icon) so it stays

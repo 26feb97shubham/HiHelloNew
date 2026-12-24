@@ -163,6 +163,7 @@
     <string name="follow_pill_follow">Follow</string>
     <string name="follow_pill_following">Following</string>
     <string name="clip_rotate">Rotate clip</string>
+    <string name="clip_repost_label">Repost</string>
     <string name="clip_play">Play clip</string>
     <string name="clip_sound">Clip sound</string>
     <string name="caption_more">More</string>

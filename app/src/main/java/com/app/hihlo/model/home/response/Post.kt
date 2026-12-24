@@ -76,9 +76,11 @@ data class Reposter(
     val user_id: Int? = null,
     val name: String? = null,
     val username: String? = null,
+    @SerializedName("profile_image", alternate = ["profileImage"])
     val profile_image: String? = null,
+    @SerializedName("is_creator", alternate = ["isCreator"])
     val is_creator: Int? = null,
     /** When it was reposted (home repostDetail.created_at). */
-    @SerializedName("created_at", alternate = ["reposted_at", "repostedAt"])
+    @SerializedName("created_at", alternate = ["createdAt", "reposted_at", "repostedAt"])
     val created_at: String? = null,
 ) : Parcelable

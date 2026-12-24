@@ -835,7 +835,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             updatedAt = "",
             // Repost on this screen is still the POST (toggle-repost targetType POST).
             isReposted = isReposted,
-            repostsCount = repostsCount
+            repostsCount = repostsCount,
+            repostedBy = repostedBy?.let { it.copy(created_at = repostedAt ?: it.created_at) }
         )
     }
 

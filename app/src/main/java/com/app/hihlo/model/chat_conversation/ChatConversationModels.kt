@@ -21,7 +21,7 @@ data class CreateConversationResponse(
     )
 }
 
-/** GET chat/conversations?page=&limit= */
+/** GET chat/conversations-list?page=&limit= */
 data class ConversationListResponse(
     val error: Boolean? = null,
     val code: Int? = null,

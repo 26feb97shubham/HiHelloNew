@@ -47,6 +47,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.updateLayoutParams
+import androidx.core.widget.NestedScrollView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.viewModels
@@ -185,7 +186,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private lateinit var mediaRecorder: MediaRecorder
     private lateinit var output: String
     private var isRecording = false
-    private var isRecordingPressed = false
     private var elapsedTimeSeconds: Int = 0
     var isReplySelected = false
     var repliedMessageText = ""
@@ -311,6 +311,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         openedAtBottom = false
+        keepChatAtBottom()
         setObserver()
         setFragmentResultListener("my_request_key") { requestKey, bundle ->
             val result = bundle.getString("my_result_key")
@@ -337,12 +338,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             val keyboardOpen = keypadHeight > screenHeight * 0.15
 
             val params = bottomLayout.layoutParams as ConstraintLayout.LayoutParams
-            if (keyboardOpen) {
-                params.bottomMargin = keypadHeight
-            } else {
-                params.bottomMargin = defaultMarginPx
+            val margin = if (keyboardOpen) keypadHeight else defaultMarginPx
+            // Only when it changes: setting it always asks for a new layout, which comes back here.
+            if (params.bottomMargin != margin) {
+                params.bottomMargin = margin
+                bottomLayout.layoutParams = params
             }
-            bottomLayout.layoutParams = params
         }
 
         root.viewTreeObserver.addOnGlobalLayoutListener(keyboardLayoutListener)
@@ -925,18 +926,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 Status.SUCCESS -> {
                     Log.e("TAG", "Save recent success: ${Gson().toJson(it)}")
                     if (it.data?.status==1){
-                        if (it.data.code == 200){
-                            binding.scrollView.fullScroll(View.FOCUS_DOWN)
-                            lifecycleScope.launch {
-                                delay(1000)
-                                binding.chatEdittext.requestFocus()
-                                binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
-                                val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                                imm.showSoftInput(binding.chatEdittext, InputMethodManager.SHOW_IMPLICIT)
-                            }
-
-                        }else{
-                        }
+                        // Nothing here moves the focus: that closed the keyboard and reopened it a
+                        // second later, so Send moved away under the finger.
                     }else{
                     }
                     ProcessDialog.dismissDialog(true)
@@ -1111,16 +1102,40 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         sv.scrollTo(0, bottom)
     }
 
-    private fun isChatAtBottom(): Boolean {
-        val sv = _binding?.scrollView ?: return true
-        return !sv.canScrollVertically(1)
+    /** The newest message is on screen (true) or the person is reading older ones. */
+    private var stickToBottom = true
+
+    /**
+     * Like WhatsApp (Ajay 2026-12-24): the newest message stays right above the message box when
+     * the keyboard opens, a message comes or a picture loads. Someone reading older messages is
+     * not moved: the same message stays above the box.
+     */
+    private fun keepChatAtBottom() {
+        val sv = binding.scrollView
+        val content = sv.getChildAt(0)
+        val nearBottom = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp)
+        stickToBottom = true
+        sv.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, y, _, _ ->
+            stickToBottom = content.height - sv.height - y <= nearBottom
+        })
+        sv.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            val shorter = (oldBottom - oldTop) - (bottom - top)
+            if (shorter == 0) return@addOnLayoutChangeListener
+            if (stickToBottom) scrollChatToBottomNow() else sv.scrollBy(0, shorter)
+        }
+        content.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (stickToBottom && bottom - top != oldBottom - oldTop) scrollChatToBottomNow()
+        }
     }
 
     private fun addMessageInRecyclerView(list: MutableList<Messages>) {
         if (list.isNotEmpty()){
             Log.i("TAG", "addMessageInRecyclerView: "+list)
-            val wasAtBottom = isChatAtBottom()
-            val newMessages = adapter.update(list)
+            val lastId = adapter.listOfMessage.lastOrNull { !it.isTyping }?.messageId
+            val newest = list.lastOrNull { !it.isTyping }
+            // My own new message is always shown, also when I was reading older ones.
+            if (newest != null && newest.sender == myId && newest.messageId != lastId) stickToBottom = true
+            adapter.update(list)
             if (!openedAtBottom) {
                 // Ajay 2026-12-16 (no fluctuation): the chat used to draw the oldest messages
                 // first and slide down to the newest half a second later. On open it now sits
@@ -1135,14 +1150,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                         scrollChatToBottomNow()
                         sv.alpha = 1f
                     }
-                }
-            } else if (!newMessages) {
-                // Ticks or the typing bubble: stay where the person is reading.
-                if (wasAtBottom) binding.scrollView.doOnPreDraw { scrollChatToBottomNow() }
-            } else {
-                lifecycleScope.launch {
-                    delay(500)
-                    if (isAdded) binding.scrollView.fullScroll(View.FOCUS_DOWN)
                 }
             }
 
@@ -1269,21 +1276,17 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             bottomSheetFragment.show(requireActivity().supportFragmentManager, "")
         }
         binding.sendButton.setOnClickListener {
-            if (isRecordingPressed){
-            }else{
-                Log.i("TAG", "onClick: "+binding.chatEdittext.text.toString())
-                sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
-                    otherUserId.toString(),
-                    otherUserDetails?.name ?: "" ,
-                    otherUserDetails?.profile_image ?: "",
-                    if (isReplySelected) MediaType.REPLY.name else MediaType.TEXT.name,
-                    binding.chatEdittext.text.toString(),
-                    "0",
-                    "0",
-                    repliedMessage = repliedMessageText
-                    )
-
-            }
+            Log.i("TAG", "onClick: "+binding.chatEdittext.text.toString())
+            sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
+                otherUserId.toString(),
+                otherUserDetails?.name ?: "" ,
+                otherUserDetails?.profile_image ?: "",
+                if (isReplySelected) MediaType.REPLY.name else MediaType.TEXT.name,
+                binding.chatEdittext.text.toString(),
+                "0",
+                "0",
+                repliedMessage = repliedMessageText
+                )
         }
         binding.openGallery.setOnClickListener {
             checkGalleryPermissionAndPick("I")
@@ -2020,7 +2023,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             mediaRecorder.prepare()
             mediaRecorder.start()
             isRecording = true
-            isRecordingPressed=true
 //            startWaveformVisualization()
             startTimer()
             startAudioWave()
@@ -2088,7 +2090,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 e.printStackTrace()
                 Toast.makeText(requireContext(), "${getString(R.string.recording_time_is_too_short)}!", Toast.LENGTH_SHORT).show()
                 onEmptyChatBox()
-                isRecordingPressed=false
             } finally {
                 Log.i("TAG", "stopRecording: "+"finally")
                 isRecording = false
@@ -2138,7 +2139,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                     println("Media URL: $mediaUrl")
                     when (assetType) {
                         MediaType.AUDIO.name -> {
-                            isRecordingPressed=false
                             sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(), otherUserId.toString(), otherUserDetails?.name ?: "" , otherUserDetails?.profile_image ?: "", MediaType.AUDIO.name, "", "0", "0", mediaUrl, duration = durationFormatted)
                         }
                         MediaType.IMAGE.name -> {
@@ -2162,7 +2162,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             override fun onError(id: Int, ex: Exception) {
                 ProcessDialog.dismissDialog(true)
                 // Handle error
-                isRecordingPressed=false
                 ex.printStackTrace()
             }
         })

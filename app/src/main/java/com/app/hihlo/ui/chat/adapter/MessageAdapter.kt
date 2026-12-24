@@ -744,16 +744,15 @@ MessageAdapter(
 
     /**
      * Shows [newList]. When only ticks or the typing bubble changed, just those rows are redrawn.
-     * True when messages were added or removed.
      */
-    fun update(newList: List<Messages>): Boolean {
+    fun update(newList: List<Messages>) {
         val old = listOfMessage
         val oldCount = old.count { !it.isTyping }
         val count = newList.count { !it.isTyping }
         listOfMessage = newList.toMutableList()
         if (oldCount != count || (0 until count).any { old[it].messageId != newList[it].messageId }) {
             notifyDataSetChanged()
-            return true
+            return
         }
         // The payload redraws the row in place, without the fade.
         for (i in 0 until count) if (old[i] != newList[i]) notifyItemChanged(i, "status")
@@ -761,7 +760,6 @@ MessageAdapter(
         val isTyping = newList.size > count
         if (wasTyping && !isTyping) notifyItemRemoved(count)
         if (!wasTyping && isTyping) notifyItemInserted(count)
-        return false
     }
 
     fun setList(newList: MutableList<Messages>) {

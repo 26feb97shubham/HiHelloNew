@@ -316,6 +316,7 @@ class ImageVideoConverter1 : AppCompatActivity() {
         player = ExoPlayer.Builder(this).build().also { exoPlayer ->
 
             playerView.player = exoPlayer
+            com.app.hihlo.utils.VideoRestart.register(exoPlayer) { trimStartMs }
 
             exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
 

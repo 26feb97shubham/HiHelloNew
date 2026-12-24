@@ -83,12 +83,30 @@ class PostsAdapter(
         }
     }
 
+    /** Volume button pressed: muted feed videos get their sound back (Ajay 2026-12-24). */
+    fun unmuteFeed() {
+        if (isVideoMuted) setFeedMuted(false)
+    }
+
     private fun prebufferFirstVideo(posts: List<Post>) {
         val ctx = appContext ?: return
         val first = posts.firstOrNull { isSingleVideo(it) } ?: return
         videoUrlOf(first)?.let { FeedPlayer.prebuffer(ctx, it) }
     }
     private val videoPositions = HashMap<String, Long>()
+
+    /** [com.app.hihlo.utils.VideoRestart.leaveCount] when [videoPositions] was last valid. */
+    private var positionsLeaveCount = com.app.hihlo.utils.VideoRestart.leaveCount
+
+    /** Where to start this post's video: 0 once the app was minimised or closed (Ajay 2026-12-24). */
+    private fun savedPosition(id: String): Long {
+        val leaves = com.app.hihlo.utils.VideoRestart.leaveCount
+        if (positionsLeaveCount != leaves) {
+            positionsLeaveCount = leaves
+            videoPositions.clear()
+        }
+        return videoPositions[id] ?: 0L
+    }
     private val carouselPages = HashMap<String, Int>()
     private val expandedCaptions = HashSet<String>()
 
@@ -884,6 +902,17 @@ class PostsAdapter(
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) startProgress()
             }
+            override fun onPositionDiscontinuity(
+                oldPosition: androidx.media3.common.Player.PositionInfo,
+                newPosition: androidx.media3.common.Player.PositionInfo,
+                reason: Int
+            ) {
+                // Rewound while paused: the line goes back too.
+                val dur = FeedPlayer.peek()?.duration ?: return
+                if (FeedPlayer.owner === this@PostViewHolder && dur > 0) {
+                    setProgress(newPosition.positionMs.toFloat() / dur)
+                }
+            }
             override fun onRenderedFirstFrame() {
                 binding.postVideo.alpha = 1f
                 binding.postImage.visibility = View.GONE
@@ -1006,6 +1035,7 @@ class PostsAdapter(
             if (!isSingleVideo(post)) return
             val url = videoUrlOf(post) ?: return
             val id = post.id.toString()
+            val startAt = savedPosition(id)
 
             if (FeedPlayer.owner === this && activePostId == id) {
                 applyMute()
@@ -1026,7 +1056,7 @@ class PostsAdapter(
             FeedPlayer.owner?.giveUpPlayer(restart = true)
 
             // 2) get a player that already has this URL buffered, or load it now
-            val player = FeedPlayer.acquire(binding.root.context, url, videoPositions[id] ?: 0L)
+            val player = FeedPlayer.acquire(binding.root.context, url, startAt)
 
             FeedPlayer.owner = this
             currentViewHolder = this
@@ -1603,7 +1633,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Natural height up to a
-         * 1:1 square of its width, then "..." + "Read full.." (full view); #hashtags in blue.
+         * 16:9 box of its width, then "..." + "Read full.." (full view); #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1635,7 +1665,7 @@ class PostsAdapter(
             tv.visibility = View.VISIBLE
             more.visibility = View.GONE
             // Ajay 2026-12-14 (replaces the inner scroll of 2026-12-11/12): the feed shows a Thought
-            // up to a 1:1 square of its text width. A longer one stops at the last line that fits,
+            // up to a 16:9 box of its width (Ajay 2026-12-24, was a 1:1 square). A longer one stops at the last line that fits,
             // ends with "..." and a "Read full.." pill at the end of that line; the pill opens the
             // whole Thought in ThoughtFullView (5:7 card over the dimmed feed, scrolls inside).
             val ctx = tv.context
@@ -1643,8 +1673,12 @@ class PostsAdapter(
             val cardWidth = if (savedMode && savedCardWidthPx > 0) savedCardWidthPx
                 else if (binding.root.width > 0) binding.root.width
                 else ctx.resources.displayMetrics.widthPixels
-            // Square = the text width (card width - 12dp start - 12dp end), as before.
-            val boxWidth = cardWidth - 24.toPx(ctx)
+            // Tallest box: 16:9 of the blue box you see (thoughtBg: the card minus its 2sdp sides).
+            // Saved page: of the text width (card width - 12dp - 12dp), as the label is extra.
+            val maxBoxHeight = com.app.hihlo.ui.HomeNew.ThoughtFullView.feedMaxHeight(
+                if (savedMode) cardWidth - 24.toPx(ctx)
+                else cardWidth - 2 * res.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
+            )
             tv.maxLines = Int.MAX_VALUE
             tv.ellipsize = null
             tv.maxHeight = Int.MAX_VALUE
@@ -1671,15 +1705,17 @@ class PostsAdapter(
             val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
             val full = thoughtLayout(shown, tv, textWidth)
             // Saved / Reposts pages (Ajay 2026-12-17: read-more the SAME as Home everywhere): the
-            // text itself gets the full 1:1 square; the "Thought" label above it is extra.
-            val availH = if (savedMode) boxWidth else boxWidth - tv.paddingTop - tv.paddingBottom
+            // text itself gets the full 16:9 box; the "Thought" label above it is extra.
+            val availH = if (savedMode) maxBoxHeight else maxBoxHeight - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) {
                 tv.text = shown
                 return
             }
-            // Last line that fits in the square.
+            // Last line that fits in the box. Never an empty one: the dots and the pill go at the
+            // end of real text, and the room for them is measured on that line.
             var last = full.getLineForVertical(availH)
-            while (last > 0 && full.getLineBottom(last) > availH) last--
+            while (last > 0 && (full.getLineBottom(last) > availH ||
+                    shown.subSequence(full.getLineStart(last), full.getLineEnd(last)).isBlank())) last--
             // Room at the end of that line for " ..." + the pill.
             pill.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -2042,6 +2078,7 @@ object FeedPlayer {
             player.repeatMode = Player.REPEAT_MODE_ONE
             // Only one feed video ever plays (Ajay 2026-12-09): see SinglePlayback.
             com.app.hihlo.utils.SinglePlayback.register(player)
+            com.app.hihlo.utils.VideoRestart.register(player)
             // Feed videos don't need more than ~720p; avoids huge segments on mobile data
             player.trackSelectionParameters = player.trackSelectionParameters
                 .buildUpon()

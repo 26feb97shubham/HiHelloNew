@@ -387,6 +387,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { adapter?.unmuteFeed() }
         RTVariable.bottom_page = 3
         super.onViewCreated(view, savedInstanceState)
         setObserver()

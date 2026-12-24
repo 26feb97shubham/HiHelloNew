@@ -69,7 +69,7 @@
         </LinearLayout>
 
         <!-- The thought, same rule and size as a Home Thought (Ajay 2026-12-17): as tall as its
-             text up to a 1:1 square of its width; longer = "..." + "Read full.." pill on the
+             text up to a 16:9 box of its width; longer = "..." + "Read full.." pill on the
              last line, which opens the same full Thought view as Home. -->
         <FrameLayout
             android:layout_width="match_parent"

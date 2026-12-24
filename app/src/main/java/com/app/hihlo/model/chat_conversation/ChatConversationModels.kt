@@ -67,7 +67,7 @@ data class Conversation(
     @SerializedName("unread_count") val unreadCount: Int? = null,
 )
 
-/** A saved message: in the message_sent and new_message socket events and in the history. */
+/** A saved message, in the socket events and in the history. */
 data class SocketMessage(
     val id: Long = 0,
     @SerializedName("conversation_id") val conversationId: Long = 0,
@@ -79,4 +79,7 @@ data class SocketMessage(
     @SerializedName("is_deleted") val isDeleted: Int? = null,
     /** Text of the message this one answers; only in the history. */
     @SerializedName("reply_message") val replyMessage: String? = null,
+    @SerializedName("is_edited") val isEdited: Int? = null,
+    @SerializedName("forwarded_from_message_id") val forwardedFromMessageId: Long? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null,
 )

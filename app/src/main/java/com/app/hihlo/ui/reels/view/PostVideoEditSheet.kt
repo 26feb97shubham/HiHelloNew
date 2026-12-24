@@ -72,6 +72,8 @@ class PostVideoEditSheet private constructor(
 
     init {
         playerView.player = player
+        // On the Cover tab the frame on screen is the chosen cover: it stays.
+        com.app.hihlo.utils.VideoRestart.register(player) { if (coverTab) null else trimStart }
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playIcon.visibility = if (isPlaying || coverTab) View.GONE else View.VISIBLE

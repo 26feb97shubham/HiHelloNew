@@ -169,12 +169,19 @@ class SavedFragment : Fragment() {
     private var commentCache: Payload? = null
     private var deleting: Post? = null
 
+    /** Volume button pressed: sound back on every tab, icons included (Ajay 2026-12-24). */
+    private fun unmuteSaved() {
+        if (pageAdapters.none { it?.isVideoMuted == true }) return
+        pageAdapters.forEach { it?.setFeedMuted(false) }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentSavedBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { unmuteSaved() }
         super.onViewCreated(view, savedInstanceState)
         if (embedded) {
             binding.headerRow.visibility = View.GONE

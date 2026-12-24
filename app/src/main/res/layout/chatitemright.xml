@@ -14,11 +14,11 @@
         android:layout_marginBottom="@dimen/_3sdp">
         <androidx.appcompat.widget.AppCompatTextView
             android:visibility="gone"
-            android:paddingTop="@dimen/_5sdp"
+            android:paddingTop="@dimen/_10sdp"
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:fontFamily="@font/app_font_medium"
             android:textColor="#A3A3A8"
 
@@ -120,12 +120,31 @@
                                 app:layout_constraintStart_toStartOf="@id/replyUserMessage"
                                 app:layout_constraintTop_toTopOf="@id/replyUserMessage"
                                 app:layout_constraintBottom_toBottomOf="@id/replyUserMessage"/>
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/forwardedLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:drawableStart="@drawable/ic_cx_forwarded"
+                android:drawablePadding="@dimen/_3sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:text="Forwarded"
+                android:textColor="#C9BFC6"
+                android:textSize="11.5sp"
+                android:textStyle="italic"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/replyUserMessage" />
+
             <!-- Time sits on the last text line, or under it when there is no room. -->
             <com.app.hihlo.ui.chat.adapter.BubbleTextLayout
+                android:id="@+id/bubbleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/replyUserMessage">
+                app:layout_constraintTop_toBottomOf="@id/forwardedLabel">
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/show_message"
@@ -151,7 +170,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="#C9BFC6"
-                        android:textSize="9.5sp" />
+                        android:textSize="9sp" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/statusIcon"

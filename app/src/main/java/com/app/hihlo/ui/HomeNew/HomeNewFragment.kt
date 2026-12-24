@@ -152,6 +152,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { if (::postAdapter.isInitialized) postAdapter.unmuteFeed() }
         RTVariable.bottom_page = 0
         super.onViewCreated(view, savedInstanceState)
         // Saved list from the server once per app start, so menus say Save / Remove from saved right.

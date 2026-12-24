@@ -126,6 +126,8 @@ object SocketManager {
         onChatEvent(newSocket, "message_error", SocketChat::onMessageError)
         onChatEvent(newSocket, "messages_read", SocketChat::onMessagesRead)
         onChatEvent(newSocket, "message_deleted", SocketChat::onMessageDeleted)
+        onChatEvent(newSocket, "message_edited", SocketChat::onMessageEdited)
+        onChatEvent(newSocket, "message_forwarded", SocketChat::onMessageForwarded)
         onChatEvent(newSocket, "typing_start") { ChatReceipts.onSocketTyping(it, typing = true) }
         onChatEvent(newSocket, "typing_stop") { ChatReceipts.onSocketTyping(it, typing = false) }
         socket = newSocket

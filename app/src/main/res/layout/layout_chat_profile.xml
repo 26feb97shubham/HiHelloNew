@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Message request chat: profile block at the top of the chat (Ajay screenshot 2026-12-24,
-    738px shot, 1sdp = 2.46px). Non-ASCII only as entities (Windows build).
+    Profile block at the start of a chat (Ajay screenshots 2026-12-24, 738px shots,
+    1sdp = 2.46px). Non-ASCII only as entities (Windows build).
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -12,13 +12,13 @@
     </data>
 
     <LinearLayout
-        android:id="@+id/requestProfileRoot"
+        android:id="@+id/chatProfileRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingTop="@dimen/_22sdp"
-        android:paddingBottom="@dimen/_10sdp">
+        android:paddingBottom="@dimen/_5sdp">
 
         <androidx.cardview.widget.CardView
             android:layout_width="@dimen/_77sdp"
@@ -51,7 +51,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/white"
-                android:textSize="17.5sp"
+                android:textSize="17sp"
                 tools:text="Apple" />
 
             <androidx.appcompat.widget.AppCompatImageView
@@ -84,7 +84,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#A3A3A8"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             tools:text="\@apple" />
 
         <!-- Keeps its line while the counts load, so nothing below moves. -->
@@ -97,22 +97,45 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#A3A3A8"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             tools:text="1.2K followers &#183; 320 following" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/btnReqViewProfile"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="@dimen/_28sdp"
             android:layout_marginTop="@dimen/_8sdp"
-            android:background="@drawable/background_10dp_corner_round"
-            android:backgroundTint="@color/black_303030"
-            android:fontFamily="@font/app_font_regular"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:paddingHorizontal="@dimen/_11sdp"
-            android:text="View Profile"
-            android:textColor="@color/white"
-            android:textSize="16sp" />
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/btnReqViewProfile"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@drawable/background_10dp_corner_round"
+                android:backgroundTint="@color/black_303030"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:text="View Profile"
+                android:textColor="@color/white"
+                android:textSize="16sp" />
+
+            <!-- Their follow request to my private account; chatting works without accepting it. -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/btnAcceptFollow"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_6sdp"
+                android:background="@drawable/background_10dp_corner_round"
+                android:backgroundTint="#164FA0"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_12sdp"
+                android:text="Accept Request"
+                android:textColor="@color/white"
+                android:textSize="15.5sp"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 </layout>

@@ -85,4 +85,6 @@
     <color name="settings_username_blue">#B4D3FA</color>
     <color name="settings_location_grey">#B3B2B7</color>
     <color name="settings_logout_red">#EA3C3E</color>
+    <!-- City, country under the name in the chat header. -->
+    <color name="chat_header_place">#DCDCDC</color>
 </resources>

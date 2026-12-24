@@ -48,6 +48,13 @@ data class UserDetailsX(
     /** 1 = this person follows me. Optional: used by the message request profile block. */
     @SerializedName("is_follower", alternate = ["isFollower", "follows_you", "followsYou", "follows_me"])
     val is_follower: Int?=null,
+    /**
+     * profile-detail/{id}: 1 = this person's follow request to my private account waits for my
+     * answer. The backend does not send it yet (2026-12-24).
+     */
+    @SerializedName("incoming_follow_request", alternate = ["incomingFollowRequest"])
+    @com.google.gson.annotations.JsonAdapter(com.app.hihlo.model.follow.FlagAdapter::class)
+    val incoming_follow_request: Int?=null,
     val is_seen: Int?=null,
     val role: String?=null,
     var user_live_status: String?=null,

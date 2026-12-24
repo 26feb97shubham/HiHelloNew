@@ -554,7 +554,12 @@ class ChatViewModel : ViewModel() {
     private val live = LinkedHashMap<Long, Messages>()
     private val sending = LinkedHashMap<String, Messages>()
     private var socketMessagesJob: Job? = null
-    private val history = ChatHistory { page -> friendId.toIntOrNull()?.let { SocketChat.historyPage(it, page) } }
+    private val history = ChatHistory { page ->
+        friendId.toIntOrNull()?.let { SocketChat.historyPage(it, page) }
+            ?.also { it.messages.orEmpty().filter { message -> message.isEdited == 1 }.forEach(::keepEdit) }
+    }
+    /** Edited messages by server id; Firestore may still have their old text. */
+    private val edits = HashMap<Long, SocketMessage>()
     private var olderJob: Job? = null
     private val firestoreLoaded = CompletableDeferred<Unit>()
     /** Server ids of messages deleted while this chat is open; Firestore may still have them. */
@@ -566,10 +571,25 @@ class ChatViewModel : ViewModel() {
     private val unsentTextLiveData = SingleLiveEvent<UnsentText>()
     fun getUnsentTextLiveData(): LiveData<UnsentText> = unsentTextLiveData
 
+    /** My edit of [message] to [text] was not saved. */
+    data class FailedEdit(val message: Messages, val text: String)
+
+    private val failedEditLiveData = SingleLiveEvent<FailedEdit>()
+    fun getFailedEditLiveData(): LiveData<FailedEdit> = failedEditLiveData
+
+    private fun keepEdit(message: SocketMessage) {
+        edits[message.id] = message
+    }
+
+    private fun withEdit(message: Messages): Messages {
+        val edit = SocketText.serverId(message)?.let { edits[it] } ?: return message
+        return SocketText.withEdit(message, edit)
+    }
+
     private fun publishMessages() {
         val saved = (firestoreMessages + live.values)
             .filterNot { message -> SocketText.serverId(message)?.let { it in deleted || history.isDeleted(it) } == true }
-            .map(::withSeen)
+            .map { withSeen(withEdit(it)) }
             .sortedWith(compareBy({ it.time.orEmpty() }, { SocketText.serverId(it) ?: 0L }))
         val messages = saved + sending.values
         _messagesFlow.value = if (friendTyping) messages + typingBubble(friendId, messages.lastOrNull()?.date) else messages
@@ -603,6 +623,12 @@ class ChatViewModel : ViewModel() {
                 SocketChat.deleted.collect { id ->
                     deleted += id
                     live.remove(id)
+                    publishMessages()
+                }
+            }
+            launch {
+                SocketChat.edited.collect {
+                    keepEdit(it)
                     publishMessages()
                 }
             }
@@ -754,6 +780,30 @@ class ChatViewModel : ViewModel() {
             }
         }
     }
+
+    /** Changes the text of my message; the bubble changes once the server has saved it. */
+    fun editMessage(message: Messages, text: String) {
+        val friend = friendId
+        val me = userId
+        val messageId = message.messageId ?: return
+        val serverId = SocketText.serverId(message) ?: return
+        SocketChat.scope.launch {
+            val saved = try {
+                SocketChat.editMessage(friend.toIntOrNull() ?: return@launch, serverId, text)
+            } catch (e: SocketChat.SendException) {
+                Toast.makeText(HiHloApplication.appContext, e.message, Toast.LENGTH_SHORT).show()
+                failedEditLiveData.value = FailedEdit(message, text)
+                return@launch
+            }
+            // Both people's Firestore copies. A text that is only in the server's history has none.
+            listOf("${me}_$friend", "${friend}_$me").forEach { copy ->
+                firestore.collection("Messages").document(copy).collection("chats").document(messageId)
+                    .update("message", saved.message.orEmpty(), "editedAt", SocketText.editTime(saved))
+                    .addOnFailureListener { e -> Log.e("Firestore", "Failed to edit message", e) }
+            }
+        }
+    }
+
     fun deleteChat(sender: String, receiver: String, token: String) {
         val chatId = sender + "_" + receiver
         val chatRef = firestore.collection("Messages").document(chatId).collection("chats")

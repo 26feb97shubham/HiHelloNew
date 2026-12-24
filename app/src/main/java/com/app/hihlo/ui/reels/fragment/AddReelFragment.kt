@@ -2913,6 +2913,7 @@ class AddReelFragment : Fragment() {
                         videoPlayer?.release()
                         val player = ExoPlayer.Builder(requireContext()).build()
                         videoPlayer = player
+                        com.app.hihlo.utils.VideoRestart.register(player) { if (isRecording) null else 0L }
 
                         videoPlayerView.player = player
                         player.repeatMode = Player.REPEAT_MODE_ALL

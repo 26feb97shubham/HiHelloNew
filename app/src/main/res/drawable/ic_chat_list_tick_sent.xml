@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chats list, sent: one grey tick. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="24dp"
+    android:viewportWidth="17"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M1.5,12.8l4,4.4l8.5,-10.6"
+        android:strokeWidth="1.7"
+        android:strokeColor="#9C9C9F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

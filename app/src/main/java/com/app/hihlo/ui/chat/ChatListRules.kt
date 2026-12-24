@@ -15,8 +15,9 @@ import java.util.TimeZone
  */
 object ChatListRules {
 
-    /** Last message came from the other person and is not read yet. */
+    /** Last message came from the other person and is not read yet, or I marked the chat as unread. */
     fun isUnread(chat: RecentChat, myId: Int?): Boolean {
+        if (chat.markedUnread) return true
         val count = chat.unreadCount
         if (count != null) return count > 0
         return myId != null && chat.messageSentBy != null && chat.messageSentBy != myId &&
@@ -48,11 +49,11 @@ object ChatListRules {
             low == "audio" -> Preview(Kind.VOICE, "Voice message", R.drawable.ic_cx_mic, false)
             low == "document" -> Preview(Kind.DOCUMENT, "Document", null, false)
             low.startsWith("missed audio call") || low.startsWith("missed voice call") ->
-                Preview(Kind.MISSED_AUDIO, "Missed voice call", R.drawable.ic_cx_phone, true)
+                Preview(Kind.MISSED_AUDIO, "Missed voice call", R.drawable.ic_chat_call_phone, true)
             low.startsWith("missed video call") ->
-                Preview(Kind.MISSED_VIDEO, "Missed video call", R.drawable.ic_cx_video, true)
-            low.startsWith("audio call") -> Preview(Kind.AUDIO_CALL, "Voice call" + m.substring("audio call".length), R.drawable.ic_cx_phone, false)
-            low.startsWith("video call") -> Preview(Kind.VIDEO_CALL, "Video call" + m.substring("video call".length), R.drawable.ic_cx_video, false)
+                Preview(Kind.MISSED_VIDEO, "Missed video call", R.drawable.ic_chat_call_video, true)
+            low.startsWith("audio call") -> Preview(Kind.AUDIO_CALL, "Voice call" + m.substring("audio call".length), R.drawable.ic_chat_call_phone, false)
+            low.startsWith("video call") -> Preview(Kind.VIDEO_CALL, "Video call" + m.substring("video call".length), R.drawable.ic_chat_call_video, false)
             Regex("\\d+ coins").matches(low) -> Preview(Kind.COINS, (if (mine) "You sent " else "Sent you ") + low, R.drawable.coin_icon, false)
             else -> Preview(Kind.TEXT, m, null, false)
         }

@@ -80,6 +80,9 @@ data class Reposter(
     val profile_image: String? = null,
     @SerializedName("is_creator", alternate = ["isCreator"])
     val is_creator: Int? = null,
+    /** 1 = I follow them. Not sent by the server yet, see utils/FollowedPeople. */
+    @SerializedName("is_follow", alternate = ["isFollowing", "is_following"])
+    var is_follow: Int? = null,
     /** When it was reposted (home repostDetail.created_at). */
     @SerializedName("created_at", alternate = ["createdAt", "reposted_at", "repostedAt"])
     val created_at: String? = null,

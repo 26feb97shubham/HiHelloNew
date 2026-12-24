@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Delete chat: for everyone or only for me (Ajay screenshots 2026-12-24, 1sdp = 2.46px). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_chat_dialog"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/_12sdp">
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginHorizontal="@dimen/_3sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
+                app:cardBackgroundColor="#2A2930"
+                app:cardCornerRadius="@dimen/_19sdp"
+                app:cardElevation="0dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+            </androidx.cardview.widget.CardView>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/onlineStatus"
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_3sdp"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/white"
+            android:textSize="16sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_3sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:text="Choose how you want to delete this chat."
+            android:textColor="#A8A8AC"
+            android:textSize="12.6sp" />
+
+        <LinearLayout
+            android:id="@+id/forEveryone"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_42sdp"
+            android:layout_marginHorizontal="@dimen/_9sdp"
+            android:layout_marginTop="@dimen/_10sdp"
+            android:background="@drawable/bg_chat_delete_choice"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:text="Delete for everyone"
+                android:textColor="#FA5552"
+                android:textSize="14.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_3sdp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/_6sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:text="The whole chat will be erased for both of you."
+                android:textColor="#ABA3A5"
+                android:textSize="11.3sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/forMe"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_42sdp"
+            android:layout_marginHorizontal="@dimen/_9sdp"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:background="@drawable/bg_chat_delete_choice"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:text="Delete for me"
+                android:textColor="#FA5552"
+                android:textSize="14.5sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/forMeText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_3sdp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/_6sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:textColor="#ABA3A5"
+                android:textSize="11.3sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/cancel"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_40sdp"
+            android:fontFamily="@font/app_font_regular"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingBottom="@dimen/_4sdp"
+            android:text="Cancel"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
+</layout>

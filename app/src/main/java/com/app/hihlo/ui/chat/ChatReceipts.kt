@@ -37,13 +37,15 @@ import org.json.JSONObject
  * in Firestore, so the phones also tell each other through the Firestore chat they share:
  * - Messages/{sender}_{receiver}/chats/{id}.statusSent: set to DELIVERED / SEEN by the receiver;
  * - recentChats/{sender}/chats/{receiver}: the same for the last message ([STATUS], [STATUS_TIME]);
- * - recentChats/{receiver}/chats/{typist}.[TYPING]: a new number while typing, 0 when stopped.
+ * - recentChats/{receiver}/chats/{typist}.[TYPING]: a new number while typing, 0 when stopped;
+ * - recentChats/{receiver}/chats/{deleter}.[CLEARED]: "Delete for everyone" up to this server time.
  */
 object ChatReceipts {
     private const val TAG = "ChatReceipts"
     private const val STATUS = "lastStatus"
     private const val STATUS_TIME = "lastStatusTime"
     private const val TYPING = "typing"
+    private const val CLEARED = "clearedUpTo"
     /** Newest chats that are watched; older ones come in with their next message. */
     private const val WATCHED_CHATS = 100L
     private const val TYPING_REPEAT_MS = 3_000L
@@ -117,6 +119,9 @@ object ChatReceipts {
                 val status = row.get(STATUS) as? String
                 val upTo = row.get(STATUS_TIME) as? String
                 if (status != null && upTo != null && upTo >= row.time()) statuses[friend] = status
+            }
+            (row.get(CLEARED) as? Number)?.toLong()?.let { upTo ->
+                friend.toIntOrNull()?.let { SocketChat.clearChat(it, upTo) }
             }
             val value = (row.get(TYPING) as? Number)?.toLong()
             if (value != null) {
@@ -270,6 +275,13 @@ object ChatReceipts {
     private fun saveTyping(friend: String, value: Long) {
         // update(): no chat row is made for someone I have never written to.
         chatsOf(friend).document(userId ?: return).update(TYPING, value)
+    }
+
+    // ── Delete for everyone ──────────────────────────────────────────────────────────────────
+
+    /** Tells [friend]'s phone to remove the chat with [me] up to [upTo]. */
+    suspend fun clearFor(friend: String, me: String, upTo: Long) {
+        chatsOf(friend).document(me).update(CLEARED, upTo).await()
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────────────────

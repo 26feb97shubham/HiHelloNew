@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Chats row, built to Ajay's screenshots (2026-12-24), 738px shots: 1sdp = 2.46px.
-    Dark card, DP 36sdp (story ring around it when the person has a story), online/offline dot,
+    Dark card, DP 38sdp (story ring around it when the person has a story), online/offline dot,
     name + blue tick with the time on the same line, last message with the unread count
     (Requests: red "Delete" pill) on the second line.
     Non-ASCII only as entities (Windows build).
@@ -17,17 +17,17 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rowRoot"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_46sdp"
+        android:layout_height="@dimen/_51sdp"
         android:layout_marginHorizontal="@dimen/_7sdp"
-        android:layout_marginBottom="@dimen/_4sdp"
+        android:layout_marginBottom="@dimen/_5sdp"
         android:background="@drawable/bg_cx_row">
 
         <!-- DP + story ring -->
         <FrameLayout
             android:id="@+id/dpFrame"
-            android:layout_width="@dimen/_36sdp"
-            android:layout_height="@dimen/_36sdp"
-            android:layout_marginStart="@dimen/_6sdp"
+            android:layout_width="@dimen/_38sdp"
+            android:layout_height="@dimen/_38sdp"
+            android:layout_marginStart="@dimen/_7sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -38,14 +38,14 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/gredient_circle_transparent" />
 
-            <!-- 36sdp, or 32sdp inside a story ring (AdapterChatList) -->
+            <!-- 38sdp, or 34sdp inside a story ring (AdapterChatList) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/userImageCardView"
-                android:layout_width="@dimen/_36sdp"
-                android:layout_height="@dimen/_36sdp"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
                 android:layout_gravity="center"
                 app:cardBackgroundColor="#2A2930"
-                app:cardCornerRadius="@dimen/_18sdp"
+                app:cardCornerRadius="@dimen/_19sdp"
                 app:cardElevation="0dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -57,10 +57,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/onlineStatusImage"
-                android:layout_width="@dimen/_9sdp"
-                android:layout_height="@dimen/_9sdp"
+                android:layout_width="@dimen/_10sdp"
+                android:layout_height="@dimen/_10sdp"
                 android:layout_gravity="bottom|end"
-                android:src="@drawable/online_status_green" />
+                android:src="@drawable/ic_chat_dot_online" />
         </FrameLayout>
 
         <!-- Line 1: name + blue tick, time -->
@@ -68,7 +68,7 @@
             android:id="@+id/verifiedLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_7sdp"
+            android:layout_marginStart="@dimen/_9sdp"
             android:layout_marginEnd="@dimen/_8sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -76,7 +76,7 @@
             app:layout_constraintEnd_toStartOf="@id/lastMessageTime"
             app:layout_constraintStart_toEndOf="@id/dpFrame"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.42"
+            app:layout_constraintVertical_bias="0.43"
             app:layout_constraintVertical_chainStyle="packed">
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -88,7 +88,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/white"
-                android:textSize="15.5sp"
+                android:textSize="15sp"
                 tools:text="Philosophy World" />
 
             <androidx.appcompat.widget.AppCompatImageView
@@ -119,7 +119,7 @@
             android:id="@+id/previewRow"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_marginTop="@dimen/_6sdp"
             android:layout_marginEnd="@dimen/_8sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -130,10 +130,11 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/outgoing_message_status"
-                android:layout_width="@dimen/_12sdp"
+                android:layout_width="wrap_content"
                 android:layout_height="@dimen/_12sdp"
                 android:layout_marginEnd="@dimen/_3sdp"
-                android:src="@drawable/ic_cx_checks"
+                android:adjustViewBounds="true"
+                android:src="@drawable/ic_chat_list_tick_delivered"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView
@@ -166,13 +167,13 @@
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/unreadBadge"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/_15sdp"
+            android:layout_height="@dimen/_14sdp"
             android:layout_marginEnd="@dimen/_9sdp"
             android:background="@drawable/bg_cx_badge"
             android:fontFamily="@font/app_font_bold"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:minWidth="@dimen/_15sdp"
+            android:minWidth="@dimen/_14sdp"
             android:paddingHorizontal="@dimen/_3sdp"
             android:textColor="#0B0B0D"
             android:textSize="9.5sp"

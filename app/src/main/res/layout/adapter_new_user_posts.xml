@@ -29,8 +29,8 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Repost header (Ajay mockup 2026-12-09): reposter avatar + name, "Repost . time"
-             under the name, the reposter's caption, then ONE divider line. The original post
-             (its own header, caption, media) follows unchanged. Gone for normal posts. -->
+             under the name, Follow, menu, the reposter's caption. The original post (its own header,
+             caption, media, actions) follows inside a thin line (repostFrame). Gone for normal posts. -->
         <LinearLayout
             android:id="@+id/repostHeader"
             android:layout_width="match_parent"
@@ -50,6 +50,7 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/repostUserImageCard"
                     android:layout_width="@dimen/_29sdp"
                     android:layout_height="@dimen/_29sdp"
                     app:cardBackgroundColor="@color/black"
@@ -123,6 +124,27 @@
                             android:textSize="13.5sp" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <!-- Follow and menu of the reposter, same place and size as the original post's. -->
+                <FrameLayout
+                    android:id="@+id/repostFollowLayout"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <androidx.appcompat.widget.AppCompatTextView style="@style/FollowPillText" />
+                </FrameLayout>
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/repostSideOptions"
+                    android:layout_width="@dimen/_18sdp"
+                    android:layout_height="@dimen/_18sdp"
+                    android:layout_marginStart="@dimen/_8sdp"
+                    android:contentDescription="More options"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_feed_hamburger" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -139,12 +161,10 @@
                 tools:text="Ye line har kisi ko padhni chahiye"
                 tools:visibility="visible" />
 
-            <!-- The single dividing line between the repost and the original post. -->
-            <View
+            <!-- repostFrame (the line around the original post) starts under this space. -->
+            <Space
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:background="@color/gray_303030" />
+                android:layout_height="@dimen/_8sdp" />
         </LinearLayout>
 
         <!-- Profile header row -->
@@ -880,6 +900,19 @@
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Repost card: thin line on all four sides of the original post, over its media. -->
+        <View
+            android:id="@+id/repostFrame"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_repost_frame"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/repostHeader" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

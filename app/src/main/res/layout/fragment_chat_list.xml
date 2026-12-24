@@ -271,7 +271,51 @@
                 android:layout_height="@dimen/_19sdp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_cx_phone" />
+                android:src="@drawable/ic_chat_call_phone" />
         </FrameLayout>
+
+        <!-- "Chat deleted" with Undo. Bottom margin is set in ChatListFragment, above the tab bar. -->
+        <LinearLayout
+            android:id="@+id/undoBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_marginHorizontal="@dimen/_11sdp"
+            android:background="@drawable/bg_chat_undo_bar"
+            android:clickable="true"
+            android:elevation="@dimen/_7sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_10sdp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <com.app.hihlo.ui.chat.CountdownRingView
+                android:id="@+id/undoCountdown"
+                android:layout_width="@dimen/_18sdp"
+                android:layout_height="@dimen/_18sdp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_weight="1"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:text="Chat deleted"
+                android:textColor="@color/white"
+                android:textSize="13.6sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/undoDelete"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_11sdp"
+                android:text="UNDO"
+                android:textColor="#4AA0F5"
+                android:textSize="13.5sp" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

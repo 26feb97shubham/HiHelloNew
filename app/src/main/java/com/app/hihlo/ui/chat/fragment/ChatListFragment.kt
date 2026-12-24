@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -32,7 +33,6 @@ import com.app.hihlo.model.home.response.MyStory
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.model.home.response.UserDetails
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.model.story_response.StoryUser
 import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.preferences.LOGIN_DATA
@@ -48,7 +48,10 @@ import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
 import com.app.hihlo.ui.calling.activity.SingleVideoCallActivity
 import com.app.hihlo.ui.calling.view_model.CallStateViewModel
 import com.app.hihlo.ui.chat.ChatArchive
+import com.app.hihlo.ui.chat.ChatDelete
+import com.app.hihlo.ui.chat.ChatDeleteDialogs
 import com.app.hihlo.ui.chat.ChatListRules
+import com.app.hihlo.ui.chat.ChatRowMenu
 import com.app.hihlo.ui.chat.MutedChats
 import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SocketChat
@@ -58,9 +61,7 @@ import com.app.hihlo.ui.chat.adapter.ChatListViewPagerAdapter
 import com.app.hihlo.ui.chat.view_model.RecentChatListViewModel
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.home.view_model.HomeViewModel
-import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.RTVariable
-import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UserDataManager
 import com.app.hihlo.utils.applyCustomSpinner
 import com.app.hihlo.utils.getString
@@ -68,6 +69,7 @@ import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -84,8 +86,6 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     val isInboxSelected: Boolean get() = tabPos != ChatListViewPagerAdapter.PAGE_REQUESTS
     var recentList: List<RecentChat> = emptyList()
     var requestUsersList: List<RecentChat> = emptyList()
-    var deletedUserId = ""
-    private var deletedParticipantId: Int? = null
     private val myId: Int? by lazy {
         Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId
     }
@@ -148,49 +148,105 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
     }
 
+    /** Long press on a chat (Ajay screenshots 2026-12-24). A request has only Delete. */
     fun onLongTap(click: Int, position: Int, data: RecentChat, view: View, page: Int) {
-        // Archive and Move to Request need the recent-chats id.
-        val hasRow = data.chatId != null
-        val popup = if (hasRow && page != ChatListViewPagerAdapter.PAGE_REQUESTS) {
-            val archived = page == ChatListViewPagerAdapter.PAGE_ARCHIVED ||
-                ChatArchive.isArchived(requireContext(), myId, data)
-            ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = { setArchived(data, !archived) },
-                onOption2Click = {
-                    viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
-                },
-                onOption3Click = { openDeleteCompleteConfirmationDialog(data) },
-                onOption4Click = {},
-                option1Text = if (archived) "Unarchive" else "Archive",
-                option2Text = "Move to Request",
-                option3Text = "<font color='#FF0000'>Delete</font>",
-                option4Text = "Cancel",
-                option1ImageRes = R.drawable.ic_cx_archive,
-                option2ImageRes = R.drawable.move_to_request,
-                option3ImageRes = R.drawable.delete,
-                option4ImageRes = R.drawable.cancel,
-                alignEnd = false
-            )
-        } else {
-            ReusablePopup(
-                context = requireContext(),
-                anchorView = view,
-                onOption1Click = {
-                    openDeleteCompleteConfirmationDialog(data)
-                },
-                onOption2Click = {},
-                {},
-                {},
-                if (hasRow) "Delete from both sides" else "Delete",
-                "Cancel",
-                option1ImageRes = R.drawable.delete,
-                option2ImageRes = R.drawable.cancel,
-                alignEnd = false
-            )
+        val user = data.userDetails
+        val isRequest = page == ChatListViewPagerAdapter.PAGE_REQUESTS
+        // Archive and Move to Requests need the recent-chats id.
+        val canMove = data.chatId != null && !isRequest
+        val archived = ChatArchive.isArchived(requireContext(), myId, data)
+        ChatRowMenu(
+            activity = requireActivity(),
+            anchor = view,
+            rowCopy = { parent, onTap ->
+                AdapterChatList(listOf(data), { _, _, _ -> onTap() }, { _, _, _ -> }, parent, isRequest).run {
+                    updateStories(viewModel5.stories.ifEmpty { allStory.orEmpty() })
+                    onCreateViewHolder(parent, 0).also { onBindViewHolder(it, 0) }.itemView
+                }
+            },
+            unread = when {
+                isRequest || user?.id == null -> null
+                ChatListRules.isUnread(data, myId) -> ChatRowMenu.Option(
+                    R.drawable.ic_chat_mark_unread, "Mark as Read", "Remove the unread mark"
+                ) { markRead(user.id) }
+                else -> ChatRowMenu.Option(
+                    R.drawable.ic_chat_mark_unread, "Mark as Unread", "Show this chat as new"
+                ) { SocketChat.markUnread(user.id) }
+            },
+            archive = when {
+                !canMove -> null
+                archived -> ChatRowMenu.Option(
+                    R.drawable.ic_chat_move_archive, "Move to Inbox", "Show it in your main chats"
+                ) { setArchived(data, false) }
+                else -> ChatRowMenu.Option(
+                    R.drawable.ic_chat_move_archive, "Move to Archive", "Hide it from your main chats"
+                ) { setArchived(data, true) }
+            },
+            request = if (!canMove) null else ChatRowMenu.Option(
+                R.drawable.ic_chat_move_request, "Move to Requests", "Send it to message requests"
+            ) {
+                viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
+            },
+            delete = ChatRowMenu.Option(R.drawable.ic_chat_delete, "Delete", "Remove this chat") { askToDelete(data) }
+        ).show()
+    }
+
+    private fun askToDelete(chat: RecentChat) {
+        val user = chat.userDetails ?: return
+        val me = myId ?: return
+        ChatDeleteDialogs.show(requireContext(), user) { everyone ->
+            ChatDelete.start(chat, everyone, me, "Bearer $authToken")
         }
-        popup.show()
+    }
+
+    private fun markRead(participantId: Int) {
+        SocketChat.markChatRead(participantId)
+        ChatReceipts.markSeen(myId.toString(), participantId.toString()) {}
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                // Photos, voice notes, gifts and calls are counted by recent-chats.
+                RetrofitBuilder.apiService.readMessages("Bearer $authToken", participantId.toString())
+                RTVariable.chat_recentList = RTVariable.chat_recentList.map {
+                    if (it.userDetails?.id == participantId && it.messageSentBy == participantId) it.copy(readStatus = "read", unreadCount = 0) else it
+                }
+                refreshPages()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ChatList", "read-messages failed", e)
+            }
+        }
+    }
+
+    /** "Chat deleted" with the seconds left to undo it. */
+    private fun observeDelete() {
+        binding.undoDelete.setOnClickListener { ChatDelete.undo() }
+        viewLifecycleOwner.lifecycleScope.launch { ChatDelete.hidden.collect { refreshPages() } }
+        viewLifecycleOwner.lifecycleScope.launch {
+            ChatDelete.pending.collectLatest { pending ->
+                binding.undoBar.isVisible = pending != null
+                if (pending == null) return@collectLatest
+                placeUndoBar()
+                while (true) {
+                    binding.undoCountdown.show(pending.endsAt - SystemClock.elapsedRealtime(), ChatDelete.UNDO_MS)
+                    delay(33)
+                }
+            }
+        }
+    }
+
+    private fun placeUndoBar() {
+        val tabsTop = (activity as? HomeActivity)?.tabsTopOnScreen() ?: 0
+        val rootAt = IntArray(2).also(binding.root::getLocationOnScreen)
+        val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+        binding.undoBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            bottomMargin = if (tabsTop > 0) (rootAt[1] + binding.root.height - tabsTop + gap).coerceAtLeast(gap) else gap
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        ChatDelete.finishNow()
     }
 
     /** Archive / unarchive (kept on this phone until the server has an archive field, see ChatArchive). */
@@ -213,10 +269,16 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             chat.userDetails?.username?.contains(query, ignoreCase = true) == true ||
             chat.userDetails?.name?.contains(query, ignoreCase = true) == true
 
-        val inbox = inboxChats()
+        fun visible(chats: List<RecentChat>) = chats.filterNot { chat ->
+            chat.userDetails?.id?.let { it in ChatDelete.hidden.value || SocketChat.isCleared(it, chat.chatUpdatedAt) } == true
+        }.map { chat ->
+            if (chat.userDetails?.id?.let(SocketChat::isMarkedUnread) == true) chat.copy(markedUnread = true) else chat
+        }
+
+        val inbox = visible(inboxChats())
         val (archived, active) = inbox.partition { ChatArchive.isArchived(ctx, myId, it) }
         val unread = active.filter { ChatListRules.isUnread(it, myId) }
-        val requests = newestFirst(SocketChat.withLatest(RTVariable.chat_requestUsersList))
+        val requests = visible(newestFirst(SocketChat.withLatest(RTVariable.chat_requestUsersList)))
 
         viewPagerAdapter.searching = query.isNotEmpty()
         viewPagerAdapter.updateList(active.filter(::matches), ChatListViewPagerAdapter.PAGE_ALL)
@@ -453,29 +515,6 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 }
             }
         }
-        viewModel.getDeleteRecentChatLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "get delete success: ${Gson().toJson(it)}")
-                    if (it.data?.status == 1 && it.data.code == 200) {
-                        deletedParticipantId?.let(SocketChat::onChatDeleted)
-                        loadRecentChats()
-                        viewModel.deleteChat(
-                            sender = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(),
-                            receiver = deletedUserId,
-                            Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: ""
-                        )
-                    } else {
-                        Toast.makeText(requireContext(), it.data?.message ?: "", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                Status.LOADING -> ProcessDialog.showDialog(requireContext(), true)
-                Status.ERROR -> {
-                    Log.e("TAG", "get delete Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
         viewModel.getHandleMessageRequestLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
@@ -540,27 +579,6 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
     }
 
-    fun openDeleteCompleteConfirmationDialog(chat: RecentChat) {
-        val id = chat.chatId.toString()
-        val participantId = chat.userDetails?.id
-        showCustomDialogWithBinding(requireContext(), "Are you sure you want to delete this chat?",
-            onYes = {
-                if (chat.chatId == null) {
-                    // No recent-chats row to delete: only the messages and the row on this phone.
-                    participantId?.let {
-                        viewModel.deleteChat(myId.toString(), it.toString(), authToken.orEmpty())
-                        SocketChat.onChatDeleted(it)
-                    }
-                    return@showCustomDialogWithBinding
-                }
-                deletedUserId = participantId.toString()
-                deletedParticipantId = participantId
-                viewModel.hitDeleteRecentChatDataApi("Bearer $authToken", SaveRecentChatRequest(toUserId = id))
-            },
-            onNo = {}
-        )
-    }
-
     fun mapRecentChatToStory(chat: RecentChat): Story {
         return Story(
             asset_type = chat.userDetails?.myStory?.asset_type ?: "",
@@ -604,7 +622,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                         }
                     }
                 }
-                AdapterChatList.CLICK_DELETE -> openDeleteCompleteConfirmationDialog(data)
+                AdapterChatList.CLICK_DELETE -> askToDelete(data)
                 1 -> if (data.chatId == null) openConversation(data) else {
                     Log.i("TAG", "setObserver: ${UserPreference.CHAT_PUSH_NOTIFICATION_ID}")
                     data.userDetails?.let {
@@ -660,6 +678,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         // ─────────────────────────────────────────────────────────────────
         setObserver()
         observeSocketChat()
+        observeDelete()
         observeOngoingCall()
         callLayoutListener()
         onClick()

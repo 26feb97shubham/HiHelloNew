@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Delete for everyone / Delete for me. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#34282A" />
+    <corners android:radius="@dimen/_8sdp" />
+</shape>

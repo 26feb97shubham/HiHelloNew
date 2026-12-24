@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.widget.Toast
 import com.app.hihlo.preferences.IS_LOGIN
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
@@ -31,9 +30,6 @@ import org.json.JSONObject
  */
 object SocketManager {
     const val SOCKET_URL = "https://hihlo.com"
-
-    /** Testing only: show the socket status as a Toast. Set to false before going live. */
-    private const val SHOW_STATUS_TOAST = true
 
     private const val TAG = "SocketManager"
     private const val LOGGED_IN = "2"
@@ -146,9 +142,6 @@ object SocketManager {
             if (source !== socket || status == lastStatus) return@post
             lastStatus = status
             Log.d(TAG, status)
-            if (SHOW_STATUS_TOAST) {
-                Toast.makeText(appContext, status, Toast.LENGTH_LONG).show()
-            }
         }
     }
 

@@ -51,7 +51,7 @@ class HiHloApplication : Application(), LifecycleObserver {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) = SocketManager.disconnect()
+            override fun onStop(owner: LifecycleOwner) = SocketManager.closeInBackground()
         })
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

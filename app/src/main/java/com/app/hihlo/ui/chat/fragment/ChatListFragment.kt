@@ -49,6 +49,8 @@ import com.app.hihlo.ui.calling.activity.SingleVideoCallActivity
 import com.app.hihlo.ui.calling.view_model.CallStateViewModel
 import com.app.hihlo.ui.chat.ChatArchive
 import com.app.hihlo.ui.chat.ChatListRules
+import com.app.hihlo.ui.chat.SocketChat
+import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.ui.chat.adapter.AdapterChatList
 import com.app.hihlo.ui.chat.adapter.ChatListViewPagerAdapter
 import com.app.hihlo.ui.chat.view_model.RecentChatListViewModel
@@ -65,6 +67,9 @@ import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.getValue
@@ -78,6 +83,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     var recentList: List<RecentChat> = emptyList()
     var requestUsersList: List<RecentChat> = emptyList()
     var deletedUserId = ""
+    private var deletedParticipantId: Int? = null
     private val myId: Int? by lazy {
         Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId
     }
@@ -141,7 +147,9 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
     }
 
     fun onLongTap(click: Int, position: Int, data: RecentChat, view: View, page: Int) {
-        val popup = if (page != ChatListViewPagerAdapter.PAGE_REQUESTS) {
+        // Archive and Move to Request need the recent-chats id.
+        val hasRow = data.chatId != null
+        val popup = if (hasRow && page != ChatListViewPagerAdapter.PAGE_REQUESTS) {
             val archived = page == ChatListViewPagerAdapter.PAGE_ARCHIVED ||
                 ChatArchive.isArchived(requireContext(), myId, data)
             ReusablePopup(
@@ -151,7 +159,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 onOption2Click = {
                     viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
                 },
-                onOption3Click = { openDeleteCompleteConfirmationDialog(data.chatId.toString()) },
+                onOption3Click = { openDeleteCompleteConfirmationDialog(data) },
                 onOption4Click = {},
                 option1Text = if (archived) "Unarchive" else "Archive",
                 option2Text = "Move to Request",
@@ -168,12 +176,12 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 context = requireContext(),
                 anchorView = view,
                 onOption1Click = {
-                    openDeleteCompleteConfirmationDialog(data.chatId.toString())
+                    openDeleteCompleteConfirmationDialog(data)
                 },
                 onOption2Click = {},
                 {},
                 {},
-                "Delete from both sides",
+                if (hasRow) "Delete from both sides" else "Delete",
                 "Cancel",
                 option1ImageRes = R.drawable.delete,
                 option2ImageRes = R.drawable.cancel,
@@ -203,10 +211,10 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             chat.userDetails?.username?.contains(query, ignoreCase = true) == true ||
             chat.userDetails?.name?.contains(query, ignoreCase = true) == true
 
-        val inbox = RTVariable.chat_recentList
+        val inbox = inboxChats()
         val (archived, active) = inbox.partition { ChatArchive.isArchived(ctx, myId, it) }
         val unread = active.filter { ChatListRules.isUnread(it, myId) }
-        val requests = RTVariable.chat_requestUsersList
+        val requests = newestFirst(SocketChat.withLatest(RTVariable.chat_requestUsersList))
 
         viewPagerAdapter.searching = query.isNotEmpty()
         viewPagerAdapter.updateList(active.filter(::matches), ChatListViewPagerAdapter.PAGE_ALL)
@@ -217,6 +225,80 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         showCount(binding.chipUnreadCount, unread.size)
         showCount(binding.chipRequestsCount, requests.size)
         binding.llChatChips.requestLayout()
+    }
+
+    private fun newestFirst(chats: List<RecentChat>): List<RecentChat> =
+        chats.map { it to (ChatListRules.parse(it.chatUpdatedAt)?.time ?: 0L) }
+            .sortedByDescending { it.second }
+            .map { it.first }
+
+    /**
+     * recent-chats inbox with the socket conversations' latest message. A conversation that is in
+     * neither list is first looked up in recent-chats again (it may be a new request), and is
+     * added to the inbox only if it still has no row there.
+     */
+    private fun inboxChats(): List<RecentChat> {
+        val listed = SocketChat.withLatest(RTVariable.chat_recentList)
+        if (!RTVariable.IS_CHAT_LOADED || inboxLoading || requestsLoading) {
+            return newestFirst(listed)
+        }
+        val known = (RTVariable.chat_recentList + RTVariable.chat_requestUsersList)
+            .mapNotNull { it.userDetails?.id }.toSet()
+        val (lookedUp, new) = SocketChat.chatsWithout(known).partition { it.userDetails?.id in SocketChat.lookedUp }
+        if (new.isNotEmpty()) {
+            SocketChat.lookedUp += new.mapNotNull { it.userDetails?.id }
+            loadRecentChats()
+        }
+        return newestFirst(listed + lookedUp)
+    }
+
+    private var inboxLoading = false
+    private var requestsLoading = false
+
+    private fun loadRecentChats() {
+        inboxLoading = true
+        requestsLoading = true
+        viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
+        viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
+    }
+
+    /** Keeps the tab live: conversation list from the API, then every socket message. */
+    private fun observeSocketChat() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { SocketChat.listChanged.collect { refreshPages() } }
+                launch { SocketChat.refresh() }
+                // Connected again: messages may have come in the meantime.
+                launch { SocketManager.connected.drop(1).filter { it }.collect { SocketChat.refresh() } }
+                launch {
+                    SocketChat.unknownChat.collectLatest {
+                        // The sender's phone saves the recent-chats row just after the message.
+                        delay(1500)
+                        SocketChat.refresh()
+                    }
+                }
+            }
+        }
+    }
+
+    /** A conversation without a recent-chats row has no block / call details: load them first. */
+    private fun openConversation(chat: RecentChat) {
+        val basic = chat.userDetails ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val full = try {
+                RetrofitBuilder.apiService.getOtherUserProfile("Bearer $authToken", basic.id.toString(), "1", "1")
+                    .takeIf { it.status == 1 }?.payload?.userDetails
+                    ?.also { if (it.profileImage == null) it.profileImage = it.profile_image }
+            } catch (e: Exception) {
+                Log.e("ChatList", "profile load failed", e)
+                null
+            }
+            if (view == null || findNavController().currentDestination?.id != R.id.chatListFragment) return@launch
+            findNavController().navigate(R.id.action_chatListFragment_to_chatFragment, Bundle().apply {
+                putParcelable("userDetail", full ?: basic)
+                putString("from", TYPE_INBOX)
+            })
+        }
     }
 
     private fun showCount(badge: android.widget.TextView, count: Int) {
@@ -285,6 +367,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 
     private fun setObserver() {
         viewModel.getRecentChatLiveData().observe(viewLifecycleOwner) {
+            if (it.status != Status.LOADING) inboxLoading = false
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get recent success: ${Gson().toJson(it)}")
@@ -330,6 +413,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             }
         }
         viewModel.getRequestChatLiveData().observe(viewLifecycleOwner) {
+            if (it.status != Status.LOADING) requestsLoading = false
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get request success: ${Gson().toJson(it)}")
@@ -363,8 +447,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get delete success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1 && it.data.code == 200) {
-                        viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-                        viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
+                        deletedParticipantId?.let(SocketChat::onChatDeleted)
+                        loadRecentChats()
                         viewModel.deleteChat(
                             sender = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(),
                             receiver = deletedUserId,
@@ -386,8 +470,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "get handle request success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1 && it.data.code == 200) {
-                        viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-                        viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
+                        loadRecentChats()
 
                     } else {
                         Toast.makeText(requireContext(), it.data?.message ?: "", Toast.LENGTH_SHORT).show()
@@ -446,10 +529,21 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
     }
 
-    fun openDeleteCompleteConfirmationDialog(id: String) {
+    fun openDeleteCompleteConfirmationDialog(chat: RecentChat) {
+        val id = chat.chatId.toString()
+        val participantId = chat.userDetails?.id
         showCustomDialogWithBinding(requireContext(), "Are you sure you want to delete this chat?",
             onYes = {
+                if (chat.chatId == null) {
+                    // No recent-chats row to delete: only the messages and the row on this phone.
+                    participantId?.let {
+                        viewModel.deleteChat(myId.toString(), it.toString(), authToken.orEmpty())
+                        SocketChat.onChatDeleted(it)
+                    }
+                    return@showCustomDialogWithBinding
+                }
                 deletedUserId = id
+                deletedParticipantId = participantId
                 viewModel.hitDeleteRecentChatDataApi("Bearer $authToken", SaveRecentChatRequest(toUserId = id))
             },
             onNo = {}
@@ -501,12 +595,12 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                 }
                 AdapterChatList.CLICK_DECLINE -> {
                     // Decline a request = delete the chat (same call as "Delete from both sides").
-                    openDeleteCompleteConfirmationDialog(data.chatId.toString())
+                    openDeleteCompleteConfirmationDialog(data)
                 }
                 AdapterChatList.CLICK_ACCEPT -> {
                     viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "accept")
                 }
-                1 -> {
+                1 -> if (data.chatId == null) openConversation(data) else {
                     Log.i("TAG", "setObserver: ${UserPreference.CHAT_PUSH_NOTIFICATION_ID}")
                     data.userDetails?.let {
                         val bundle = Bundle().apply {
@@ -543,7 +637,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     requireActivity().overridePendingTransition(0, 0)
                 }
             }
-        }, onSwipeArchive = { chat, archive -> setArchived(chat, archive) })
+        }, onSwipeArchive = { chat, archive -> setArchived(chat, archive) },
+            onNearEnd = { viewLifecycleOwner.lifecycleScope.launch { SocketChat.loadNextPage() } })
         binding.viewPager.adapter = viewPagerAdapter
         binding.viewPager.offscreenPageLimit = 3
         binding.viewPager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
@@ -554,11 +649,12 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         // ── Pull-to-refresh ───────────────────────────────────────────────
         binding.swipeRefresh.setOnRefreshListener {
             RTVariable.IS_CHAT_LOADED = false
-            viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-            viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
+            loadRecentChats()
+            viewLifecycleOwner.lifecycleScope.launch { SocketChat.refresh() }
         }
         // ─────────────────────────────────────────────────────────────────
         setObserver()
+        observeSocketChat()
         observeOngoingCall()
         callLayoutListener()
         onClick()
@@ -580,8 +676,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 //            }
         }
         if(!RTVariable.IS_CHAT_LOADED){
-            viewModel.hitGetRecentChatDataApi("Bearer $authToken", type = TYPE_INBOX)
-            viewModel.hitGetRequestChatDataApi("Bearer $authToken", type = TYPE_REQUEST)
+            loadRecentChats()
 //            RTVariable.IS_CHAT_CLICKED = true
 //            RTVariable.IS_CHAT_OTHER = false
         }

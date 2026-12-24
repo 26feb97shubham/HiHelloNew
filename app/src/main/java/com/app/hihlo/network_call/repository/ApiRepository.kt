@@ -18,6 +18,7 @@ import com.app.hihlo.model.notification.response.GetNotificationActorsResponse
 import com.app.hihlo.model.post_comments.request.PostCommentsRequest
 import com.app.hihlo.model.rating_review.RatingReviewRequest
 import com.app.hihlo.model.reply_to_comment.request.ReplyToCommentRequest
+import com.app.hihlo.model.chat_conversation.CreateConversationRequest
 import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.model.story_delete.request.StoryDeleteRequest
@@ -341,6 +342,12 @@ class ApiRepository {
 
     suspend fun saveRecentChatApi(token: String, request: SaveRecentChatRequest) =
         service.saveRecentChat(token, request)
+
+    suspend fun getOrCreateConversationApi(token: String, participantId: Int) =
+        service.getOrCreateConversation(token, CreateConversationRequest(participantId))
+
+    suspend fun getConversationsApi(token: String, page: Int, limit: Int) =
+        service.getConversations(token, page, limit)
 
     suspend fun deleteAccountReasons() = service.deleteAccountReasons()
 

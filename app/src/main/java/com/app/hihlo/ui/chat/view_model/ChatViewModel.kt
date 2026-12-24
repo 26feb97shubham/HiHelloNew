@@ -24,6 +24,10 @@ import com.app.hihlo.model.send_gift.SendGiftResponse
 import com.app.hihlo.model.unblock_user.request.UnblockUserRequest
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.utils.ChatUtils
+import com.app.hihlo.utils.StoryChat
+import com.app.hihlo.model.chat_conversation.SocketMessage
+import com.app.hihlo.ui.chat.SocketChat
+import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.network_utils.Resources
 import com.app.hihlo.utils.network_utils.SingleLiveEvent
@@ -32,6 +36,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -527,7 +532,9 @@ class ChatViewModel : ViewModel() {
 //                        }
                     }
                 } ?: emptyList()
-                _messagesFlow.value = messagesList
+                firestoreMessages = messagesList
+                messagesList.forEach { live.remove(SocketText.serverId(it)) }
+                publishMessages()
             }
     }
     private var messagesListener: ListenerRegistration? = null
@@ -557,6 +564,130 @@ class ChatViewModel : ViewModel() {
                 }
             }
     }
+    // ── Text messages over the socket ─────────────────────────────────────────────────────────
+    // The chat shows Firestore (the history) plus what is not there yet: messages that just came
+    // over the socket and messages still being sent. A saved text has the same id in both.
+
+    private var firestoreMessages: List<Messages> = emptyList()
+    /** Socket messages Firestore does not have yet, by server id. */
+    private val live = LinkedHashMap<Long, Messages>()
+    private val sending = LinkedHashMap<String, Messages>()
+    private var socketMessagesJob: Job? = null
+
+    /** A text that was not sent, to put back in the message box. */
+    data class UnsentText(val text: String, val quote: String?, val replyToMessageId: Long?)
+
+    private val unsentTextLiveData = SingleLiveEvent<UnsentText>()
+    fun getUnsentTextLiveData(): LiveData<UnsentText> = unsentTextLiveData
+
+    private fun publishMessages() {
+        val saved = (firestoreMessages + live.values)
+            .sortedWith(compareBy({ it.time.orEmpty() }, { SocketText.serverId(it) ?: 0L }))
+        _messagesFlow.value = saved + sending.values
+    }
+
+    /** Shows this person's socket messages for as long as the chat exists. */
+    fun startSocketMessages(friendId: Int, userId: String) {
+        if (socketMessagesJob != null) return
+        socketMessagesJob = viewModelScope.launch {
+            SocketChat.messages.collect { message ->
+                val mine = message.senderId.toString() == userId
+                val inThisChat = if (mine) message.conversationId == SocketChat.knownConversationId(friendId)
+                    else message.senderId == friendId
+                if (inThisChat) showSaved(message, userId, friendId.toString(), quote = null)
+            }
+        }
+    }
+
+    private fun showSaved(message: SocketMessage, userId: String, friendId: String, quote: String?): Messages {
+        val repliedText = quote ?: message.replyToMessageId?.let { id ->
+            (firestoreMessages + live.values).firstOrNull { SocketText.serverId(it) == id }?.message
+        }
+        val saved = SocketText.toChatMessage(message, userId, friendId, repliedText)
+        if (firestoreMessages.none { it.messageId == saved.messageId }) live[message.id] = saved
+        publishMessages()
+        return saved
+    }
+
+    /**
+     * Sends a text over the socket. The bubble shows at once, without a tick until the server
+     * has saved it. [deductCoin]: this is the paid first message; charged only once it is sent.
+     */
+    fun sendText(
+        token: String,
+        userId: String,
+        userName: String,
+        userImage: String,
+        friendId: String,
+        friendName: String,
+        friendImage: String,
+        text: String,
+        quote: String?,
+        replyToMessageId: Long?,
+        deductCoin: Boolean,
+    ) {
+        val friend = friendId.toIntOrNull() ?: return
+        val localId = "sending_" + UUID.randomUUID()
+        sending[localId] = SocketText.sending(localId, userId, friendId, text, quote)
+        publishMessages()
+        SocketChat.scope.launch {
+            val message = try {
+                SocketChat.sendText(friend, text, replyToMessageId)
+            } catch (e: SocketChat.SendException) {
+                sending.remove(localId)
+                publishMessages()
+                Toast.makeText(HiHloApplication.appContext, e.message, Toast.LENGTH_SHORT).show()
+                unsentTextLiveData.value = UnsentText(text, quote, replyToMessageId)
+                return@launch
+            }
+            sending.remove(localId)
+            val saved = showSaved(message, userId, friendId, quote)
+            // Own coroutine: Firestore waits for its server when the phone is offline.
+            launch {
+                try {
+                    StoryChat.writeFirestore(
+                        sender = userId,
+                        receiver = friendId,
+                        friendName = friendName,
+                        friendImage = friendImage,
+                        myName = userName,
+                        myImage = userImage,
+                        messageType = saved.messageType.orEmpty(),
+                        message = saved.message.orEmpty(),
+                        messageId = saved.messageId.orEmpty(),
+                        time = saved.time.orEmpty(),
+                        repliedMessage = quote.orEmpty()
+                    )
+                } catch (e: Exception) {
+                    Log.e("ChatViewModel", "message not kept in Firestore", e)
+                }
+            }
+            if (deductCoin) deductFirstMessageCoin(token, friendId)
+            // Keeps the Chats / Requests tabs of both people up to date.
+            try {
+                saveRecentChatLiveData.value = Resources.success(
+                    ApiRepository().saveRecentChatApi(token, SaveRecentChatRequest(toUserId = friendId, message = text))
+                )
+            } catch (e: Exception) {
+                Log.e("ChatViewModel", "save-recent-chat failed", e)
+            }
+        }
+    }
+
+    private var coinDeducted = false
+
+    private suspend fun deductFirstMessageCoin(token: String, friendId: String) {
+        if (coinDeducted) return
+        coinDeducted = true
+        try {
+            val response = ApiRepository().deductCoinsOnChatApi(token, DeductChatCoinRequest(toUserId = friendId))
+            if (response.status == 1) paid.value = "1" else coinDeducted = false
+        } catch (e: Exception) {
+            coinDeducted = false
+            Log.e("ChatViewModel", "chat coin deduct failed", e)
+        }
+    }
+
     private val _messagesFlow = MutableStateFlow<List<Messages>>(emptyList())
     val messagesFlow: StateFlow<List<Messages>> = _messagesFlow.asStateFlow()
 
@@ -577,6 +708,7 @@ class ChatViewModel : ViewModel() {
 
         messageRef.delete()
             .addOnSuccessListener {
+                if (live.remove(SocketText.serverId(message)) != null) publishMessages()
                 Log.d("Firestore", "Message deleted successfully")
 //                Toast.makeText(
 //                    MyApplication.appContext?.applicationContext,
@@ -612,6 +744,8 @@ class ChatViewModel : ViewModel() {
 
             // Commit the batch to delete all messages in one call
             batch.commit().addOnSuccessListener {
+                live.clear()
+                receiver.toIntOrNull()?.let(SocketChat::onChatDeleted)
                 // Now delete the chat document after messages are removed
                 firestore.collection("Messages").document(chatId).delete()
                     .addOnSuccessListener {

@@ -1,5 +1,8 @@
 package com.app.hihlo.network_call
 
+import com.app.hihlo.model.chat_conversation.ConversationListResponse
+import com.app.hihlo.model.chat_conversation.CreateConversationRequest
+import com.app.hihlo.model.chat_conversation.CreateConversationResponse
 import com.app.hihlo.model.GetUserIdResponse.GetUserIdByUserNameResponse
 import com.app.hihlo.model.coin_details.CoinDetailsResponse
 import com.app.hihlo.model.common_response.CommonResponse
@@ -466,6 +469,20 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body request: SaveRecentChatRequest,
     ): SaveRecentChatResponse
+
+    /** Returns the private conversation with this person, creating it the first time. */
+    @POST("chat/conversations")
+    suspend fun getOrCreateConversation(
+        @Header("Authorization") token: String,
+        @Body request: CreateConversationRequest,
+    ): CreateConversationResponse
+
+    @GET("chat/conversations")
+    suspend fun getConversations(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+    ): ConversationListResponse
 
     @GET("predefined-chats")
     suspend fun getPredefinedChats(@Header("Authorization") token: String): PredefinedChatsResponse

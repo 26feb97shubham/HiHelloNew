@@ -61,7 +61,7 @@ object ChatListRules {
     fun isCall(kind: Kind) = kind == Kind.AUDIO_CALL || kind == Kind.VIDEO_CALL ||
         kind == Kind.MISSED_AUDIO || kind == Kind.MISSED_VIDEO
 
-    private fun parse(raw: String?): Date? {
+    fun parse(raw: String?): Date? {
         val s = raw?.trim().orEmpty()
         for (p in listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd HH:mm:ss")) {
             try {

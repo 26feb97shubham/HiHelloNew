@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Follow" on follow rows (Ajay screenshot 2026-12-24): white outline, fully round. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke android:width="1.7dp" android:color="@color/white" />
+    <corners android:radius="50dp" />
+</shape>

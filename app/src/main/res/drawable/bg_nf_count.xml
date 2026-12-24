@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Count on the Requests chip (tinted white when the chip is selected). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#4CA4FE" />
+    <corners android:radius="7dp" />
+</shape>

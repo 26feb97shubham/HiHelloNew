@@ -237,7 +237,7 @@ class AdapterNotification(
                 val following = item.isFollow == 1
                 val requested = !following && PrivateAccount.isRequested(item.follow_status)
                 b.btnFollow.text = if (requested) "Requested" else if (following) "Following" else "Follow"
-                b.btnFollow.setBackgroundResource(if (following || requested) R.drawable.bg_nf_following else R.drawable.bg_cx_blue_gradient)
+                styleFollowPill(b.btnFollow, outlined = !following && !requested)
                 b.btnFollow.setOnClickListener {
                     if (host.selectMode) host.onToggle(item) else onFollowClick(item, if (following || requested) 0 else 1)
                 }
@@ -274,6 +274,18 @@ class AdapterNotification(
         bindSelection(h, item)
     }
 
+    /** "Follow" = white outline, bigger text (Ajay 2026-12-24); "Following" / "Requested" = grey pill. */
+    private fun styleFollowPill(pill: TextView, outlined: Boolean) {
+        val d = pill.resources.displayMetrics.density
+        pill.setBackgroundResource(if (outlined) R.drawable.bg_nf_follow_outline else R.drawable.bg_nf_following)
+        pill.textSize = if (outlined) 15f else 11f
+        pill.minWidth = ((if (outlined) 70f else 73f) * d).toInt()
+        pill.layoutParams = (pill.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            height = ((if (outlined) 26.5f else 25f) * d).toInt()
+            marginEnd = ((if (outlined) 3.5f else 1f) * d).toInt()
+        }
+    }
+
     private fun tap(item: Payload) {
         if (host.selectMode) host.onToggle(item) else onRowClick(item)
     }
@@ -288,6 +300,10 @@ class AdapterNotification(
             if (gift != null) {
                 raw = raw.replace(Regex("[(\\[]?\\s*\\d+\\s*coins?\\s*(received)?\\s*[)\\]]?\\.?$", RegexOption.IGNORE_CASE), "").trim()
             }
+        }
+        // An accepted request reads like any new follower.
+        if (item.request_status.equals("ACCEPTED", ignoreCase = true)) {
+            raw = raw.replace(Regex("(has )?requested to follow you", RegexOption.IGNORE_CASE), "started following you")
         }
         val sb = SpannableStringBuilder(com.app.hihlo.utils.ClipWording.of(raw))
         val text = sb.toString()
@@ -309,7 +325,7 @@ class AdapterNotification(
         if (gift != null) {
             Regex("\\b${gift.name}\\b", RegexOption.IGNORE_CASE).find(text)?.let { bold(it.range.first, it.range.last + 1) }
         }
-        val time = TimeUtils.getNotificationRelativeTime(item.last_activity_at ?: item.created_at ?: "")
+        val time = if (item.acceptedNow) "now" else TimeUtils.getNotificationRelativeTime(item.last_activity_at ?: item.created_at ?: "")
         if (time.isNotBlank()) {
             sb.append(" ")
             val st = sb.length
@@ -363,7 +379,7 @@ class AdapterNotification(
         private const val TYPE_ITEM = 1
         private const val PAYLOAD_SELECTION = "selection"
 
-        /** Tabs: 0 All, 1 Following, 2 Likes, 3 Comments, 4 Gifts, 5 Reposts. */
+        /** Tabs: 0 All, 1 Following (Requests when private), 2 Likes, 3 Comments, 4 Gifts, 5 Reposts. */
         const val TAB_COUNT = 6
 
         private val VERBS = listOf(
@@ -389,12 +405,15 @@ class AdapterNotification(
             }
         }
 
-        /** Does a notification belong on tab [tab]? */
-        fun inTab(item: Payload, tab: Int): Boolean {
+        /**
+         * Does a notification belong on tab [tab]? With a private account tab 1 is Requests: only
+         * the waiting ones, plus those accepted during this visit; other follow rows are in All.
+         */
+        fun inTab(item: Payload, tab: Int, privateAccount: Boolean): Boolean {
             val kind = kindOf(item.notification_type.orEmpty())
             return when (tab) {
                 0 -> true
-                1 -> kind == Kind.FOLLOW
+                1 -> if (privateAccount) isPendingRequest(item) || item.acceptedNow else kind == Kind.FOLLOW
                 2 -> kind == Kind.LIKE
                 3 -> kind == Kind.COMMENT
                 4 -> kind == Kind.GIFT

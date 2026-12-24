@@ -30,9 +30,23 @@ object PrivateAccount {
 
     private const val REQUESTED = "REQUESTED"
 
-    /** My own setting as last seen, so both pages with the switch open with it in place. */
-    var mine = false
-        private set
+    private const val KEY_MINE = "my_account_private_"
+
+    private fun mineKey(context: Context) =
+        KEY_MINE + Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload?.userId
+
+    /** My own setting as last seen (kept per account), so pages open with it already in place. */
+    fun isMine(context: Context): Boolean = Preferences.getStringPreference(context, mineKey(context)) == "1"
+
+    fun setMine(context: Context, isPrivate: Boolean) =
+        Preferences.setStringPreference(context, mineKey(context), if (isPrivate) "1" else "0")
+
+    /** Follow requests waiting for my answer as last counted, for the number on the Requests chip. */
+    fun waiting(context: Context): Int =
+        Preferences.getStringPreference(context, "requests_" + mineKey(context))?.toIntOrNull() ?: 0
+
+    fun setWaiting(context: Context, count: Int) =
+        Preferences.setStringPreference(context, "requests_" + mineKey(context), count.coerceAtLeast(0).toString())
 
     fun token(context: Context): String =
         "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload?.authToken
@@ -62,7 +76,7 @@ object PrivateAccount {
         scope: LifecycleCoroutineScope,
         onSaved: () -> Unit = {}
     ) {
-        switch.isChecked = mine
+        switch.isChecked = isMine(switch.context)
         switch.setOnCheckedChangeListener { _, on ->
             if (!on) {
                 save(switch, scope, false, onSaved)
@@ -83,7 +97,7 @@ object PrivateAccount {
     /** My profile came from the server: show its value, unless the user is changing it right now. */
     fun onMyProfile(user: UserDetailsX, switch: SwitchCompat, scope: LifecycleCoroutineScope, onSaved: () -> Unit = {}) {
         if (!switch.isEnabled) return
-        mine = user.is_private == 1
+        setMine(switch.context, user.is_private == 1)
         showSaved(switch, scope, onSaved)
     }
 
@@ -115,7 +129,7 @@ object PrivateAccount {
                 message = AccountApi.serverMessage(e)
                 false
             }
-            if (ok) mine = makePrivate
+            if (ok) setMine(switch.context, makePrivate)
             showSaved(switch, scope, onSaved)
             if (ok) {
                 onSaved()

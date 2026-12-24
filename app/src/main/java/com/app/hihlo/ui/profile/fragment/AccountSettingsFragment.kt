@@ -142,7 +142,7 @@ class AccountSettingsFragment : Fragment() {
         }
         page.section("PRIVACY & SECURITY")
         page.card {
-            rows["private"] = switchRow(R.drawable.ic_sp_lock, "Private Account", PrivateAccount.mine) { _, _ -> }.also {
+            rows["private"] = switchRow(R.drawable.ic_sp_lock, "Private Account", PrivateAccount.isMine(requireContext())) { _, _ -> }.also {
                 PrivateAccount.bindSwitch(it.switch, viewLifecycleOwner.lifecycleScope)
             }
             switchRow(R.drawable.ic_sp_safety, "Two-step Verification", false) { r, on ->

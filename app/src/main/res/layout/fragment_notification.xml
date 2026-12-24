@@ -137,7 +137,27 @@
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/chipFollowing" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="Following" />
+                    <!-- "Requests" + count while my account is private (Ajay 2026-12-24). -->
+                    <TextView
+                        android:id="@+id/tvFollowingChip"
+                        style="@style/NotifChipText"
+                        android:text="Following" />
+
+                    <TextView
+                        android:id="@+id/tvRequestCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="4.5dp"
+                        android:background="@drawable/bg_nf_count"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:minWidth="14dp"
+                        android:paddingHorizontal="3dp"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/chipLikes" style="@style/NotifChip">

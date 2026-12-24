@@ -137,6 +137,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         selectedKeys.clear()
         pagesAdapter.loaded = items.isNotEmpty()
         setupPagesAndChips()
+        // Requests accepted on the last visit are normal followers now.
+        items.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
         showItems()
         // Last row above the phone's nav buttons: pages get the nav bar height as bottom space.
         val navInset = { v: View ->
@@ -201,6 +203,11 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
                 myPosts = it.data.payload.posts
                 myReels = it.data.payload.reels
+                val isPrivate = it.data.payload.userDetails.is_private == 1
+                if (isPrivate != PrivateAccount.isMine(requireContext())) {
+                    PrivateAccount.setMine(requireContext(), isPrivate)
+                    showItems()
+                }
             }
         }
 
@@ -567,13 +574,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             } finally {
                 answeringRequests.remove(n.rowKey)
             }
+            if (ok) PrivateAccount.setWaiting(requireContext(), PrivateAccount.waiting(requireContext()) - 1)
             when {
                 !ok -> Toast.makeText(
                     requireContext(),
                     message?.takeIf { it.isNotBlank() } ?: "Couldn't answer the request. Please try again.",
                     Toast.LENGTH_SHORT
                 ).show()
-                accept -> replaceItem(n.copy(request_status = "ACCEPTED"))
+                accept -> replaceItem(n.copy(request_status = "ACCEPTED", acceptedNow = true))
                 else -> {
                     items.removeAll { it.rowKey == n.rowKey }
                     showItems()
@@ -722,6 +730,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         list.forEachIndexed { i, chip ->
             chip.setBackgroundResource(if (i == page) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
         }
+        styleRequestCount(selected = page == 1)
         val chip = list.getOrNull(page) ?: return
         val scroll = binding.chipScroll
         scroll.post {
@@ -739,8 +748,30 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     /** Fills every tab from [items]. */
     private fun showItems() {
         if (!::pageAdapters.isInitialized) return
-        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab) }) }
+        val isPrivate = PrivateAccount.isMine(requireContext())
+        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab, isPrivate) }) }
         pagesAdapter.refreshEmpty()
+        showRequestsChip(isPrivate)
+    }
+
+    /** Private account: the Following chip becomes Requests with the number still waiting. */
+    private fun showRequestsChip(isPrivate: Boolean) {
+        binding.tvFollowingChip.text = if (isPrivate) "Requests" else "Following"
+        // Pages load one after another: keep the last number until all are in, so it never counts up.
+        if (!canLoadMore || currentPage >= MAX_AUTO_PAGES) {
+            PrivateAccount.setWaiting(requireContext(), items.count { AdapterNotification.isPendingRequest(it) })
+        }
+        val waiting = PrivateAccount.waiting(requireContext())
+        binding.tvRequestCount.isVisible = isPrivate && waiting > 0
+        binding.tvRequestCount.text = if (waiting > 99) "99+" else waiting.toString()
+    }
+
+    /** Blue circle, white number; on the selected (blue) chip white circle, blue number. */
+    private fun styleRequestCount(selected: Boolean) {
+        val blue = Color.parseColor("#4CA4FE")
+        binding.tvRequestCount.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(if (selected) Color.WHITE else blue)
+        binding.tvRequestCount.setTextColor(if (selected) blue else Color.WHITE)
     }
 
     private fun replaceItem(updated: Notif) {

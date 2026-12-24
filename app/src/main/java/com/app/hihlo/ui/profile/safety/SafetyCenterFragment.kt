@@ -125,7 +125,7 @@ class SafetyCenterFragment : Fragment() {
             !u.phone.isNullOrBlank(),
             !u.email.isNullOrBlank(),
             verified,
-            PrivateAccount.mine,
+            PrivateAccount.isMine(ctx),
         ).count { it }
         binding.tvCheckDone.text = "$done of 5 done"
         reveal(binding.tvCheckDone, animate)

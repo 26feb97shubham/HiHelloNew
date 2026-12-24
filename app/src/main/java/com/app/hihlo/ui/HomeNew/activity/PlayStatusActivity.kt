@@ -1790,6 +1790,7 @@ class PlayStatusActivity : AppCompatActivity() {
     private val giftViewModel: com.app.hihlo.ui.reels.view_model.ReelsViewModel by viewModels()
     private var availableCoins: Int? = null
     private var pendingGiftCoins: String? = null
+    private var pendingGift: com.app.hihlo.ui.chat.SentGift? = null
 
     private fun authToken(): String = "Bearer " + (Preferences.getCustomModelPreference<LoginResponse>(
         this, LOGIN_DATA
@@ -1839,7 +1840,9 @@ class PlayStatusActivity : AppCompatActivity() {
                         StoryReactions.fly(binding.reactionFxLayer, "🎁")
                         val sent = pendingGiftCoins ?: it.data?.payload?.gift?.coins
                         pendingGiftCoins = null
-                        if (!sent.isNullOrBlank() && userStoryList.isNotEmpty()) sendMessage(getCurrentStory(), sent, coins = true)
+                        val gift = com.app.hihlo.ui.chat.SentGift.of(pendingGift, it.data?.payload)
+                        pendingGift = null
+                        if (!sent.isNullOrBlank() && userStoryList.isNotEmpty()) sendMessage(getCurrentStory(), sent, coins = true, gift = gift)
                         com.app.hihlo.utils.CoinsSentPopup.showAfterGift(this, it.data?.payload?.gift?.coins, it.data?.payload?.gift?.recipientName)
                         giftViewModel.hitCoinDetailsApi(authToken())
                     } else {
@@ -2033,11 +2036,13 @@ class PlayStatusActivity : AppCompatActivity() {
                 user.userDetail.city, user.userDetail.country)
             onCoinsSelected = { data ->
                 confirming = true
+                val chosen = com.app.hihlo.ui.chat.SentGift(giftName, giftQuantity)
                 dismiss()
                 CommonUtils.showCustomDialogWithBinding(
                     this@PlayStatusActivity, "Do you want to send ${data.coins} coins to $name",
                     onYes = {
                         pendingGiftCoins = data.coins.toString()
+                        pendingGift = chosen
                         giftViewModel.hitSendGiftApi(
                             authToken(),
                             com.app.hihlo.model.send_gift.SendGiftRequest(
@@ -2067,7 +2072,8 @@ class PlayStatusActivity : AppCompatActivity() {
         other: Story,
         message: String,
         coins: Boolean = false,
-        kind: String = if (coins) com.app.hihlo.utils.StoryChat.KIND_COINS else com.app.hihlo.utils.StoryChat.KIND_REPLY
+        kind: String = if (coins) com.app.hihlo.utils.StoryChat.KIND_COINS else com.app.hihlo.utils.StoryChat.KIND_REPLY,
+        gift: com.app.hihlo.ui.chat.SentGift? = null
     ) {
         if (userStoryList.isEmpty()) return
         val rawStory = other.asset_url.trim()
@@ -2088,7 +2094,8 @@ class PlayStatusActivity : AppCompatActivity() {
                     else com.app.hihlo.enum.MediaType.REPLY.name,
                 availableCoins = availableCoins,
                 chargeFirstMessage = !coins,
-                story = storyRef
+                story = storyRef,
+                gift = gift
             )
             when (result) {
                 com.app.hihlo.utils.StoryChat.Result.NEED_COINS -> Toast.makeText(

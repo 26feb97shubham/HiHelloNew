@@ -26,6 +26,10 @@ data class Messages(
     val storyUrl: String? = "",
     val storyType: String? = "",
     val storyKind: String? = "",
+    // Gifts (COIN): what was sent and its number on the server; empty in older messages.
+    val giftName: String? = "",
+    val giftQuantity: String? = "",
+    val giftId: String? = "",
 //    var reaction:  Map<String, Reaction> = mapOf(),
     var statusSent: String = MessageStatus.SENT.name
 ): Parcelable {

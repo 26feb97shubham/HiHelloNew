@@ -203,4 +203,16 @@
     <string name="chats_archived_hint">Messages and calls are muted</string>
     <string name="chats_requests_hint">Messages are muted until you reply</string>
     <string name="empty_calls_subtitle">Your audio and video calls will\nshow up here.</string>
+    <!-- Gift in a chat + Gift details page -->
+    <string name="gift_completed">Completed</string>
+    <string name="gift_view_details">View details</string>
+    <string name="gift_details">Gift details</string>
+    <string name="gift_from">From</string>
+    <string name="gift_to">To</string>
+    <string name="gift_date">Date</string>
+    <string name="gift_time">Time</string>
+    <string name="gift_id">Gift ID</string>
+    <string name="gift_copy_id">Copy gift ID</string>
+    <string name="gift_you">You</string>
+    <string name="gift_report">Report a problem</string>
 </resources>

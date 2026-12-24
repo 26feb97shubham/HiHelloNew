@@ -12,6 +12,7 @@ import com.app.hihlo.enum.MediaType
 import com.app.hihlo.model.block_user.request.BlockUserRequest
 import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.model.chat_history.ChatHistoryResponse
 import com.app.hihlo.model.deduct_chat_coin.DeductChatCoinRequest
 import com.app.hihlo.model.generate_agora_token.response.AgoraTokenResponse
@@ -350,6 +351,7 @@ class ChatViewModel : ViewModel() {
         url: String,
         duration: String?,
         repliedMessage: String?=null,
+        gift: SentGift? = null,
     ) = viewModelScope.launch(Dispatchers.IO) {
         Log.i("TAG", "sendMessage: "+repliedMessage)
         try {
@@ -382,6 +384,7 @@ class ChatViewModel : ViewModel() {
             if (messageType == MediaType.REPLY.name) {
                 hashMap["repliedMessage"] = repliedMessage.toString()
             }
+            gift?.let { hashMap.putAll(it.fields()) }
 
             firestore.collection("Messages")
                 .document(sender + "_" + receiver)

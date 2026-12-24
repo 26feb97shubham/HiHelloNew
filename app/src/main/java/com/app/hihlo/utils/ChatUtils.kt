@@ -18,20 +18,22 @@ object ChatUtils {
 //                return R.drawable.not_sent_icon
 //            }
             MessageStatus.SENT.name -> {
-                return R.drawable.send
+                return R.drawable.ic_cx_tick_sent
             }
 //            MessageStatus.DELIVERED.name -> {
 //                return R.drawable.seen_icon
 //            }
             MessageStatus.SEEN.name -> {
-                return R.drawable.seen_icon
+                return R.drawable.ic_cx_tick_seen
             }
         }
         return 0
     }
 
     fun getDay(time:String, inputFormat: String):String{
-        var dateToShow= convertTimestampToAndroidTime(time, inputFormat , "dd MMM, yyyy")
+        // Message times are the phone's own time, not UTC (evening messages showed the next day).
+        val sentAt = runCatching { SimpleDateFormat(inputFormat, Locale.getDefault()).parse(time) }.getOrNull()
+        val dateToShow = sentAt?.let { SimpleDateFormat("dd MMM, yyyy", Locale.getDefault()).format(it) }.orEmpty()
         if (dateToShow== getFormattedDateToday("dd MMM, yyyy")){
             return "Today"
         } else if (dateToShow== getFormattedDateYesterday("dd MMM, yyyy")){

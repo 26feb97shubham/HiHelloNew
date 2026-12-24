@@ -589,6 +589,11 @@
             app:nullable="false" />
     </fragment>
     <fragment
+        android:id="@+id/giftDetailsFragment"
+        android:name="com.app.hihlo.ui.chat.fragment.GiftDetailsFragment"
+        android:label="GiftDetailsFragment"
+        tools:layout="@layout/fragment_gift_details" />
+    <fragment
         android:id="@+id/secondStoryFragment"
         android:name="com.app.hihlo.ui.home.fragment.SecondStoryFragment"
         android:label="SecondStoryFragment">

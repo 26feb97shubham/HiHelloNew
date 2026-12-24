@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flat gold coin of the gift card; stays sharp at every size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFDC7C"
+        android:pathData="M12,0a12,12 0,1 0,0.01,0z" />
+    <path android:pathData="M12,2.1a9.9,9.9 0,1 0,0.01,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#EC8A0E"
+                android:endX="12"
+                android:endY="21.9"
+                android:startColor="#F8A822"
+                android:startX="12"
+                android:startY="2.1"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFF4CF"
+        android:pathData="M12.00,5.20L13.73,9.91L18.75,10.11L14.81,13.21L16.17,18.04L12.00,15.25L7.83,18.04L9.19,13.21L5.25,10.11L10.27,9.91z"
+        android:strokeWidth="0.8"
+        android:strokeColor="#FFF4CF"
+        android:strokeLineJoin="round" />
+</vector>

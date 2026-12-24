@@ -34,7 +34,6 @@ class IncomingAvatarDecoration(
     private val inset = px(INSET)
     private val size = px(com.intuit.sdp.R.dimen._19sdp)
     private val start = px(com.intuit.sdp.R.dimen._10sdp)
-    private val aboveBubbleEnd = px(com.intuit.sdp.R.dimen._5sdp)
     private val dotSize = px(com.intuit.sdp.R.dimen._8sdp)
     private val dotOut = px(com.intuit.sdp.R.dimen._1sdp)
     private val dot = ContextCompat.getDrawable(
@@ -69,15 +68,15 @@ class IncomingAvatarDecoration(
             val row = parent.getChildAt(i)
             val position = parent.getChildLayoutPosition(row)
             if (position == RecyclerView.NO_POSITION || !isIncoming(position)) continue
-            // Bottom of the bubble itself: rows can have space or a date around it.
+            // Middle of the bubble itself: rows can have space or a date around it.
             val bubble = row.findViewById<View>(R.id.innerLayout)
-            val bubbleEnd = if (bubble != null && row is ViewGroup) {
+            val middle = if (bubble != null && row is ViewGroup) {
                 bubbleRect.set(0, 0, bubble.width, bubble.height)
                 row.offsetDescendantRectToMyCoords(bubble, bubbleRect)
-                bubbleRect.bottom
-            } else row.height
+                bubbleRect.centerY()
+            } else row.height / 2
             val left = start + row.translationX.toInt()
-            val bottom = row.top + bubbleEnd - aboveBubbleEnd
+            val bottom = row.top + middle + size / 2
             picture?.run {
                 setBounds(left, bottom - size, left + size, bottom)
                 draw(canvas)

@@ -9,6 +9,7 @@ import com.app.hihlo.model.staticModel.MIN_COINS_TO_INITIATE_CHAT
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.android.gms.tasks.Task
@@ -52,7 +53,8 @@ object StoryChat {
         messageType: String = MediaType.REPLY.name,
         availableCoins: Int? = null,
         chargeFirstMessage: Boolean = true,
-        story: StoryRef? = null
+        story: StoryRef? = null,
+        gift: SentGift? = null
     ): Result {
         val me = Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload
         val myId = me?.userId?.toString().orEmpty()
@@ -87,7 +89,8 @@ object StoryChat {
                 myImage = me?.profileImage ?: "",
                 messageType = messageType,
                 message = message,
-                story = story
+                story = story,
+                gift = gift
             )
             try {
                 val recent = if (messageType == MediaType.COIN.name) "$message Coins" else message
@@ -115,7 +118,8 @@ object StoryChat {
         story: StoryRef? = null,
         messageId: String = UUID.randomUUID().toString(),
         time: String = ChatUtils.getTime(),
-        repliedMessage: String = STORY_LABEL
+        repliedMessage: String = STORY_LABEL,
+        gift: SentGift? = null
     ) {
         val db = FirebaseFirestore.getInstance()
         val msg = hashMapOf<String, Any>(
@@ -134,6 +138,7 @@ object StoryChat {
             msg["storyType"] = if (story.isVideo) "V" else "I"
             msg["storyKind"] = story.kind
         }
+        gift?.let { msg.putAll(it.fields()) }
 
         db.collection("Messages").document(sender + "_" + receiver)
             .collection("chats").document(messageId).set(msg).await()

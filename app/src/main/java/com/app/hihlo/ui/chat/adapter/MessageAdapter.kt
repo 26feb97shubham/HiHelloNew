@@ -50,7 +50,8 @@ MessageAdapter(
     val currentUserId: Int?,
     val closeKeyboard:()->Unit,
     val audioPlayInterface: AudioPlayInterface,
-    private val swipeListener: OnMessageSwipeListener
+    private val swipeListener: OnMessageSwipeListener,
+    private val onGiftDetails: (Messages) -> Unit
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     var listOfMessage = mutableListOf<Messages>()
@@ -248,10 +249,13 @@ MessageAdapter(
             tag = "storyText"
             textSize = 16f
             setTextColor(android.graphics.Color.WHITE)
-            setBackgroundResource(R.drawable.background_10dp_corner_round)
             setPadding(dp(12f, ctx), dp(8f, ctx), dp(12f, ctx), dp(8f, ctx))
             maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.7f).toInt()
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f, ctx) })
+        root.addView(LayoutInflater.from(ctx).inflate(R.layout.layout_gift_card, root, false).apply {
+            tag = "storyGift"
+            (layoutParams as android.widget.LinearLayout.LayoutParams).topMargin = dp(4f, ctx)
+        })
         root.addView(TextView(ctx).apply {
             tag = "storyTime"
             textSize = 13f
@@ -269,6 +273,8 @@ MessageAdapter(
         private val emoji: TextView = view.findViewWithTag("storyEmoji")
         private val text: TextView = view.findViewWithTag("storyText")
         private val time: TextView = view.findViewWithTag("storyTime")
+        private val gift: View = view.findViewWithTag("storyGift")
+        private val giftCard = GiftCard(gift)
 
         fun bind(message: Messages) {
             val mine = message.sender == currentUserId.toString()
@@ -278,13 +284,13 @@ MessageAdapter(
             label.text = when {
                 isReaction && mine -> "You reacted to their story"
                 isReaction -> "Reacted to your story"
-                isCoins && mine -> "You sent coins on their story"
-                isCoins -> "Sent coins on your story"
+                isCoins && mine -> "You sent a gift on their story"
+                isCoins -> "Sent a gift on your story"
                 mine -> "You replied to their story"
                 else -> "Replied to your story"
             }
             val side = if (mine) android.view.Gravity.END else android.view.Gravity.START
-            listOf(label, frame, text, time).forEach {
+            listOf(label, frame, text, gift, time).forEach {
                 (it.layoutParams as android.widget.LinearLayout.LayoutParams).gravity = side
             }
 
@@ -302,15 +308,13 @@ MessageAdapter(
 
             emoji.isVisible = isReaction
             if (isReaction) emoji.text = message.message
-            text.isVisible = !isReaction
-            text.text = if (isCoins) "${message.message} Coins" else message.message
-            // Coins: gift icon like the chat's coin message.
-            text.setCompoundDrawablesRelativeWithIntrinsicBounds(if (isCoins) R.drawable.iconoir_gift else 0, 0, 0, 0)
-            text.compoundDrawablePadding = dp(6f, text.context)
-            text.background?.mutate()?.setTint(
-                if (mine) androidx.core.content.ContextCompat.getColor(text.context, R.color.theme)
-                else androidx.core.content.ContextCompat.getColor(text.context, R.color.gray_303030)
-            )
+            text.isVisible = !isReaction && !isCoins
+            text.text = message.message
+            text.setBackgroundResource(if (mine) R.drawable.bg_cx_bubble_mine else R.drawable.bg_cx_bubble)
+            // The gift card has its own time.
+            gift.isVisible = isCoins
+            time.isVisible = !isCoins
+            if (isCoins) giftCard.bind(message, mine, onGiftDetails)
             time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             val longPress = View.OnLongClickListener { v ->
@@ -319,6 +323,7 @@ MessageAdapter(
             }
             frame.setOnLongClickListener(longPress)
             text.setOnLongClickListener(longPress)
+            gift.setOnLongClickListener(longPress)
             itemView.setOnClickListener { closeKeyboard() }
         }
     }
@@ -403,8 +408,7 @@ MessageAdapter(
                 gestureDetector.onTouchEvent(event)
                 true
             }
-            binding.innerLayout.background = itemView.resources.getDrawable(R.drawable.background_10dp_corner_round)
-            binding.innerLayout.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.theme))
+            binding.innerLayout.setBackgroundResource(R.drawable.bg_cx_bubble_mine)
             val params = binding.innerLayout.layoutParams as RelativeLayout.LayoutParams
             params.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
             params.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
@@ -607,14 +611,19 @@ MessageAdapter(
         }
     }
 
+    /** Gift sent in the chat: a card drawn by the app, never a picture. */
     inner class CoinViewHolder(val binding: ChatCoinBinding) :
         BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
+        private val cardView: View = binding.root.findViewById(R.id.innerLayout)
+        private val card = GiftCard(cardView)
+        @SuppressLint("ClickableViewAccessibility")
         fun bind(message: Messages) {
+            val mine = currentUserId.toString() == message.sender
             val gestureDetector =
                 GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
                     override fun onLongPress(e: MotionEvent) {
-                        if (currentUserId.toString() == message.sender ) onLongTap(message, binding.mainLayout, true) else onLongTap(message, binding.mainLayout, false)
+                        onLongTap(message, binding.mainLayout, mine)
                     }
                     override fun onSingleTapUp(p0: MotionEvent): Boolean {
                         closeKeyboard()
@@ -622,32 +631,13 @@ MessageAdapter(
                     }
                 })
             binding.root.setOnTouchListener { _, event ->
-                gestureDetector?.onTouchEvent(event)
+                gestureDetector.onTouchEvent(event)
                 true
             }
-//            binding.reaction.setOnClickListener {
-//                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
-//            }
-//            binding.reaction.text = message.reaction["0"]?.emoji
-//            binding.reaction.text = getUniqueEmojis(message.reaction)
-//            binding.showMessage.visibility = View.VISIBLE
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
-
-            if (currentUserId.toString() == message.sender ){
-                val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams
-                paramsConstraintLayout.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
-                paramsConstraintLayout.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
-                binding.outerLayout.layoutParams = paramsConstraintLayout
-
-                val params = binding.timeView.layoutParams as ConstraintLayout.LayoutParams
-                params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                params.startToStart = ConstraintLayout.LayoutParams.UNSET
-                binding.timeView.layoutParams = params
-                binding.numberOfCoins.text = message.message + " Coins Sent"
-            }else{
-                binding.numberOfCoins.text = message.message + " Coins Received"
-
+            cardView.layoutParams = (cardView.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                gravity = if (mine) Gravity.END else Gravity.START
             }
+            card.bind(message, mine, onGiftDetails)
         }
     }
     inner class CallingViewHolder(val binding: ChatCallingBinding) :

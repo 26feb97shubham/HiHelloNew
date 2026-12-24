@@ -56,6 +56,7 @@ import com.app.hihlo.databinding.FragmentChatBinding
 import com.app.hihlo.databinding.PopupChatMoreOptionsBinding
 import com.app.hihlo.model.chat.Messages
 import com.app.hihlo.ui.chat.MutedChats
+import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.chat.SocketChat
 import com.app.hihlo.ui.chat.adapter.IncomingAvatarDecoration
 import com.app.hihlo.ui.chat.SocketText
@@ -156,6 +157,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var otherUserDetails: UserDetailsX? = UserDetailsX()
     private var from = ""
     private var isRequestMessageSent = false
+    /** Gift chosen in the sheet, until send-gift answers. */
+    private var pendingGift: SentGift? = null
     private var isEditPredefinedChatSelected = false
     private var chatId = ""
     /** "audio" / "video" when opened by Call again: start that call once coins are loaded. */
@@ -906,7 +909,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                             MediaType.COIN.name,
                             it.data.payload.gift.coins.toString(),
                             "0",
-                            "0")
+                            "0",
+                            gift = SentGift.of(pendingGift, it.data.payload))
+                        pendingGift = null
                     }else{
                     }
                     ProcessDialog.dismissDialog(true)
@@ -1294,7 +1299,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                     setCreator(u.name, u.profile_image ?: u.profileImage, u.isCreator == 1, u.city, u.country)
                 }
                 onCoinsSelected = { data ->
-                    openSendCoinsDialog(data)
+                    openSendCoinsDialog(data, SentGift(giftName, giftQuantity))
                     dismiss()
                 }
             }
@@ -1380,9 +1385,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.chatEdittext.layoutParams = params
     }
 
-    fun openSendCoinsDialog(data: RechargePackageListResponse.Payload) {
+    fun openSendCoinsDialog(data: RechargePackageListResponse.Payload, gift: SentGift) {
         showCustomDialogWithBinding(requireContext(), "Do you want to send ${data.coins} coins to ${callerName}",
             onYes = {
+                pendingGift = gift
                 viewModel.hitSendGiftApi(
                     "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                         HiHloApplication.appContext, LOGIN_DATA
@@ -1502,6 +1508,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         url: String?=null,
         duration: String?=null,
         repliedMessage: String?=null,
+        gift: SentGift? = null,
     ) {
         Log.d("ChatFragment", "sendMessage called with parameters:")
         Log.d("ChatFragment", "sender: $sender")
@@ -1517,8 +1524,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         Log.d("ChatFragment", "repliedMessage: $repliedMessage")
         val isText = messageType == MediaType.TEXT.name || messageType == MediaType.REPLY.name
         if (isText && message.isBlank()) return
-        if (viewModel.paid.value=="0"){
-            if ((totalAvailableCoins ?: 0) < MIN_COINS_TO_INITIATE_CHAT){
+        val tooFewCoins = (totalAvailableCoins ?: 0) < MIN_COINS_TO_INITIATE_CHAT
+        // A gift is already paid: its card is always sent, also when few coins are left after it.
+        if (viewModel.paid.value=="0" && !(gift != null && tooFewCoins)){
+            if (tooFewCoins){
                 Toast.makeText(requireContext(), "You need atleast $MIN_COINS_TO_INITIATE_CHAT coins to initiate a chat", Toast.LENGTH_SHORT).show()
                 findNavController().navigate(R.id.chatAdDetailFragment)
             }else{
@@ -1528,7 +1537,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 } else {
                     acceptRequestOnReply()
                     hitCoinDeductApi()
-                    viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
+                    viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
                     hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
                 }
                 binding.chatEdittext.setText("")
@@ -1538,7 +1547,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             if (isText) {
                 sendTextOverSocket(receiver, friendName, friendImage, messageType, message, repliedMessage, deductCoin = false)
             } else {
-                viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage)
+                viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, repliedMessage = repliedMessage, gift = gift)
                 hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
             }
             binding.chatEdittext.setText("")
@@ -1718,7 +1727,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
 
-        adapter = MessageAdapter(::getSelectedItem, listType, ::onLongTap, Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId, ::closeKeyboard, this, swipeListener)
+        adapter = MessageAdapter(::getSelectedItem, listType, ::onLongTap, Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId, ::closeKeyboard, this, swipeListener, ::openGiftDetails)
         binding.chatRecycler.adapter = adapter
         binding.chatRecycler.addItemDecoration(IncomingAvatarDecoration(
             binding.chatRecycler,
@@ -1824,6 +1833,18 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
         hideKeyboard(requireActivity())
     }
+    private fun openGiftDetails(message: Messages) {
+        val nav = findNavController()
+        if (nav.currentDestination?.id != R.id.chatFragment) return   // double tap
+        nav.navigate(R.id.giftDetailsFragment, GiftDetailsFragment.args(
+            message,
+            mine = message.sender == myId,
+            name = otherUserDetails?.name.orEmpty(),
+            image = otherUserDetails?.profileImage ?: otherUserDetails?.profile_image,
+            online = otherUserDetails?.user_live_status == "1"
+        ))
+    }
+
     private fun getSelectedItem(url:String, messageType: String, message: Messages, selection: Int){
         Log.i("TAG", "getSelectedItem: $url  $messageType  $selection  $message")
 

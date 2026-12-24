@@ -28,12 +28,17 @@ class ScheduledDeletionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(Color.BLACK)
         setContentView(R.layout.activity_scheduled_deletion)
-        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_DEACTIVATED, false)) {
-            val host = supportFragmentManager.findFragmentById(R.id.deletion_nav_host) as androidx.navigation.fragment.NavHostFragment
-            val nav = host.navController
-            nav.graph = nav.navInflater.inflate(R.navigation.scheduled_deletion_nav).apply {
-                setStartDestination(R.id.accountDeactivatedFragment)
-            }
-        }
+        // The graph is set ONLY here (not in the layout), once, with the right first screen.
+        // Before, the layout set the graph with the delete screen first and this code replaced
+        // it with a second graph for the deactivated screen: two graphs at start-up, the most
+        // likely cause of the crash right after Deactivate (Ajay 2026-12-24, no Logcat).
+        // Set on every create (also after the system recreates the activity) so the NavHost
+        // can restore its saved back stack.
+        val host = supportFragmentManager.findFragmentById(R.id.deletion_nav_host) as androidx.navigation.fragment.NavHostFragment
+        val nav = host.navController
+        val deactivated = intent.getBooleanExtra(EXTRA_DEACTIVATED, false)
+        nav.setGraph(nav.navInflater.inflate(R.navigation.scheduled_deletion_nav).apply {
+            setStartDestination(if (deactivated) R.id.accountDeactivatedFragment else R.id.scheduledDeletionFragment)
+        }, null)
     }
 }

@@ -47,6 +47,8 @@ class HiHloApplication : Application(), LifecycleObserver {
     override fun onCreate() {
         super.onCreate()
         appContext = this
+        // Testing: show the last crash's reason as a Toast on the next app open (no Logcat).
+        com.app.hihlo.utils.CrashToast.install(this)
         com.app.hihlo.utils.UiScale.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)

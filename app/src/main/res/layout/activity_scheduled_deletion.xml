@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- No app:navGraph here: ScheduledDeletionActivity sets the graph once in code with the right
+     first screen (delete or deactivated). Setting it here AND again in code meant two graphs at
+     start-up (Ajay 2026-12-24: crash right after Deactivate). -->
 <androidx.fragment.app.FragmentContainerView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/deletion_nav_host"
@@ -6,5 +9,4 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/screen_background_black"
-    app:defaultNavHost="true"
-    app:navGraph="@navigation/scheduled_deletion_nav" />
+    app:defaultNavHost="true" />

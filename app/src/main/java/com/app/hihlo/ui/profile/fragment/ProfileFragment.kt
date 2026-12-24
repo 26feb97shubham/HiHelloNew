@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
@@ -73,6 +74,7 @@ import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
 import com.app.hihlo.ui.trim_video.TrimVideoActivity
 import com.app.hihlo.utils.ImageThumbnailUtils
 import com.app.hihlo.utils.MediaUtils
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.ReusablePopup
@@ -114,6 +116,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     private val args: ProfileFragmentArgs by navArgs()
     var isMyProfile = ""
     var isFollowing = false
+    /** Private account: my follow request is waiting for an answer. */
+    private var followRequested = false
+    /** Someone else's private account I don't follow: lock instead of posts / clips / reposts. */
+    private var isLocked = false
     var userId = ""
     var from = ""
     private var selectedMediaType: String = "I"
@@ -268,7 +274,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     fun getCurrentViewPagerFragment(): Fragment? {
         val currentItem = binding.viewPager.currentItem
-        binding.viewPager.adapter as FragmentStateAdapter
+        // Null on a private profile that is still locked.
+        if (binding.viewPager.adapter == null) return null
         "f$currentItem" // Default tag format
 
         return childFragmentManager.findFragmentByTag("f$currentItem")
@@ -346,6 +353,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun onClickFollowers() {
         binding.followers.setOnClickListener {
+            if (isLocked) return@setOnClickListener
             findNavController().navigate(
                 ProfileFragmentDirections.actionProfileFragmentToFollowersFragment(
                     screenCheck = "followers",
@@ -366,6 +374,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun onClickFollowing() {
         binding.following.setOnClickListener {
+            if (isLocked) return@setOnClickListener
             findNavController().navigate(
                 ProfileFragmentDirections.actionProfileFragmentToFollowersFragment(
                     screenCheck = "following",
@@ -395,7 +404,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
         Log.d("PROFILE_REFRESH_DEBUG", "ProfileFragment onViewCreated")
 
-        restoreExistingProfileMediaViewPagerIfAvailable()
+        if (isLocked) applyPrivateLock(true) else restoreExistingProfileMediaViewPagerIfAvailable()
 
         UserDataManager.setUserInnerPostIsResume(requireContext(), false)
         if (isMyProfile == "0") {
@@ -433,6 +442,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 (binding.savedTab.parent as? View)?.isVisible = false
                 binding.backButton.isVisible = true
                 binding.sideOptions.setImageResource(R.drawable.side_options_vertical)
+                // First open: tabs stay hidden until we know if the account is private, so a
+                // locked profile never flashes its tabs.
+                if (!isLocked && !::profileMediaViewPager.isInitialized) binding.tabSelectorLayout.isInvisible = true
                 viewModel.hitOtherUserProfileDataApi(
                     "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                         requireContext(),
@@ -1087,6 +1099,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             binding.swipeRefresh.finishRefresh()
             when (it.status) {
                 Status.SUCCESS -> {
+                    if (!isLocked) binding.tabSelectorLayout.isVisible = true
                     Log.e("TAG", "Reels success: ${Gson().toJson(it)}")
                     if (it.data?.status == 1) {
                         if (it.data.code == 200) {
@@ -1103,18 +1116,23 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
 //                            setProfileMediaViewPager(it.data.payload.reels, it.data.payload.posts)
 
-                            val forceRefresh = forceOtherProfileMediaRefresh
+                            isFollowing = userDetails.is_following == 1
+                            followRequested = !isFollowing && PrivateAccount.isRequested(userDetails.follow_status)
+                            RTVariable.USER_IS_FOLLOWING = isFollowing
+                            binding.followUserButton.text = when {
+                                isFollowing -> "Unfollow"
+                                followRequested -> "Requested"
+                                else -> "Follow"
+                            }
+
+                            val forceRefresh = forceOtherProfileMediaRefresh || isLocked
                             forceOtherProfileMediaRefresh = false
-                            setProfileMediaViewPager(it.data.payload.reels, it.data.payload.posts, forceRefresh = forceRefresh)
-
-
-                            isFollowing = it.data.payload.userDetails.is_following == 1
-                            if (it.data.payload.userDetails.is_following == 1) {
-                                binding.followUserButton.text = "Unfollow"
-                                RTVariable.USER_IS_FOLLOWING = true
+                            applyPrivateLock(PrivateAccount.isLocked(userDetails))
+                            if (isLocked) {
+                                setTabsClick()
+                                applyCover(userDetails)
                             } else {
-                                binding.followUserButton.text = "Follow"
-                                RTVariable.USER_IS_FOLLOWING = false
+                                setProfileMediaViewPager(it.data.payload.reels, it.data.payload.posts, forceRefresh = forceRefresh)
                             }
                             setOnlineStatus(it.data.payload.userDetails.user_live_status ?: "2")
                         } else {
@@ -1133,6 +1151,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 }
 
                 Status.ERROR -> {
+                    if (!isLocked) binding.tabSelectorLayout.isVisible = true
                     Log.e("TAG", "Login Failed: ${it.message}")
                     binding.swipeRefresh.finishRefresh()
                     ProcessDialog.dismissDialog(true)
@@ -1295,6 +1314,18 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
+    /** Lock, title and line instead of the tabs and grid (Ajay screenshots 2026-12-24), or back. */
+    private fun applyPrivateLock(locked: Boolean) {
+        isLocked = locked
+        binding.apply {
+            tabSelectorLayout.isVisible = !locked
+            viewPager.isVisible = !locked
+            privateAccountLayout.isVisible = locked
+            privateAccountLine.text = if (followRequested) "Follow request sent" else "Follow to see posts and clips"
+        }
+        if (locked) setPageLoading(false)
+    }
+
     private fun restoreExistingProfileMediaViewPagerIfAvailable() {
         if (!::profileMediaViewPager.isInitialized) return
 
@@ -1334,6 +1365,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             } else {
                 userDetails.isCreator == 1 || userDetails.role.equals("Creator", ignoreCase = true)
             }
+            privateNameLock.isVisible = binding.backButton.isVisible && userDetails.is_private == 1
             name.text = userDetails.name
             val rawUsername = (userDetails.username ?: "").trim()
             username.text = when {
@@ -1463,7 +1495,11 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 openUploadBottomSheet()
             }
             followUserButton.setOnClickListener {
-                if (isFollowing) {
+                if (followRequested) {
+                    UnfollowUserDialog.show(requireContext(), cancelRequest = true) {
+                        viewModel.hitUnfollowUserDataApi(PrivateAccount.token(requireContext()), FollowRequest(unfollowId = userId))
+                    }
+                } else if (isFollowing) {
                     val targetName = binding.username.text?.toString()?.takeIf { it.isNotEmpty() }
                         ?: binding.name.text?.toString()
                     UnfollowUserDialog.show(requireContext(), targetName) {

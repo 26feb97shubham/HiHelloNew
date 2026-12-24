@@ -20,6 +20,7 @@ import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterNotificationBinding
 import com.app.hihlo.model.notification.response.GetNotificationListResponse.Payload
 import com.app.hihlo.utils.GiftCatalog
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.TimeUtils
 import com.bumptech.glide.Glide
 import java.util.Calendar
@@ -33,6 +34,8 @@ import java.util.Calendar
 class AdapterNotification(
     private val onRowClick: (Payload) -> Unit,
     private val onFollowClick: (Payload, Int) -> Unit,
+    /** Accept (true) / Delete (false) on a waiting follow request. */
+    private val onRequestAnswer: (Payload, Boolean) -> Unit,
     private val onProfileClick: (Int?) -> Unit,
     private val onOthersClick: (Payload) -> Unit,
     private val host: SelectHost
@@ -217,16 +220,26 @@ class AdapterNotification(
 
         // ---- right side
         b.btnFollow.isVisible = false
+        b.requestButtons.isVisible = false
         b.cardPostThumbnail.isVisible = false
         b.giftTile.isVisible = false
         when (kind) {
             Kind.FOLLOW -> {
-                b.btnFollow.isVisible = item.sender_id != null
+                val pending = isPendingRequest(item)
+                b.requestButtons.isVisible = pending
+                b.btnAcceptRequest.setOnClickListener {
+                    if (host.selectMode) host.onToggle(item) else onRequestAnswer(item, true)
+                }
+                b.btnDeleteRequest.setOnClickListener {
+                    if (host.selectMode) host.onToggle(item) else onRequestAnswer(item, false)
+                }
+                b.btnFollow.isVisible = item.sender_id != null && !pending
                 val following = item.isFollow == 1
-                b.btnFollow.text = if (following) "Following" else "Follow"
-                b.btnFollow.setBackgroundResource(if (following) R.drawable.bg_nf_following else R.drawable.bg_cx_blue_gradient)
+                val requested = !following && PrivateAccount.isRequested(item.follow_status)
+                b.btnFollow.text = if (requested) "Requested" else if (following) "Following" else "Follow"
+                b.btnFollow.setBackgroundResource(if (following || requested) R.drawable.bg_nf_following else R.drawable.bg_cx_blue_gradient)
                 b.btnFollow.setOnClickListener {
-                    if (host.selectMode) host.onToggle(item) else onFollowClick(item, if (item.isFollow == 1) 0 else 1)
+                    if (host.selectMode) host.onToggle(item) else onFollowClick(item, if (following || requested) 0 else 1)
                 }
             }
             Kind.GIFT -> {
@@ -254,6 +267,8 @@ class AdapterNotification(
         b.avatarContainer.setOnLongClickListener(long)
         b.cardPostThumbnail.setOnLongClickListener(long)
         b.btnFollow.setOnLongClickListener(long)
+        b.btnAcceptRequest.setOnLongClickListener(long)
+        b.btnDeleteRequest.setOnLongClickListener(long)
         b.giftTile.setOnLongClickListener(long)
 
         bindSelection(h, item)
@@ -356,6 +371,11 @@ class AdapterNotification(
             "\\bmentioned you", "\\bsent you", "\\breposted\\b", "\\bshared your", "\\btagged you",
             "\\brequested to"
         )
+
+        /** Someone asked to follow my private account and I haven't answered yet. */
+        fun isPendingRequest(item: Payload): Boolean =
+            item.sender_id != null && item.notification_type.equals("FOLLOW_REQUEST", ignoreCase = true) &&
+                item.request_status.equals("PENDING", ignoreCase = true)
 
         fun kindOf(type: String): Kind {
             val t = type.uppercase()

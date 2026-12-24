@@ -352,6 +352,19 @@ interface ApiService {
         @Body request: FollowRequest,
     ): CommonResponse
 
+    // Private account (2026-12-24). NOT live on the backend yet, see utils/PrivateAccount.kt.
+    @POST("account-privacy")
+    suspend fun updateAccountPrivacy(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.follow.request.AccountPrivacyRequest,
+    ): CommonResponse
+
+    @POST("follow-request-action")
+    suspend fun followRequestAction(
+        @Header("Authorization") token: String,
+        @Body request: com.app.hihlo.model.follow.request.FollowRequestActionRequest,
+    ): CommonResponse
+
     @GET("interests")
     suspend fun interestsList(): InterestListResponse
 

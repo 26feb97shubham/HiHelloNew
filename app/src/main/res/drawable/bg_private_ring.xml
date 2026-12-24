@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thin white circle round the lock on a private profile (Ajay screenshot 2026-12-24). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <stroke android:width="1.7dp" android:color="@color/white" />
+</shape>

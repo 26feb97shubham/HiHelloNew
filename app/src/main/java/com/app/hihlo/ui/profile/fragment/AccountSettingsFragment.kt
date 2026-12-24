@@ -60,6 +60,7 @@ import com.app.hihlo.preferences.LOGIN_TYPE
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.SettingsPageRows
 import com.app.hihlo.utils.network_utils.Status
 import com.app.hihlo.utils.padForSystemBars
@@ -73,8 +74,8 @@ import java.util.Locale
  * email, password), PRIVACY & SECURITY, then Deactivate / Delete Account.
  *
  * Live: profile values (get-profile), Password Manager,
- * Blocked Users, Delete Account. Not live yet (no backend): Private Account, Two-step
- * Verification (they say "coming soon"). Deactivate Account opens its page (API not live). The Story Settings row was removed
+ * Blocked Users, Delete Account. Private Account asks first, then saves (utils/PrivateAccount;
+ * backend not live yet). Not live yet: Two-step Verification (says "coming soon"). Deactivate Account opens its page (API not live). The Story Settings row was removed
  * (Ajay 2026-12-17); its page (StorySettingsFragment) is kept but has no entry point now.
  *
  * PROFILE / ACCOUNT rows (Ajay 2026-12-17): each row opens ONLY its own field page, the same
@@ -110,6 +111,7 @@ class AccountSettingsFragment : Fragment() {
                 val u = it.data.payload.userDetails
                 lastProfile = u
                 fill(u)
+                rows["private"]?.let { r -> PrivateAccount.onMyProfile(u, r.switch, viewLifecycleOwner.lifecycleScope) }
             }
         }
         val token = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
@@ -140,8 +142,8 @@ class AccountSettingsFragment : Fragment() {
         }
         page.section("PRIVACY & SECURITY")
         page.card {
-            switchRow(R.drawable.ic_sp_lock, "Private Account", false) { r, on ->
-                if (on) { r.switch.isChecked = false; comingSoon("Private account") }
+            rows["private"] = switchRow(R.drawable.ic_sp_lock, "Private Account", PrivateAccount.mine) { _, _ -> }.also {
+                PrivateAccount.bindSwitch(it.switch, viewLifecycleOwner.lifecycleScope)
             }
             switchRow(R.drawable.ic_sp_safety, "Two-step Verification", false) { r, on ->
                 if (on) { r.switch.isChecked = false; comingSoon("Two-step verification") }

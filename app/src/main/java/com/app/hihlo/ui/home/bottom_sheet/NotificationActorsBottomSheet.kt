@@ -300,6 +300,11 @@ class NotificationActorsBottomSheet : BottomSheetDialogFragment() {
         if (::loadMoreRow.isInitialized) loadMoreRow.visibility = if (more) View.VISIBLE else View.GONE
     }
 
+    /** A follow that only became a request (private account): the icon goes back to follow. */
+    fun showNotFollowing(actorId: Int?) {
+        if (::adapter.isInitialized) adapter.showNotFollowing(actorId)
+    }
+
     fun currentActors(): List<Actor> = actorsList.toList()
 
     override fun onDismiss(dialog: DialogInterface) {
@@ -322,6 +327,12 @@ class ActorRowAdapter(
         items.clear()
         items.addAll(newList)
         notifyDataSetChanged()
+    }
+
+    fun showNotFollowing(actorId: Int?) {
+        followedState[actorId] = false
+        val i = items.indexOfFirst { it.id == actorId }
+        if (i >= 0) notifyItemChanged(i)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {

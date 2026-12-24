@@ -36,6 +36,7 @@ import com.app.hihlo.ui.home.fragment.HomeFragmentDirections
 import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.profile.adapter.AdapterFollowers
 import com.app.hihlo.ui.profile.view_model.FollowersViewModel
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.model.following_list.response.Following
@@ -482,6 +483,14 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                     getSendUnFollow(userId.toString())
                 }
             }
+            5 -> {
+                if (userId in pendingFollow) return
+                UnfollowUserDialog.show(requireContext(), targetUsername, targetProfilePic, cancelRequest = true) {
+                    if (!pendingFollow.add(userId)) return@show
+                    bothAdapters().forEach { it.setFollowState(userId, false) }
+                    sendFollowChange(userId.toString(), follow = false, wasRequested = true)
+                }
+            }
             4->{
                 if (statusListGlobal.isEmpty()) {
                     return
@@ -565,10 +574,11 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
      * Follow or unfollow from the list. The pill has already swapped; the list is not reloaded
      * (no spinner, the row stays in place like Instagram). On failure the pill swaps back.
      */
-    private fun sendFollowChange(user_id: String, follow: Boolean) {
+    private fun sendFollowChange(user_id: String, follow: Boolean, wasRequested: Boolean = false) {
         val id = user_id.toIntOrNull() ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             var ok = false
+            var requested = false
             var message: String? = null
             try {
                 val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
@@ -577,6 +587,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
                 } else {
                     RetrofitBuilder.apiService.unfollowUser(token = token, FollowRequest(unfollowId = user_id))
                 }
+                requested = follow && PrivateAccount.isRequested(response)
                 ok = response.status == 1 && response.code == 200
                 message = response.message
             } catch (e: Exception) {
@@ -584,8 +595,11 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
             }
             pendingFollow.remove(id)
             if (_binding == null) return@launch
-            if (!ok) {
-                bothAdapters().forEach { it.setFollowState(id, !follow) }
+            if (requested) {
+                // Private account: the follow is only a request until they accept.
+                bothAdapters().forEach { it.setFollowState(id, following = false, requested = true) }
+            } else if (!ok) {
+                bothAdapters().forEach { it.setFollowState(id, !follow && !wasRequested, wasRequested) }
                 Toast.makeText(requireContext(), message ?: "Failed", Toast.LENGTH_SHORT).show()
             }
         }

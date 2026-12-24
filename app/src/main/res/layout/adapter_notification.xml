@@ -177,6 +177,45 @@
                     android:textSize="11sp"
                     android:visibility="gone" />
 
+                <!-- Follow request to my private account: Accept + Delete (same pill style). -->
+                <LinearLayout
+                    android:id="@+id/requestButtons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="1dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/btnAcceptRequest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="25dp"
+                        android:background="@drawable/bg_cx_blue_gradient"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:minWidth="58dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="Accept"
+                        android:textColor="@color/white"
+                        android:textSize="11sp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/btnDeleteRequest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="25dp"
+                        android:layout_marginStart="5dp"
+                        android:background="@drawable/bg_nf_following"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:minWidth="58dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="Delete"
+                        android:textColor="@color/white"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
                 <!-- Likes / comments / reposts: the post's picture. -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardPostThumbnail"

@@ -209,6 +209,7 @@ object SocketChat {
     /** I deleted this chat after [message], so the message stays away. */
     fun isInDeletedChat(participantId: Int, message: SocketMessage): Boolean {
         if (message.id <= (prefs()?.getLong("deleted_$participantId", 0) ?: 0)) return true
+        if (isCleared(participantId, message.createdAt)) return true
         val deletedAt = prefs()?.getLong("deleted_at_$participantId", 0) ?: 0
         return deletedAt > 0 && (ChatListRules.parse(message.createdAt)?.time ?: 0) <= deletedAt
     }
@@ -514,6 +515,7 @@ object SocketChat {
     fun onChatOpened(participantId: Int) {
         if (!useCurrentAccount()) return
         openChat = participantId
+        removeUnreadMark(participantId)
         if (conversations.containsKey(participantId)) {
             markRead(participantId)
         } else {
@@ -554,7 +556,61 @@ object SocketChat {
     }
 
     private fun isDeleted(participantId: Int, conversation: Conversation) =
-        (conversation.lastMessageId ?: 0) <= (prefs()?.getLong("deleted_$participantId", 0) ?: 0)
+        (conversation.lastMessageId ?: 0) <= (prefs()?.getLong("deleted_$participantId", 0) ?: 0) ||
+            isCleared(participantId, conversation.lastMessageAt)
+
+    // ── Chats deleted from the Chats tab ─────────────────────────────────────────────────────
+
+    private val _cleared = MutableSharedFlow<Int>(extraBufferCapacity = 64)
+    /** The chat with this person was deleted, by me or by them for everyone. */
+    val cleared: SharedFlow<Int> = _cleared.asSharedFlow()
+
+    /** Server time of the newest thing in the chat that [row] shows. */
+    fun lastTime(participantId: Int, row: RecentChat): Long = maxOf(
+        ChatListRules.parse(row.chatUpdatedAt)?.time ?: 0,
+        ChatListRules.parse(conversations[participantId]?.lastMessageAt)?.time ?: 0
+    )
+
+    /** Everything in the chat up to [upTo] (server time) stays away; newer messages show. */
+    fun clearChat(participantId: Int, upTo: Long) {
+        if (!useCurrentAccount() || upTo <= clearedUpTo(participantId)) return
+        prefs()?.edit()?.putLong("cleared_$participantId", upTo)?.remove("marked_unread_$participantId")?.apply()
+        if (isCleared(participantId, conversations[participantId]?.lastMessageAt)) markRead(participantId)
+        _cleared.tryEmit(participantId)
+        _listChanged.tryEmit(Unit)
+    }
+
+    private fun clearedUpTo(participantId: Int): Long = prefs()?.getLong("cleared_$participantId", 0) ?: 0
+
+    fun isCleared(participantId: Int, serverTime: String?): Boolean {
+        val time = ChatListRules.parse(serverTime)?.time ?: return false
+        return time <= clearedUpTo(participantId)
+    }
+
+    // ── Mark as unread / read ────────────────────────────────────────────────────────────────
+
+    fun isMarkedUnread(participantId: Int): Boolean =
+        prefs()?.getBoolean("marked_unread_$participantId", false) == true
+
+    /** Kept on this phone until the chat is opened: the server has no such mark. */
+    fun markUnread(participantId: Int) {
+        if (!useCurrentAccount()) return
+        prefs()?.edit()?.putBoolean("marked_unread_$participantId", true)?.apply()
+        _listChanged.tryEmit(Unit)
+    }
+
+    private fun removeUnreadMark(participantId: Int) {
+        prefs()?.edit()?.remove("marked_unread_$participantId")?.apply()
+    }
+
+    /** Read without opening the chat; the other person gets their blue ticks. */
+    fun markChatRead(participantId: Int) {
+        if (!useCurrentAccount()) return
+        removeUnreadMark(participantId)
+        markRead(participantId)
+        conversations[participantId]?.takeIf { !isLastMine(it) }?.lastMessageId?.let { sendRead(participantId, it) }
+        _listChanged.tryEmit(Unit)
+    }
 
     // ── Chats tab ────────────────────────────────────────────────────────────────────────────
 

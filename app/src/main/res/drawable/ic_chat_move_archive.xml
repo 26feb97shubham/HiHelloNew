@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Move to archive. White: tint in layout / code. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4.4 4.1H19.6A0.8 0.8 0 0 1 20.4 4.9V7.7A0.8 0.8 0 0 1 19.6 8.5H4.4A0.8 0.8 0 0 1 3.6 7.7V4.9A0.8 0.8 0 0 1 4.4 4.1Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.3 8.5V18.9A1.3 1.3 0 0 0 6.6 20.2H17.4A1.3 1.3 0 0 0 18.7 18.9V8.5"
+        android:strokeWidth="1.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9.8 12.8H14.2"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

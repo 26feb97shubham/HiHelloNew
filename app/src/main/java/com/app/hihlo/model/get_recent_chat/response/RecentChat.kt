@@ -22,4 +22,7 @@ data class RecentChat(
     val unreadCount: Int? = null,
     @SerializedName("isArchived", alternate = ["is_archived", "archived"])
     val isArchived: Int? = null,
+    /** "Mark as Unread" on this phone; not from the server. */
+    @Transient
+    val markedUnread: Boolean = false,
 )

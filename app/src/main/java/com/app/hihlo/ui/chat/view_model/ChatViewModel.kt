@@ -552,6 +552,8 @@ class ChatViewModel : ViewModel() {
     private var firestoreMessages: List<Messages> = emptyList()
     /** Messages of the server that Firestore does not have, by server id. */
     private val live = LinkedHashMap<Long, Messages>()
+    /** When the server saved the messages in [live]. */
+    private val serverTimes = HashMap<Long, String?>()
     private val sending = LinkedHashMap<String, Messages>()
     private var socketMessagesJob: Job? = null
     private val history = ChatHistory { page ->
@@ -634,6 +636,13 @@ class ChatViewModel : ViewModel() {
             }
             launch { SocketChat.readChanged.collect { publishMessages() } }
             launch {
+                SocketChat.cleared.filter { it == friendId }.collect {
+                    // Firestore's copies go away by themselves.
+                    live.keys.removeAll { id -> SocketChat.isCleared(friendId, serverTimes[id]) }
+                    publishMessages()
+                }
+            }
+            launch {
                 val newest = history.loadNewest()
                 // Everything at once, so the chat does not grow in two steps when it opens.
                 withTimeoutOrNull(FIRESTORE_WAIT_MS) { firestoreLoaded.await() }
@@ -662,6 +671,7 @@ class ChatViewModel : ViewModel() {
         val new = messages.filter { it.id !in shown && it.id !in live && !SocketChat.isInDeletedChat(friend, it) }
         new.forEach {
             val quote = it.replyMessage?.takeIf { text -> it.replyToMessageId != null && text.isNotBlank() }
+            serverTimes[it.id] = it.createdAt
             live[it.id] = SocketText.toChatMessage(it, userId, friendId, quote)
         }
         // Also without new ones: the history says which messages were deleted.
@@ -675,7 +685,10 @@ class ChatViewModel : ViewModel() {
             (firestoreMessages + live.values).firstOrNull { SocketText.serverId(it) == id }?.message
         }
         val saved = SocketText.toChatMessage(message, userId, friendId, repliedText)
-        if (firestoreMessages.none { it.messageId == saved.messageId }) live[message.id] = saved
+        if (firestoreMessages.none { it.messageId == saved.messageId }) {
+            serverTimes[message.id] = message.createdAt
+            live[message.id] = saved
+        }
         publishMessages()
         return saved
     }

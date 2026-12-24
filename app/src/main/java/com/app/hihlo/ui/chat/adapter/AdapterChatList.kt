@@ -44,7 +44,6 @@ class AdapterChatList(
         private val GREY = Color.parseColor("#98979C")
         private val UNREAD_TEXT = Color.parseColor("#DEDEDE")
         private val BLUE = Color.parseColor("#4AA4FA")
-        private val TICK_BLUE = Color.parseColor("#5A9BE0")
         private val RED = Color.parseColor("#EA7273")
     }
 
@@ -112,7 +111,7 @@ class AdapterChatList(
                 .into(userImage)
 
             onlineStatusImage.setImageResource(
-                if (user?.user_live_status == "1") R.drawable.online_status_green else R.drawable.offline_status_red
+                if (user?.user_live_status == "1") R.drawable.ic_chat_dot_online else R.drawable.ic_chat_dot_offline
             )
 
             // Story ring (unchanged rule): coloured when the story is not seen, grey when seen.
@@ -125,7 +124,7 @@ class AdapterChatList(
                 myStoryGradient.setBackgroundResource(R.drawable.gredient_circle_transparent)
             }
             val dpSize = root.resources.getDimensionPixelSize(
-                if (user?.isStoryUploaded == 1) com.intuit.sdp.R.dimen._32sdp else com.intuit.sdp.R.dimen._36sdp
+                if (user?.isStoryUploaded == 1) com.intuit.sdp.R.dimen._34sdp else com.intuit.sdp.R.dimen._38sdp
             )
             if (userImageCardView.layoutParams.width != dpSize) {
                 userImageCardView.layoutParams = userImageCardView.layoutParams.apply { width = dpSize; height = dpSize }
@@ -151,8 +150,13 @@ class AdapterChatList(
                 val status = ChatReceipts.lastStatus.value[user?.id?.toString()]
                 val read = chat.readStatus.equals("read", true) || status == MessageStatus.SEEN.name
                 val reached = read || status == MessageStatus.DELIVERED.name
-                outgoingMessageStatus.setImageResource(if (reached) R.drawable.ic_cx_checks else R.drawable.ic_cx_check)
-                ImageViewCompat.setImageTintList(outgoingMessageStatus, ColorStateList.valueOf(if (read) TICK_BLUE else GREY))
+                outgoingMessageStatus.setImageResource(
+                    when {
+                        read -> R.drawable.ic_chat_list_tick_seen
+                        reached -> R.drawable.ic_chat_list_tick_delivered
+                        else -> R.drawable.ic_chat_list_tick_sent
+                    }
+                )
             }
 
             val textColor = when {
@@ -166,8 +170,9 @@ class AdapterChatList(
                 // The coin picture has empty space around it: bigger box, same visible size.
                 val coin = preview.kind == ChatListRules.Kind.COINS
                 previewIcon.layoutParams = (previewIcon.layoutParams as ViewGroup.MarginLayoutParams).apply {
-                    width = root.resources.getDimensionPixelSize(if (coin) com.intuit.sdp.R.dimen._14sdp else com.intuit.sdp.R.dimen._11sdp)
+                    width = root.resources.getDimensionPixelSize(if (coin) com.intuit.sdp.R.dimen._14sdp else if (isCall) com.intuit.sdp.R.dimen._13sdp else com.intuit.sdp.R.dimen._11sdp)
                     height = width
+                    marginStart = if (coin) -root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._1sdp) else 0
                     marginEnd = root.resources.getDimensionPixelSize(if (coin) com.intuit.sdp.R.dimen._1sdp else com.intuit.sdp.R.dimen._4sdp)
                 }
                 // The coin keeps its own colours.
@@ -189,11 +194,11 @@ class AdapterChatList(
             unreadBadge.text = if (count != null && count > 0) (if (count > 99) "99+" else count.toString()) else ""
             val dot = count == null || count <= 0
             unreadBadge.layoutParams = unreadBadge.layoutParams.apply {
-                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
+                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._14sdp)
             }
             val side = if (dot) 0 else root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
             unreadBadge.setPadding(side, 0, side, 0)
-            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
+            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._14sdp)
         }
     }
 

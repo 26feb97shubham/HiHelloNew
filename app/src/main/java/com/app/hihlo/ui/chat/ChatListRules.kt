@@ -39,7 +39,7 @@ object ChatListRules {
      * calls (ChatFragment.sendMessage + hitSaveRecentChat). "Missed audio/video call" is read too,
      * for when the server starts saving missed calls.
      */
-    fun preview(raw: String?): Preview {
+    fun preview(raw: String?, mine: Boolean): Preview {
         val m = raw?.trim().orEmpty()
         val low = m.lowercase(Locale.US)
         return when {
@@ -48,12 +48,12 @@ object ChatListRules {
             low == "audio" -> Preview(Kind.VOICE, "Voice message", R.drawable.ic_cx_mic, false)
             low == "document" -> Preview(Kind.DOCUMENT, "Document", null, false)
             low.startsWith("missed audio call") || low.startsWith("missed voice call") ->
-                Preview(Kind.MISSED_AUDIO, "Missed audio call", R.drawable.ic_cx_phone, true)
+                Preview(Kind.MISSED_AUDIO, "Missed voice call", R.drawable.ic_cx_phone, true)
             low.startsWith("missed video call") ->
                 Preview(Kind.MISSED_VIDEO, "Missed video call", R.drawable.ic_cx_video, true)
-            low.startsWith("audio call") -> Preview(Kind.AUDIO_CALL, "Audio call" + m.substring("audio call".length), R.drawable.ic_cx_phone, false)
+            low.startsWith("audio call") -> Preview(Kind.AUDIO_CALL, "Voice call" + m.substring("audio call".length), R.drawable.ic_cx_phone, false)
             low.startsWith("video call") -> Preview(Kind.VIDEO_CALL, "Video call" + m.substring("video call".length), R.drawable.ic_cx_video, false)
-            low.endsWith(" coins") -> Preview(Kind.COINS, m, null, false)
+            Regex("\\d+ coins").matches(low) -> Preview(Kind.COINS, (if (mine) "You sent " else "Sent you ") + low, R.drawable.coin_icon, false)
             else -> Preview(Kind.TEXT, m, null, false)
         }
     }
@@ -71,14 +71,14 @@ object ChatListRules {
         return null
     }
 
-    /** "4:15 pm" today, "Yesterday", "08 Dec" this year, "08 Dec 2025" before. */
+    /** "4:15 PM" today, "Yesterday", "08 Dec" this year, "08 Dec 2025" before. */
     fun time(raw: String?): String {
         val d = parse(raw) ?: return ""
         val day = Calendar.getInstance().apply { time = d }
         val now = Calendar.getInstance()
         fun same(a: Calendar, b: Calendar) =
             a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-        if (same(day, now)) return SimpleDateFormat("h:mm a", Locale.US).format(d).lowercase(Locale.US)
+        if (same(day, now)) return SimpleDateFormat("h:mm a", Locale.US).format(d)
         now.add(Calendar.DAY_OF_YEAR, -1)
         if (same(day, now)) return "Yesterday"
         val sameYear = day.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
@@ -114,4 +114,35 @@ object ChatArchive {
         if (archived) now.add(chatId.toString()) else now.remove(chatId.toString())
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(key(userId), now).apply()
     }
+}
+
+/**
+ * Chats that must stay silent on this phone: archived ones (messages and calls) and message
+ * requests (messages, until I reply). Kept on the phone for pushes, as the server does not know
+ * about archived chats and sends no "request" mark with a message push.
+ */
+object MutedChats {
+    private const val PREFS = "chat_muted"
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun save(context: Context, userId: Int?, archived: List<RecentChat>, requests: List<RecentChat>) {
+        fun ids(values: List<Int?>) = values.mapNotNull { it?.toString() }.toSet()
+        prefs(context).edit()
+            .putStringSet("chats_$userId", ids((archived + requests).map { it.chatId }))
+            .putStringSet("callers_$userId", ids(archived.map { it.userDetails?.id }))
+            .apply()
+    }
+
+    /** I replied to this request: its messages alert again. */
+    fun unmuteChat(context: Context, userId: Int?, chatId: String) {
+        val left = prefs(context).getStringSet("chats_$userId", emptySet()).orEmpty() - chatId
+        prefs(context).edit().putStringSet("chats_$userId", left).apply()
+    }
+
+    fun isChatMuted(context: Context, userId: Int?, chatId: String?) =
+        chatId != null && chatId in prefs(context).getStringSet("chats_$userId", emptySet()).orEmpty()
+
+    fun isCallerMuted(context: Context, userId: Int?, callerId: String?) =
+        callerId != null && callerId in prefs(context).getStringSet("callers_$userId", emptySet()).orEmpty()
 }

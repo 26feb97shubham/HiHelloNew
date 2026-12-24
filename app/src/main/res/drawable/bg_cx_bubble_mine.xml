@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My own bubble, gift card and "Report a problem" (Ajay screenshot 2026-12-24): dark maroon. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#201016"
+        android:startColor="#3F131F" />
+    <corners android:radius="@dimen/_14sdp" />
+</shape>

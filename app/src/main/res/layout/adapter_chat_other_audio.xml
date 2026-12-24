@@ -18,11 +18,11 @@
             android:layout_height="wrap_content"
             android:layout_centerHorizontal="true"
             android:layout_marginBottom="@dimen/_13sdp"
-            android:fontFamily="@font/app_font_regular"
+            android:fontFamily="@font/app_font_medium"
             android:gravity="center_horizontal"
             android:text=""
-            android:textColor="@color/white_40"
-            android:textSize="13.5sp"
+            android:textColor="#A3A3A8"
+            android:textSize="11sp"
             android:visibility="gone" />
 
         <androidx.constraintlayout.widget.ConstraintLayout

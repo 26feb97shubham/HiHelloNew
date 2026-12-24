@@ -11,16 +11,17 @@
         android:id="@+id/mainLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="@dimen/_4sdp">
+        android:layout_marginBottom="@dimen/_3sdp">
         <androidx.appcompat.widget.AppCompatTextView
 
             android:visibility="gone"
+            android:paddingTop="@dimen/_5sdp"
             android:paddingBottom="@dimen/_8sdp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="13.5sp"
-            android:fontFamily="@font/app_font_regular"
-            android:textColor="@color/white_40"
+            android:textSize="11sp"
+            android:fontFamily="@font/app_font_medium"
+            android:textColor="#A3A3A8"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -28,20 +29,16 @@
             android:text="10-11-2024"/>
 
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:paddingTop="@dimen/_7sdp"
             android:id="@+id/innerLayout"
-            app:layout_constraintTop_toBottomOf="@id/date"
-            app:layout_constraintStart_toStartOf="parent"
-            android:layout_marginLeft="@dimen/_8sdp"
             android:layout_width="wrap_content"
-            android:paddingStart="@dimen/_6sdp"
-            android:paddingEnd="@dimen/_6sdp"
-            android:paddingBottom="@dimen/_2sdp"
-            android:gravity="start"
-            android:orientation="horizontal"
             android:layout_height="wrap_content"
-            android:background="@drawable/background_10dp_corner_round"
-            android:backgroundTint="@color/gray_303030">
+            android:layout_marginStart="@dimen/_8sdp"
+            android:background="@drawable/bg_cx_bubble"
+            android:minHeight="@dimen/_29sdp"
+            android:paddingHorizontal="@dimen/_10sdp"
+            android:paddingVertical="@dimen/_7sdp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/date">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:background="@drawable/background_left_corners_round"
@@ -97,30 +94,40 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/show_message"
+            <!-- Time sits on the last text line, or under it when there is no room. -->
+            <com.app.hihlo.ui.chat.adapter.BubbleTextLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:maxWidth="@dimen/_208sdp"
-                android:minWidth="@dimen/_46sdp"
-                android:text="I am doing well, Can we meet tomorrow?"
-                android:textColor="@color/white"
-                android:fontFamily="@font/app_font_regular"
-                android:textSize="16sp"
-                android:visibility="visible"
-                android:layout_marginEnd="@dimen/_8sdp"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/replyLayout" />
-            <androidx.appcompat.widget.AppCompatTextView
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/show_message"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Today, 8.36pm"
-                android:id="@+id/timeView"
-                android:textColor="@color/white_DADADA"
-                android:fontFamily="@font/app_font_regular"
-                android:textSize="13sp"/>
+                app:layout_constraintTop_toBottomOf="@id/replyLayout">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/show_message"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="1.8sp"
+                    android:textColor="@color/white"
+                    android:textSize="14.5sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/timeView"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="#A6A6AA"
+                        android:textSize="9.5sp" />
+                </LinearLayout>
+            </com.app.hihlo.ui.chat.adapter.BubbleTextLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

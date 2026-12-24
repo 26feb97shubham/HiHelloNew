@@ -29,6 +29,7 @@ import com.app.hihlo.databinding.ChatMediaRightBinding
 import com.app.hihlo.databinding.ChatitemleftBinding
 import com.app.hihlo.databinding.ChatitemrightBinding
 import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.model.chat.isTyping
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.ChatUtils.checkMessageStatus
 import com.app.hihlo.enum.MediaType
@@ -50,7 +51,8 @@ MessageAdapter(
     val currentUserId: Int?,
     val closeKeyboard:()->Unit,
     val audioPlayInterface: AudioPlayInterface,
-    private val swipeListener: OnMessageSwipeListener
+    private val swipeListener: OnMessageSwipeListener,
+    private val onGiftDetails: (Messages) -> Unit
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     var listOfMessage = mutableListOf<Messages>()
@@ -64,6 +66,7 @@ MessageAdapter(
     private val VIEW_TYPE_COIN = 7
     private val VIEW_TYPE_CALLING = 8
     private val VIEW_TYPE_STORY = 9
+    private val VIEW_TYPE_TYPING = 10
     private var previousActivePos=-1
 
 
@@ -120,6 +123,9 @@ MessageAdapter(
                 )
             }
             VIEW_TYPE_STORY -> StoryReplyViewHolder(buildStoryReplyView(parent))
+            VIEW_TYPE_TYPING -> BaseViewHolder(
+                LayoutInflater.from(parent.context).inflate(R.layout.chat_typing, parent, false)
+            )
             VIEW_TYPE_CALLING -> {
                 CallingViewHolder(
                     DataBindingUtil.inflate(
@@ -193,8 +199,9 @@ MessageAdapter(
         }
         root.addView(TextView(ctx).apply {
             id = R.id.date
-            textSize = 13.5f
-            setTextColor(0xFF9A9AA3.toInt())
+            textSize = 11f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.app_font_medium)
+            setTextColor(0xFFA3A3A8.toInt())
             gravity = android.view.Gravity.CENTER
             setPadding(0, dp(8f, ctx), 0, dp(8f, ctx))
             visibility = View.GONE
@@ -247,10 +254,13 @@ MessageAdapter(
             tag = "storyText"
             textSize = 16f
             setTextColor(android.graphics.Color.WHITE)
-            setBackgroundResource(R.drawable.background_10dp_corner_round)
             setPadding(dp(12f, ctx), dp(8f, ctx), dp(12f, ctx), dp(8f, ctx))
             maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.7f).toInt()
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f, ctx) })
+        root.addView(LayoutInflater.from(ctx).inflate(R.layout.layout_gift_card, root, false).apply {
+            tag = "storyGift"
+            (layoutParams as android.widget.LinearLayout.LayoutParams).topMargin = dp(4f, ctx)
+        })
         root.addView(TextView(ctx).apply {
             tag = "storyTime"
             textSize = 13f
@@ -268,6 +278,8 @@ MessageAdapter(
         private val emoji: TextView = view.findViewWithTag("storyEmoji")
         private val text: TextView = view.findViewWithTag("storyText")
         private val time: TextView = view.findViewWithTag("storyTime")
+        private val gift: View = view.findViewWithTag("storyGift")
+        private val giftCard = GiftCard(gift)
 
         fun bind(message: Messages) {
             val mine = message.sender == currentUserId.toString()
@@ -277,13 +289,13 @@ MessageAdapter(
             label.text = when {
                 isReaction && mine -> "You reacted to their story"
                 isReaction -> "Reacted to your story"
-                isCoins && mine -> "You sent coins on their story"
-                isCoins -> "Sent coins on your story"
+                isCoins && mine -> "You sent a gift on their story"
+                isCoins -> "Sent a gift on your story"
                 mine -> "You replied to their story"
                 else -> "Replied to your story"
             }
             val side = if (mine) android.view.Gravity.END else android.view.Gravity.START
-            listOf(label, frame, text, time).forEach {
+            listOf(label, frame, text, gift, time).forEach {
                 (it.layoutParams as android.widget.LinearLayout.LayoutParams).gravity = side
             }
 
@@ -301,16 +313,14 @@ MessageAdapter(
 
             emoji.isVisible = isReaction
             if (isReaction) emoji.text = message.message
-            text.isVisible = !isReaction
-            text.text = if (isCoins) "${message.message} Coins" else message.message
-            // Coins: gift icon like the chat's coin message.
-            text.setCompoundDrawablesRelativeWithIntrinsicBounds(if (isCoins) R.drawable.iconoir_gift else 0, 0, 0, 0)
-            text.compoundDrawablePadding = dp(6f, text.context)
-            text.background?.mutate()?.setTint(
-                if (mine) androidx.core.content.ContextCompat.getColor(text.context, R.color.theme)
-                else androidx.core.content.ContextCompat.getColor(text.context, R.color.gray_303030)
-            )
-            time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            text.isVisible = !isReaction && !isCoins
+            text.text = message.message
+            text.setBackgroundResource(if (mine) R.drawable.bg_cx_bubble_mine else R.drawable.bg_cx_bubble)
+            // The gift card has its own time.
+            gift.isVisible = isCoins
+            time.isVisible = !isCoins
+            if (isCoins) giftCard.bind(message, mine, onGiftDetails)
+            time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             val longPress = View.OnLongClickListener { v ->
                 onLongTap(message, v, mine)
@@ -318,12 +328,19 @@ MessageAdapter(
             }
             frame.setOnLongClickListener(longPress)
             text.setOnLongClickListener(longPress)
+            gift.setOnLongClickListener(longPress)
             itemView.setOnClickListener { closeKeyboard() }
         }
     }
 
+    fun isIncoming(position: Int) = listOfMessage.getOrNull(position)?.sender != currentUserId.toString()
+
     private fun setDay(holder: BaseViewHolder, position: Int) {
         holder.date?.let { date ->
+            // Incoming rows start after the DP: move the date back to the middle of the screen.
+            date.translationX = if (isIncoming(position)) {
+                -date.resources.getDimensionPixelSize(IncomingAvatarDecoration.INSET) / 2f
+            } else 0f
             if (position > 0) {
                 if (listOfMessage[position - 1].date != listOfMessage[position].date) {
                     date.isVisible = true
@@ -368,7 +385,7 @@ MessageAdapter(
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 //            if (listType== toggleChatsType[0]){
             Log.i("TAG", "check mess bind: "+message)
                 binding.statusIcon.setImageResource(checkMessageStatus(message))
@@ -396,8 +413,7 @@ MessageAdapter(
                 gestureDetector.onTouchEvent(event)
                 true
             }
-            binding.innerLayout.background = itemView.resources.getDrawable(R.drawable.background_10dp_corner_round)
-            binding.innerLayout.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.theme))
+            binding.innerLayout.setBackgroundResource(R.drawable.bg_cx_bubble_mine)
             val params = binding.innerLayout.layoutParams as RelativeLayout.LayoutParams
             params.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
             params.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
@@ -420,7 +436,7 @@ MessageAdapter(
             binding.pause.setOnClickListener {
                 audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
             }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             binding.playerTime.text = chatMessage.duration ?: ""
             binding.topLayout.setOnClickListener { closeKeyboard() }
         }
@@ -457,7 +473,7 @@ MessageAdapter(
             binding.pause.setOnClickListener {
                 audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
             }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             binding.playerTime.text = chatMessage.duration ?: ""
             binding.topLayout.setOnClickListener { closeKeyboard() }
         }
@@ -484,7 +500,7 @@ MessageAdapter(
 //                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
 //            }
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
             when(message.messageType) {
                 MediaType.IMAGE.name ->{
                     binding.videoIcon.isVisible=false
@@ -533,7 +549,7 @@ MessageAdapter(
 //            }
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
 //            binding.reaction.text = message.reaction["0"]?.emoji
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 //            if (listType== toggleChatsType[0]){
                 binding.statusIcon.setImageResource(checkMessageStatus(message))
 //            }else{
@@ -596,18 +612,23 @@ MessageAdapter(
 //            binding.reaction.text = getUniqueEmojis(message.reaction)
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
         }
     }
 
+    /** Gift sent in the chat: a card drawn by the app, never a picture. */
     inner class CoinViewHolder(val binding: ChatCoinBinding) :
         BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
+        private val cardView: View = binding.root.findViewById(R.id.innerLayout)
+        private val card = GiftCard(cardView)
+        @SuppressLint("ClickableViewAccessibility")
         fun bind(message: Messages) {
+            val mine = currentUserId.toString() == message.sender
             val gestureDetector =
                 GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
                     override fun onLongPress(e: MotionEvent) {
-                        if (currentUserId.toString() == message.sender ) onLongTap(message, binding.mainLayout, true) else onLongTap(message, binding.mainLayout, false)
+                        onLongTap(message, binding.mainLayout, mine)
                     }
                     override fun onSingleTapUp(p0: MotionEvent): Boolean {
                         closeKeyboard()
@@ -615,32 +636,13 @@ MessageAdapter(
                     }
                 })
             binding.root.setOnTouchListener { _, event ->
-                gestureDetector?.onTouchEvent(event)
+                gestureDetector.onTouchEvent(event)
                 true
             }
-//            binding.reaction.setOnClickListener {
-//                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
-//            }
-//            binding.reaction.text = message.reaction["0"]?.emoji
-//            binding.reaction.text = getUniqueEmojis(message.reaction)
-//            binding.showMessage.visibility = View.VISIBLE
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
-
-            if (currentUserId.toString() == message.sender ){
-                val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams
-                paramsConstraintLayout.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
-                paramsConstraintLayout.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
-                binding.outerLayout.layoutParams = paramsConstraintLayout
-
-                val params = binding.timeView.layoutParams as ConstraintLayout.LayoutParams
-                params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                params.startToStart = ConstraintLayout.LayoutParams.UNSET
-                binding.timeView.layoutParams = params
-                binding.numberOfCoins.text = message.message + " Coins Sent"
-            }else{
-                binding.numberOfCoins.text = message.message + " Coins Received"
-
+            cardView.layoutParams = (cardView.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                gravity = if (mine) Gravity.END else Gravity.START
             }
+            card.bind(message, mine, onGiftDetails)
         }
     }
     inner class CallingViewHolder(val binding: ChatCallingBinding) :
@@ -680,7 +682,7 @@ MessageAdapter(
                     binding.callImage.setImageResource(R.drawable.video_incoming)
                 }            }
             binding.callType.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "hh:mm a")
+            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
             if (currentUserId.toString() == message.sender ){
                 val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams
@@ -715,6 +717,7 @@ MessageAdapter(
        val currentUser = currentUserId.toString()
         Log.i("TAG", "getItemViewType: "+sender+"   "+currentUser)
 
+        if (listOfMessage[position].isTyping) return VIEW_TYPE_TYPING
         if (!listOfMessage[position].storyUrl.isNullOrBlank()) return VIEW_TYPE_STORY
         return if (sender == currentUser && (type==MediaType.TEXT.name||type==MediaType.REPLY.name)) {
            RIGHT_TEXT
@@ -737,6 +740,28 @@ MessageAdapter(
            0
        }
         return LEFT_TEXT
+    }
+
+    /**
+     * Shows [newList]. When only ticks or the typing bubble changed, just those rows are redrawn.
+     * True when messages were added or removed.
+     */
+    fun update(newList: List<Messages>): Boolean {
+        val old = listOfMessage
+        val oldCount = old.count { !it.isTyping }
+        val count = newList.count { !it.isTyping }
+        listOfMessage = newList.toMutableList()
+        if (oldCount != count || (0 until count).any { old[it].messageId != newList[it].messageId }) {
+            notifyDataSetChanged()
+            return true
+        }
+        // The payload redraws the row in place, without the fade.
+        for (i in 0 until count) if (old[i] != newList[i]) notifyItemChanged(i, "status")
+        val wasTyping = old.size > oldCount
+        val isTyping = newList.size > count
+        if (wasTyping && !isTyping) notifyItemRemoved(count)
+        if (!wasTyping && isTyping) notifyItemInserted(count)
+        return false
     }
 
     fun setList(newList: MutableList<Messages>) {

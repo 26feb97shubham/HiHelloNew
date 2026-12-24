@@ -16,7 +16,9 @@ import com.app.hihlo.model.get_recent_chat.response.RecentChat
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.ui.chat.ChatListRules
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.RTVariable
 import com.bumptech.glide.Glide
@@ -24,24 +26,23 @@ import com.bumptech.glide.Priority
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 
 /**
- * One Chats row (Ajay screenshots 2026-12-15). Click codes sent to [getSelectedChat]:
+ * One Chats row (Ajay screenshots 2026-12-24). Click codes sent to [getSelectedChat]:
  * 1 = open chat, 2 = open story (DP tap when the person has a story),
- * [CLICK_DECLINE] / [CLICK_ACCEPT] = Requests row buttons. Long press -> [onLongTap].
+ * [CLICK_DELETE] = Delete on a Requests row. Long press -> [onLongTap].
  */
 class AdapterChatList(
     var chats: List<RecentChat>,
     val getSelectedChat: (position: Int, click: Int, view: View) -> Unit,
     val onLongTap: (position: Int, click: Int, view: View) -> Unit,
     val view: View,
-    /** True on the Requests tab: X + Accept instead of time / unread. */
+    /** True on the Requests tab: Delete instead of the unread count. */
     val isRequests: Boolean
 ) : RecyclerView.Adapter<AdapterChatList.ViewHolder>() {
 
     companion object {
-        const val CLICK_DECLINE = 3
-        const val CLICK_ACCEPT = 4
+        const val CLICK_DELETE = 3
         private val GREY = Color.parseColor("#98979C")
-        private val WHITE = Color.WHITE
+        private val UNREAD_TEXT = Color.parseColor("#DEDEDE")
         private val BLUE = Color.parseColor("#4AA4FA")
         private val TICK_BLUE = Color.parseColor("#5A9BE0")
         private val RED = Color.parseColor("#EA7273")
@@ -78,11 +79,8 @@ class AdapterChatList(
                 gestureDetector.onTouchEvent(event)
                 true
             }
-            binding.btnDecline.setOnClickListener {
-                if (bindingAdapterPosition != RecyclerView.NO_POSITION) getSelectedChat(bindingAdapterPosition, CLICK_DECLINE, it)
-            }
-            binding.btnAccept.setOnClickListener {
-                if (bindingAdapterPosition != RecyclerView.NO_POSITION) getSelectedChat(bindingAdapterPosition, CLICK_ACCEPT, it)
+            binding.btnDelete.setOnClickListener {
+                if (bindingAdapterPosition != RecyclerView.NO_POSITION) getSelectedChat(bindingAdapterPosition, CLICK_DELETE, it)
             }
         }
     }
@@ -126,6 +124,13 @@ class AdapterChatList(
             } else {
                 myStoryGradient.setBackgroundResource(R.drawable.gredient_circle_transparent)
             }
+            val dpSize = root.resources.getDimensionPixelSize(
+                if (user?.isStoryUploaded == 1) com.intuit.sdp.R.dimen._32sdp else com.intuit.sdp.R.dimen._36sdp
+            )
+            if (userImageCardView.layoutParams.width != dpSize) {
+                userImageCardView.layoutParams = userImageCardView.layoutParams.apply { width = dpSize; height = dpSize }
+            }
+            userImageCardView.radius = dpSize / 2f
             userImage.setOnClickListener {
                 if (user?.isStoryUploaded == 1) {
                     RTVariable.USER_ID = user?.id.toString()
@@ -136,45 +141,59 @@ class AdapterChatList(
             }
 
             // Last message line
-            val preview = ChatListRules.preview(chat.message)
             val mine = ChatListRules.isMine(chat, myId)
-            val unread = !isRequests && ChatListRules.isUnread(chat, myId)
+            val preview = ChatListRules.preview(chat.message, mine)
+            val unread = ChatListRules.isUnread(chat, myId)
             val isCall = ChatListRules.isCall(preview.kind)
 
-            outgoingMessageStatus.isVisible = mine && !isCall && !isRequests
+            outgoingMessageStatus.isVisible = mine && !isCall && preview.kind != ChatListRules.Kind.COINS
             if (outgoingMessageStatus.isVisible) {
-                val read = chat.readStatus.equals("read", true)
-                outgoingMessageStatus.setImageResource(if (read) R.drawable.ic_cx_checks else R.drawable.ic_cx_check)
+                val status = ChatReceipts.lastStatus.value[user?.id?.toString()]
+                val read = chat.readStatus.equals("read", true) || status == MessageStatus.SEEN.name
+                val reached = read || status == MessageStatus.DELIVERED.name
+                outgoingMessageStatus.setImageResource(if (reached) R.drawable.ic_cx_checks else R.drawable.ic_cx_check)
                 ImageViewCompat.setImageTintList(outgoingMessageStatus, ColorStateList.valueOf(if (read) TICK_BLUE else GREY))
             }
 
             val textColor = when {
                 preview.red -> RED
-                unread -> WHITE
+                unread -> UNREAD_TEXT
                 else -> GREY
             }
             previewIcon.isVisible = preview.icon != null
             preview.icon?.let {
                 previewIcon.setImageResource(it)
-                ImageViewCompat.setImageTintList(previewIcon, ColorStateList.valueOf(textColor))
+                // The coin picture has empty space around it: bigger box, same visible size.
+                val coin = preview.kind == ChatListRules.Kind.COINS
+                previewIcon.layoutParams = (previewIcon.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    width = root.resources.getDimensionPixelSize(if (coin) com.intuit.sdp.R.dimen._14sdp else com.intuit.sdp.R.dimen._11sdp)
+                    height = width
+                    marginEnd = root.resources.getDimensionPixelSize(if (coin) com.intuit.sdp.R.dimen._1sdp else com.intuit.sdp.R.dimen._4sdp)
+                }
+                // The coin keeps its own colours.
+                ImageViewCompat.setImageTintList(
+                    previewIcon,
+                    if (coin) null else ColorStateList.valueOf(textColor)
+                )
             }
-            userId.text = if (mine && !isCall && !isRequests) "You: ${preview.text}" else preview.text
+            userId.text = preview.text
             userId.setTextColor(textColor)
 
             // Right side
-            rightColumn.isVisible = !isRequests
-            requestActions.isVisible = isRequests
+            btnDelete.isVisible = isRequests
             lastMessageTime.text = ChatListRules.time(chat.chatUpdatedAt)
             lastMessageTime.setTextColor(if (unread) BLUE else Color.parseColor("#9C9BA0"))
             val count = ChatListRules.unreadCount(chat, myId)
-            unreadBadge.visibility = if (unread) View.VISIBLE else View.INVISIBLE
+            unreadBadge.isVisible = unread && !isRequests
             // Count unknown (server sends no count yet): plain blue dot, never a made-up number.
             unreadBadge.text = if (count != null && count > 0) (if (count > 99) "99+" else count.toString()) else ""
             val dot = count == null || count <= 0
             unreadBadge.layoutParams = unreadBadge.layoutParams.apply {
-                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._10sdp)
+                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
             }
-            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._10sdp)
+            val side = if (dot) 0 else root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
+            unreadBadge.setPadding(side, 0, side, 0)
+            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
         }
     }
 

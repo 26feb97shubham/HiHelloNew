@@ -81,6 +81,10 @@ class ReportProblemFragment : Fragment() {
         private const val MAX_MESSAGE = 500
         private const val MIN_MESSAGE = 10
         private const val MAX_VIDEO_MB = 50
+        private const val ARG_GIFT = "gift"
+
+        /** Opened from Gift details: type and place are chosen and [gift] goes with the report. */
+        fun giftArgs(gift: String) = Bundle().apply { putString(ARG_GIFT, gift) }
     }
 
     private enum class Problem(val label: String, val icon: Int) {
@@ -107,6 +111,8 @@ class ReportProblemFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: ContactUsViewModel by viewModels()
 
+    /** The gift this report is about ("Gift ID HH123 ..."), if opened from Gift details. */
+    private val gift: String? get() = arguments?.getString(ARG_GIFT)
     private var problem: Problem? = null
     private var place: String? = null
     private val tiles = HashMap<Problem, View>()
@@ -130,6 +136,11 @@ class ReportProblemFragment : Fragment() {
         setUpWhere()
         setUpMessage()
         renderMedia()
+        if (gift != null && problem == null) {
+            problem = Problem.COINS
+            styleTiles(error = false)
+            showPlace("Chats / messages")
+        }
         binding.rowDevice.setOnClickListener { binding.swDevice.toggle() }
         binding.btnSend.setOnClickListener { onSend() }
         setObserver()
@@ -248,13 +259,17 @@ class ReportProblemFragment : Fragment() {
             hideKeyboard()
             AccountLeaveKit(act).reasonSheet(act, "Where did it happen?", places, place) { picked ->
                 if (_binding == null) return@reasonSheet
-                place = picked
-                binding.tvWhere.text = picked
-                binding.tvWhere.setTextColor(Color.WHITE)
+                showPlace(picked)
                 binding.boxWhere.setBackgroundResource(R.drawable.bg_help_field)
                 showError(binding.errWhere, null)
             }
         }
+    }
+
+    private fun showPlace(picked: String) {
+        place = picked
+        binding.tvWhere.text = picked
+        binding.tvWhere.setTextColor(Color.WHITE)
     }
 
     // ── Description (full-screen writer) ────────────────────────────────────────────────────
@@ -535,6 +550,7 @@ class ReportProblemFragment : Fragment() {
         val full = buildString {
             append("[Report a problem] ").append(p.label).append(" \u00B7 ").append(where)
             append("\n\n").append(message).append("\n\n")
+            gift?.let { append(it).append("\n") }
             if (videoUrl != null) append("Video: ").append(videoUrl).append("\n")
             append("User: @").append(username)
             if (shareDevice) {

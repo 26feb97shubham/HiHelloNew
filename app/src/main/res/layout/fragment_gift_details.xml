@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gift details (Ajay screenshot 2026-12-24), opened from a gift card in a chat. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_32sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="@dimen/_32sdp"
+                android:layout_height="@dimen/_32sdp"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:contentDescription="Back"
+                android:scaleType="center"
+                android:src="@drawable/back_button_pink_small" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_weight="1"
+                android:fontFamily="@font/app_font_semibold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/gift_details"
+                android:textColor="@color/white"
+                android:textSize="19.5sp" />
+        </LinearLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_10sdp"
+                android:paddingBottom="@dimen/_16sdp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivGift"
+                    android:layout_width="@dimen/_96sdp"
+                    android:layout_height="@dimen/_96sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    tools:src="@drawable/img_gift_teddy" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tvGift"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:fontFamily="@font/app_font_medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="21.5sp"
+                    tools:text="Teddy" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_29sdp"
+                        android:layout_height="@dimen/_29sdp"
+                        android:src="@drawable/ic_cx_coin" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvCoins"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_7sdp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="39.5sp"
+                        tools:text="50" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_15sdp"
+                        android:layout_height="@dimen/_15sdp"
+                        android:src="@drawable/ic_cx_done" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_6sdp"
+                        android:fontFamily="@font/app_font_medium"
+                        android:includeFontPadding="false"
+                        android:text="@string/gift_completed"
+                        android:textColor="#38D663"
+                        android:textSize="15.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_27sdp"
+                    android:background="@drawable/bg_cx_bubble"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/_13sdp"
+                    android:paddingTop="@dimen/_2sdp">
+
+                    <LinearLayout
+                        android:id="@+id/rowFrom"
+                        style="@style/GiftDetailRow">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/GiftDetailLabel"
+                            android:text="@string/gift_from" />
+
+                        <include
+                            android:id="@+id/personFrom"
+                            layout="@layout/layout_gift_person" />
+                    </LinearLayout>
+
+                    <View style="@style/GiftDetailLine" />
+
+                    <LinearLayout
+                        android:id="@+id/rowTo"
+                        style="@style/GiftDetailRow">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/GiftDetailLabel"
+                            android:text="@string/gift_to" />
+
+                        <include
+                            android:id="@+id/personTo"
+                            layout="@layout/layout_gift_person" />
+                    </LinearLayout>
+
+                    <View style="@style/GiftDetailLine" />
+
+                    <LinearLayout
+                        android:id="@+id/rowDate"
+                        style="@style/GiftDetailRow">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/GiftDetailLabel"
+                            android:text="@string/gift_date" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvDate"
+                            style="@style/GiftDetailValue" />
+                    </LinearLayout>
+
+                    <View style="@style/GiftDetailLine" />
+
+                    <LinearLayout
+                        android:id="@+id/rowTime"
+                        style="@style/GiftDetailRow">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/GiftDetailLabel"
+                            android:text="@string/gift_time" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvTime"
+                            style="@style/GiftDetailValue" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/lineId"
+                        style="@style/GiftDetailLine" />
+
+                    <LinearLayout
+                        android:id="@+id/rowId"
+                        style="@style/GiftDetailRow">
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/GiftDetailLabel"
+                            android:text="@string/gift_id" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvId"
+                            style="@style/GiftDetailValue" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_12sdp"
+                            android:layout_height="@dimen/_12sdp"
+                            android:layout_marginStart="@dimen/_8sdp"
+                            android:contentDescription="@string/gift_copy_id"
+                            android:src="@drawable/ic_cx_copy" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/btnReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_39sdp"
+                    android:layout_marginTop="@dimen/_11sdp"
+                    android:background="@drawable/bg_cx_bubble_mine"
+                    android:fontFamily="@font/app_font_medium"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="@string/gift_report"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

@@ -26,6 +26,10 @@ data class Messages(
     val storyUrl: String? = "",
     val storyType: String? = "",
     val storyKind: String? = "",
+    // Gifts (COIN): what was sent and its number on the server; empty in older messages.
+    val giftName: String? = "",
+    val giftQuantity: String? = "",
+    val giftId: String? = "",
 //    var reaction:  Map<String, Reaction> = mapOf(),
     var statusSent: String = MessageStatus.SENT.name
 ): Parcelable {
@@ -33,3 +37,10 @@ data class Messages(
     val id: String get() = "$sender-$receiver-$message-$time"
 }
 
+private const val TYPING = "TYPING"
+
+/** The "typing" bubble: a last row that is only on this phone. */
+val Messages.isTyping: Boolean get() = messageType == TYPING
+
+fun typingBubble(friendId: String, date: String?) =
+    Messages(sender = friendId, date = date, messageType = TYPING, messageId = TYPING)

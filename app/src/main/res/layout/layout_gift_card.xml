@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gift in a chat (Ajay screenshot 2026-12-24). Filled by GiftCard. Fixed size: never jumps. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="@dimen/_148sdp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_cx_bubble">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/giftImage"
+        android:layout_width="@dimen/_48sdp"
+        android:layout_height="@dimen/_48sdp"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_7sdp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:src="@drawable/img_gift_teddy" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/giftName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_68sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_7sdp"
+        android:ellipsize="end"
+        android:fontFamily="@font/app_font_medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="14.5sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Teddy" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/giftCoin"
+        android:layout_width="@dimen/_18sdp"
+        android:layout_height="@dimen/_18sdp"
+        android:src="@drawable/ic_cx_coin"
+        app:layout_constraintBottom_toBottomOf="@id/giftCoins"
+        app:layout_constraintStart_toStartOf="@id/giftName"
+        app:layout_constraintTop_toTopOf="@id/giftCoins" />
+
+    <!-- Big totals (99 x 10000) shrink to fit instead of being cut. -->
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/giftCoins"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/_27sdp"
+        android:layout_marginStart="@dimen/_5sdp"
+        android:fontFamily="@font/app_font_bold"
+        android:gravity="start|center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="27sp"
+        app:autoSizeMaxTextSize="27sp"
+        app:autoSizeMinTextSize="10sp"
+        app:autoSizeTextType="uniform"
+        app:layout_constraintEnd_toEndOf="@id/giftName"
+        app:layout_constraintStart_toEndOf="@id/giftCoin"
+        app:layout_constraintTop_toBottomOf="@id/giftName"
+        tools:text="50" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/giftStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/_24sdp"
+        android:layout_marginStart="@dimen/_23sdp"
+        android:layout_marginTop="@dimen/_56sdp"
+        android:fontFamily="@font/app_font_medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/gift_completed"
+        android:textColor="@color/white"
+        android:textSize="11.5sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:layout_width="@dimen/_11sdp"
+        android:layout_height="@dimen/_11sdp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:src="@drawable/ic_cx_done"
+        app:layout_constraintBottom_toBottomOf="@id/giftStatus"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/giftStatus" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/giftTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/_4sdp"
+        android:fontFamily="@font/app_font_regular"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="9.5sp"
+        app:layout_constraintBottom_toBottomOf="@id/giftStatus"
+        app:layout_constraintEnd_toStartOf="@id/giftTick"
+        app:layout_constraintTop_toTopOf="@id/giftStatus"
+        app:layout_goneMarginEnd="@dimen/_9sdp"
+        tools:text="2:41 PM" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/giftTick"
+        android:layout_width="@dimen/_11sdp"
+        android:layout_height="@dimen/_9sdp"
+        android:scaleType="centerCrop"
+        android:layout_marginEnd="@dimen/_8sdp"
+        app:layout_constraintBottom_toBottomOf="@id/giftStatus"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/giftStatus" />
+
+    <View
+        android:id="@+id/giftLine"
+        android:layout_width="0dp"
+        android:layout_height="1px"
+        android:background="#26FFFFFF"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/giftStatus" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/giftDetails"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/_25sdp"
+        android:fontFamily="@font/app_font_medium"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/gift_view_details"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/giftLine" />
+</androidx.constraintlayout.widget.ConstraintLayout>

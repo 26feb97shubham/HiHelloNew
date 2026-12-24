@@ -1,99 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
 
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <data>
-
-    </data>
-
-    <RelativeLayout
+    <LinearLayout
         android:id="@+id/mainLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/_3sdp">
+
         <androidx.appcompat.widget.AppCompatTextView
-            android:gravity="center_horizontal"
-            android:visibility="gone"
-            android:paddingBottom="@dimen/_8sdp"
+            android:id="@+id/date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="13.5sp"
-            android:fontFamily="@font/app_font_regular"
-            android:textColor="@color/white_40"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            android:id="@+id/date"
-            android:text="10-11-2024"/>
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/outerLayout"
-            android:layout_below="@id/date"
-            android:layout_width="wrap_content"
+            android:fontFamily="@font/app_font_medium"
+            android:gravity="center_horizontal"
+            android:paddingTop="@dimen/_5sdp"
+            android:paddingBottom="@dimen/_8sdp"
+            android:textColor="#A3A3A8"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/innerLayout"
+            layout="@layout/layout_gift_card"
+            android:layout_width="@dimen/_148sdp"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/_4sdp"
-            android:layout_marginHorizontal="@dimen/_8sdp"
-            >
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/innerLayout"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                android:layout_width="wrap_content"
-                android:paddingEnd="@dimen/_12sdp"
-                android:layout_height="wrap_content"
-                android:background="@drawable/background_10dp_corner_round"
-                android:backgroundTint="@color/gray_303030">
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_margin="@dimen/_8sdp"
-                    android:id="@+id/coin_image"
-                    android:layout_width="@dimen/_27sdp"
-                    android:layout_height="@dimen/_27sdp"
-                    android:src="@drawable/iconoir_gift"
-                    android:text="I am doing well, Can we meet tomorrow?"
-                    android:textColor="@color/white"
-                    android:visibility="visible"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    android:fontFamily="@font/app_font_regular"
-                    android:textSize="16.5sp"/>
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginStart="@dimen/_8sdp"
-                    android:id="@+id/numberOfCoins"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Coins"
-                    android:textColor="@color/white"
-                    android:fontFamily="@font/app_font_regular"
-                    android:textSize="16sp"                    android:visibility="visible"
-                    app:layout_constraintTop_toTopOf="@id/coin_image"
-                    app:layout_constraintBottom_toBottomOf="@id/coin_image"
-
-                    app:layout_constraintStart_toEndOf="@id/coin_image"/>
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginLeft="@dimen/_8sdp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/coin_image"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Today, 8.36pm"
-                    android:id="@+id/timeView"
-                    android:textColor="@color/white_DADADA"
-                    android:fontFamily="@font/app_font_regular"
-                    android:textSize="13sp"/>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:visibility="gone"
-                android:id="@+id/reaction"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/innerLayout"
-                android:text="&#x1F970;"
-                android:layout_marginTop="@dimen/_minus5sdp"
-                android:layout_marginStart="@dimen/_8sdp"/>
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </RelativeLayout>
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_marginEnd="@dimen/_9sdp" />
+    </LinearLayout>
 </layout>
-

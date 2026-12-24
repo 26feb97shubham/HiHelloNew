@@ -619,8 +619,26 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     coverPostIsCover = isCover
                                     profileOptions(view, postId.toString(), isCover, post)
                                 } else {
-                                    openOtherPostMenu(view, post, position)
+                                    openOtherPostMenu(view, post)
                                 }
+                            }
+
+                            PostsAdapter.PostClickAction.REPOSTER_PROFILE -> {
+                                val userId = post.repostedBy?.user_id ?: return
+                                post_position = position
+                                viewModel.scroll_position = position
+                                UserDataManager.postMainIsSetShow(requireContext(), true)
+                                findNavController().navigate(
+                                    HomeNewFragmentDirections.actionHomeNewFragmentToProfileFragment("0", userId.toString())
+                                )
+                            }
+
+                            PostsAdapter.PostClickAction.REPOSTER_FOLLOW ->
+                                post.repostedBy?.user_id?.let { getSendFollow(it.toString()) }
+
+                            PostsAdapter.PostClickAction.REPOSTER_MENU -> {
+                                activeVideoHolder?.pauseVideo()
+                                openReposterMenu(view, post)
                             }
 
                             PostsAdapter.PostClickAction.SHARE -> {
@@ -691,7 +709,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                             PostsAdapter.PostClickAction.POST_FOLLOW -> {
                                 //Toast.makeText(requireContext(), "Open follow at position $position", Toast.LENGTH_SHORT).show()
                                 //viewModel3.hitFollowUserDataApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, FollowRequest(following_id = post.user_id.toString()))
-                                getSendFollow(post.user_id.toString(), position)
+                                getSendFollow(post.user_id.toString())
                             }
 
                             PostsAdapter.PostClickAction.POST_UNFOLLOW -> {
@@ -699,7 +717,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     post.creatorDetail?.username ?: post.creatorDetail?.name
                                 val targetPic = post.creatorDetail?.profile_image
                                 UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
-                                    getSendUnFollow(post.user_id.toString(), position)
+                                    getSendUnFollow(post.user_id.toString())
                                 }
                             }
 
@@ -928,7 +946,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    private fun getSendFollow(user_id: String, position: Int) {
+    private fun getSendFollow(user_id: String) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val response = RetrofitBuilder.apiService.followUser(
@@ -942,7 +960,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 if (PrivateAccount.isRequested(response)) {
                     PrivateAccount.toastRequestSent(requireContext())
                 } else if (response.status == 1 && response.code == 200) {
-                    postAdapter.updateFollow(position, 1)
+                    user_id.toIntOrNull()?.let { postAdapter.setFollowing(it, true) }
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -955,7 +973,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
-    private fun getSendUnFollow(user_id: String, position: Int) {
+    private fun getSendUnFollow(user_id: String) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val response = RetrofitBuilder.apiService.unfollowUser(
@@ -967,7 +985,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                 )
                 if (response.status == 1 && response.code == 200) {
-                    postAdapter.updateFollow(position, 2)
+                    user_id.toIntOrNull()?.let { postAdapter.setFollowing(it, false) }
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -1241,11 +1259,16 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private fun openOtherPostMenu(
         anchor: View,
         post: com.app.hihlo.model.home.response.Post,
-        position: Int
+        // Follow, Block and Report are about this person: the creator, or the one who reposted.
+        userId: String = post.user_id.toString(),
+        name: String? = post.creatorDetail?.name,
+        username: String? = post.creatorDetail?.username,
+        image: String? = post.creatorDetail?.profile_image,
+        /** Null = not known, no Follow row. */
+        isFollowing: Boolean? = post.is_follow == 1
     ) {
         val ctx = requireContext()
-        val userId = post.user_id.toString()
-        val who = (post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username)
+        val who = (name?.takeIf { it.isNotBlank() } ?: username)
             ?.trim().orEmpty().ifEmpty { "this account" }
         com.app.hihlo.utils.PostOptionsMenu.show(
             anchor,
@@ -1277,19 +1300,15 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 },
                 // Follow / Unfollow row (Ajay reference 2026-12-14): same API and
                 // Unfollow confirm as the Follow pill on the post header.
-                isFollowing = post.is_follow == 1,
-                onFollowToggle = {
-                    if (post.is_follow == 1) {
-                        UnfollowUserDialog.show(
-                            ctx,
-                            post.creatorDetail?.username ?: post.creatorDetail?.name,
-                            post.creatorDetail?.profile_image
-                        ) { getSendUnFollow(userId, position) }
+                isFollowing = isFollowing == true,
+                onFollowToggle = if (isFollowing == null) null else ({
+                    if (isFollowing) {
+                        UnfollowUserDialog.show(ctx, username ?: name, image) { getSendUnFollow(userId) }
                     } else {
-                        getSendFollow(userId, position)
+                        getSendFollow(userId)
                     }
                     updateActiveVideo()
-                },
+                }),
                 onBlock = {
                     com.app.hihlo.utils.DeleteConfirmDialog.show(
                         ctx,
@@ -1315,6 +1334,48 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 onClosed = { updateActiveVideo() }
             )
         )
+    }
+
+    /** Three-line menu in the header of the person who reposted. My own repost can be undone here. */
+    private fun openReposterMenu(anchor: View, post: com.app.hihlo.model.home.response.Post) {
+        val by = post.repostedBy ?: return
+        val ctx = requireContext()
+        val myId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId
+        if (by.user_id != myId) {
+            openOtherPostMenu(
+                anchor, post, by.user_id.toString(), by.name, by.username, by.profile_image,
+                postAdapter.isFollowingReposter(post)
+            )
+            return
+        }
+        val isSaved = com.app.hihlo.utils.SavedStore.resolve(ctx, post.id, false, post.isSaved)
+        com.app.hihlo.utils.PostOptionsMenu.showRows(
+            anchor,
+            listOf(
+                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_save, if (isSaved) "Remove from saved" else "Save") {
+                    toggleSavedPost(post)
+                    updateActiveVideo()
+                },
+                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_share, "Share") { sharePost(post.asset_url.toString()) },
+                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_link, "Copy link") {
+                    copyPostLink(post)
+                    updateActiveVideo()
+                },
+                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_clip_repost, "Undo repost", danger = true) {
+                    (binding.rvPost.findContainingViewHolder(anchor) as? PostsAdapter.PostViewHolder)?.tapRepost()
+                    updateActiveVideo()
+                }
+            ),
+            onClosed = { updateActiveVideo() }
+        )
+    }
+
+    /** Follow beside reposters needs the list of people I follow (see FollowedPeople). */
+    private fun loadFollowedPeople() {
+        if (!::postAdapter.isInitialized || viewModel.postsCache.none { it.repostedBy != null }) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (com.app.hihlo.utils.FollowedPeople.load(requireContext().applicationContext)) postAdapter.refreshReposters()
+        }
     }
 
     /** Copies the post's media link (there is no post web page / deep link yet). */
@@ -1447,6 +1508,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     )
                                 }
                             }
+                            loadFollowedPeople()
                             viewModel.isHomeDataLoaded = true
                             isLoadingMore = false
                             if (RTVariable.ISHOMECLICKED) {
@@ -1978,6 +2040,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
         (requireActivity() as? HomeActivity)?.let { it.animateShowBottomNav(); it.setHomeBottomBarHidden(false) }
         binding.root.post { padFeedForBottomBar() }
+        loadFollowedPeople()
         // Coming back: header and bottom bar both start visible (they move together).
         if (isHeaderHidden) {
             isHeaderHidden = false

@@ -120,6 +120,14 @@ class PostsAdapter(
         return cachedUsername
     }
 
+    private var cachedUserId: Int? = null
+    private fun myUserId(ctx: Context): Int? {
+        if (cachedUserId == null) {
+            cachedUserId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId
+        }
+        return cachedUserId
+    }
+
     private fun videoUrlOf(post: Post): String? =
         (post.playback_url ?: post.media?.firstOrNull()?.playback_url ?: post.asset_url)
             ?.trim()
@@ -149,6 +157,7 @@ class PostsAdapter(
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
+        private const val REPOSTER_UPDATE = "REPOSTER_UPDATE"
     }
 
     init {
@@ -239,13 +248,14 @@ class PostsAdapter(
     }
 
     private val differ = AsyncListDiffer(this, object : DiffUtil.ItemCallback<Post>() {
-        override fun areItemsTheSame(old: Post, new: Post) = old.id == new.id
+        override fun areItemsTheSame(old: Post, new: Post) = itemKey(old) == itemKey(new)
         override fun areContentsTheSame(old: Post, new: Post) =
             old.id == new.id &&
                     old.likesCount == new.likesCount &&
                     old.commentsCount == new.commentsCount &&
                     old.isLiked == new.isLiked &&
-                    old.is_follow == new.is_follow
+                    old.is_follow == new.is_follow &&
+                    old.repostedBy == new.repostedBy
     })
 
     private val postsList: List<Post> get() = differ.currentList
@@ -257,13 +267,19 @@ class PostsAdapter(
 
     override fun getItemId(position: Int): Long {
         if (getItemViewType(position) == TYPE_LOADING) return -9999L
-        return postsList.getOrNull(position)?.id?.toLong() ?: position.toLong()
+        return postsList.getOrNull(position)?.let(::itemKey) ?: position.toLong()
     }
+
+    /** The feed can hold one post several times: the post itself and each person's repost of it. */
+    private fun itemKey(post: Post): Long? =
+        post.id?.let { ((post.repostedBy?.user_id ?: 0).toLong() shl 32) or it.toLong() }
 
     enum class PostClickAction {
         LIKE, UNLIKE, OPTIONS_MENU, SHARE, COMMENT, POST_BODY,
         POST_PROFILE, POST_FOLLOW, POST_UNFOLLOW, GIFT,
         POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK,
+        /** The same for the person who reposted ([Post.repostedBy]). */
+        REPOSTER_PROFILE, REPOSTER_FOLLOW, REPOSTER_MENU,
         /** Saved page: the filled bookmark was tapped (remove from saved). */
         UNSAVE,
         /** Repost / undo confirmed (or rolled back): post.isReposted holds the new state. */
@@ -367,8 +383,8 @@ class PostsAdapter(
 
     /** "Not interested": take the post out of the feed. Returns what [restorePost] needs for Undo. */
     fun hidePost(post: Post): Pair<Int, Int>? {
-        val allIndex = allPosts.indexOfFirst { it.id == post.id }
-        val shownIndex = differ.currentList.indexOfFirst { it.id == post.id }
+        val allIndex = allPosts.indexOfFirst { itemKey(it) == itemKey(post) }
+        val shownIndex = differ.currentList.indexOfFirst { itemKey(it) == itemKey(post) }
         if (allIndex < 0 && shownIndex < 0) return null
         if (allIndex >= 0) allPosts.removeAt(allIndex)
         if (shownIndex >= 0) submitShown(differ.currentList.toMutableList().apply { removeAt(shownIndex) })
@@ -377,10 +393,10 @@ class PostsAdapter(
 
     /** Undo of [hidePost]: puts the post back where it was. */
     fun restorePost(post: Post, where: Pair<Int, Int>) {
-        if (allPosts.none { it.id == post.id }) {
+        if (allPosts.none { itemKey(it) == itemKey(post) }) {
             allPosts.add(where.first.coerceIn(0, allPosts.size), post)
         }
-        if (where.second >= 0 && differ.currentList.none { it.id == post.id }) {
+        if (where.second >= 0 && differ.currentList.none { itemKey(it) == itemKey(post) }) {
             val list = differ.currentList.toMutableList()
             list.add(where.second.coerceIn(0, list.size), post)
             submitShown(list)
@@ -516,6 +532,8 @@ class PostsAdapter(
         if (holder is PostViewHolder && position < postsList.size) {
             if (payloads.isNotEmpty() && payloads.contains("STORY_UPDATE")) {
                 holder.updateStoryUI(postsList[position])
+            } else if (payloads.isNotEmpty() && payloads.all { it == REPOSTER_UPDATE }) {
+                holder.bindReposterFollow(postsList[position])
             } else {
                 holder.bind(postsList[position])
             }
@@ -537,6 +555,35 @@ class PostsAdapter(
                 notifyItemChanged(i)
             }
         }
+    }
+
+    /** I follow / unfollowed [userId]: on their own posts and on their reposts. */
+    fun setFollowing(userId: Int, isFollowing: Boolean) {
+        com.app.hihlo.utils.FollowedPeople.set(userId, isFollowing)
+        val state = if (isFollowing) 1 else 2
+        postsList.forEachIndexed { i, p ->
+            val isAuthor = p.user_id == userId
+            val isReposter = p.repostedBy?.user_id == userId
+            if (isAuthor) p.is_follow = state
+            if (isReposter) p.repostedBy?.is_follow = state
+            if (isAuthor || isReposter) notifyItemChanged(i)
+        }
+    }
+
+    /** Whether I follow the person who reposted [post]; null = not known yet. */
+    fun isFollowingReposter(post: Post): Boolean? {
+        val by = post.repostedBy ?: return null
+        val id = by.user_id ?: return null
+        return when {
+            id == post.user_id -> post.is_follow == 1
+            by.is_follow != null -> by.is_follow == 1
+            else -> com.app.hihlo.utils.FollowedPeople.isFollowing(id)
+        }
+    }
+
+    /** The list of people I follow was read: Follow on the repost headers is known now. */
+    fun refreshReposters() {
+        postsList.forEachIndexed { i, p -> if (p.repostedBy != null) notifyItemChanged(i, REPOSTER_UPDATE) }
     }
 
     fun updateCover(position: Int, isCover: String) {
@@ -689,6 +736,22 @@ class PostsAdapter(
             binding.userName.setOnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
                 actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.userImage)
+            }
+
+            val openReposter = View.OnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
+                actionListener?.onPostAction(post, PostClickAction.REPOSTER_PROFILE, adapterPosition, binding.repostUserImage)
+            }
+            binding.repostUserImageCard.setOnClickListener(openReposter)
+            binding.repostUserName.setOnClickListener(openReposter)
+            binding.repostFollowLayout.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                binding.repostFollowLayout.isVisible = false
+                actionListener?.onPostAction(post, PostClickAction.REPOSTER_FOLLOW, adapterPosition, binding.repostFollowLayout)
+            }
+            binding.repostSideOptions.setOnClickListener {
+                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
+                actionListener?.onPostAction(post, PostClickAction.REPOSTER_MENU, adapterPosition, binding.repostSideOptions)
             }
 
             binding.likeImage.setOnClickListener { handleLikeClick(binding.likeImage) }
@@ -1452,15 +1515,29 @@ class PostsAdapter(
             }
         }
 
+        /** Follow beside the reposter: only for someone else I don't follow yet. */
+        fun bindReposterFollow(post: Post) {
+            val id = post.repostedBy?.user_id
+            binding.repostFollowLayout.isVisible = id != null &&
+                id != myUserId(binding.root.context) && isFollowingReposter(post) == false
+        }
+
+        /** The post's own repost button (repost / undo with its confirm). */
+        fun tapRepost() {
+            binding.repostImage.performClick()
+        }
+
         /**
-         * Repost card (Ajay mockup): reposter header + caption + one divider on top,
-         * then the original post as usual. Also the Repost count / pink state in the
+         * Repost card (Ajay mockup): reposter header + caption on top,
+         * then the original post as usual inside a thin line. Also the Repost count / pink state in the
          * action row. Shows when the feed item carries who reposted it (`repostDetail` on
          * Home since 2026-12-19, or `reposted_by`).
          */
         private fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
             binding.repostHeader.isVisible = by != null
+            binding.repostFrame.isVisible = by != null
+            bindReposterFollow(post)
             if (by != null) {
                 binding.repostUserName.text = by.name?.takeIf { it.isNotBlank() } ?: by.username.orEmpty()
                 binding.repostVerifiedTick.isVisible = by.is_creator == 1

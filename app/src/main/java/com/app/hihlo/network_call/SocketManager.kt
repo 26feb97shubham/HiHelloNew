@@ -37,6 +37,7 @@ object SocketManager {
 
     private const val TAG = "SocketManager"
     private const val LOGGED_IN = "2"
+    private const val SERVER_CLOSE_RETRY_MS = 3_000L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var socket: Socket? = null
@@ -92,8 +93,11 @@ object SocketManager {
         }
     }
 
-    suspend fun awaitConnected(timeoutMs: Long): Boolean =
-        connected.value || withTimeoutOrNull(timeoutMs) { connected.first { it } } == true
+    suspend fun awaitConnected(timeoutMs: Long): Boolean {
+        if (connected.value) return true
+        socket?.connect()
+        return withTimeoutOrNull(timeoutMs) { connected.first { it } } == true
+    }
 
     fun emit(event: String, data: JSONObject) {
         socket?.emit(event, data)
@@ -114,6 +118,10 @@ object SocketManager {
         }
         newSocket.on(Socket.EVENT_DISCONNECT) { args ->
             onStatus(appContext, newSocket, "Socket disconnected: ${reason(args)}")
+            // The library reconnects by itself, except when the server closed the connection.
+            if (args.firstOrNull() == "io server disconnect") {
+                mainHandler.postDelayed({ if (newSocket === socket) newSocket.connect() }, SERVER_CLOSE_RETRY_MS)
+            }
         }
         // Chat events: one listener each for the life of this socket, removed by off() on close.
         onChatEvent(newSocket, "message_sent", SocketChat::onMessageSent)

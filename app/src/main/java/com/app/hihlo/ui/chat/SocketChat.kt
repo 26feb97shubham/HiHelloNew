@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -127,15 +128,15 @@ object SocketChat {
 
     fun knownConversationId(participantId: Int): Long? = conversationIds[participantId]
 
-    /** Loads the newest page again. */
-    suspend fun refresh() = load(first = true)
+    /** Loads the newest page again. False when the server did not give it. */
+    suspend fun refresh(): Boolean = load(first = true)
 
     suspend fun loadNextPage() {
         if (hasMore && !listLock.isLocked) load(first = false)
     }
 
-    private suspend fun load(first: Boolean) = listLock.withLock {
-        if (!useCurrentAccount()) return@withLock
+    private suspend fun load(first: Boolean): Boolean = listLock.withLock {
+        if (!useCurrentAccount()) return@withLock false
         val account = userId
         val page = if (first) 1 else loadedPages + 1
         val payload = try {
@@ -146,7 +147,7 @@ object SocketChat {
             Log.e(TAG, "conversation list failed", e)
             null
         }
-        if (payload == null || account != userId) return@withLock
+        if (payload == null || account != userId) return@withLock false
         val before = conversations.toMap()
         payload.conversations.orEmpty().forEach(::store)
         if (page > loadedPages) {
@@ -155,6 +156,7 @@ object SocketChat {
         }
         openChat?.let(::markRead)
         if (conversations != before) _listChanged.tryEmit(Unit)
+        true
     }
 
     private fun store(fetched: Conversation) {
@@ -164,6 +166,7 @@ object SocketChat {
         // A message can arrive on the socket while the list is on its way.
         if ((current?.lastMessageId ?: 0) > (fetched.lastMessageId ?: 0)) return
         conversations[participantId] = fetched
+        finishDelete(participantId, fetched)
         // The server's count went down, so it was reset there: count from the new value.
         val mark = readMark(participantId)
         val count = fetched.unreadCount ?: 0
@@ -316,7 +319,15 @@ object SocketChat {
     fun onChatOpened(participantId: Int) {
         if (!useCurrentAccount()) return
         openChat = participantId
-        markRead(participantId)
+        if (conversations.containsKey(participantId)) {
+            markRead(participantId)
+        } else {
+            // Opened from a notification or a profile, before the Chats tab loaded the list.
+            scope.launch {
+                refresh()
+                markRead(participantId)
+            }
+        }
     }
 
     fun onChatClosed() {
@@ -326,10 +337,25 @@ object SocketChat {
     /** The chat was deleted: its row stays away until a newer message arrives. */
     fun onChatDeleted(participantId: Int) {
         if (!useCurrentAccount()) return
-        val lastId = conversations[participantId]?.lastMessageId ?: return
+        val lastId = conversations[participantId]?.lastMessageId
+        if (lastId == null) {
+            // On a page that is not loaded yet: store() finishes this when it comes.
+            prefs()?.edit()?.putLong("deleted_at_$participantId", System.currentTimeMillis())?.apply()
+            return
+        }
         prefs()?.edit()?.putLong("deleted_$participantId", lastId)?.apply()
         markRead(participantId)
         _listChanged.tryEmit(Unit)
+    }
+
+    private fun finishDelete(participantId: Int, conversation: Conversation) {
+        val deletedAt = prefs()?.getLong("deleted_at_$participantId", 0) ?: 0
+        if (deletedAt == 0L) return
+        val lastAt = ChatListRules.parse(conversation.lastMessageAt)?.time ?: 0
+        prefs()?.edit()?.apply {
+            if (lastAt <= deletedAt) putLong("deleted_$participantId", conversation.lastMessageId ?: 0)
+            putLong("deleted_at_$participantId", 0)
+        }?.apply()
     }
 
     private fun isDeleted(participantId: Int, conversation: Conversation) =

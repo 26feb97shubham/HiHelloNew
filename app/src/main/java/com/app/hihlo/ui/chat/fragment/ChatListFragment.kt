@@ -274,7 +274,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
                     SocketChat.unknownChat.collectLatest {
                         // The sender's phone saves the recent-chats row just after the message.
                         delay(1500)
-                        SocketChat.refresh()
+                        if (!SocketChat.refresh()) loadRecentChats()
                     }
                 }
             }

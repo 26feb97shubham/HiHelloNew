@@ -19,7 +19,11 @@ class TokenInterceptor : Interceptor {
         val request = chain.request()
         val response = chain.proceed(request)
 
-        if (response.code == 404||response.code == 402 || response.code==400|| response.code==403) {
+        val isChat = request.url.encodedPath.endsWith("/chat/conversations")
+        if (isChat && response.code in listOf(400, 402, 403, 404)) {
+            // The list loads by itself in the background, and a failed send shows its own message.
+            Log.e("TokenInterceptor", "${request.method} chat/conversations: ${response.code}")
+        } else if (response.code == 404||response.code == 402 || response.code==400|| response.code==403) {
             val responseBody = response.peekBody(Long.MAX_VALUE)
             val rawJson = responseBody.string()
 

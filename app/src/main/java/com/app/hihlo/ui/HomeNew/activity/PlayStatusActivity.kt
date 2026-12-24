@@ -996,7 +996,17 @@ class PlayStatusActivity : AppCompatActivity() {
                     override fun onPlaybackStateChanged(state: Int) {
                         if (state == Player.STATE_ENDED) playNext()
                     }
+
+                    override fun onPositionDiscontinuity(
+                        oldPosition: androidx.media3.common.Player.PositionInfo,
+                        newPosition: androidx.media3.common.Player.PositionInfo,
+                        reason: Int
+                    ) {
+                        // Rewound while the app was away: the story bar goes back too.
+                        if (reason == Player.DISCONTINUITY_REASON_SEEK) updateVideoProgress()
+                    }
                 })
+                com.app.hihlo.utils.VideoRestart.register(p)
                 player = p
             }
     }

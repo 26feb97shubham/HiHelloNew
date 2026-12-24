@@ -188,6 +188,7 @@ class SecondStoryFragment : Fragment() {
 
         binding.sideOptions.bringToFront()
         exoPlayer = ExoPlayer.Builder(requireContext()).build()
+        com.app.hihlo.utils.VideoRestart.register(exoPlayer)
         exoPlayer.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 when (state) {
@@ -732,8 +733,18 @@ class SecondStoryFragment : Fragment() {
 
     override fun onPause() {
         if (::exoPlayer.isInitialized) {
+            playOnResume = exoPlayer.playWhenReady
             exoPlayer.pause()
         }
         super.onPause()
+    }
+
+    /** The video was playing when this page was paused, so it plays again on return. */
+    private var playOnResume = false
+
+    override fun onResume() {
+        super.onResume()
+        if (playOnResume && ::exoPlayer.isInitialized) exoPlayer.playWhenReady = true
+        playOnResume = false
     }
 }

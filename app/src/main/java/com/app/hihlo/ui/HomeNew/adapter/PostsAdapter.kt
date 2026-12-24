@@ -89,6 +89,19 @@ class PostsAdapter(
         videoUrlOf(first)?.let { FeedPlayer.prebuffer(ctx, it) }
     }
     private val videoPositions = HashMap<String, Long>()
+
+    /** [com.app.hihlo.utils.VideoRestart.leaveCount] when [videoPositions] was last valid. */
+    private var positionsLeaveCount = com.app.hihlo.utils.VideoRestart.leaveCount
+
+    /** Where to start this post's video: 0 once the app was minimised or closed (Ajay 2026-12-24). */
+    private fun savedPosition(id: String): Long {
+        val leaves = com.app.hihlo.utils.VideoRestart.leaveCount
+        if (positionsLeaveCount != leaves) {
+            positionsLeaveCount = leaves
+            videoPositions.clear()
+        }
+        return videoPositions[id] ?: 0L
+    }
     private val carouselPages = HashMap<String, Int>()
     private val expandedCaptions = HashSet<String>()
 
@@ -884,6 +897,17 @@ class PostsAdapter(
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) startProgress()
             }
+            override fun onPositionDiscontinuity(
+                oldPosition: androidx.media3.common.Player.PositionInfo,
+                newPosition: androidx.media3.common.Player.PositionInfo,
+                reason: Int
+            ) {
+                // Rewound while paused: the line goes back too.
+                val dur = FeedPlayer.peek()?.duration ?: return
+                if (FeedPlayer.owner === this@PostViewHolder && dur > 0) {
+                    setProgress(newPosition.positionMs.toFloat() / dur)
+                }
+            }
             override fun onRenderedFirstFrame() {
                 binding.postVideo.alpha = 1f
                 binding.postImage.visibility = View.GONE
@@ -1006,6 +1030,7 @@ class PostsAdapter(
             if (!isSingleVideo(post)) return
             val url = videoUrlOf(post) ?: return
             val id = post.id.toString()
+            val startAt = savedPosition(id)
 
             if (FeedPlayer.owner === this && activePostId == id) {
                 applyMute()
@@ -1026,7 +1051,7 @@ class PostsAdapter(
             FeedPlayer.owner?.giveUpPlayer(restart = true)
 
             // 2) get a player that already has this URL buffered, or load it now
-            val player = FeedPlayer.acquire(binding.root.context, url, videoPositions[id] ?: 0L)
+            val player = FeedPlayer.acquire(binding.root.context, url, startAt)
 
             FeedPlayer.owner = this
             currentViewHolder = this
@@ -2042,6 +2067,7 @@ object FeedPlayer {
             player.repeatMode = Player.REPEAT_MODE_ONE
             // Only one feed video ever plays (Ajay 2026-12-09): see SinglePlayback.
             com.app.hihlo.utils.SinglePlayback.register(player)
+            com.app.hihlo.utils.VideoRestart.register(player)
             // Feed videos don't need more than ~720p; avoids huge segments on mobile data
             player.trackSelectionParameters = player.trackSelectionParameters
                 .buildUpon()

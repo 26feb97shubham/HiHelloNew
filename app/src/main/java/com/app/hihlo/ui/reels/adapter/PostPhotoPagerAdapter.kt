@@ -150,6 +150,7 @@ class PostPhotoPagerAdapter(
             }
         val player = inlinePlayer ?: androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().also {
             it.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ALL
+            com.app.hihlo.utils.VideoRestart.register(it)
             inlinePlayer = it
         }
         player.setVideoTextureView(texture)

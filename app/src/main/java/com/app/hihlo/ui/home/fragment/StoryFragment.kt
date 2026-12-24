@@ -391,6 +391,7 @@ class StoryFragment : BaseFragment<FragmentStoryBinding>() {
     @OptIn(UnstableApi::class)
     private fun setupPlayer(videoUrl: String) {
         exoPlayer = ExoPlayer.Builder(requireContext()).build()
+        com.app.hihlo.utils.VideoRestart.register(exoPlayer)
         binding.playerView.player = exoPlayer
 
         /*exoPlayer.addListener(object : Player.Listener {
@@ -449,8 +450,18 @@ class StoryFragment : BaseFragment<FragmentStoryBinding>() {
     override fun onPause() {
         super.onPause()
         if (::exoPlayer.isInitialized) {
+            playOnResume = exoPlayer.playWhenReady
             exoPlayer.playWhenReady = false
         }
+    }
+
+    /** The video was playing when this page was paused, so it plays again on return. */
+    private var playOnResume = false
+
+    override fun onResume() {
+        super.onResume()
+        if (playOnResume && ::exoPlayer.isInitialized) exoPlayer.playWhenReady = true
+        playOnResume = false
     }
 
 

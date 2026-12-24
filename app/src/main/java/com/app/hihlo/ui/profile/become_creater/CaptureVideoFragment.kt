@@ -265,6 +265,7 @@ class CaptureVideoFragment : Fragment() {
         }
 
         videoPlayer = androidx.media3.exoplayer.ExoPlayer.Builder(requireContext()).build()
+            .also { com.app.hihlo.utils.VideoRestart.register(it) }
 
         binding.captureVideoPlayer.player = videoPlayer
 

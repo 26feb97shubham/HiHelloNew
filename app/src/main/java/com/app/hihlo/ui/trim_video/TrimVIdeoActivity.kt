@@ -69,7 +69,9 @@ class TrimVideoActivity : BaseActivity<ActivityTrimVideoBinding>() {
 
     private fun setVideo() {
         videoUri?.let { uri ->
-            player = ExoPlayer.Builder(this).build()
+            player = ExoPlayer.Builder(this).build().also { p ->
+                com.app.hihlo.utils.VideoRestart.register(p) { trimStartMs }
+            }
             binding.playerView.player = player
             // "fit" = video letterboxes inside the 9:16 frame with black borders
             binding.playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT

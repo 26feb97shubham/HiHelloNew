@@ -301,6 +301,7 @@ class FeedCarouselAdapter(
         created.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
         // Only one feed video ever plays (Ajay 2026-12-09): see SinglePlayback.
         com.app.hihlo.utils.SinglePlayback.register(created)
+        com.app.hihlo.utils.VideoRestart.register(created)
         created.trackSelectionParameters = created.trackSelectionParameters
             .buildUpon()
             .setMaxVideoBitrate(2_500_000)
@@ -317,6 +318,18 @@ class FeedCarouselAdapter(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying && slot.position == playingPosition) startProgress()
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: androidx.media3.common.Player.PositionInfo,
+                newPosition: androidx.media3.common.Player.PositionInfo,
+                reason: Int
+            ) {
+                // Rewound while paused: the line goes back too.
+                val dur = slot.player.duration
+                if (slot.position == playingPosition && dur > 0) {
+                    holderAt(slot.position)?.let { setProgress(it, newPosition.positionMs.toFloat() / dur) }
+                }
             }
         })
         slots.add(slot)

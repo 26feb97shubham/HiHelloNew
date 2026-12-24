@@ -283,6 +283,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             .setMediaSourceFactory(com.app.hihlo.utils.MediaStreaming.mediaSourceFactory(requireContext()))
             .build()
         exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
+        com.app.hihlo.utils.VideoRestart.register(exoPlayer)
         Log.i("TAG", "initView: " + currentReelsList)
         Log.i("TAG", "initView: " + RTVariable.REELS_FROM)
         if (RTVariable.REELS_FROM == "profile"|| RTVariable.REELS_FROM == "homeVideo") {
@@ -725,6 +726,16 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
             }
 
+            override fun onPositionDiscontinuity(
+                oldPosition: androidx.media3.common.Player.PositionInfo,
+                newPosition: androidx.media3.common.Player.PositionInfo,
+                reason: Int
+            ) {
+                // Rewound while the app was away: the line is at the start before the page shows.
+                val duration = exoPlayer.duration
+                if (!isResumed && duration > 0) getActiveHolder()?.updateProgress(newPosition.positionMs, duration)
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
                     val holder = getActiveHolder()
@@ -740,7 +751,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     val pos = exoPlayer.currentPosition
                     exoPlayer.prepare()
                     if (pos > 0) exoPlayer.seekTo(pos)
-                    exoPlayer.play()
+                    // Never start behind another app; onResume plays it.
+                    if (isResumed) exoPlayer.play()
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }

@@ -51,6 +51,7 @@ class HiHloApplication : Application(), LifecycleObserver {
         com.app.hihlo.utils.UiScale.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
+        com.app.hihlo.utils.VideoRestart.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 SocketManager.closeInBackground()

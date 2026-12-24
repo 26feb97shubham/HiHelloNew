@@ -78,6 +78,7 @@ class VerifyInstructionsActivity : AppCompatActivity() {
         videoPlayer?.apply {
             setMediaItem(MediaItem.fromUri(sampleVideoUri))
             repeatMode = Player.REPEAT_MODE_ONE
+            com.app.hihlo.utils.VideoRestart.register(this)
             volume = 0f
             prepare()
             // Start automatically like the existing screen

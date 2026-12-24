@@ -1204,7 +1204,9 @@ class ImageVideoConverter : AppCompatActivity() {
                 override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {}
             })
 
-        player = ExoPlayer.Builder(this).build()
+        player = ExoPlayer.Builder(this).build().also { p ->
+            com.app.hihlo.utils.VideoRestart.register(p) { if (isRecording || recordingTriggered) null else trimStartMs }
+        }
         playerView.player = player
         player?.repeatMode = Player.REPEAT_MODE_OFF
         player?.setMediaItem(MediaItem.fromUri(uri.toUri()))
@@ -4632,11 +4634,9 @@ class ImageVideoConverter : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        player?.let {
-            wasPlayingBeforeBackground = it.isPlaying
-            wasMutedBeforeBackground = it.volume == 0f
-            if (it.isPlaying) it.pause()
-        }
+        // onPause already noted whether it was playing; noting it again here (always paused by
+        // now) left the video stopped when the app was opened again.
+        player?.let { if (it.isPlaying) it.pause() }
     }
 
     override fun onDestroy() {

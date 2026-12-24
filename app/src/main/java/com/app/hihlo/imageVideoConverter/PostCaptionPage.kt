@@ -490,6 +490,7 @@ class PostCaptionPage private constructor(
         val p = player ?: ExoPlayer.Builder(activity).build().also { created ->
             player = created
             created.repeatMode = Player.REPEAT_MODE_ONE
+            com.app.hihlo.utils.VideoRestart.register(created)
             created.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) = refreshPlayingHolder()
                 override fun onRenderedFirstFrame() {

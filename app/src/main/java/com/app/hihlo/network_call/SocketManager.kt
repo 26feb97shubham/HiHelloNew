@@ -11,6 +11,7 @@ import com.app.hihlo.ui.signUpToHome.LoginResponse
 import io.socket.client.IO
 import io.socket.client.Socket
 import io.socket.engineio.client.transports.WebSocket
+import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SocketChat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -123,6 +124,10 @@ object SocketManager {
         onChatEvent(newSocket, "message_sent", SocketChat::onMessageSent)
         onChatEvent(newSocket, "new_message", SocketChat::onNewMessage)
         onChatEvent(newSocket, "message_error", SocketChat::onMessageError)
+        onChatEvent(newSocket, "messages_read", SocketChat::onMessagesRead)
+        onChatEvent(newSocket, "message_deleted", SocketChat::onMessageDeleted)
+        onChatEvent(newSocket, "typing_start") { ChatReceipts.onSocketTyping(it, typing = true) }
+        onChatEvent(newSocket, "typing_stop") { ChatReceipts.onSocketTyping(it, typing = false) }
         socket = newSocket
         connectedToken = token
         newSocket.connect()
@@ -137,7 +142,10 @@ object SocketManager {
 
     private fun onStatus(appContext: Context, source: Socket, status: String, isConnected: Boolean = false) {
         mainHandler.post {
-            if (source === socket) _connected.value = isConnected
+            if (source === socket) {
+                if (isConnected) SocketChat.onConnected()
+                _connected.value = isConnected
+            }
             // Skip late events of a closed socket, and the same error on every retry.
             if (source !== socket || status == lastStatus) return@post
             lastStatus = status

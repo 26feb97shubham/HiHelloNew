@@ -348,6 +348,9 @@ class ApiRepository {
     suspend fun getConversationsApi(token: String, page: Int, limit: Int) =
         service.getConversations(token, page, limit)
 
+    suspend fun getConversationMessagesApi(token: String, conversationId: Long, page: Int, limit: Int) =
+        service.getConversationMessages(token, conversationId, page, limit)
+
     suspend fun deleteAccountReasons() = service.deleteAccountReasons()
 
     suspend fun deleteAccount(token: String, model: DeleteAccountRequest) =

@@ -14,6 +14,7 @@ import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.model.chat.Messages
 import com.app.hihlo.model.chat.typingBubble
 import com.app.hihlo.network_call.SocketManager
+import com.app.hihlo.ui.chat.ChatHistory
 import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.model.generate_agora_token.response.AgoraTokenResponse
@@ -33,22 +34,28 @@ import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.network_utils.Resources
 import com.app.hihlo.utils.network_utils.SingleLiveEvent
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class ChatViewModel : ViewModel() {
+    private companion object {
+        const val FIRESTORE_WAIT_MS = 3_000L
+    }
+
     val isChatDeleted = MutableLiveData(false)
     var creator = MutableLiveData("0")
 
@@ -473,6 +480,7 @@ class ChatViewModel : ViewModel() {
             .collection("chats")
             .orderBy("time", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, exception ->
+                firestoreLoaded.complete(Unit)
                 if (exception != null) {
                     Log.e("MessageRepo", "Error fetching messages: ${exception.message}")
                     return@addSnapshotListener
@@ -515,6 +523,8 @@ class ChatViewModel : ViewModel() {
 
     private fun markSeen() {
         if (!onScreen) return
+        (firestoreMessages + live.values).filter { it.sender == friendId }.mapNotNull(SocketText::serverId).maxOrNull()
+            ?.let { SocketChat.sendRead(friendId.toIntOrNull() ?: 0, it) }
         val theirs = firestoreMessages.filter { it.sender == friendId }
         val newest = theirs.lastOrNull()?.let { "${theirs.size} ${it.messageId}" } ?: return
         if (newest != seenUpTo) ChatReceipts.markSeen(userId, friendId) { seenUpTo = newest }
@@ -535,14 +545,20 @@ class ChatViewModel : ViewModel() {
     }
 
     // ── Text messages over the socket ─────────────────────────────────────────────────────────
-    // The chat shows Firestore (the history) plus what is not there yet: messages that just came
-    // over the socket and messages still being sent. A saved text has the same id in both.
+    // The chat shows Firestore (photos, voice notes, gifts, calls and a copy of the texts) plus
+    // what is not there: texts from the server's history, texts that just came over the socket and
+    // texts still being sent. A saved text has the same id in both.
 
     private var firestoreMessages: List<Messages> = emptyList()
-    /** Socket messages Firestore does not have yet, by server id. */
+    /** Messages of the server that Firestore does not have, by server id. */
     private val live = LinkedHashMap<Long, Messages>()
     private val sending = LinkedHashMap<String, Messages>()
     private var socketMessagesJob: Job? = null
+    private val history = ChatHistory { page -> friendId.toIntOrNull()?.let { SocketChat.historyPage(it, page) } }
+    private var olderJob: Job? = null
+    private val firestoreLoaded = CompletableDeferred<Unit>()
+    /** Server ids of messages deleted while this chat is open; Firestore may still have them. */
+    private val deleted = HashSet<Long>()
 
     /** A text that was not sent, to put back in the message box. */
     data class UnsentText(val text: String, val quote: String?, val replyToMessageId: Long?)
@@ -552,23 +568,80 @@ class ChatViewModel : ViewModel() {
 
     private fun publishMessages() {
         val saved = (firestoreMessages + live.values)
+            .filterNot { message -> SocketText.serverId(message)?.let { it in deleted || history.isDeleted(it) } == true }
+            .map(::withSeen)
             .sortedWith(compareBy({ it.time.orEmpty() }, { SocketText.serverId(it) ?: 0L }))
         val messages = saved + sending.values
         _messagesFlow.value = if (friendTyping) messages + typingBubble(friendId, messages.lastOrNull()?.date) else messages
     }
 
-    /** Shows this person's socket messages for as long as the chat exists. */
+    /** Blue ticks on my texts up to the last one they have read. */
+    private fun withSeen(message: Messages): Messages {
+        val id = SocketText.serverId(message) ?: return message
+        val seen = message.sender == userId && id <= SocketChat.readUpTo(friendId.toIntOrNull() ?: 0)
+        return if (seen && message.statusSent != MessageStatus.SEEN.name) message.copy(statusSent = MessageStatus.SEEN.name)
+            else message
+    }
+
+    /** Shows this person's server messages for as long as the chat exists. */
     fun startSocketMessages(friendId: Int, userId: String) {
         if (socketMessagesJob != null) return
+        this.friendId = friendId.toString()
+        this.userId = userId
         socketMessagesJob = viewModelScope.launch {
-            SocketChat.messages.collect { message ->
-                val mine = message.senderId.toString() == userId
-                val inThisChat = if (mine) message.conversationId == SocketChat.knownConversationId(friendId)
-                    else message.senderId == friendId
-                if (inThisChat && !mine) ChatReceipts.hideTyping(friendId.toString())
-                if (inThisChat) showSaved(message, userId, friendId.toString(), quote = null)
+            launch {
+                SocketChat.messages.collect { message ->
+                    val mine = message.senderId.toString() == userId
+                    val inThisChat = if (mine) message.conversationId == SocketChat.knownConversationId(friendId)
+                        else message.senderId == friendId
+                    if (inThisChat && !mine) ChatReceipts.hideTyping(friendId.toString())
+                    if (inThisChat) showSaved(message, userId, friendId.toString(), quote = null)
+                    if (inThisChat && !mine) markSeen()
+                }
             }
+            launch {
+                SocketChat.deleted.collect { id ->
+                    deleted += id
+                    live.remove(id)
+                    publishMessages()
+                }
+            }
+            launch { SocketChat.readChanged.collect { publishMessages() } }
+            launch {
+                val newest = history.loadNewest()
+                // Everything at once, so the chat does not grow in two steps when it opens.
+                withTimeoutOrNull(FIRESTORE_WAIT_MS) { firestoreLoaded.await() }
+                showHistory(newest)
+            }
+            // Back online: what was missed meanwhile.
+            launch { SocketManager.connected.drop(1).filter { it }.collect { showHistory(history.loadNewest()) } }
         }
+    }
+
+    /** The person scrolled up to the oldest messages. */
+    fun loadOlderMessages() {
+        if (olderJob?.isActive == true) return
+        olderJob = viewModelScope.launch {
+            // Texts that Firestore has are on screen already: go on until there is something new.
+            do {
+                val older = history.loadOlder()
+            } while (older.isNotEmpty() && !showHistory(older))
+        }
+    }
+
+    /** False when all of [messages] were on screen already. */
+    private fun showHistory(messages: List<SocketMessage>): Boolean {
+        val friend = friendId.toIntOrNull() ?: return false
+        val shown = firestoreMessages.mapNotNullTo(HashSet()) { SocketText.serverId(it) }
+        val new = messages.filter { it.id !in shown && it.id !in live && !SocketChat.isInDeletedChat(friend, it) }
+        new.forEach {
+            val quote = it.replyMessage?.takeIf { text -> it.replyToMessageId != null && text.isNotBlank() }
+            live[it.id] = SocketText.toChatMessage(it, userId, friendId, quote)
+        }
+        // Also without new ones: the history says which messages were deleted.
+        publishMessages()
+        markSeen()
+        return new.isNotEmpty()
     }
 
     private fun showSaved(message: SocketMessage, userId: String, friendId: String, quote: String?): Messages {
@@ -660,44 +733,26 @@ class ChatViewModel : ViewModel() {
     val messagesFlow: StateFlow<List<Messages>> = _messagesFlow.asStateFlow()
 
 
-    fun deleteMessage(groupId: String, message: Messages, listType: String) {
-        val messageRef: DocumentReference
-//        if (listType== toggleChatsType[0]){
-            messageRef = firestore.collection("Messages")
-                .document(message.sender+"_"+message.receiver)
-                .collection("chats")
-                .document(message.messageId ?: "")
-//        }else{
-//            messageRef = firestore.collection("groupMessages")
-//                .document(groupId)
-//                .collection("messages")
-//                .document(message.messageId ?: "")
-//        }
-
-        messageRef.delete()
-            .addOnSuccessListener {
-                if (live.remove(SocketText.serverId(message)) != null) publishMessages()
-                Log.d("Firestore", "Message deleted successfully")
-//                Toast.makeText(
-//                    MyApplication.appContext?.applicationContext,
-//                    "Message deleted successfully",
-//                    Toast.LENGTH_SHORT
-//                ).show()
-                var messageRefOther = firestore.collection("Messages")
-                    .document(message.receiver+"_"+message.sender)
-                    .collection("chats")
-                    .document(message.messageId ?: "")
-                messageRefOther.delete()
-
+    /** Unsends my message ([everyone]), or removes a message only from my own chat. */
+    fun deleteMessage(message: Messages, everyone: Boolean) {
+        val friend = friendId
+        val me = userId
+        val messageId = message.messageId?.takeIf { it.isNotBlank() } ?: return
+        SocketChat.scope.launch {
+            val serverId = SocketText.serverId(message)
+            try {
+                if (serverId != null) SocketChat.deleteMessage(friend.toIntOrNull() ?: return@launch, serverId, everyone)
+            } catch (e: SocketChat.SendException) {
+                Toast.makeText(HiHloApplication.appContext, e.message, Toast.LENGTH_SHORT).show()
+                return@launch
             }
-            .addOnFailureListener { e ->
-                Log.e("Firestore", "Failed to delete message", e)
-                Toast.makeText(
-                    HiHloApplication.appContext?.applicationContext,
-                    "Failed to delete message",
-                    Toast.LENGTH_SHORT
-                ).show()
+            // Firestore keeps one copy of the chat for each person.
+            val copies = if (everyone) listOf("${me}_$friend", "${friend}_$me") else listOf("${me}_$friend")
+            copies.forEach { copy ->
+                firestore.collection("Messages").document(copy).collection("chats").document(messageId).delete()
+                    .addOnFailureListener { e -> Log.e("Firestore", "Failed to delete message", e) }
             }
+        }
     }
     fun deleteChat(sender: String, receiver: String, token: String) {
         val chatId = sender + "_" + receiver

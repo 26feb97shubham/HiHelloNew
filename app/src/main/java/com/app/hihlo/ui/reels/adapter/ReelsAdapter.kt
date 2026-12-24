@@ -184,6 +184,9 @@ class ReelAdapter(
         }
         private val reelImageView = binding.reelImageView
         private val userDetailsLayout = binding.userDetailsLayout
+        private val repostLayout = binding.repostLayout
+        /** True when the bound clip is a repost, so the reposter row belongs on screen. */
+        private var hasRepost = false
         val followButtonLayout = binding.followButtonLayout
         val shadowLayerLayout = binding.shadowLayerLayout
         val followButtonText = binding.followButtonText
@@ -408,6 +411,7 @@ class ReelAdapter(
             postTime.setOnClickListener(null)
             timeIcon.setOnClickListener(null)
             userDetailsLayout.setOnClickListener { /* no-op */ }
+            bindReposter(reel)
 
             val density = itemView.resources.displayMetrics.uiDensity
             val dynamicTopMargin = if (systemStatusBarHeight > 0) {
@@ -722,11 +726,47 @@ class ReelAdapter(
             if (assetType == "I") assetUrl
             else (playback_url?.takeIf { it.isNotBlank() } ?: assetUrl)
 
+        /**
+         * Reposted clip (Ajay screenshot 2026-12-24): who reposted it, above the creator's row,
+         * with "Repost" + time in place of city, country. A tap anywhere on it opens the
+         * reposter's profile. Hidden on normal clips and when the server sends no name.
+         */
+        private fun bindReposter(reel: Reel) {
+            val by = reel.repostedBy
+            val name = by?.name?.takeIf { it.isNotBlank() } ?: by?.username?.takeIf { it.isNotBlank() }
+            hasRepost = name != null
+            repostLayout.animate().cancel()
+            repostLayout.alpha = if (controlsShown) 1f else 0f
+            repostLayout.isVisible = hasRepost && controlsShown
+            if (by == null || name == null) {
+                repostLayout.setOnClickListener(null)
+                Glide.with(itemView.context).clear(binding.repostUserImage)
+                return
+            }
+            binding.repostUserName.text = name
+            binding.repostVerifiedTick.isVisible = by.is_creator == 1
+            val time = com.app.hihlo.utils.TimeUtils.getRelativeTime(by.created_at)
+            binding.repostTimeIcon.isVisible = time.isNotEmpty()
+            binding.repostTime.isVisible = time.isNotEmpty()
+            binding.repostTime.text = time
+            Glide.with(itemView.context)
+                .load(by.profile_image)
+                .placeholder(R.drawable.profile_placeholder)
+                .error(R.drawable.profile_placeholder)
+                .into(binding.repostUserImage)
+            repostLayout.setOnClickListener {
+                val userId = by.user_id?.toString() ?: return@setOnClickListener
+                RTVariable.USER_ID = userId
+                openProfile(userId)
+            }
+        }
+
         fun setControlsVisibility(visible: Boolean, animate: Boolean = true) {
             val targetAlpha = if (visible) 1f else 0f
             val duration = if (animate) 180L else 0L
 
             userDetailsLayout.animate().cancel()
+            repostLayout.animate().cancel()
             sideOptionsRecycler.animate().cancel()
             sideOptions.animate().cancel()
             shareReel.animate().cancel()
@@ -738,6 +778,7 @@ class ReelAdapter(
             if (visible) {
                 updateRotateButton()
                 userDetailsLayout.visibility = View.VISIBLE
+                repostLayout.isVisible = hasRepost
                 sideOptionsRecycler.visibility = View.VISIBLE
                 sideOptions.visibility = View.VISIBLE
                 shareReel.visibility = View.VISIBLE
@@ -748,6 +789,9 @@ class ReelAdapter(
             if (duration > 0) {
                 userDetailsLayout.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) userDetailsLayout.visibility = View.GONE
+                }.start()
+                repostLayout.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
+                    if (!visible) repostLayout.visibility = View.GONE
                 }.start()
                 sideOptionsRecycler.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) sideOptionsRecycler.visibility = View.GONE
@@ -768,12 +812,14 @@ class ReelAdapter(
                 }
             } else {
                 userDetailsLayout.alpha = targetAlpha
+                repostLayout.alpha = targetAlpha
                 sideOptionsRecycler.alpha = targetAlpha
                 sideOptions.alpha = targetAlpha
                 shareReel.alpha = targetAlpha
                 reelProgressBar.alpha = targetAlpha
                 if (!visible) {
                     userDetailsLayout.visibility = View.GONE
+                    repostLayout.visibility = View.GONE
                     sideOptionsRecycler.visibility = View.GONE
                     sideOptions.visibility = View.GONE
                     shareReel.visibility = View.GONE
@@ -1752,6 +1798,7 @@ class ReelAdapter(
                     MotionEvent.ACTION_DOWN -> {
                         exoPlayer.playWhenReady = false
                         userDetailsLayout.isVisible=false
+                        repostLayout.isVisible=false
                         sideOptionsRecycler.isVisible=false
 //                        playerView.hideController()
                         true
@@ -1759,6 +1806,7 @@ class ReelAdapter(
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         exoPlayer.playWhenReady = true
                         userDetailsLayout.isVisible=true
+                        repostLayout.isVisible=hasRepost
                         sideOptionsRecycler.isVisible=true
 //                        playerView.showController()
                         true

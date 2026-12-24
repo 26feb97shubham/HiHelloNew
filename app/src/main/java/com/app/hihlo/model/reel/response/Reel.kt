@@ -45,4 +45,7 @@ data class Reel(
     /** isSaved from the server (2026-12-19): 1 = saved, 0 = not, null = not sent (phone copy decides). */
     @SerializedName("isSaved", alternate = ["is_saved"])
     var isSaved: Int? = null,
+    /** Clips list repost entry: who reposted this clip and when. Null = a normal clip. */
+    @SerializedName("repostDetail", alternate = ["repost_detail"])
+    val repostedBy: com.app.hihlo.model.home.response.Reposter? = null,
 ): Parcelable

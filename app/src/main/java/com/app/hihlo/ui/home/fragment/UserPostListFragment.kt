@@ -55,6 +55,7 @@ import com.app.hihlo.ui.reels.bottom_sheet.CommentMediaHeader
 import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UnfollowUserDialog
@@ -1120,7 +1121,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     FollowRequest(following_id = user_id)
 
                 )
-                if (response.status == 1 && response.code == 200) {
+                if (PrivateAccount.isRequested(response)) {
+                    PrivateAccount.toastRequestSent(requireContext())
+                } else if (response.status == 1 && response.code == 200) {
                     Toast.makeText(
                         requireContext(),
                         "Follow successfully",

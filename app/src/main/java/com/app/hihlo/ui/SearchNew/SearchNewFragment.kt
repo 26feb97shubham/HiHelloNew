@@ -62,6 +62,7 @@ import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_
 import com.app.hihlo.ui.search.adapter.SearchAdapter
 import com.app.hihlo.ui.search.view_model.SearchViewModel
 import com.app.hihlo.utils.MediaUtils
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.UserDataManager
@@ -567,7 +568,9 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
                     FollowRequest(following_id = user_id)
                 )
                 val isAlreadyFollowing = response.message?.contains("already following", ignoreCase = true) == true
-                if ((response.status == 1 && response.code == 200) || isAlreadyFollowing) {
+                if (PrivateAccount.isRequested(response)) {
+                    PrivateAccount.toastRequestSent(requireContext())
+                } else if ((response.status == 1 && response.code == 200) || isAlreadyFollowing) {
                     val targetId = user_id.toIntOrNull()
                     if (targetId != null) {
                         myFollowingIds.add(targetId)

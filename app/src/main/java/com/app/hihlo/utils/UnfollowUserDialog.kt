@@ -18,6 +18,8 @@ object UnfollowUserDialog {
         context: Context,
         username: String? = null,
         profileImage: String? = null,
+        /** Taking back a follow request that is still waiting (private account). */
+        cancelRequest: Boolean = false,
         onConfirm: () -> Unit
     ) {
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_unfollow_user, null)
@@ -43,6 +45,12 @@ object UnfollowUserDialog {
         }
 
         tvDesc.text = "You'll be removed from their followers."
+        if (cancelRequest) {
+            tvTitle.text = "Cancel follow request?"
+            tvDesc.text = "You can send a new request any time."
+            btnUnfollow.text = "Cancel request"
+            btnCancel.text = "Close"
+        }
 
         if (!profileImage.isNullOrEmpty()) {
             cardProfile.visibility = View.VISIBLE

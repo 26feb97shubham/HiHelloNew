@@ -9,5 +9,7 @@ data class Following(
     val updated_at: String,
     val userDetails: UserDetails,
     val isFollowedByMe: Int,
-    val isStoryUploaded: Int
+    val isStoryUploaded: Int,
+    /** "REQUESTED" = private account, my request is waiting (backend not live yet). */
+    val follow_status: String? = null
 )

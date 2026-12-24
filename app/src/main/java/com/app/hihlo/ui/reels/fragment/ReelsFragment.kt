@@ -83,6 +83,7 @@ import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.ui.trim_video.TrimVideoActivity
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.BlockReportUserDialog
@@ -2001,7 +2002,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             when (it.status) {
                 Status.SUCCESS -> {
                     Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
-                    if (it.data?.status != 1) {
+                    if (PrivateAccount.isRequested(it.data)) {
+                        PrivateAccount.toastRequestSent(requireContext())
+                    } else if (it.data?.status != 1) {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
                             .show()
                     }

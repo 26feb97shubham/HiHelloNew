@@ -177,6 +177,43 @@
                     android:textSize="11sp"
                     android:visibility="gone" />
 
+                <!-- Follow request to my private account: Accept + red bin (Ajay 2026-12-24). -->
+                <LinearLayout
+                    android:id="@+id/requestButtons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="1dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/btnAcceptRequest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_nf_accept"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:minWidth="57dp"
+                        android:paddingHorizontal="8dp"
+                        android:text="Accept"
+                        android:textColor="@color/white"
+                        android:textSize="12.5sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnDeleteRequest"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="5.5dp"
+                        android:background="@drawable/bg_nf_request_delete"
+                        android:contentDescription="Delete request"
+                        android:padding="6.5dp"
+                        android:src="@drawable/ic_confirm_trash"
+                        app:tint="#FF3B46" />
+                </LinearLayout>
+
                 <!-- Likes / comments / reposts: the post's picture. -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/cardPostThumbnail"

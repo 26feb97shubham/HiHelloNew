@@ -146,6 +146,16 @@
                             android:layout_height="@dimen/_12sdp"
                             android:layout_marginStart="@dimen/_5sdp"
                             android:src="@drawable/ic_verified_badge" />
+
+                        <!-- Someone else's private account (Ajay screenshot 2026-12-24) -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/privateNameLock"
+                            android:layout_width="@dimen/_9sdp"
+                            android:layout_height="@dimen/_11sdp"
+                            android:layout_marginStart="@dimen/_6sdp"
+                            android:contentDescription="Private account"
+                            android:src="@drawable/ic_private_lock"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -649,7 +659,56 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="#26262B"
-                    app:layout_constraintTop_toBottomOf="@id/tabSelectorLayout" />
+                    app:layout_constraintTop_toBottomOf="@id/tabSelectorLayout"
+                    app:layout_goneMarginTop="@dimen/_15sdp" />
+
+                <!-- Private account I don't follow (Ajay screenshots 2026-12-24): takes the place
+                     of the tabs and the grid. -->
+                <LinearLayout
+                    android:id="@+id/privateAccountLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingTop="@dimen/_42sdp"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toBottomOf="@id/tabDivider">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/_53sdp"
+                        android:layout_height="@dimen/_53sdp"
+                        android:background="@drawable/bg_private_ring">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_23sdp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_private_lock" />
+                    </FrameLayout>
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:fontFamily="@font/app_font_bold"
+                        android:gravity="center"
+                        android:text="This account is private"
+                        android:textColor="@color/white"
+                        android:textSize="18sp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/privateAccountLine"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:gravity="center"
+                        android:text="Follow to see posts and clips"
+                        android:textColor="#A8A8AD"
+                        android:textSize="14sp" />
+                </LinearLayout>
 
                 <androidx.viewpager2.widget.ViewPager2
                     android:id="@+id/viewPager"

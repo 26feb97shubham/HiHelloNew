@@ -87,11 +87,11 @@ class AdapterFollowers(
                         followButtonLayout.isVisible = false
                     }else{
                         followButtonLayout.isVisible = true
-                        setFollowPill(followButtonImage, following = isFollowingNow(data))
+                        setFollowPill(followButtonImage, isFollowingNow(data), isRequestedNow(data))
                     }
                 }else{
                     followButtonLayout2.isVisible = true
-                    setFollowPill(followButtonImage2, following = isFollowingNow(data))
+                    setFollowPill(followButtonImage2, isFollowingNow(data), isRequestedNow(data))
                 }
                 if(from=="followers"){
                     val story = storiesList?.find { story -> story.user_id == data.follower_id }
@@ -237,9 +237,13 @@ class AdapterFollowers(
                 }
                 val pillClick = View.OnClickListener { pill ->
                     val target = targetId(data)
-                    // 3 = unfollow (asks first), 2 = follow.
-                    getSelectedUser(target, if (isFollowingNow(data)) 1 else 0,
-                        if (isFollowingNow(data)) 3 else 2, pill, data)
+                    // 5 = take back a waiting request, 3 = unfollow (both ask first), 2 = follow.
+                    val click = when {
+                        isFollowingNow(data) -> 3
+                        isRequestedNow(data) -> 5
+                        else -> 2
+                    }
+                    getSelectedUser(target, if (click == 3) 1 else 0, click, pill, data)
                 }
                 followButtonImage.setOnClickListener(pillClick)
                 followButtonImage2.setOnClickListener(pillClick)
@@ -249,6 +253,8 @@ class AdapterFollowers(
 
     /** Local follow state set after a tap, keyed by the row's user id; cleared when fresh list data arrives. */
     private val followOverride = mutableMapOf<Int, Boolean>()
+    /** Same, for "Requested" (private accounts). */
+    private val requestedOverride = mutableMapOf<Int, Boolean>()
 
     private fun targetId(data: Following): Int =
         if (from == "followers") data.follower_id else data.following_id
@@ -263,18 +269,26 @@ class AdapterFollowers(
         }
     }
 
+    /** Whether my follow request to this row's user is still waiting. */
+    private fun isRequestedNow(data: Following): Boolean =
+        !isFollowingNow(data) &&
+            (requestedOverride[targetId(data)] ?: com.app.hihlo.utils.PrivateAccount.isRequested(data.follow_status))
+
     /** Swap one row's pill without reloading the list. */
-    fun setFollowState(userId: Int, following: Boolean) {
+    fun setFollowState(userId: Int, following: Boolean, requested: Boolean = false) {
         followOverride[userId] = following
+        requestedOverride[userId] = requested
         resultList?.forEachIndexed { i, row ->
             if (targetId(row) == userId) notifyItemChanged(i)
         }
     }
 
     /** Outlined white "Follow" pill, or dark grey filled "Following" pill (Ajay screenshot 2026-12-14; ~9% bigger since). */
-    private fun setFollowPill(pill: TextView, following: Boolean) {
+    private fun setFollowPill(pill: TextView, isFollowing: Boolean, isRequested: Boolean) {
         val res = pill.resources
-        pill.text = if (following) "Following" else "Follow"
+        // "Requested" uses the grey "Following" pill.
+        val following = isFollowing || isRequested
+        pill.text = if (isRequested) "Requested" else if (following) "Following" else "Follow"
         pill.setBackgroundResource(
             if (following) R.drawable.bg_follow_list_following else R.drawable.bg_follow_list_follow
         )
@@ -313,6 +327,7 @@ class AdapterFollowers(
 
     fun setData(it: List<Following>) {
         followOverride.clear()
+        requestedOverride.clear()
         resultList = it
         notifyDataSetChanged()
     }

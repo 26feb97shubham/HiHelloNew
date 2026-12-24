@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,6 +25,7 @@ import com.app.hihlo.R
 import com.app.hihlo.base.BaseFragment
 import com.app.hihlo.databinding.FragmentNotificationBinding
 import com.app.hihlo.model.follow.request.FollowRequest
+import com.app.hihlo.model.follow.request.FollowRequestActionRequest
 import com.app.hihlo.model.get_profile.Data
 import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.model.notification.response.GetNotificationActorsResponse
@@ -33,6 +35,7 @@ import com.app.hihlo.model.reel.response.Creator
 import com.app.hihlo.model.reel.response.Pagination
 import com.app.hihlo.model.reel.response.Payload
 import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.home.activity.HomeActivity
@@ -43,13 +46,17 @@ import com.app.hihlo.ui.home.view_model.NotificationViewModel
 import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.AccountApi
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
 import com.app.hihlo.utils.applyCustomSpinner
 import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.app.hihlo.utils.network_utils.Status
 import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.launch
 
 //changes applied to AdapterNotification,NotificationViewModel,AdapterLikedUsers,GetNotificationListResponse
 // replaced LikedUsersBottomSheet with NotificationActorsBottomSheet
@@ -116,6 +123,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             AdapterNotification(
                 onRowClick = ::onRowClicked,
                 onFollowClick = ::onFollowClicked,
+                onRequestAnswer = ::onRequestAnswer,
                 onProfileClick = ::openProfile,
                 onOthersClick = ::onOthersClicked,
                 host = this
@@ -129,6 +137,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         selectedKeys.clear()
         pagesAdapter.loaded = items.isNotEmpty()
         setupPagesAndChips()
+        // Requests accepted on the last visit are normal followers now.
+        items.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
         showItems()
         // Last row above the phone's nav buttons: pages get the nav bar height as bottom space.
         val navInset = { v: View ->
@@ -193,6 +203,11 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
                 myPosts = it.data.payload.posts
                 myReels = it.data.payload.reels
+                val isPrivate = it.data.payload.userDetails.is_private == 1
+                if (isPrivate != PrivateAccount.isMine(requireContext())) {
+                    PrivateAccount.setMine(requireContext(), isPrivate)
+                    showItems()
+                }
             }
         }
 
@@ -449,7 +464,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         if (userId == myUserId) return
         followStateByUserId[actor.id] = action == 1
         if (action == 1) {
-            viewModel.hitFollowUserDataApi(token, FollowRequest(following_id = userId))
+            sendFollow(userId) { actorsSheet?.showNotFollowing(actor.id) }
         } else {
             UnfollowUserDialog.show(requireContext(), actor.name ?: "User", actor.profile_image) {
                 viewModel.hitUnfollowUserDataApi(token, FollowRequest(unfollowId = userId))
@@ -512,12 +527,82 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         Toast.makeText(requireContext(), "This content is no longer available", Toast.LENGTH_SHORT)
             .show()
 
+    /** Follow call; [onRequested] runs when the account is private and it became a request. */
+    private fun sendFollow(userId: String, onRequested: () -> Unit) {
+        val auth = token
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = try {
+                RetrofitBuilder.apiService.followUser(auth, FollowRequest(following_id = userId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("FOLLOW", "Follow failed: ${e.message}")
+                null
+            }
+            if (PrivateAccount.isRequested(res)) {
+                userId.toIntOrNull()?.let { followStateByUserId[it] = false }
+                PrivateAccount.toastRequestSent(requireContext())
+                onRequested()
+            }
+        }
+    }
+
+    /** Request rows with an answer on its way (stops double taps). */
+    private val answeringRequests = mutableSetOf<String>()
+
+    /** Accept: the row turns into a normal follower row. Delete: the row goes away. */
+    private fun onRequestAnswer(n: Notif, accept: Boolean) {
+        val senderId = n.sender_id ?: return
+        if (!answeringRequests.add(n.rowKey)) return
+        val auth = token
+        viewLifecycleOwner.lifecycleScope.launch {
+            var message: String? = null
+            val ok = try {
+                val res = RetrofitBuilder.apiService.followRequestAction(
+                    auth,
+                    FollowRequestActionRequest(
+                        senderId, if (accept) FollowRequestActionRequest.ACCEPT else FollowRequestActionRequest.DELETE
+                    )
+                )
+                message = res.message
+                !res.error && res.code == 200
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = AccountApi.serverMessage(e)
+                false
+            } finally {
+                answeringRequests.remove(n.rowKey)
+            }
+            if (ok) PrivateAccount.setWaiting(requireContext(), PrivateAccount.waiting(requireContext()) - 1)
+            when {
+                !ok -> Toast.makeText(
+                    requireContext(),
+                    message?.takeIf { it.isNotBlank() } ?: "Couldn't answer the request. Please try again.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                accept -> replaceItem(n.copy(request_status = "ACCEPTED", acceptedNow = true))
+                else -> {
+                    items.removeAll { it.rowKey == n.rowKey }
+                    showItems()
+                    updateEmptyState()
+                }
+            }
+        }
+    }
+
     private fun onFollowClicked(n: Notif, action: Int) {
         val targetId = n.sender_id?.toString() ?: return
         followStateByUserId[n.sender_id] = action == 1
         if (action == 1) {
-            viewModel.hitFollowUserDataApi(token, FollowRequest(following_id = targetId))
             replaceItem(n.copy(isFollow = 1))
+            sendFollow(targetId) { replaceItem(n.copy(isFollow = 2, follow_status = "REQUESTED")) }
+        } else if (n.isFollow != 1) {
+            // "Requested": take the waiting request back.
+            UnfollowUserDialog.show(requireContext(), cancelRequest = true) {
+                viewModel.hitUnfollowUserDataApi(token, FollowRequest(unfollowId = targetId))
+                replaceItem(n.copy(follow_status = null))
+            }
         } else {
             val name = n.actors?.firstOrNull()?.name ?: n.title
             UnfollowUserDialog.show(requireContext(), name, n.profile_image) {
@@ -645,6 +730,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         list.forEachIndexed { i, chip ->
             chip.setBackgroundResource(if (i == page) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
         }
+        styleRequestCount(selected = page == 1)
         val chip = list.getOrNull(page) ?: return
         val scroll = binding.chipScroll
         scroll.post {
@@ -662,8 +748,30 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     /** Fills every tab from [items]. */
     private fun showItems() {
         if (!::pageAdapters.isInitialized) return
-        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab) }) }
+        val isPrivate = PrivateAccount.isMine(requireContext())
+        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab, isPrivate) }) }
         pagesAdapter.refreshEmpty()
+        showRequestsChip(isPrivate)
+    }
+
+    /** Private account: the Following chip becomes Requests with the number still waiting. */
+    private fun showRequestsChip(isPrivate: Boolean) {
+        binding.tvFollowingChip.text = if (isPrivate) "Requests" else "Following"
+        // Pages load one after another: keep the last number until all are in, so it never counts up.
+        if (!canLoadMore || currentPage >= MAX_AUTO_PAGES) {
+            PrivateAccount.setWaiting(requireContext(), items.count { AdapterNotification.isPendingRequest(it) })
+        }
+        val waiting = PrivateAccount.waiting(requireContext())
+        binding.tvRequestCount.isVisible = isPrivate && waiting > 0
+        binding.tvRequestCount.text = if (waiting > 99) "99+" else waiting.toString()
+    }
+
+    /** Blue circle, white number; on the selected (blue) chip white circle, blue number. */
+    private fun styleRequestCount(selected: Boolean) {
+        val blue = Color.parseColor("#4CA4FE")
+        binding.tvRequestCount.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(if (selected) Color.WHITE else blue)
+        binding.tvRequestCount.setTextColor(if (selected) blue else Color.WHITE)
     }
 
     private fun replaceItem(updated: Notif) {

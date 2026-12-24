@@ -80,6 +80,7 @@ import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.ImageThumbnailUtils
 import com.app.hihlo.utils.MediaUtils
 import com.app.hihlo.utils.MultipartUtils
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UnfollowUserDialog
@@ -936,7 +937,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     FollowRequest(following_id = user_id)
 
                 )
-                if (response.status == 1 && response.code == 200) {
+                if (PrivateAccount.isRequested(response)) {
+                    PrivateAccount.toastRequestSent(requireContext())
+                } else if (response.status == 1 && response.code == 200) {
                     postAdapter.updateFollow(position, 1)
                 } else {
                     Toast.makeText(

@@ -20,6 +20,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.app.hihlo.R
 import com.app.hihlo.databinding.FragmentSafetyCenterBinding
@@ -30,6 +31,7 @@ import com.app.hihlo.ui.profile.fragment.CallSettingsPagerFragment
 import com.app.hihlo.ui.profile.view_model.BlockedUserViewModel
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.network_utils.Status
 import com.app.hihlo.utils.padForSystemBars
 
@@ -47,7 +49,7 @@ import com.app.hihlo.utils.padForSystemBars
  *  - All the "how to / tips / not allowed / rules" text.
  *
  * DEMO until the backend has it (they say "coming soon", nothing is saved, no fake values):
- *  - Private account and Hide online status switches (snap back off).
+ *  - Hide online status switch (snaps back off).
  *  - Who can message me (shows today's real behaviour: Everyone).
  *  - Reported profiles / posts / clips / thoughts / comments (no "my reports" API, so no counts).
  */
@@ -68,6 +70,7 @@ class SafetyCenterFragment : Fragment() {
 
     private var quickControlsLabel: View? = null
     private var blockedBadge: TextView? = null
+    private var privateSwitch: SwitchCompat? = null
 
     private val ctx get() = requireContext()
     private fun px(id: Int) = resources.getDimensionPixelSize(id)
@@ -94,6 +97,9 @@ class SafetyCenterFragment : Fragment() {
             if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
                 val u = it.data.payload.userDetails
                 lastProfile = u
+                privateSwitch?.let { sw ->
+                    PrivateAccount.onMyProfile(u, sw, viewLifecycleOwner.lifecycleScope, ::onPrivateSaved)
+                }
                 showCheckup(u, animate = true)
             }
         }
@@ -119,10 +125,14 @@ class SafetyCenterFragment : Fragment() {
             !u.phone.isNullOrBlank(),
             !u.email.isNullOrBlank(),
             verified,
-            false, // Private account: not live yet
+            PrivateAccount.isMine(ctx),
         ).count { it }
         binding.tvCheckDone.text = "$done of 5 done"
         reveal(binding.tvCheckDone, animate)
+    }
+
+    private fun onPrivateSaved() {
+        lastProfile?.let { showCheckup(it, animate = false) }
     }
 
     private fun showBlocked(n: Int, animate: Boolean) {
@@ -146,7 +156,10 @@ class SafetyCenterFragment : Fragment() {
         quickControlsLabel = section(root, "QUICK CONTROLS")
         card(root).apply {
             controlRow(this, R.drawable.ic_sp_lock, "Private account", "Only approved followers see your posts",
-                end = demoSwitch("Private account"))
+                end = settingsSwitch().also {
+                    privateSwitch = it
+                    PrivateAccount.bindSwitch(it, viewLifecycleOwner.lifecycleScope, ::onPrivateSaved)
+                })
             controlRow(this, R.drawable.ic_cx_phone, "Who can call me", "Everyone, Followers or No one",
                 end = valuePill("Everyone"), chevron = true) {
                 nav.navigate(R.id.callSettingsPagerFragment, bundleOf(CallSettingsPagerFragment.ARG_TAB to 1))
@@ -346,7 +359,7 @@ class SafetyCenterFragment : Fragment() {
         val sw = end as? SwitchCompat
         when {
             onClick != null -> row.setOnClickListener { onClick() }
-            sw != null -> row.setOnClickListener { sw.toggle() }
+            sw != null -> row.setOnClickListener { if (sw.isEnabled) sw.toggle() }
         }
         card.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
@@ -443,12 +456,14 @@ class SafetyCenterFragment : Fragment() {
         alpha = 0f
     }
 
-    /** Not live on the backend yet: says so and goes back off, so nothing pretends to be saved. */
-    private fun demoSwitch(what: String) = SwitchCompat(ctx).apply {
+    private fun settingsSwitch() = SwitchCompat(ctx).apply {
         setThumbResource(R.drawable.cs_switch_thumb)
         setTrackResource(R.drawable.cs_switch_track)
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = px(com.intuit.sdp.R.dimen._4sdp) }
-        isChecked = false
+    }
+
+    /** Not live on the backend yet: says so and goes back off, so nothing pretends to be saved. */
+    private fun demoSwitch(what: String) = settingsSwitch().apply {
         setOnCheckedChangeListener { b, on ->
             if (on) {
                 b.isChecked = false

@@ -52,6 +52,7 @@ import com.app.hihlo.utils.CommentsOff
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.utils.DeleteConfirmDialog
 import com.app.hihlo.utils.PostOptionsMenu
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.SaveApi
 import com.app.hihlo.utils.SavedStore
@@ -1030,7 +1031,9 @@ class SavedFragment : Fragment() {
                 try {
                     val res = if (follow) RetrofitBuilder.apiService.followUser(token, FollowRequest(following_id = uid))
                         else RetrofitBuilder.apiService.unfollowUser(token, FollowRequest(unfollowId = uid))
-                    if (res.status == 1) {
+                    if (follow && PrivateAccount.isRequested(res)) {
+                        context?.let { PrivateAccount.toastRequestSent(it) }
+                    } else if (res.status == 1) {
                         posts.filter { it.user_id?.toString() == uid }.forEach { p ->
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)

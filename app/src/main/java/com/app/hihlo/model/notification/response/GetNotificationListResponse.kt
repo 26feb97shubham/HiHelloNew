@@ -39,6 +39,12 @@ data class GetNotificationListResponse(
         val last_activity_at: String? = null,
         val actors: List<Actor>? = null,
         val isFollow: Int? = null,
+        /** "REQUESTED" = the sender is private and my follow back is waiting. */
+        val follow_status: String? = null,
+        /** FOLLOW_REQUEST rows: "PENDING" shows Accept / Delete, "ACCEPTED" the Follow pill. */
+        val request_status: String? = null,
+        /** Phone only: I accepted this request just now, so it stays on the Requests tab for this visit. */
+        val acceptedNow: Boolean = false,
         val thumbnail: String? = null,
         val target_media: TargetMedia? = null
     ) : Parcelable {

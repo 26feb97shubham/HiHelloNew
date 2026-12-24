@@ -95,7 +95,7 @@ class SettingsPageRows(private val container: LinearLayout) {
             r.switch.isVisible = true
             r.switch.isChecked = checked
             r.switch.setOnCheckedChangeListener { _, on -> onChange(r, on) }
-            r.root.findViewById<View>(R.id.spRow).setOnClickListener { r.switch.toggle() }
+            r.root.findViewById<View>(R.id.spRow).setOnClickListener { if (r.switch.isEnabled) r.switch.toggle() }
             return r
         }
     }

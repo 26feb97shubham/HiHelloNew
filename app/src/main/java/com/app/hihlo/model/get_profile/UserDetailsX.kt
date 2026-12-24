@@ -36,6 +36,13 @@ data class UserDetailsX(
     var profileImage: String?=null,
     val reels_count: Int?=null,
     val is_following: Int?=null,
+    /** 1 = private account. Null until the backend sends it (see utils/PrivateAccount). */
+    @SerializedName("is_private", alternate = ["isPrivate"])
+    @com.google.gson.annotations.JsonAdapter(com.app.hihlo.model.follow.FlagAdapter::class)
+    val is_private: Int?=null,
+    /** profile-detail/{id}: "NONE", "REQUESTED" or "FOLLOWING", my side towards this person. */
+    @SerializedName("follow_status", alternate = ["followStatus"])
+    val follow_status: String?=null,
     /** profile-detail/{id}: true when the id is my own (Ajay 2026-12-20 response). */
     val is_own_profile: Boolean?=null,
     /** 1 = this person follows me. Optional: used by the message request profile block. */

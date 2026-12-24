@@ -34,6 +34,7 @@ class HiHloApplication : Application(), LifecycleObserver {
     private val sheetFlushCallbacks = object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentStarted(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment) {
             val dialog = (f as? androidx.fragment.app.DialogFragment)?.dialog
+            dialog?.let { com.app.hihlo.utils.VolumeUnmute.watch(it) }
             if (dialog is com.google.android.material.bottomsheet.BottomSheetDialog) {
                 // The comment sheet already lays itself out edge-to-edge with its own keyboard /
                 // nav bar handling: it only gets the colour strip.

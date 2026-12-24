@@ -17,7 +17,7 @@ import java.util.Locale
 
 /**
  * Cards of the My Thoughts page (Ajay screenshot 2026-12-17): cloud + date, three dots, the
- * thought (same rule as a Home Thought: up to a 1:1 square, then "Read full.." opening the
+ * thought (same rule as a Home Thought: up to a 16:9 box, then "Read full.." opening the
  * same full view), divider, heart / comment / repost with counts and the gift at the end.
  * Taps go to [listener]; the page does the API work and calls [refresh] with the new numbers.
  */
@@ -139,7 +139,7 @@ class MyThoughtsAdapter(private val listener: Listener) :
 
         /**
          * Same rule as a Home Thought (PostsAdapter.bindThought, Ajay 2026-12-17): the text is as
-         * tall as it needs, up to a 1:1 square of its width. A longer one stops at the last line
+         * tall as it needs, up to a 16:9 box of its width. A longer one stops at the last line
          * that fits, ends with " ..." and the "Read full.." pill on that line; the pill opens
          * the same full Thought view as Home. #hashtags in blue, like Home.
          */
@@ -164,10 +164,12 @@ class MyThoughtsAdapter(private val listener: Listener) :
             val textWidth = screenW - listPad - 2 * dp(ctx, 10f) - tv.paddingLeft - tv.paddingRight
             if (textWidth <= 0 || text.isEmpty()) return
             val full = layout(spannable, tv, textWidth)
-            val availH = textWidth + tv.paddingLeft + tv.paddingRight - tv.paddingTop - tv.paddingBottom
+            val availH = com.app.hihlo.ui.HomeNew.ThoughtFullView.feedMaxHeight(textWidth + tv.paddingLeft + tv.paddingRight) - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) return
             var last = full.getLineForVertical(availH)
-            while (last > 0 && full.getLineBottom(last) > availH) last--
+            // Never end on an empty line: the dots and the pill go at the end of real text.
+            while (last > 0 && (full.getLineBottom(last) > availH ||
+                    spannable.subSequence(full.getLineStart(last), full.getLineEnd(last)).isBlank())) last--
             pill.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 View.MeasureSpec.makeMeasureSpec(res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp), View.MeasureSpec.EXACTLY)

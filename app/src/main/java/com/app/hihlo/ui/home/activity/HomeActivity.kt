@@ -210,6 +210,11 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
      */
     var pageTouchHook: ((android.view.MotionEvent) -> Boolean)? = null
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        com.app.hihlo.utils.VolumeUnmute.onKey(event)
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         val hook = pageTouchHook
         if (hook != null && !isDrawerOpen() && hook(ev)) return true

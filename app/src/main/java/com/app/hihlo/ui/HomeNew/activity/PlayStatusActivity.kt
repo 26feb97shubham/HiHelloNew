@@ -323,6 +323,11 @@ class PlayStatusActivity : AppCompatActivity() {
             }
         }
 
+        com.app.hihlo.utils.VolumeUnmute.whileResumed(this) {
+            // Same as a tap on the muted speaker icon.
+            if (isUserMuteStory && currentStoryOrNull()?.asset_type == "V") binding.btnMuteUnmute.performClick()
+        }
+
         setupSwipeToDismiss()
         playCurrentStory()
         setObserver()
@@ -2143,6 +2148,11 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.blurBackground.isVisible = false
         }
         player?.pause()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        com.app.hihlo.utils.VolumeUnmute.onKey(event)
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {

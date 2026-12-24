@@ -191,6 +191,15 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         if (assetType == "I") assetUrl
         else (playback_url?.takeIf { it.isNotBlank() } ?: assetUrl)
 
+    /** Volume button pressed on a muted Clip: sound back, speaker icon follows (Ajay 2026-12-24). */
+    private fun unmuteClip() {
+        val ctx = context ?: return
+        if (!::exoPlayer.isInitialized || !UserDataManager.isReelMute(ctx)) return
+        UserDataManager.setReelMute(ctx, false)
+        exoPlayer.volume = 1f
+        if (::adapter.isInitialized) adapter.currentViewHolder?.updateMuteIcon()
+    }
+
     private fun startProgressUpdates() {
         progressHandler.removeCallbacks(progressUpdateRunnable)
         progressHandler.post(progressUpdateRunnable)
@@ -222,6 +231,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { unmuteClip() }
         RTVariable.bottom_page = 2
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onViewCreated")
         // TEMPORARY (HihloClipSize): page + pager size/position/scale every frame they change.

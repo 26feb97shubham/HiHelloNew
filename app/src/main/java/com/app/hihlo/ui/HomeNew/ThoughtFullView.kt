@@ -49,6 +49,12 @@ object ThoughtFullView {
     private const val LINE = "#3A4152"
 
     /**
+     * Tallest a Thought gets in a list before it ends with "..." + "Read full..": a 16:9 box
+     * of [width] (Ajay 2026-12-24, was 1:1). Same rule on Home, opened posts, Saved, My Thoughts.
+     */
+    fun feedMaxHeight(width: Int): Int = width * 9 / 16
+
+    /**
      * @param onDoubleTapLike likes the post in the feed row (never unlikes); the full view plays
      * its own heart and refreshes its counts.
      */

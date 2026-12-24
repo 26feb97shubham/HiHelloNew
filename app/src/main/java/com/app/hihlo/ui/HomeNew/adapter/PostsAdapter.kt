@@ -83,6 +83,11 @@ class PostsAdapter(
         }
     }
 
+    /** Volume button pressed: muted feed videos get their sound back (Ajay 2026-12-24). */
+    fun unmuteFeed() {
+        if (isVideoMuted) setFeedMuted(false)
+    }
+
     private fun prebufferFirstVideo(posts: List<Post>) {
         val ctx = appContext ?: return
         val first = posts.firstOrNull { isSingleVideo(it) } ?: return
@@ -1628,7 +1633,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Natural height up to a
-         * 1:1 square of its width, then "..." + "Read full.." (full view); #hashtags in blue.
+         * 16:9 box of its width, then "..." + "Read full.." (full view); #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1660,7 +1665,7 @@ class PostsAdapter(
             tv.visibility = View.VISIBLE
             more.visibility = View.GONE
             // Ajay 2026-12-14 (replaces the inner scroll of 2026-12-11/12): the feed shows a Thought
-            // up to a 1:1 square of its text width. A longer one stops at the last line that fits,
+            // up to a 16:9 box of its width (Ajay 2026-12-24, was a 1:1 square). A longer one stops at the last line that fits,
             // ends with "..." and a "Read full.." pill at the end of that line; the pill opens the
             // whole Thought in ThoughtFullView (5:7 card over the dimmed feed, scrolls inside).
             val ctx = tv.context
@@ -1668,8 +1673,12 @@ class PostsAdapter(
             val cardWidth = if (savedMode && savedCardWidthPx > 0) savedCardWidthPx
                 else if (binding.root.width > 0) binding.root.width
                 else ctx.resources.displayMetrics.widthPixels
-            // Square = the text width (card width - 12dp start - 12dp end), as before.
-            val boxWidth = cardWidth - 24.toPx(ctx)
+            // Tallest box: 16:9 of the blue box you see (thoughtBg: the card minus its 2sdp sides).
+            // Saved page: of the text width (card width - 12dp - 12dp), as the label is extra.
+            val maxBoxHeight = com.app.hihlo.ui.HomeNew.ThoughtFullView.feedMaxHeight(
+                if (savedMode) cardWidth - 24.toPx(ctx)
+                else cardWidth - 2 * res.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
+            )
             tv.maxLines = Int.MAX_VALUE
             tv.ellipsize = null
             tv.maxHeight = Int.MAX_VALUE
@@ -1696,15 +1705,17 @@ class PostsAdapter(
             val shown = breakFirstLine(spannable, tv, textWidth, cloudIndent)
             val full = thoughtLayout(shown, tv, textWidth)
             // Saved / Reposts pages (Ajay 2026-12-17: read-more the SAME as Home everywhere): the
-            // text itself gets the full 1:1 square; the "Thought" label above it is extra.
-            val availH = if (savedMode) boxWidth else boxWidth - tv.paddingTop - tv.paddingBottom
+            // text itself gets the full 16:9 box; the "Thought" label above it is extra.
+            val availH = if (savedMode) maxBoxHeight else maxBoxHeight - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) {
                 tv.text = shown
                 return
             }
-            // Last line that fits in the square.
+            // Last line that fits in the box. Never an empty one: the dots and the pill go at the
+            // end of real text, and the room for them is measured on that line.
             var last = full.getLineForVertical(availH)
-            while (last > 0 && full.getLineBottom(last) > availH) last--
+            while (last > 0 && (full.getLineBottom(last) > availH ||
+                    shown.subSequence(full.getLineStart(last), full.getLineEnd(last)).isBlank())) last--
             // Room at the end of that line for " ..." + the pill.
             pill.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),

@@ -319,6 +319,11 @@
                         </androidx.constraintlayout.widget.ConstraintLayout>
                     </LinearLayout>
                 </LinearLayout>
+                <!-- A short chat sits at the bottom, right above the message box. -->
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/chatRecycler"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

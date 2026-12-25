@@ -9,14 +9,15 @@ import android.widget.TextView
 import kotlin.math.ceil
 
 /**
- * Text of a chat bubble with its time (Ajay screenshot 2026-12-24): child 0 is the text, child 1
+ * Text of a chat bubble with its time (Ajay screenshot 2026-12-25): child 0 is the text, child 1
  * the time and tick. The time sits at the end of the last line when it fits, else on its own line.
+ * A wrapped text always gets the full bubble width, so long bubbles line up like on Instagram.
  */
 class BubbleTextLayout @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : ViewGroup(context, attrs) {
 
-    private val maxTextWidth = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._180sdp)
+    private val maxTextWidth = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._189sdp)
     private val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
     private val lineGap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
 
@@ -29,14 +30,12 @@ class BubbleTextLayout @JvmOverloads constructor(
         text.measure(MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST), any)
         meta.measure(any, any)
 
-        var textWidth = text.measuredWidth
+        val textWidth = text.measuredWidth
         var lastLine = textWidth
         text.layout?.let { lines ->
             val last = lines.lineCount - 1
             val leftToRight = (0..last).all { lines.getParagraphDirection(it) == Layout.DIR_LEFT_TO_RIGHT }
             if (last >= 0 && leftToRight) {
-                // A wrapped text measures as wide as the limit: keep only its widest line.
-                textWidth = ceil((0..last).maxOf { lines.getLineWidth(it) }).toInt().coerceAtMost(textWidth)
                 lastLine = ceil(lines.getLineWidth(last)).toInt()
             }
         }

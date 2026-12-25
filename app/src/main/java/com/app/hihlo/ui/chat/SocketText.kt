@@ -12,6 +12,8 @@ import java.text.SimpleDateFormat
 /** Server text messages as the chat screen's [Messages]. */
 object SocketText {
     private const val ID_PREFIX = "server_"
+    /** Start of the id of a text that the server has not saved yet. */
+    const val SENDING = "sending_"
     private const val TIME_FORMAT = "yyyy-MM-dd HH:mm:ss"
 
     /** The server's id of a chat message, null when the server does not have it. */
@@ -30,7 +32,8 @@ object SocketText {
             status = MessageStatus.SENT
         ).copy(
             editedAt = if (message.isEdited == 1) editTime(message) else "",
-            forwarded = if (message.forwardedFromMessageId != null) FORWARDED else ""
+            forwarded = if (message.forwardedFromMessageId != null) FORWARDED else "",
+            replyToId = message.replyToMessageId?.let { ID_PREFIX + it }.orEmpty()
         )
     }
 
@@ -46,8 +49,10 @@ object SocketText {
 
     private fun millis(time: String?) = ChatListRules.parse(time)?.time ?: 0
 
-    fun sending(id: String, userId: String, friendId: String, text: String, quote: String?) =
-        create(id, userId, friendId, text, ChatUtils.getTime(), quote, MessageStatus.NOT_SENT)
+    fun sending(id: String, userId: String, friendId: String, text: String, replyTo: Messages?): Messages {
+        val message = create(id, userId, friendId, text, ChatUtils.getTime(), quote = null, MessageStatus.NOT_SENT)
+        return if (replyTo == null) message else ReplyTo.answering(message, replyTo)
+    }
 
     private fun create(
         id: String, sender: String, receiver: String, text: String, time: String, quote: String?, status: MessageStatus

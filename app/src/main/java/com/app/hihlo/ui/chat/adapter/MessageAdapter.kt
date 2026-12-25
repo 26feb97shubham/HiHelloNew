@@ -32,6 +32,7 @@ import com.app.hihlo.model.chat.Messages
 import com.app.hihlo.model.chat.isEdited
 import com.app.hihlo.model.chat.isForwarded
 import com.app.hihlo.model.chat.isTyping
+import com.app.hihlo.ui.chat.ReplyTo
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.ChatUtils.checkMessageStatus
 import com.app.hihlo.enum.MediaType
@@ -58,6 +59,8 @@ MessageAdapter(
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     var listOfMessage = mutableListOf<Messages>()
+    /** First name of the other person, for "... replied to you". */
+    var friendName = ""
 
     private val LEFT_TEXT = 0
     private val RIGHT_TEXT = 1
@@ -145,11 +148,11 @@ MessageAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when(holder){
             is RightTextViewHolder ->{
-                holder.bind(listOfMessage[position])
+                holder.bind(listOfMessage[position], position)
                 setDay(holder, position)
             }
             is LeftTextViewHolder ->{
-                holder.bind(listOfMessage[position])
+                holder.bind(listOfMessage[position], position)
                 setDay(holder, position)
             }
             is RightMediaViewHolder ->{
@@ -337,6 +340,9 @@ MessageAdapter(
 
     fun isIncoming(position: Int) = listOfMessage.getOrNull(position)?.sender != currentUserId.toString()
 
+    /** The emojis under a message, each once. */
+    fun reactions(position: Int) = listOfMessage.getOrNull(position)?.reactions?.values?.distinct().orEmpty()
+
     private fun setDay(holder: BaseViewHolder, position: Int) {
         holder.date?.let { date ->
             // Incoming rows start after the DP: move the date back to the middle of the screen.
@@ -361,8 +367,9 @@ MessageAdapter(
     inner class RightTextViewHolder(val binding: ChatitemrightBinding) :
         BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
+        private val quote = ReplyQuoteView(binding.root.findViewById(R.id.replyQuote))
         @SuppressLint("ClickableViewAccessibility")
-        fun bind(message: Messages) {
+        fun bind(message: Messages, position: Int) {
             val gestureDetector =
                 GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
                     override fun onLongPress(e: MotionEvent) {
@@ -377,13 +384,7 @@ MessageAdapter(
                 gestureDetector.onTouchEvent(event)
                 true
             }
-            if (message.messageType== MediaType.REPLY.name){
-                binding.replyUserMessage.isVisible=true
-                binding.replyUserMessage.text = message.repliedMessage
-//                binding.replyUserName.text = ""
-            }else{
-                binding.replyUserMessage.isVisible=false
-            }
+            quote.bind(ReplyTo.original(listOfMessage, position), mine = true, currentUserId.toString(), friendName)
             binding.showMessage.visibility = View.VISIBLE
             binding.showMessage.text = message.message
             binding.forwardedLabel.isVisible = message.isForwarded
@@ -586,7 +587,8 @@ MessageAdapter(
     inner class LeftTextViewHolder(val binding: ChatitemleftBinding) :
         BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
-        fun bind(message: Messages) {
+        private val quote = ReplyQuoteView(binding.root.findViewById(R.id.replyQuote))
+        fun bind(message: Messages, position: Int) {
             val gestureDetector =
                 GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
                     override fun onLongPress(e: MotionEvent) {
@@ -601,13 +603,7 @@ MessageAdapter(
                 gestureDetector?.onTouchEvent(event)
                 true
             }
-            if (message.messageType== MediaType.REPLY.name){
-                binding.replyLayout.isVisible=true
-                binding.replyUserMessage.text = message.repliedMessage
-                binding.replyUserName.text = ""
-            }else{
-                binding.replyLayout.isVisible=false
-            }
+            quote.bind(ReplyTo.original(listOfMessage, position), mine = false, currentUserId.toString(), friendName)
 //            binding.reaction.setOnClickListener {
 //                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
 //            }
@@ -652,6 +648,10 @@ MessageAdapter(
                 gravity = if (mine) Gravity.END else Gravity.START
             }
             card.bind(message, mine, onGiftDetails)
+            cardView.findViewById<View>(R.id.giftDetails).setOnLongClickListener {
+                onLongTap(message, binding.mainLayout, mine)
+                true
+            }
         }
     }
     inner class CallingViewHolder(val binding: ChatCallingBinding) :

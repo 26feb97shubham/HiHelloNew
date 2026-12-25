@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat.view_model
 
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.LiveData
@@ -16,6 +17,7 @@ import com.app.hihlo.model.chat.typingBubble
 import com.app.hihlo.network_call.SocketManager
 import com.app.hihlo.ui.chat.ChatHistory
 import com.app.hihlo.ui.chat.ChatReceipts
+import com.app.hihlo.ui.chat.ReplyTo
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.model.generate_agora_token.response.AgoraTokenResponse
 import com.app.hihlo.model.post_comments.response.PostCommentsResponse
@@ -34,12 +36,15 @@ import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.network_utils.Resources
 import com.app.hihlo.utils.network_utils.SingleLiveEvent
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,8 +57,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class ChatViewModel : ViewModel() {
-    private companion object {
-        const val FIRESTORE_WAIT_MS = 3_000L
+    companion object {
+        const val UNDO_MS = 5_000L
+        private const val FIRESTORE_WAIT_MS = 3_000L
     }
 
     val isChatDeleted = MutableLiveData(false)
@@ -568,7 +574,7 @@ class ChatViewModel : ViewModel() {
     private val deleted = HashSet<Long>()
 
     /** A text that was not sent, to put back in the message box. */
-    data class UnsentText(val text: String, val quote: String?, val replyToMessageId: Long?)
+    data class UnsentText(val text: String, val replyTo: Messages?)
 
     private val unsentTextLiveData = SingleLiveEvent<UnsentText>()
     fun getUnsentTextLiveData(): LiveData<UnsentText> = unsentTextLiveData
@@ -590,6 +596,7 @@ class ChatViewModel : ViewModel() {
 
     private fun publishMessages() {
         val saved = (firestoreMessages + live.values)
+            .filterNot { it.messageId in hidden }
             .filterNot { message -> SocketText.serverId(message)?.let { it in deleted || history.isDeleted(it) } == true }
             .map { withSeen(withEdit(it)) }
             .sortedWith(compareBy({ it.time.orEmpty() }, { SocketText.serverId(it) ?: 0L }))
@@ -680,11 +687,12 @@ class ChatViewModel : ViewModel() {
         return new.isNotEmpty()
     }
 
-    private fun showSaved(message: SocketMessage, userId: String, friendId: String, quote: String?): Messages {
+    private fun showSaved(message: SocketMessage, userId: String, friendId: String, quote: String?, replyTo: Messages? = null): Messages {
         val repliedText = quote ?: message.replyToMessageId?.let { id ->
             (firestoreMessages + live.values).firstOrNull { SocketText.serverId(it) == id }?.message
         }
         val saved = SocketText.toChatMessage(message, userId, friendId, repliedText)
+            .let { if (replyTo == null) it else ReplyTo.answering(it, replyTo) }
         if (firestoreMessages.none { it.messageId == saved.messageId }) {
             serverTimes[message.id] = message.createdAt
             live[message.id] = saved
@@ -706,27 +714,27 @@ class ChatViewModel : ViewModel() {
         friendName: String,
         friendImage: String,
         text: String,
-        quote: String?,
-        replyToMessageId: Long?,
+        /** The message this text answers. */
+        replyTo: Messages?,
         /** recent-chats id of a message request that this reply accepts. */
         requestChatId: String? = null,
     ) {
         val friend = friendId.toIntOrNull() ?: return
-        val localId = "sending_" + UUID.randomUUID()
-        sending[localId] = SocketText.sending(localId, userId, friendId, text, quote)
+        val localId = SocketText.SENDING + UUID.randomUUID()
+        sending[localId] = SocketText.sending(localId, userId, friendId, text, replyTo)
         publishMessages()
         SocketChat.scope.launch {
             val message = try {
-                SocketChat.sendText(friend, text, replyToMessageId)
+                SocketChat.sendText(friend, text, replyTo?.let(SocketText::serverId))
             } catch (e: SocketChat.SendException) {
                 sending.remove(localId)
                 publishMessages()
                 Toast.makeText(HiHloApplication.appContext, e.message, Toast.LENGTH_SHORT).show()
-                unsentTextLiveData.value = UnsentText(text, quote, replyToMessageId)
+                unsentTextLiveData.value = UnsentText(text, replyTo)
                 return@launch
             }
             sending.remove(localId)
-            val saved = showSaved(message, userId, friendId, quote)
+            val saved = showSaved(message, userId, friendId, quote = null, replyTo)
             // Own coroutine: Firestore waits for its server when the phone is offline.
             launch {
                 try {
@@ -741,7 +749,8 @@ class ChatViewModel : ViewModel() {
                         message = saved.message.orEmpty(),
                         messageId = saved.messageId.orEmpty(),
                         time = saved.time.orEmpty(),
-                        repliedMessage = quote.orEmpty()
+                        repliedMessage = saved.repliedMessage.orEmpty(),
+                        replyTo = replyTo
                     )
                 } catch (e: Exception) {
                     Log.e("ChatViewModel", "message not kept in Firestore", e)
@@ -772,8 +781,63 @@ class ChatViewModel : ViewModel() {
     val messagesFlow: StateFlow<List<Messages>> = _messagesFlow.asStateFlow()
 
 
+    // ── Delete with Undo ──────────────────────────────────────────────────────────────────────
+
+    /** A message that is gone from the screen and gets deleted at [endsAt], unless it is undone. */
+    class PendingDelete(val message: Messages, val everyone: Boolean) {
+        val endsAt = SystemClock.elapsedRealtime() + UNDO_MS
+    }
+
+    private val _pendingDelete = MutableStateFlow<PendingDelete?>(null)
+    val pendingDelete: StateFlow<PendingDelete?> = _pendingDelete.asStateFlow()
+    /** Ids of messages that are being deleted. */
+    private val hidden = HashSet<String>()
+    private var undoTimer: Job? = null
+
+    fun deleteWithUndo(message: Messages, everyone: Boolean) {
+        val id = message.messageId?.takeIf { it.isNotBlank() } ?: return
+        finishDelete()
+        hidden += id
+        _pendingDelete.value = PendingDelete(message, everyone)
+        publishMessages()
+        undoTimer = viewModelScope.launch {
+            delay(UNDO_MS)
+            finishDelete()
+        }
+    }
+
+    fun undoDelete() {
+        val undone = _pendingDelete.value ?: return
+        undoTimer?.cancel()
+        _pendingDelete.value = null
+        hidden -= undone.message.messageId.orEmpty()
+        publishMessages()
+    }
+
+    /** No more Undo: deletes the waiting message. */
+    fun finishDelete() {
+        val delete = _pendingDelete.value ?: return
+        _pendingDelete.value = null
+        deleteMessage(delete.message, delete.everyone)
+        undoTimer?.cancel()
+    }
+
+    /** My reaction on both people's Firestore copies; the same emoji again takes it back. */
+    fun react(message: Messages, emoji: String) {
+        val messageId = message.messageId?.takeIf { it.isNotBlank() } ?: return
+        val value: Any = if (message.reactions[userId] == emoji) FieldValue.delete() else emoji
+        fun save(copy: String) = firestore.collection("Messages").document(copy).collection("chats").document(messageId)
+            .update(FieldPath.of("reactions", userId), value)
+        save("${userId}_$friendId").addOnFailureListener { e ->
+            Log.e("Firestore", "Reaction not saved", e)
+            Toast.makeText(HiHloApplication.appContext, "Couldn't react to this message.", Toast.LENGTH_SHORT).show()
+        }
+        // They may have deleted their copy, which is fine.
+        save("${friendId}_$userId").addOnFailureListener { e -> Log.e("Firestore", "Reaction not sent", e) }
+    }
+
     /** Unsends my message ([everyone]), or removes a message only from my own chat. */
-    fun deleteMessage(message: Messages, everyone: Boolean) {
+    private fun deleteMessage(message: Messages, everyone: Boolean) {
         val friend = friendId
         val me = userId
         val messageId = message.messageId?.takeIf { it.isNotBlank() } ?: return
@@ -783,6 +847,8 @@ class ChatViewModel : ViewModel() {
                 if (serverId != null) SocketChat.deleteMessage(friend.toIntOrNull() ?: return@launch, serverId, everyone)
             } catch (e: SocketChat.SendException) {
                 Toast.makeText(HiHloApplication.appContext, e.message, Toast.LENGTH_SHORT).show()
+                hidden -= messageId
+                publishMessages()
                 return@launch
             }
             // Firestore keeps one copy of the chat for each person.

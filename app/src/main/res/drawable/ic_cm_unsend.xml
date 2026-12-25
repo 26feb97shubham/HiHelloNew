@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Message menu: "Unsend". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,2C6.4,2 1.9,6.1 1.9,11.3C1.9,14 3.1,16.3 5,18L4.2,22L8.7,20C9.7,20.4 10.8,20.6 12,20.6C17.6,20.6 22.1,16.5 22.1,11.3C22.1,6.1 17.6,2 12,2ZM9,8.3L15,14.3M15,8.3L9,14.3"
+        android:strokeColor="#F9606B"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>

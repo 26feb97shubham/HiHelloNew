@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 
 /**
- * Notifications tab pages for the ViewPager2 (swipe left/right = next/previous chip, like Chats).
+ * Notifications pages for the ViewPager2, one per line of the filter menu.
  * Each page shows its own [AdapterNotification]; the fragment fills them.
  */
 class NotificationPagesAdapter(

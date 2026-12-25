@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
@@ -146,7 +147,14 @@ object StoryReactions {
         root.addView(View(activity).apply { setBackgroundColor(Color.parseColor("#333333")) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)))
 
-        val scroll = ScrollView(activity).apply {
+        // A swipe that starts on the emojis only scrolls them, up or down, and never drags the
+        // sheet closed (Ajay 2026-12-26). It closes from the top part or a tap above it.
+        val scroll = object : ScrollView(activity) {
+            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+                return super.dispatchTouchEvent(ev)
+            }
+        }.apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
         }

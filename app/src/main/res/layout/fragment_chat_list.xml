@@ -63,15 +63,17 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_26sdp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/_26sdp"
+            android:translationY="-2dp"
             app:layout_constraintTop_toBottomOf="@id/callLayout">
 
             <!-- Ajay 2026-12-15: icon + "Chats" centred and a bit bigger; call history moved
                  to the floating button at the bottom right. -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivChatsIcon"
-                android:layout_width="@dimen/_19sdp"
-                android:layout_height="@dimen/_19sdp"
+                android:layout_width="@dimen/_21sdp"
+                android:layout_height="@dimen/_21sdp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_cx_chat_dots"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -89,39 +91,38 @@
                 android:includeFontPadding="false"
                 android:text="Chats"
                 android:textColor="@color/white"
-                android:textSize="23.5sp"
+                android:textSize="26sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivChatsIcon"
                 app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- "Search chats" pill -->
+        <!-- "Search chats" pill, same icon and text as the Search tab (Ajay screenshot 2026-12-25) -->
         <LinearLayout
             android:id="@+id/searchLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_28sdp"
+            android:layout_height="@dimen/_35sdp"
             android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:background="@drawable/bg_cx_search"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:background="@drawable/bg_chats_search"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/_12sdp"
+            android:paddingStart="@dimen/_9sdp"
             android:paddingEnd="@dimen/_10sdp"
             app:layout_constraintTop_toBottomOf="@id/headerLayout">
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="@dimen/_10sdp"
-                android:layout_height="@dimen/_10sdp"
+                android:layout_width="@dimen/_23sdp"
+                android:layout_height="@dimen/_23sdp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_cx_search"
-                app:tint="#98979F" />
+                android:src="@drawable/search_icon" />
 
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/searchEdittext"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/_7sdp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:fontFamily="@font/app_font_regular"
@@ -131,9 +132,9 @@
                 android:maxLines="1"
                 android:padding="0dp"
                 android:textColor="@color/white"
-                android:textColorHint="#98979F"
+                android:textColorHint="@color/white"
                 android:textCursorDrawable="@color/white"
-                android:textSize="13.5sp" />
+                android:textSize="16.5sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/crossButton"
@@ -150,7 +151,7 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/_28sdp"
             android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_6sdp"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@id/searchLayout">
 

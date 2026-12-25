@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Chats row, built to Ajay's screenshots (2026-12-24), 738px shots: 1sdp = 2.46px.
-    Dark card, DP 38sdp (story ring around it when the person has a story), online/offline dot,
+    No card since 2026-12-25: rows sit straight on the black page.
+    DP 38sdp (story ring around it when the person has a story), online/offline dot,
     name + blue tick with the time on the same line, last message with the unread count
     (Requests: red "Delete" pill) on the second line.
     Non-ASCII only as entities (Windows build).
@@ -19,8 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/_51sdp"
         android:layout_marginHorizontal="@dimen/_7sdp"
-        android:layout_marginBottom="@dimen/_5sdp"
-        android:background="@drawable/bg_cx_row">
+        android:layout_marginBottom="@dimen/_5sdp">
 
         <!-- DP + story ring -->
         <FrameLayout

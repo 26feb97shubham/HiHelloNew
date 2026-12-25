@@ -10,7 +10,6 @@ import androidx.lifecycle.viewModelScope
 import com.app.hihlo.model.coin_details.CoinDetailsResponse
 import com.app.hihlo.model.common_response.CommonResponse
 import com.app.hihlo.enum.MediaType
-import com.app.hihlo.model.block_user.request.BlockUserRequest
 import com.app.hihlo.model.chat.MessageStatus
 import com.app.hihlo.model.chat.Messages
 import com.app.hihlo.model.chat.typingBubble
@@ -20,13 +19,10 @@ import com.app.hihlo.ui.chat.ChatReceipts
 import com.app.hihlo.ui.chat.ReplyTo
 import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.model.generate_agora_token.response.AgoraTokenResponse
-import com.app.hihlo.model.post_comments.response.PostCommentsResponse
-import com.app.hihlo.model.predefined_chats.PredefinedChatsResponse
 import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.model.save_recent_chat.response.SaveRecentChatResponse
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.model.send_gift.SendGiftResponse
-import com.app.hihlo.model.unblock_user.request.UnblockUserRequest
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.StoryChat
@@ -149,65 +145,6 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-
-
-    private val blockUserLiveData = SingleLiveEvent<Resources<PostCommentsResponse>>()
-
-    fun getBlockUserLiveData(): LiveData<Resources<PostCommentsResponse>> {
-        return blockUserLiveData
-    }
-    fun hitBlockUserApi(token:String, request:BlockUserRequest) {
-
-        try {
-            blockUserLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    blockUserLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().blockUserApi(token, request)
-                        )
-                    )
-                } catch (ex: Exception) {
-                    blockUserLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-    private val unblockUserLiveData = SingleLiveEvent<Resources<PostCommentsResponse>>()
-
-    fun getUnblockUserLiveData(): LiveData<Resources<PostCommentsResponse>> {
-        return unblockUserLiveData
-    }
-    fun hitUnblockUserApi(token:String, request: UnblockUserRequest) {
-
-        try {
-            unblockUserLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    unblockUserLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().unblockUserApi(token, request)
-                        )
-                    )
-                } catch (ex: Exception) {
-                    unblockUserLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-
     private val saveRecentChatLiveData = SingleLiveEvent<Resources<SaveRecentChatResponse>>()
 
     fun getSaveRecentChatLiveData(): LiveData<Resources<SaveRecentChatResponse>> {
@@ -254,35 +191,6 @@ class ChatViewModel : ViewModel() {
                     )
                 } catch (ex: Exception) {
                     generateAgoraTokenLiveDate.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-    private val predefinedChatLiveData = SingleLiveEvent<Resources<PredefinedChatsResponse>>()
-
-    fun getPredefinedChatLiveData(): LiveData<Resources<PredefinedChatsResponse>> {
-        return predefinedChatLiveData
-    }
-    fun hitPredefinedChatsApi(token: String) {
-
-        try {
-            predefinedChatLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    predefinedChatLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().getPredefinedChatsApi(token
-                            )
-                        )
-                    )
-                } catch (ex: Exception) {
-                    predefinedChatLiveData.postValue(Resources.error(ex.localizedMessage, null))
 
                 }
             }
@@ -932,13 +840,6 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-
-
-
-
-
-
-
     private val handleMessageRequestLiveData = SingleLiveEvent<Resources<CommonResponse>>()
 
     fun getHandleMessageRequestLiveData(): LiveData<Resources<CommonResponse>> {
@@ -976,121 +877,4 @@ class ChatViewModel : ViewModel() {
                 }
             }
     }*/
-
-    private val predefinedChatOfUserLiveData = SingleLiveEvent<Resources<PredefinedChatsResponse>>()
-
-    fun getPredefinedChatOfUserLiveData(): LiveData<Resources<PredefinedChatsResponse>> {
-        return predefinedChatOfUserLiveData
-    }
-    fun hitPredefinedChatsOfUserApi(token: String) {
-
-        try {
-            predefinedChatOfUserLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    predefinedChatOfUserLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().getPredefinedChatsOfUserApi(token
-                            )
-                        )
-                    )
-                } catch (ex: Exception) {
-                    predefinedChatOfUserLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-
-    private val deletePredefinedChatLiveData = SingleLiveEvent<Resources<CommonResponse>>()
-
-    fun getDeletePredefinedChatLiveData(): LiveData<Resources<CommonResponse>> {
-        return deletePredefinedChatLiveData
-    }
-    fun hitDeletePredefinedChatApi(token: String, id: String) {
-
-        try {
-            deletePredefinedChatLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    deletePredefinedChatLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().deletePreDefinedChatApi(token, id
-                            )
-                        )
-                    )
-                } catch (ex: Exception) {
-                    deletePredefinedChatLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-    private val addPredefinedChatLiveData = SingleLiveEvent<Resources<CommonResponse>>()
-
-    fun getAddPredefinedChatLiveData(): LiveData<Resources<CommonResponse>> {
-        return addPredefinedChatLiveData
-    }
-    fun hitAddPredefinedChatApi(token: String, preDefinedChat: String) {
-
-        try {
-            addPredefinedChatLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    addPredefinedChatLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().addPreDefinedChatApi(token, preDefinedChat
-                            )
-                        )
-                    )
-                } catch (ex: Exception) {
-                    addPredefinedChatLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
-
-    private val editPredefinedChatLiveData = SingleLiveEvent<Resources<CommonResponse>>()
-
-    fun getEditPredefinedChatLiveData(): LiveData<Resources<CommonResponse>> {
-        return editPredefinedChatLiveData
-    }
-    fun hitEditPredefinedChatApi(token: String, preDefinedChatId: String, preDefinedChat: String) {
-
-        try {
-            editPredefinedChatLiveData.postValue(Resources.loading(null))
-            viewModelScope.launch {
-                try {
-                    editPredefinedChatLiveData.postValue(
-                        Resources.success(
-                            ApiRepository().editPreDefinedChatApi(token, preDefinedChatId, preDefinedChat
-                            )
-                        )
-                    )
-                } catch (ex: Exception) {
-                    editPredefinedChatLiveData.postValue(Resources.error(ex.localizedMessage, null))
-
-                }
-            }
-
-        } catch (ex: Exception) {
-            ex.printStackTrace()
-        }
-    }
-
 }

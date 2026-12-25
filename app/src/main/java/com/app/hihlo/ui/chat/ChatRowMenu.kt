@@ -54,6 +54,8 @@ class ChatRowMenu(
         val dialog = Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar)
         binding.blurredPage.setImageBitmap(picture)
         val row = rowCopy(binding.rowHolder) { dialog.dismiss() }
+        // Rows have no card of their own: this one needs it over the blurred page.
+        row.setBackgroundResource(R.drawable.bg_cx_row)
         row.foreground = ContextCompat.getDrawable(activity, R.drawable.fg_chat_row_selected)
         binding.rowHolder.addView(row)
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick reply: chat bubble with a lightning bolt, traced from Ajay's icon (2026-12-25). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:pathData="M76,373L42,485L158,443A225.5,213 0 1 0 76,373Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="47" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M284,116L175,267H243L227,380L337,228H267Z" />
+</vector>

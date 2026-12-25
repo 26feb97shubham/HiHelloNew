@@ -63,6 +63,8 @@ import com.app.hihlo.ui.chat.SentGift
 import com.app.hihlo.ui.chat.SocketChat
 import com.app.hihlo.ui.chat.adapter.IncomingAvatarDecoration
 import com.app.hihlo.ui.chat.MessageMenu
+import com.app.hihlo.ui.chat.QuickReplies
+import com.app.hihlo.ui.chat.QuickReply
 import com.app.hihlo.ui.chat.ReplyTo
 import com.app.hihlo.ui.chat.SocketText
 import com.app.hihlo.ui.chat.adapter.GiftCard
@@ -98,7 +100,6 @@ import com.amazonaws.mobileconnectors.s3.transferutility.TransferState
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferUtility
 import com.amazonaws.services.s3.AmazonS3Client
 import com.app.hihlo.databinding.AdapterChatOtherAudioBinding
-import com.app.hihlo.databinding.PopupChatSideOptionsBinding
 import com.app.hihlo.model.follow.request.FollowRequestActionRequest
 import com.app.hihlo.model.get_profile.UserDetailsX
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -120,20 +121,17 @@ import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
 import com.app.hihlo.enum.MediaType
-import com.app.hihlo.model.block_user.request.BlockUserRequest
-import com.app.hihlo.model.predefined_chats.PredefinedChatsResponse
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.model.staticModel.MIN_COINS_FOR_AUDIO
 import com.app.hihlo.model.staticModel.MIN_COINS_FOR_VIDEO
-import com.app.hihlo.model.unblock_user.request.UnblockUserRequest
 import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.preferences.UserPreference
 import com.app.hihlo.preferences.UserPreference.CALLER_USER_IMAGE
-import com.app.hihlo.ui.chat.adapter.AdapterPredefinedChat
 import com.app.hihlo.preferences.UserPreference.CITY_COUNTRY
 import com.app.hihlo.preferences.UserPreference.USER_NAME
 import com.app.hihlo.ui.chat.bottom_sheet.ForwardMessageSheet
+import com.app.hihlo.ui.chat.bottom_sheet.QuickReplySheet
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
 import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
@@ -146,7 +144,6 @@ import com.app.hihlo.utils.MediaUtils.uriToFile
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.ReusableAudioVideoPopup
-import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.getLength
 import com.app.hihlo.utils.getString
 import com.google.gson.Gson
@@ -174,7 +171,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var isRequestMessageSent = false
     /** Gift chosen in the sheet, until send-gift answers. */
     private var pendingGift: SentGift? = null
-    private var isEditPredefinedChatSelected = false
     private var chatId = ""
     /** "audio" / "video" when opened by Call again: start that call once coins are loaded. */
     private var pendingAutoCall: String? = null
@@ -182,7 +178,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var requestMode = false
     private var callerName = ""
     private var callerImage = ""
-    private var selectedPredefinedChatId = ""
 
     private var currentPlayer: MediaPlayer?=null
     private var isPlaying = false
@@ -235,7 +230,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         setupRequestMode()
 //        setBottomBarPadding()
         chatEdittextListener()
-//        binding.predefinedTextRecycler.adapter = AdapterPredefinedMessageHorizontal(listOf<PredefinedChatsResponse.Payload>(PredefinedChatsResponse.Payload(predefined_chat = "Hi", id = 0), PredefinedChatsResponse.Payload(predefined_chat = "Hlo", id = 1)), ::getSelectedPredefinedChat)
         //setBottomMargin()
 
         Log.i("TAG", "initView from"+from)
@@ -261,16 +255,15 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private fun chatEdittextListener() {
         binding.apply {
             chatEdittext.doAfterTextChanged {
-                if (!binding.preLayout.isVisible){
-                    // While editing, the box keeps its Send button also when it is empty.
-                    if (chatEdittext.text?.isEmpty() == true && editing == null){
-                        onEmptyChatBox()
-                    }else{
-                        onNonEmptyChatBox()
-                    }
+                // While editing, the box keeps its Send button also when it is empty.
+                if (chatEdittext.text?.isEmpty() == true && editing == null){
+                    onEmptyChatBox()
+                }else{
+                    onNonEmptyChatBox()
                 }
-                // Nobody sees me typing on a request before I reply, or while I add a quick message.
-                val typing = !it.isNullOrBlank() && chatEdittext.hasFocus() && !preLayout.isVisible && !requestMode && editing == null
+                suggestQuickReply(it?.toString().orEmpty())
+                // Nobody sees me typing on a request before I reply.
+                val typing = !it.isNullOrBlank() && chatEdittext.hasFocus() && !requestMode && editing == null
                 ChatReceipts.setTyping(otherUserId.toString(), typing)
             }
         }
@@ -279,22 +272,20 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private fun onNonEmptyChatBox() {
         binding.apply {
             openGallery.isVisible = false
-            giftButton.isVisible = false
             recordAudioButton.isVisible = false
             sendButton.isVisible = true
             recordAudioButton.isVisible = false
-            openPredefinedChatScreen.isVisible=false
+            quickReplyButton.isVisible=false
         }
     }
 
     private fun onEmptyChatBox() {
         binding.apply {
             openGallery.isVisible = true
-            giftButton.isVisible = true
             recordAudioButton.isVisible = true
             sendButton.isVisible = false
             recordAudioButton.isVisible=true
-            openPredefinedChatScreen.isVisible=true
+            quickReplyButton.isVisible=true
         }
     }
 
@@ -327,6 +318,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         keepChatAtBottom()
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, menuBack)
         setObserver()
+        childFragmentManager.setFragmentResultListener(QuickReplySheet.RESULT, viewLifecycleOwner) { _, result ->
+            useQuickReply(result.getString(QuickReplySheet.PICKED).orEmpty())
+        }
         setFragmentResultListener("my_request_key") { requestKey, bundle ->
             val result = bundle.getString("my_result_key")
             if (result?.isNotEmpty() == true){
@@ -411,8 +405,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         output = getOutputFilePath()
         if (otherUserDetails?.blockStatus?.isBlocked==1){
             binding.apply {
-                predefinedTextRecycler.isVisible=false
-                openPredefinedChatScreen.isVisible=false
+                quickReplyButton.isVisible=false
                 bottomLayout.isVisible=false
                 sendButton.isVisible=false
                 recordAudioButton.isVisible=false
@@ -431,10 +424,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     }
     private fun getOutputFilePath(): String {
         return File(requireActivity().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "recording.m4a").absolutePath
-    }
-    private fun onLongTapPredefinedChat(message:PredefinedChatsResponse.Payload, view:View){
-        Log.i("TAG", "onLongTap: "+message)
-        openDeletePredefinedChatConfirmationDialog(message, view)
     }
 
 
@@ -496,33 +485,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
     }
 
-    fun openDeletePredefinedChatConfirmationDialog(message: PredefinedChatsResponse.Payload, view: View) {
-        val popup = ReusablePopup(
-            context = requireContext(),
-            anchorView = view, // show popup below this item
-            onOption1Click = {
-                binding.apply {
-                    addPredefinedChat.text = "Save"
-                    chatEdittext.setText(message.predefined_chat)
-                    isEditPredefinedChatSelected = true
-                    selectedPredefinedChatId = message.id.toString()
-                }
-            },
-            onOption2Click = {
-                viewModel.hitDeletePredefinedChatApi(token =  "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, message.id.toString())
-            },
-            {},
-            {},
-            "Edit",
-            "<font color='#FF0000'>Delete</font>",
-            "Cancel",
-            option1ImageRes = R.drawable.edit_chat,
-            option2ImageRes = R.drawable.delete,
-            option3ImageRes = R.drawable.cancel,
-            alignEnd = false
-        )
-        popup.show()
-    }
     // ── Message request chat (Ajay screenshot 2026-12-24) ─────────────────────────────────────
 
     private fun setupRequestMode() {
@@ -736,95 +698,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 viewModel.hitReadMessagesApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, otherUserId.toString(), /*if (chatId.isEmpty()) otherUserId.toString() else */null )
             }
         }
-        viewModel.getEditPredefinedChatLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "add predefined chat user success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        binding.chatEdittext.setText("")
-                        binding.addPredefinedChat.text = "Add"
-                        isEditPredefinedChatSelected=false
-                        binding.chatEdittext.hint = "Add a fast reply"
-                        viewModel.hitPredefinedChatsOfUserApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
-                    }else{
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
 
-        viewModel.getAddPredefinedChatLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "add predefined chat user success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        binding.chatEdittext.setText("")
-                        viewModel.hitPredefinedChatsOfUserApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
-                    }else{
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
 
-        viewModel.getDeletePredefinedChatLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "delete predefined chat user success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        viewModel.hitPredefinedChatsOfUserApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
 
-        viewModel.getPredefinedChatOfUserLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "get predefined chat user success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        binding.predefinedRecycler.adapter = AdapterPredefinedChat(it.data.payload, ::onLongTapPredefinedChat){ it ->
-                            sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(), otherUserId.toString(), otherUserDetails?.name ?: "" , otherUserDetails?.profileImage ?: "", MediaType.TEXT.name, it, "0", "0")
-                        }
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
 
         viewModel.getHandleMessageRequestLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
@@ -979,29 +855,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 }
             }
         }
-        /*viewModel.getPredefinedChatLiveData().observe(viewLifecycleOwner) {
-
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "Save recent success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        if (it.data.code == 200){
-                            binding.predefinedTextRecycler.adapter = AdapterPredefinedMessageHorizontal(it.data.payload, ::getSelectedPredefinedChat)
-                        }else{
-                        }
-                    }else{
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "save recent Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }*/
         viewModel.isChatDeleted.observe(viewLifecycleOwner){
             Log.i("TAG", "setObserver: "+viewModel.isChatDeleted.value)
             if (viewModel.isChatDeleted.value == true){
@@ -1010,124 +863,10 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 viewModel.isChatDeleted.value=false
             }
         }
-        viewModel.getBlockUserLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "Block User success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        RTVariable.isBlocked = true
-                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        findNavController().popBackStack()
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
-        viewModel.getUnblockUserLiveData().observe(viewLifecycleOwner) {
-            when (it.status) {
-                Status.SUCCESS -> {
-                    Log.e("TAG", "UnBlock User success: ${Gson().toJson(it)}")
-                    if (it.data?.status==1){
-                        RTVariable.isBlocked = true
-                        Toast.makeText(requireContext(), it.data.message, Toast.LENGTH_SHORT).show()
-                        //findNavController().popBackStack()
-                        otherUserDetails?.blockStatus?.iBlockedThem = 0
-                        runChatListAPI()
-                        runRequestListAPI()
-                        runUISet(false)
-                    }else{
-                        Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT).show()
-                    }
-                    ProcessDialog.dismissDialog(true)
-                }
-                Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
-                }
-                Status.ERROR -> {
-                    Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
-                }
-            }
-        }
     }
 
-    private fun runUISet(boolean: Boolean){
-        if(boolean){
-            binding.apply {
-                predefinedTextRecycler.isVisible = false
-                openPredefinedChatScreen.isVisible = false
-                bottomLayout.isVisible = false
-                sendButton.isVisible = false
-                recordAudioButton.isVisible = false
-                openGallery.isVisible = false
-                giftButton.isVisible = false
-            }
-            binding.blockedStatusText.isVisible=true
-            binding.blockedStatusText.text = "You blocked this user."
-            showRequestPanel(false)
-        }else{
-            showRequestPanel(true)
-            binding.apply {
-                predefinedTextRecycler.isVisible = true
-                openPredefinedChatScreen.isVisible = true
-                bottomLayout.isVisible = true
-                sendButton.isVisible = true
-                recordAudioButton.isVisible = true
-                openGallery.isVisible = true
-                giftButton.isVisible = true
-            }
-            binding.blockedStatusText.isVisible=false
-        }
-    }
 
-    private fun runChatListAPI(){
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitBuilder.apiService.getRecentChats(
-                    token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken,
-                    fromUserId = null,
-                    toUserId = null,
-                    type = "inbox"
-                )
-                if (response.status == 1 && response.code == 200) {
-                    RTVariable.chat_recentList = emptyList()
-                    RTVariable.chat_recentList = response.payload.recentChats
-                    Log.e("CCCC", "CCCC>>> "+RTVariable.chat_recentList)
-                } else {
-                }
-            }catch (e: Exception) {
-            }
-        }
-    }
 
-    private fun runRequestListAPI(){
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitBuilder.apiService.getRecentChats(
-                    token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken,
-                    fromUserId = null,
-                    toUserId = null,
-                    type = "request"
-                )
-                if (response.status == 1 && response.code == 200) {
-                    RTVariable.chat_requestUsersList = emptyList()
-                    RTVariable.chat_requestUsersList = response.payload.recentChats
-                    Log.e("CCCC", "CCCC>>> R"+RTVariable.chat_requestUsersList)
-                } else {
-                }
-            }catch (e: Exception) {
-            }
-        }
-    }
 
     /** First message load done: the chat opened at its newest message. */
     private var openedAtBottom = false
@@ -1214,17 +953,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun onClick() {
-        binding.addPredefinedChat.setOnClickListener {
-            if (binding.chatEdittext.getString().isEmpty()){
-                Toast.makeText(requireContext(), "Please enter something!", Toast.LENGTH_SHORT).show()
-            }else{
-                if (isEditPredefinedChatSelected){
-                    viewModel.hitEditPredefinedChatApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, preDefinedChatId = selectedPredefinedChatId, preDefinedChat = binding.chatEdittext.text.toString() )
-                }else{
-                    viewModel.hitAddPredefinedChatApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, binding.chatEdittext.text.toString())
-                }
-            }
-        }
         binding.closeReply.setOnClickListener {
             if (editing != null) {
                 stopEditing()
@@ -1233,9 +961,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             // What is typed so far stays, as a normal message.
             stopReplying()
         }
-        binding.closePredefined.setOnClickListener {
-            closePredefined()
-        }
         binding.deleteAudio.setOnClickListener {
             isRecording=true
             stopRecording(true)
@@ -1243,25 +968,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             binding.waveLayout.isVisible=false
             showRequestPanel(true)
         }
-        binding.openPredefinedChatScreen.setOnClickListener {
-            stopEditing()
-            stopReplying()
-            isEditPredefinedChatSelected=false
-            setChatEditTextConstraints()
-            binding.apply {
-                recordAudioButton.isVisible=false
-                preLayout.isVisible=true
-                openGallery.isVisible=false
-                giftButton.isVisible=false
-                openPredefinedChatScreen.isVisible=false
-                addPredefinedChat.isVisible=true
-                addPredefinedChat.text = "Add"
-                chatEdittext.hint = "Add a fast reply"
-            }
-            binding.predefinedRecycler.adapter = AdapterPredefinedChat(listOf(), ::onLongTapPredefinedChat){ it ->
-
-            }
-            viewModel.hitPredefinedChatsOfUserApi(token = "Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken)
+        binding.quickReplyButton.setOnClickListener { openQuickReplies() }
+        binding.quickReplySuggestion.setOnClickListener {
+            suggestedReply?.let { reply -> useQuickReply(reply.message) }
         }
         binding.backButton.setOnClickListener {
             (requireActivity() as? HomeActivity)?.setOnlineStatusVisibility(false)
@@ -1292,9 +1001,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.sendAudioButton.setOnClickListener {
             isRecording = true
             longPressAction(false)
-        }
-        binding.sideOptions.setOnClickListener {
-            openSideOptionsPopup()
         }
         binding.callIcon.setOnClickListener {
             if (otherUserDetails?.user_live_status=="1"){
@@ -1360,47 +1066,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
     }
 
-    private fun closePredefined() {
-        binding.apply {
-            resetChatEditTextConstraints()
-            preLayout.isVisible=false
-            openGallery.isVisible=true
-            giftButton.isVisible=true
-            openPredefinedChatScreen.isVisible=true
-            addPredefinedChat.isVisible=false
-            binding.chatEdittext.hint = "Message..."
-            binding.chatEdittext.setText("")
-        }
-    }
 
-    private fun setChatboxForOpeningPredefinedChat() {
 
-    }
-    private fun setChatEditTextConstraints() {
-        val params = binding.chatEdittext.layoutParams as ConstraintLayout.LayoutParams
-
-        // Set constraints just like in XML
-        params.startToEnd = binding.emojiButton.id
-        params.endToStart = binding.addPredefinedChat.id
-        params.topToBottom = binding.preLayout.id
-
-        binding.chatEdittext.layoutParams = params
-    }
-
-    private fun resetChatEditTextConstraints() {
-        val params = binding.chatEdittext.layoutParams as ConstraintLayout.LayoutParams
-
-        // Clear previous constraints
-        params.startToEnd = ConstraintLayout.LayoutParams.UNSET
-        params.endToStart = ConstraintLayout.LayoutParams.UNSET
-
-        // Reset to match parent width again
-        params.startToEnd = binding.emojiButton.id
-        params.endToStart = binding.addPredefinedChat.id
-        params.topToBottom = binding.preLayout.id
-
-        binding.chatEdittext.layoutParams = params
-    }
 
     fun openSendCoinsDialog(data: RechargePackageListResponse.Payload, gift: SentGift) {
         showCustomDialogWithBinding(requireContext(), "Do you want to send ${data.coins} coins to ${callerName}",
@@ -1585,86 +1252,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             if (draftBeforeEdit.isEmpty()) draftBeforeEdit = unsent.text
             return
         }
-        if (!binding.chatEdittext.text.isNullOrEmpty() || binding.preLayout.isVisible || replyTo != null) return
+        if (!binding.chatEdittext.text.isNullOrEmpty() || replyTo != null) return
         unsent.replyTo?.let(::showReplyBar)
         binding.chatEdittext.setText(unsent.text)
         binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
     }
 
-    private fun openSideOptionsPopup() {
-        val inflater = LayoutInflater.from(requireContext())
-        val binding = PopupChatSideOptionsBinding.inflate(inflater)
-
-        binding.title1.text = "Delete Chat"
-        if (otherUserDetails?.blockStatus?.iBlockedThem!=1){
-            binding.title2.text = "Block"
-        }else{
-            binding.title2.text = "Unblock"
-        }
-        val popupWindow = PopupWindow(
-            binding.root,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true
-        ).apply {
-            isOutsideTouchable = true
-//            setBackgroundDrawable(Color.TRANSPARENT.toDrawable()) // for outside touch to dismiss
-            elevation = 20f
-            showAtLocation(requireView(), Gravity.CENTER, 0, 0)
-        }
-        binding.title1.setOnClickListener {
-            popupWindow.dismiss()
-            openDeleteCompleteConfirmationDialog()
-        }
-        binding.title2.setOnClickListener {
-            popupWindow.dismiss()
-            if (otherUserDetails?.blockStatus?.iBlockedThem==1) {
-                openBlockUserConfirmationDialog()
-            }
-            else{
-                val bottomSheetFragment = BlockFlagBottomSheet()
-                val bundle = Bundle().apply {
-                    putString("screen", "block")  // Add your arguments here
-                    putString("userId", otherUserId.toString())  // Add your arguments here
-                }
-                bottomSheetFragment.arguments = bundle
-                bottomSheetFragment.onBlockSuccessful = {
-                    bottomSheetFragment.dismiss()
-                    //findNavController().popBackStack()
-                    runChatListAPI()
-                    runRequestListAPI()
-                    runUISet(true)
-                    otherUserDetails?.blockStatus?.iBlockedThem = 1
-                }
-                bottomSheetFragment.show(requireActivity().supportFragmentManager, "BlockBottomSheet")
-            }
-        }
-    }
-    fun openBlockUserConfirmationDialog() {
-        showCustomDialogWithBinding(requireContext(), "Are you sure you want to ${if (otherUserDetails?.blockStatus?.iBlockedThem==1)"unblock" else "block"} this user?",
-            onYes = {
-                if (otherUserDetails?.blockStatus?.iBlockedThem==1) {
-                    viewModel.hitUnblockUserApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, UnblockUserRequest(unblockId = otherUserId.toString() ))
-                }
-                else{
-                    viewModel.hitBlockUserApi("Bearer "+ Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken, BlockUserRequest(blockReasonId = "3", blockedUserId = otherUserId.toString() ))
-                }
-            },
-            onNo = {
-                //dismiss()
-            }
-        )
-    }
-    fun openDeleteCompleteConfirmationDialog() {
-        showCustomDialogWithBinding(requireContext(), "Do you want to Delete All the Messages?",
-            onYes = {
-                viewModel.deleteChat(sender = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), receiver = otherUserId.toString(), Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken ?: "")
-            },
-            onNo = {
-                //dismiss()
-            }
-        )
-    }
     private fun showPopup() {
         val inflater = LayoutInflater.from(requireContext())
         val popupBinding = PopupChatMoreOptionsBinding.inflate(inflater)
@@ -1797,9 +1390,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     }
     private fun closeKeyboard(){
-        if(binding.preLayout.isVisible){
-            closePredefined()
-        }
         hideKeyboard(requireActivity())
     }
     private fun openGiftDetails(message: Messages) {
@@ -1926,10 +1516,35 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         viewModel.finishDelete()
     }
 
+    // ── Quick replies ─────────────────────────────────────────────────────────────────────────
+
+    /** The reply above the message box, whose shortcut is typed. */
+    private var suggestedReply: QuickReply? = null
+
+    /** The sheet opens up to the chat header at most. */
+    private fun openQuickReplies() {
+        hideKeyboard(requireActivity())
+        val header = IntArray(2).also { binding.headerLayout.getLocationInWindow(it) }[1] + binding.headerLayout.height
+        val navBar = ViewCompat.getRootWindowInsets(binding.root)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        QuickReplySheet.show(childFragmentManager, requireActivity().window.decorView.height - header, navBar)
+    }
+
+    /** Into the message box, so it can still be changed before Send. */
+    private fun useQuickReply(message: String) {
+        binding.chatEdittext.setText(message)
+        binding.chatEdittext.setSelection(binding.chatEdittext.getLength())
+    }
+
+    private fun suggestQuickReply(typed: String) {
+        suggestedReply = if (editing != null) null else QuickReplies.matching(QuickReplies.saved(requireContext()), typed)
+        binding.quickReplySuggestion.isVisible = suggestedReply != null
+        binding.quickReplyText.text = suggestedReply?.message
+    }
+
     // ── Replying ──────────────────────────────────────────────────────────────────────────────
 
     private fun startReplying(message: Messages) {
-        if (binding.preLayout.isVisible) closePredefined()
         stopEditing()
         showReplyBar(message)
         CommonUtils.showKeyboard(requireContext(), binding.chatEdittext)
@@ -1962,7 +1577,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var draftBeforeEdit = ""
 
     private fun startEditing(message: Messages, text: String) {
-        if (binding.preLayout.isVisible) closePredefined()
         if (editing == null) draftBeforeEdit = binding.chatEdittext.text.toString()
         stopReplying()
         editing = message
@@ -2005,7 +1619,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
 
     /** Not saved: the new text comes back, unless something else is being written. */
     private fun restoreFailedEdit(failed: ChatViewModel.FailedEdit) {
-        if (!binding.chatEdittext.text.isNullOrEmpty() || binding.preLayout.isVisible || replyTo != null || editing != null) return
+        if (!binding.chatEdittext.text.isNullOrEmpty() || replyTo != null || editing != null) return
         startEditing(failed.message, failed.text)
     }
 

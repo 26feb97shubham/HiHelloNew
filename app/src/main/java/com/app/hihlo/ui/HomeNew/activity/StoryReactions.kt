@@ -107,7 +107,7 @@ object StoryReactions {
      * first when there is one), and an 8-column grid. Tapping a tab scrolls to
      * its section; scrolling marks the tab of the section on top.
      */
-    fun showSheet(activity: Activity, onPick: (String) -> Unit, onDismiss: () -> Unit, noDim: Boolean = false) {
+    fun showSheet(activity: Activity, onPick: (String) -> Unit, onDismiss: () -> Unit) {
         val dm = activity.resources.displayMetrics
         fun dp(v: Float) = (v * dm.uiDensity).toInt()
         val pink = ContextCompat.getColor(activity, R.color.theme)
@@ -116,7 +116,8 @@ object StoryReactions {
         val sidePad = dp(12f)
         val cell = (dm.widthPixels - 2 * sidePad) / 8
 
-        val dialog = BottomSheetDialog(activity)
+        // The theme keeps everything behind the sheet clear: no grey dim, no white corners.
+        val dialog = BottomSheetDialog(activity, R.style.ReactionSheetDialogTheme)
         // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
         com.app.hihlo.utils.SheetChrome.flushToBottom(dialog)
         val root = LinearLayout(activity).apply {
@@ -226,7 +227,6 @@ object StoryReactions {
         }
 
         dialog.setContentView(root)
-        (root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         dialog.behavior.apply {
             peekHeight = sheetHeight
             skipCollapsed = true
@@ -234,11 +234,6 @@ object StoryReactions {
         }
         dialog.setOnDismissListener { onDismiss() }
         dialog.show()
-        if (noDim) {
-            // Comment box "+" (Ajay 2026-12-12): no grey background behind this sheet.
-            dialog.window?.setDimAmount(0f)
-            dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        }
     }
 
     // ---------------------------------------------------------------- animation

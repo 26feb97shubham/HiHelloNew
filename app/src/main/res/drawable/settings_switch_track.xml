@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Online/Offline switch in the Settings drawer (smaller than custom_track, per Ajay reference). -->
+<!-- Online (green) / Offline (red, same as the DP dot) switch in the Settings drawer (smaller than custom_track, per Ajay reference). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="rectangle">
@@ -10,7 +10,7 @@
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#D0D0D0" />
+            <solid android:color="#CC0000" />
             <corners android:radius="@dimen/_7sdp" />
             <size android:width="@dimen/_25sdp" android:height="@dimen/_13sdp" />
         </shape>

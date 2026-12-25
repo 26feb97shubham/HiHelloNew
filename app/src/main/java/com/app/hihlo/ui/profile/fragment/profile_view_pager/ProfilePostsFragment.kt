@@ -10,15 +10,15 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
 import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.model.get_profile.Data
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
-import com.app.hihlo.ui.profile.fragment.ProfileFragmentDirections
 import com.app.hihlo.ui.profile.view_model.ProfilePostViewModel
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.network_utils.ProcessDialog
@@ -86,20 +86,14 @@ class ProfilePostsFragment : Fragment(), PaginatingFragment {
     private fun getSelectedPost(reelPosition: Int) {
         RTVariable.IS_PROFILE_POST_LIST = true
 
-        if (reelPosition !in posts.data.indices) return
-        // Copy, so paging more grid items in later doesn't change the opened list.
-        val allPosts = posts.copy(data = posts.data.toMutableList())
-
-        findNavController().navigate(
-            ProfileFragmentDirections.actionProfileFragmentToUserPostListFragment(
-                arrayOf(),
-                allPosts,
-                "profile",
-                reelPosition.toString()
-            )
-        )
+        // Post / Clips / Repost tabs on top (Ajay 2026-12-26).
+        val post = posts.data.getOrNull(reelPosition) ?: return
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)
+            ?.openFeed(ProfileFeedViewModel.TAB_POSTS, post.id)
     }
 
+    /** Posts loaded so far (the opened page starts with them). */
+    fun loadedPosts(): List<Data>? = if (::posts.isInitialized) posts.data.toList() else null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

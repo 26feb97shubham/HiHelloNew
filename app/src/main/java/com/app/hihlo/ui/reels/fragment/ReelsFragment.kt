@@ -73,6 +73,7 @@ import com.app.hihlo.ui.HomeNew.StatusModel.StatusViewModel
 import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
 import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.home.bottom_sheet.UploadMediaBottomSheet
 import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.profile.fragment.ProfileFragment.Companion.REQUEST_CODE_CROP_VIDEO
@@ -148,8 +149,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private val isMainReelsTab: Boolean
         get() = from != "profile" && from != "homeVideo"
 
+    /** Set when this is the Clips tab of an opened profile (ProfileFeedFragment, Ajay 2026-12-26). */
+    private val profileFeed by lazy { ProfileFeedViewModel.of(this) }
+
     private val currentReelsList: MutableList<Reel>
-        get() = if (from == "profile") RTVariable.profileReelsCache else RTVariable.reelsCache
+        get() = profileFeed?.clips ?: if (from == "profile") RTVariable.profileReelsCache else RTVariable.reelsCache
 
 
     var totalAvailableCoins: Int? = null
@@ -272,9 +276,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
         if (RTVariable.REELS_FROM == "profile"||
             RTVariable.REELS_FROM == "homeVideo") {
-            reelPosition = passedPos ?: "0"
-            currentReelsList.clear()
-            currentReelsList.addAll(args?.reels?.reels ?: mutableListOf())
+            val source = profileFeed
+            if (source != null) {
+                reelPosition = source.clipPosition.toString()
+            } else {
+                reelPosition = passedPos ?: "0"
+                currentReelsList.clear()
+                currentReelsList.addAll(args?.reels?.reels ?: mutableListOf())
+            }
         } else {
             targetPosition = UserDataManager.getReelsPosition(requireContext())
             reelPosition = when {
@@ -318,11 +327,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
 //             Show transparent back button when coming from profile
             // Show transparent back button for profile and home video
-            binding.backButton.isVisible = true
+            // (inside the profile tabs, Back is in the header above this page)
+            binding.backButton.isVisible = profileFeed == null
             binding.backButton.setOnClickListener {
                 findNavController().popBackStack()
             }
             setProfileCommentBarUI()
+            profileFeed?.let { observeProfileFeed(it) }
 
             val openComment = arguments?.getBoolean("openComment") == true
             if (openComment) {
@@ -365,6 +376,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     delay(1000)
+                    // Another tab is on screen: this news is for that one.
+                    if (profileFeed != null && !isResumed) continue
                     if (RTVariable.COMMENT_DELETED) {
                         RTVariable.COMMENT_DELETED = false
                         //hitGetReelsApi(currentPage)
@@ -398,6 +411,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     delay(500)
+                    if (profileFeed != null && !isResumed) continue
                     if (RTVariable.IS_STATUS_VIEWER_ACTIVATED) {
                         RTVariable.IS_STATUS_VIEWER_ACTIVATED = false
                         getRefreshStory(1, 0)
@@ -410,6 +424,24 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
             }
         }
+    }
+
+    /** Clips tab: more clips were read, or the person has none. */
+    private fun observeProfileFeed(source: ProfileFeedViewModel) {
+        com.app.hihlo.ui.common.EmptyState.bind(
+            binding.emptyState, R.drawable.ic_empty_clips, R.string.empty_clips_title,
+            if (source.isMine) R.string.empty_clips_subtitle else null
+        )
+        fun update() {
+            val shown = adapter.itemCount
+            if (source.clips.size > shown) {
+                adapter.appendReels(source.clips.drop(shown).toMutableList())
+            }
+            binding.emptyState.root.isVisible = source.clips.isEmpty() && source.ended(ProfileFeedViewModel.TAB_CLIPS)
+            binding.bottomCommentBar.isVisible = source.clips.isNotEmpty()
+        }
+        update()
+        source.changed(ProfileFeedViewModel.TAB_CLIPS).observe(viewLifecycleOwner) { update() }
     }
 
     private fun getRefreshStory(page: Int, gender_id: Int) {
@@ -689,7 +721,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
             updateBottomCommentBarPadding(imeHeight)
 
-            adapter.setSystemInsets(statusBarHeight, effectiveNav)
+            // Under the profile tabs the clip starts below the status bar: only the usual small
+            // gap on top (0 would mean "height unknown" to the adapter).
+            adapter.setSystemInsets(if (profileFeed != null) 1 else statusBarHeight, effectiveNav)
             insets
         }
 
@@ -952,6 +986,26 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         shareReel(assetUrl)
     }
 
+    private fun removeDeletedClip(position: Int) {
+        val source = profileFeed ?: return
+        if (position !in source.clips.indices) return
+        source.clips.removeAt(position)
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        source.clipPosition = position.coerceIn(0, (source.clips.size - 1).coerceAtLeast(0))
+        val next = source.clipPosition
+        adapter.currentViewHolder = null
+        adapter.updateList(source.clips.toMutableList())
+        binding.viewPager.setCurrentItem(next, false)
+        // The page number often stays the same, so the pager reports nothing: start the clip here.
+        binding.viewPager.post {
+            if (_binding != null && source.clips.isNotEmpty()) pageCallback?.onPageSelected(next)
+        }
+        val none = source.clips.isEmpty()
+        binding.emptyState.root.isVisible = none
+        binding.bottomCommentBar.isVisible = !none
+    }
+
     private fun confirmDeleteClip(reelId: String) {
         com.app.hihlo.utils.DeleteConfirmDialog.show(
             requireContext(),
@@ -1088,8 +1142,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
     }
 
+    private var pageCallback: ViewPager2.OnPageChangeCallback? = null
+
     private fun viewPagerCallback() {
-        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+        val callback = object : ViewPager2.OnPageChangeCallback() {
             var currentPosition = 0
 
             override fun onPageScrollStateChanged(state: Int) {
@@ -1134,6 +1190,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
                 if (currentReelsList.isEmpty() || position >= currentReelsList.size) {
                     return
+                }
+                profileFeed?.let {
+                    it.clipPosition = position
+                    if (position >= totalItems - 3) it.loadMore(requireContext(), ProfileFeedViewModel.TAB_CLIPS)
                 }
                 userId = currentReelsList[position].creatorId.toString()
                 val previousPosition = currentPosition
@@ -1201,7 +1261,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 //playVideo(reel.assetUrl, reel.lastPlaybackPosition)
                 playVideo(reel.mediaUrl(), takeResumeFor(position))
             }
-        })
+        }
+        pageCallback = callback
+        binding.viewPager.registerOnPageChangeCallback(callback)
     }
 
     fun openUploadBottomSheet(check: String) {
@@ -1625,6 +1687,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     if (it.data?.status == 1) {
 
                         val currentPosition = binding.viewPager.currentItem
+
+                        if (profileFeed != null) {
+                            // Clips tab: the deleted clip leaves, the next one takes its place.
+                            ProcessDialog.dismissDialog(true)
+                            removeDeletedClip(currentPosition)
+                            return@observe
+                        }
 
                         if (currentPosition in reelsList.indices) {
                             reelsList.removeAt(currentPosition)
@@ -2265,7 +2334,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
             binding.viewPager.isUserInputEnabled = true
-            binding.swipeRefresh.isEnabled = true
+            binding.swipeRefresh.isEnabled = profileFeed == null
             binding.viewPager.scaleX = 1f
             binding.viewPager.scaleY = 1f
             binding.viewPager.translationY = 0f
@@ -2300,7 +2369,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
                     binding.viewPager.isUserInputEnabled = true
-                    binding.swipeRefresh.isEnabled = true
+                    binding.swipeRefresh.isEnabled = profileFeed == null
                     binding.viewPager.scaleX = 1f
                     binding.viewPager.scaleY = 1f
                     binding.viewPager.translationY = 0f
@@ -2526,6 +2595,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 RTVariable.REELS_RESUME_ID = currentReelsList.getOrNull(position)?.id?.toString() ?: ""
             }
             exoPlayer.pause()
+            // Left for the Post / Repost tab: starts from the beginning on return (his rule for
+            // every clip you come back to).
+            if (profileFeed?.let { it.currentTab != ProfileFeedViewModel.TAB_CLIPS } == true) exoPlayer.seekTo(0)
         }
         // Profile / single-video viewers must not overwrite the Reels tab's place.
         if (isMainReelsTab) {
@@ -2625,6 +2697,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onResume() {
         super.onResume()
+        if (profileFeed != null) RTVariable.bottom_page = 2
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onResume")
         startProgressUpdates()
         if (RTVariable.IS_MEDIA_UPLOADED && from != "profile") {

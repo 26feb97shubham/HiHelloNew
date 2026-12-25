@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Post / Clips / Repost opened from a profile grid tile (Ajay 2026-12-26 screenshot): Back and
+     the three tabs on top, one swipeable page per tab under them (ProfileFeedFragment).
+     Measured on his 738px-wide shot (1sdp = 2.46px). The status bar height is added on the root
+     in code (SystemBarPadding.kt). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/screen_background_black"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        tools:context=".ui.profile.feed.ProfileFeedFragment">
+
+        <FrameLayout
+            android:id="@+id/feedHeader"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_38sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/feedBack"
+                android:layout_width="@dimen/_33sdp"
+                android:layout_height="match_parent"
+                android:contentDescription="Back"
+                android:paddingStart="@dimen/_8sdp"
+                android:paddingEnd="0dp"
+                android:paddingTop="@dimen/_7sdp"
+                android:paddingBottom="@dimen/_6sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_cx_arrow_left" />
+
+            <FrameLayout
+                android:id="@+id/feedTabs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_39sdp"
+                android:layout_marginEnd="@dimen/_6sdp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/tabPost"
+                        style="@style/ProfileFeedTab">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/tabPostIcon"
+                            android:layout_width="@dimen/_18sdp"
+                            android:layout_height="@dimen/_18sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/profile_gallery_icon" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tabPostText"
+                            style="@style/ProfileFeedTabText"
+                            android:text="Post" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/tabClips"
+                        style="@style/ProfileFeedTab">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/tabClipsIcon"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/profile_reel_icon" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tabClipsText"
+                            style="@style/ProfileFeedTabText"
+                            android:layout_marginStart="@dimen/_4sdp"
+                            android:text="Clips" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/tabRepost"
+                        style="@style/ProfileFeedTab">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/tabRepostIcon"
+                            android:layout_width="@dimen/_18sdp"
+                            android:layout_height="@dimen/_18sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_profile_tab_repost" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tabRepostText"
+                            style="@style/ProfileFeedTabText"
+                            android:text="Repost" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Slides with the swipe (ProfileFeedFragment.placeIndicator). -->
+                <View
+                    android:id="@+id/feedIndicator"
+                    android:layout_width="@dimen/_64sdp"
+                    android:layout_height="@dimen/_2sdp"
+                    android:layout_gravity="bottom|left"
+                    android:layout_marginBottom="@dimen/_3sdp"
+                    android:background="@drawable/background_10dp_corner_round"
+                    android:backgroundTint="@color/theme" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/feedPager"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</layout>

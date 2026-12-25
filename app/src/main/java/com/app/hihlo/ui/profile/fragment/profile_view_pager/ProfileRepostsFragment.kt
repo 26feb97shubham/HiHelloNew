@@ -10,6 +10,7 @@ import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
 import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
 import androidx.navigation.fragment.findNavController
 import androidx.lifecycle.lifecycleScope
@@ -198,30 +199,27 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     private fun open(position: Int) {
         val item = reposts.data.getOrNull(position) ?: return
-        if (!isMine) {
-            // Same view as Settings > Reposts, read-only, at that item.
-            com.app.hihlo.ui.profile.saved.SavedFragment.otherItems = reposts.data.toList()
-            try {
-                findNavController().navigate(
-                    R.id.savedFragment,
-                    com.app.hihlo.ui.profile.saved.SavedFragment.otherArgs(item.id, item.savedKind == SavedStore.KIND_CLIP)
-                )
-            } catch (e: Exception) {
-                android.util.Log.e("ProfileReposts", "open other Reposts page failed", e)
-            }
+        if (!saved) {
+            // Post / Clips / Repost tabs on top (Ajay 2026-12-26).
+            (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)
+                ?.openFeed(ProfileFeedViewModel.TAB_REPOSTS, item.id, item.savedKind == SavedStore.KIND_CLIP)
             return
         }
         try {
             findNavController().navigate(
                 R.id.savedFragment,
                 com.app.hihlo.ui.profile.saved.SavedFragment.args(
-                    reposts = !saved, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
+                    reposts = false, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
                 )
             )
         } catch (e: Exception) {
-            android.util.Log.e("ProfileReposts", "open Reposts/Saved page failed", e)
+            android.util.Log.e("ProfileReposts", "open Saved page failed", e)
         }
     }
+
+    /** Someone else's reposts loaded so far; null = not read yet. */
+    fun loadedReposts(): List<com.app.hihlo.model.get_profile.Data>? =
+        if (othersPage > 0) reposts.data.toList() else null
 
     /** Profile reached the bottom: next Saved page, or next page of their reposts. */
     override fun onParentScrolledToBottom() {

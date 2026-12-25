@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.Gravity
@@ -34,7 +33,9 @@ import com.app.hihlo.utils.LikeAnimationView
  * - The card is 5:7 (width : height), the same dark-blue Thought gradient, with the post header
  *   (DP, name + tick, place + time), a close button (inward arrows) at the top right, the whole
  *   text scrolling inside (thin line at the right), and the like / comment / repost / gift row.
- * - The feed stays visible behind it at 60% (40% dark scrim, light blur where the phone has it).
+ * - Everything behind the card is solid black, the feed does not show (Ajay 2026-12-25).
+ * - No divider lines in the card: the scrolling text is simply cut at the header and at the
+ *   action row (Ajay 2026-12-25).
  * - Tap outside the card, the close button or Back: closes and returns to the feed.
  * Header and action row mirror the feed row ([binding]); the action icons tap the feed row's own
  * views, so likes / comments / gifts / reposts work exactly as in the feed.
@@ -46,7 +47,6 @@ import com.app.hihlo.utils.LikeAnimationView
 object ThoughtFullView {
 
     private const val CARD_BORDER = "#2E3B57"
-    private const val LINE = "#3A4152"
 
     /**
      * Tallest a Thought gets in a list before it ends with "..." + "Read full..": a 16:9 box
@@ -280,7 +280,6 @@ object ThoughtFullView {
         }
         header.addView(close, LinearLayout.LayoutParams(closeSize, closeSize).apply { marginStart = sdp(com.intuit.sdp.R.dimen._6sdp) })
         inner.addView(header, LinearLayout.LayoutParams(-1, -2))
-        inner.addView(line(ctx), lineParams(ctx))
 
         // Whole text, scrolling inside, thin line at the right.
         val scroll = NestedScrollView(ctx).apply {
@@ -306,7 +305,6 @@ object ThoughtFullView {
         scroll.isFillViewport = true   // a short Thought still takes double taps under its text
         scroll.addView(body, FrameLayout.LayoutParams(-1, -2))
         inner.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        inner.addView(line(ctx), lineParams(ctx))
 
         // Like / comment / repost / gift: taps go to the feed row's own buttons.
         val actions = LinearLayout(ctx).apply {
@@ -383,20 +381,17 @@ object ThoughtFullView {
 
         dialog.setContentView(root)
         dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(ColorDrawable(Color.BLACK))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             WindowCompat.setDecorFitsSystemWindows(this, false)
             @Suppress("DEPRECATION")
             statusBarColor = Color.TRANSPARENT
             @Suppress("DEPRECATION")
             navigationBarColor = Color.TRANSPARENT
-            // Feed behind at 60% visibility.
+            isNavigationBarContrastEnforced = false
+            // Full dim too, so any strip this window does not reach (display cutout) is black.
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.4f)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.also { it.blurBehindRadius = dp(8f) }
-            }
+            setDimAmount(1f)
         }
         // Ajay 2026-12-15: background video / audio pauses while this popup is open and the same
         // media plays again when it closes (close button, outside tap or Back). Only what was
@@ -467,15 +462,6 @@ object ThoughtFullView {
 
     private fun icon(ctx: Context, size: Int): Pair<ImageView, LinearLayout.LayoutParams> =
         ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } to LinearLayout.LayoutParams(size, size)
-
-    private fun line(ctx: Context) = View(ctx).apply { setBackgroundColor(Color.parseColor(LINE)) }
-
-    private fun lineParams(ctx: Context) = LinearLayout.LayoutParams(-1, 1.coerceAtLeast(
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, ctx.resources.displayMetrics).toInt()
-    )).apply {
-        val m = ctx.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp)
-        marginStart = m; marginEnd = m
-    }
 
     private fun copy(d: Drawable?): Drawable? = d?.constantState?.newDrawable()?.mutate() ?: d
 }

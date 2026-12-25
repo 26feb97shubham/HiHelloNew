@@ -1594,8 +1594,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                     e.requestFocus()
                     CommonUtils.openKeyboard(e)
                 }
-            },
-            noDim = true
+            }
         )
         (act.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
             ?.hideSoftInputFromWindow(edit.windowToken, 0)

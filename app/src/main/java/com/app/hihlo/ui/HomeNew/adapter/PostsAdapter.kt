@@ -1746,7 +1746,7 @@ class PostsAdapter(
             // Ajay 2026-12-14 (replaces the inner scroll of 2026-12-11/12): the feed shows a Thought
             // up to a 16:9 box of its width (Ajay 2026-12-24, was a 1:1 square). A longer one stops at the last line that fits,
             // ends with "..." and a "Read full.." pill at the end of that line; the pill opens the
-            // whole Thought in ThoughtFullView (5:7 card over the dimmed feed, scrolls inside).
+            // whole Thought in ThoughtFullView (5:7 card on solid black, scrolls inside).
             val ctx = tv.context
             val res = ctx.resources
             val cardWidth = if (savedMode && savedCardWidthPx > 0) savedCardWidthPx

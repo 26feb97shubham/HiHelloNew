@@ -34,6 +34,15 @@ data class Messages(
     val editedAt: String? = "",
     /** "1" when the text was forwarded from another chat. */
     val forwarded: String? = "",
+    // Replies: the answered message (ReplyTo); empty in older messages.
+    val replyToId: String? = "",
+    val repliedSender: String? = "",
+    val repliedType: String? = "",
+    val repliedTime: String? = "",
+    val repliedGiftName: String? = "",
+    val repliedGiftQuantity: String? = "",
+    /** Emoji by the id of the person who reacted. */
+    val reactions: Map<String, String> = emptyMap(),
 //    var reaction:  Map<String, Reaction> = mapOf(),
     var statusSent: String = MessageStatus.SENT.name
 ): Parcelable {

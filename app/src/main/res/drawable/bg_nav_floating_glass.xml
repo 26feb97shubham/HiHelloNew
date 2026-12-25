@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Floating bottom tab capsule. Ajay 2026-12-15 (replaces the 2026-12-14 solid black): dark NAVY
-     gradient from his screenshot, top slightly lighter, solid (not see-through), thin light rim.
-     Same on Home / Chat / Search / Profile. Not used on Clips (flat black bottom there, no
-     capsule). Full capsule, radius = half the 38sdp bar height. -->
+<!-- Floating bottom tab capsule (Ajay 2026-12-25, replaces the navy gradient): flat dark grey, no
+     rim. Not used on Clips. Radius = half the 40sdp bar height. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="270"
-        android:startColor="@color/nav_navy_top"
-        android:endColor="@color/nav_navy_bottom"
-        android:type="linear" />
-    <corners android:radius="@dimen/_19sdp" />
-    <stroke android:width="0.8dp" android:color="@color/nav_navy_rim" />
+    <solid android:color="@color/nav_bar_grey" />
+    <corners android:radius="@dimen/_20sdp" />
 </shape>

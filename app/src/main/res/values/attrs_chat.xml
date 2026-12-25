@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="ScaledLayout">
+        <!-- Size of the content against its normal size. -->
+        <attr name="contentScale" format="float" />
+    </declare-styleable>
+</resources>

@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import com.app.hihlo.enum.MediaType
 import com.app.hihlo.model.chat.FORWARDED
+import com.app.hihlo.model.chat.Messages
+import com.app.hihlo.ui.chat.ReplyTo
 import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
@@ -92,7 +94,9 @@ object StoryChat {
         time: String = ChatUtils.getTime(),
         repliedMessage: String = STORY_LABEL,
         gift: SentGift? = null,
-        forwarded: Boolean = false
+        forwarded: Boolean = false,
+        /** The message this one answers. */
+        replyTo: Messages? = null
     ) {
         val db = FirebaseFirestore.getInstance()
         val msg = hashMapOf<String, Any>(
@@ -113,6 +117,7 @@ object StoryChat {
         }
         gift?.let { msg.putAll(it.fields()) }
         if (forwarded) msg["forwarded"] = FORWARDED
+        replyTo?.let { msg.putAll(ReplyTo.fields(it)) }
 
         db.collection("Messages").document(sender + "_" + receiver)
             .collection("chats").document(messageId).set(msg).await()

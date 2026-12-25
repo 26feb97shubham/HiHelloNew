@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hold on a message (Ajay screenshots 2026-12-25). Placed by MessageMenu; lines are item_message_menu. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- Dims the messages, not the header and the message box. -->
+        <FrameLayout
+            android:id="@+id/dimmedPage"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:background="#99000000" />
+
+        <ScrollView
+            android:id="@+id/menu"
+            android:layout_width="@dimen/_147sdp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_cm_panel"
+            android:clickable="true"
+            android:clipToOutline="true"
+            android:elevation="@dimen/_6sdp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/menuLines"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/_5sdp">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/menuTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_26sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/_16sdp"
+                    android:paddingTop="@dimen/_4sdp"
+                    android:textColor="#A9ABB0"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/reactions"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_39sdp"
+            android:background="@drawable/bg_cm_reactions"
+            android:clickable="true"
+            android:elevation="@dimen/_6sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_10sdp"
+            android:paddingEnd="@dimen/_9sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/moreReactions"
+                android:layout_width="@dimen/_22sdp"
+                android:layout_height="@dimen/_30sdp"
+                android:contentDescription="More reactions"
+                android:paddingHorizontal="@dimen/_3sdp"
+                android:src="@drawable/ic_cm_plus" />
+        </LinearLayout>
+    </FrameLayout>
+</layout>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification row (Ajay screenshots 2026-12-16): dark navy card, DP (or two stacked DPs for
+<!-- Notification row (Ajay screenshot 2026-12-25): straight on the black page, no card and no
+     line (a selected row gets the blue outline), DP (or two stacked DPs for
      "X and N others") with the type badge cut into its bottom-right, text, and on the right the
      Following pill / post picture / gift tile. Select mode shows the round check at the left. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,25 +16,22 @@
         android:layout_height="wrap_content"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:paddingBottom="5.5dp">
+        android:paddingBottom="12.2dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/notificationItemLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_nf_card"
-            android:minHeight="46dp"
-            android:paddingStart="9dp"
-            android:paddingTop="4dp"
+            android:paddingStart="6.4dp"
+            android:paddingTop="2dp"
             android:paddingEnd="3dp"
-            android:paddingBottom="4dp">
+            android:paddingBottom="2dp">
 
             <!-- Select mode only: round check (blue when selected, grey ring when not). -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivSelect"
                 android:layout_width="19dp"
                 android:layout_height="19dp"
-                android:layout_marginEnd="9dp"
                 android:src="@drawable/ic_nf_check_off"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -42,44 +40,45 @@
 
             <FrameLayout
                 android:id="@+id/avatarContainer"
-                android:layout_width="42dp"
-                android:layout_height="39dp"
+                android:layout_width="47.5dp"
+                android:layout_height="44.5dp"
+                android:layout_marginStart="6dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivSelect"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_goneMarginStart="0dp">
 
-                <!-- One person: 39dp round DP. -->
+                <!-- One person: 44.5dp round DP. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/notificationIcon"
-                    android:layout_width="39dp"
-                    android:layout_height="39dp"
+                    android:layout_width="44.5dp"
+                    android:layout_height="44.5dp"
                     android:layout_gravity="start|center_vertical"
                     android:scaleType="centerCrop"
                     android:src="@drawable/profile_placeholder" />
 
                 <!-- "X and N others": second person behind (top right), first in front
-                     (bottom left) with a card-colour ring. -->
+                     (bottom left) with a page-colour ring. -->
                 <FrameLayout
                     android:id="@+id/layoutDualAvatar"
-                    android:layout_width="41dp"
-                    android:layout_height="39dp"
+                    android:layout_width="46dp"
+                    android:layout_height="44.5dp"
                     android:visibility="gone">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivDualAvatar2"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:layout_gravity="top|end"
                         android:scaleType="centerCrop"
                         android:src="@drawable/profile_placeholder" />
 
                     <FrameLayout
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="38.5dp"
+                        android:layout_height="38.5dp"
                         android:layout_gravity="bottom|start"
                         android:background="@drawable/bg_nf_dp_ring"
-                        android:padding="2dp">
+                        android:padding="2.2dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivDualAvatar1"
@@ -91,11 +90,11 @@
                 </FrameLayout>
 
                 <!-- Type badge (follow / like / comment / gift / repost): line icon with a
-                     fine card-colour cut, on the DP's bottom right. -->
+                     fine page-colour cut, on the DP's bottom right. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/notificationTypeIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="bottom|end"
                     android:src="@drawable/ic_nb_like" />
             </FrameLayout>
@@ -104,10 +103,10 @@
                 android:id="@+id/textBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="9.5dp"
                 android:layout_marginEnd="5dp"
                 android:orientation="vertical"
-                android:paddingVertical="3dp"
+                android:paddingVertical="4.2dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/trailingContainer"
                 app:layout_constraintStart_toEndOf="@id/avatarContainer"
@@ -119,9 +118,9 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/app_font_regular"
                     android:includeFontPadding="false"
-                    android:lineSpacingExtra="2.3dp"
+                    android:lineSpacingExtra="2.4dp"
                     android:textColor="@color/white"
-                    android:textSize="13.5sp"
+                    android:textSize="14.2sp"
                     tools:text="Funny Bunny liked your post. 3h" />
 
                 <!-- Gift rows: "N coins received" in yellow with the coin. -->
@@ -147,7 +146,7 @@
                         android:fontFamily="@font/app_font_bold"
                         android:includeFontPadding="false"
                         android:textColor="#FFC83D"
-                        android:textSize="12sp"
+                        android:textSize="12.6sp"
                         tools:text="1 coin received" />
                 </LinearLayout>
             </LinearLayout>

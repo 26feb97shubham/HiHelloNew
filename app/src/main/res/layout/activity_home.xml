@@ -52,23 +52,20 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
 
-                <!-- 5 Tabs Container. Ajay 2026-12-13: Instagram-style FLOATING capsule bar.
-                     Height 38sdp (~50dp, Instagram's bar height; was 48sdp = 62dp, too tall),
-                     icons 19sdp (20% bigger, Ajay 2026-12-13), selected GRAY pill 40x25sdp, profile ring 23sdp. 15sdp (20dp) from the left and right screen edges,
-                     floats 6sdp (8dp) above the phone's own buttons / gesture handle, fully
-                     round ends. Background (Ajay 2026-12-15) = NAVY gradient (bg_nav_floating_glass).
-                     It never hides on scroll.
-                     Same bar, buttons and sizes on every tab, Clips included.
-                     Under it navGlassStrip fades from 100% transparent at the capsule top to 70%
-                     transparent at the screen bottom (bg_nav_base_fade). On Clips navGlassStrip
-                     makes the whole bottom one navy gradient (bg_nav_clips_navy) and the capsule has no background. -->
+                <!-- 5 Tabs Container: Instagram-style floating capsule, measured on Ajay's five
+                     screenshots of 2026-12-25. 40sdp high, 13sdp from the screen edges, resting
+                     right on top of the phone's own buttons / gesture handle (navBarSpacer).
+                     Selected pill = the whole tab, 3sdp inside the capsule on every side. Icons
+                     20sdp (search 21sdp, its drawing fills less of its box), avatar 22sdp, ring
+                     25sdp. Same bar, buttons and sizes on every tab, Clips included; there the
+                     capsule has no background and navGlassStrip is one flat colour.
+                     It never hides on scroll. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/clTabsContainer"
                     android:layout_width="0dp"
-                    android:layout_height="@dimen/_38sdp"
-                    android:layout_marginStart="@dimen/_15sdp"
-                    android:layout_marginEnd="@dimen/_15sdp"
-                    android:layout_marginBottom="@dimen/_6sdp"
+                    android:layout_height="@dimen/_40sdp"
+                    android:layout_marginStart="@dimen/_13sdp"
+                    android:layout_marginEnd="@dimen/_13sdp"
                     android:paddingStart="@dimen/_3sdp"
                     android:paddingEnd="@dimen/_3sdp"
                     android:background="@drawable/bg_nav_floating_glass"
@@ -91,19 +88,19 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
-                        <!-- Selected tab: GRAY rounded pill 40x25sdp, measured from Ajay's screenshots 2026-12-13. -->
+                        <!-- Selected tab pill. -->
                         <View
                             android:id="@+id/navPillHome"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="@dimen/_25sdp"
-                            android:layout_gravity="center"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="@dimen/_3sdp"
                             android:background="@drawable/bg_nav_selected_pill"
                             android:visibility="invisible" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavHome"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_nav_home_filled" />
                     </FrameLayout>
@@ -122,19 +119,19 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
-                        <!-- Selected tab: GRAY rounded pill 40x25sdp, measured from Ajay's screenshots 2026-12-13. -->
+                        <!-- Selected tab pill. -->
                         <View
                             android:id="@+id/navPillChat"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="@dimen/_25sdp"
-                            android:layout_gravity="center"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="@dimen/_3sdp"
                             android:background="@drawable/bg_nav_selected_pill"
                             android:visibility="invisible" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavChat"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_nav_chat" />
                     </FrameLayout>
@@ -153,19 +150,19 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
-                        <!-- Selected tab: GRAY rounded pill 40x25sdp, measured from Ajay's screenshots 2026-12-13. -->
+                        <!-- Selected tab pill. -->
                         <View
                             android:id="@+id/navPillReels"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="@dimen/_25sdp"
-                            android:layout_gravity="center"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="@dimen/_3sdp"
                             android:background="@drawable/bg_nav_selected_pill"
                             android:visibility="invisible" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/imgBtn"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_nav_clip" />
                     </FrameLayout>
@@ -184,19 +181,19 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
-                        <!-- Selected tab: GRAY rounded pill 40x25sdp, measured from Ajay's screenshots 2026-12-13. -->
+                        <!-- Selected tab pill. -->
                         <View
                             android:id="@+id/navPillSearch"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="@dimen/_25sdp"
-                            android:layout_gravity="center"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="@dimen/_3sdp"
                             android:background="@drawable/bg_nav_selected_pill"
                             android:visibility="invisible" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivNavSearch"
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
+                            android:layout_width="@dimen/_21sdp"
+                            android:layout_height="@dimen/_21sdp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_nav_search" />
                     </FrameLayout>
@@ -215,41 +212,41 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintHorizontal_weight="1">
 
-                        <!-- Selected tab: GRAY rounded pill 40x25sdp, measured from Ajay's screenshots 2026-12-13. -->
+                        <!-- Selected tab pill. -->
                         <View
                             android:id="@+id/navPillProfile"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="@dimen/_25sdp"
-                            android:layout_gravity="center"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="@dimen/_3sdp"
                             android:background="@drawable/bg_nav_selected_pill"
                             android:visibility="invisible" />
 
-                        <!-- Selected profile: white ring (~29dp) around the ~21dp avatar, on the pill. -->
+                        <!-- Selected profile: white ring right around the avatar, on the pill. -->
                         <View
                             android:id="@+id/navProfileRing"
-                            android:layout_width="@dimen/_23sdp"
-                            android:layout_height="@dimen/_23sdp"
+                            android:layout_width="@dimen/_25sdp"
+                            android:layout_height="@dimen/_25sdp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_nav_profile_ring"
                             android:visibility="invisible" />
 
                         <FrameLayout
                             android:id="@+id/navProfileFrame"
-                            android:layout_width="@dimen/_21sdp"
-                            android:layout_height="@dimen/_21sdp"
+                            android:layout_width="@dimen/_24sdp"
+                            android:layout_height="@dimen/_24sdp"
                             android:layout_gravity="center">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivNavProfile"
-                                android:layout_width="@dimen/_19sdp"
-                                android:layout_height="@dimen/_19sdp"
+                                android:layout_width="@dimen/_22sdp"
+                                android:layout_height="@dimen/_22sdp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/profile_icon" />
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/onlineStatusImage"
-                                android:layout_width="@dimen/_6sdp"
-                                android:layout_height="@dimen/_6sdp"
+                                android:layout_width="@dimen/_8sdp"
+                                android:layout_height="@dimen/_8sdp"
                                 android:layout_gravity="bottom|end"
                                 android:src="@drawable/online_status_green" />
                         </FrameLayout>

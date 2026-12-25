@@ -175,8 +175,9 @@
             android:fillViewport="true"
             android:layout_marginBottom="@dimen/_5sdp"
             app:layout_constraintTop_toBottomOf="@+id/horizontalLine"
-            app:layout_constraintBottom_toTopOf="@+id/waveLayout">
+            app:layout_constraintBottom_toTopOf="@+id/replyLayout">
             <LinearLayout
+                android:id="@+id/chatContent"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical">
@@ -212,6 +213,132 @@
             android:orientation="horizontal"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             android:id="@+id/predefinedTextRecycler"/>
+        <!-- "Replying to ..." or "Edit message", between the messages and the message box (Ajay screenshots 2026-12-25). -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/replyLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/waveLayout">
+
+            <View
+                android:id="@+id/replyLine"
+                android:layout_width="match_parent"
+                android:layout_height="1px"
+                android:background="#2E2E2E"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/replyUserName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_13sdp"
+                android:layout_marginTop="@dimen/_12sdp"
+                android:layout_marginEnd="@dimen/_8sdp"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#A0A0A4"
+                android:textSize="12.1sp"
+                app:layout_constraintEnd_toStartOf="@id/closeReply"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/replyUserMessage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_14sdp"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="13.8sp"
+                app:layout_constraintBottom_toTopOf="@id/replyGift"
+                app:layout_constraintEnd_toEndOf="@id/replyUserName"
+                app:layout_constraintStart_toStartOf="@id/replyUserName"
+                app:layout_constraintTop_toBottomOf="@id/replyUserName" />
+
+            <com.app.hihlo.ui.chat.adapter.ScaledLayout
+                android:id="@+id/replyGift"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_4sdp"
+                android:layout_marginBottom="@dimen/_7sdp"
+                android:visibility="gone"
+                app:contentScale="0.3"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="@id/replyUserName"
+                app:layout_constraintTop_toBottomOf="@id/replyUserMessage">
+
+                <include
+                    android:id="@+id/replyGiftCard"
+                    layout="@layout/layout_gift_card" />
+            </com.app.hihlo.ui.chat.adapter.ScaledLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/closeReply"
+                android:layout_width="@dimen/_30sdp"
+                android:layout_height="@dimen/_30sdp"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:layout_marginEnd="@dimen/_7sdp"
+                android:contentDescription="Cancel"
+                android:padding="@dimen/_9sdp"
+                android:src="@drawable/ic_cm_close"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- "Message deleted for you" / "Message unsent" with Undo. -->
+        <LinearLayout
+            android:id="@+id/undoBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_39sdp"
+            android:layout_marginHorizontal="@dimen/_7sdp"
+            android:layout_marginBottom="@dimen/_9sdp"
+            android:background="@drawable/bg_cm_panel"
+            android:clickable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_9sdp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/replyLayout">
+
+            <com.app.hihlo.ui.chat.CountdownRingView
+                android:id="@+id/undoCountdown"
+                android:layout_width="@dimen/_22sdp"
+                android:layout_height="@dimen/_22sdp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/undoText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="15.1sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/undoDelete"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:fontFamily="@font/app_font_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="@dimen/_13sdp"
+                android:text="Undo"
+                android:textColor="#4AA0F5"
+                android:textSize="15.1sp" />
+        </LinearLayout>
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:visibility="gone"
         android:id="@+id/waveLayout"
@@ -365,75 +492,6 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     android:background="@color/theme"/>
             </androidx.constraintlayout.widget.ConstraintLayout>
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:visibility="gone"
-                android:id="@+id/replyLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:layout_constraintTop_toTopOf="parent">
-                <View
-                    android:layout_width="@dimen/_2sdp"
-                    android:layout_height="0dp"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    android:layout_marginBottom="@dimen/_8sdp"
-                    android:layout_marginStart="@dimen/_4sdp"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    android:background="@color/theme"/>
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="@dimen/_8sdp"
-                    android:layout_marginEnd="@dimen/_8sdp"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    android:background="@color/theme"/>
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginTop="@dimen/_8sdp"
-                    android:layout_marginStart="@dimen/_12sdp"
-                    android:id="@+id/replyUserName"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_regular"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:text=""
-                    android:textColor="@color/theme"
-                    android:textSize="13.5sp"
-                    android:visibility="visible"
-                    android:layout_marginEnd="@dimen/_8sdp"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toStartOf="@id/closeReply"
-                    app:layout_constraintTop_toTopOf="parent" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_marginStart="@dimen/_12sdp"
-                    android:layout_marginBottom="@dimen/_6sdp"
-                    android:ellipsize="end"
-                    android:id="@+id/replyUserMessage"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/app_font_regular"
-                    android:maxLines="1"
-                    android:text=""
-                    android:textColor="@color/white"
-                    android:textSize="13.5sp"
-                    android:layout_marginEnd="@dimen/_8sdp"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toStartOf="@id/closeReply"
-                    app:layout_constraintTop_toBottomOf="@id/replyUserName"/>
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/closeReply"
-                    android:layout_width="@dimen/_23sdp"
-                    android:layout_height="@dimen/_23sdp"
-                    android:paddingEnd="@dimen/_8sdp"
-                    android:paddingTop="@dimen/_8sdp"
-                    android:src="@drawable/cross_button_white"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"/>
-            </androidx.constraintlayout.widget.ConstraintLayout>
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="gone"
                 android:id="@+id/emojiButton"
@@ -467,7 +525,7 @@
                 android:layout_height="wrap_content"
                 app:layout_constraintStart_toEndOf="@id/emojiButton"
                 app:layout_constraintEnd_toStartOf="@+id/addPredefinedChat"
-                app:layout_constraintTop_toBottomOf="@+id/replyLayout" />
+                app:layout_constraintTop_toBottomOf="@+id/preLayout" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:visibility="gone"
@@ -591,5 +649,15 @@
 <!--            app:layout_constraintEnd_toEndOf="parent"-->
 <!--            app:layout_constraintTop_toTopOf="@id/bottomLayout"-->
 <!--            app:layout_constraintBottom_toBottomOf="@id/bottomLayout"/>-->
+
+        <!-- Menu of a held message, filled by MessageMenu; over everything. -->
+        <FrameLayout
+            android:id="@+id/messageMenu"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:elevation="@dimen/_10sdp"
+            android:visibility="invisible"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

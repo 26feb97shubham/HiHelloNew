@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notifications page (Ajay screenshots 2026-12-16): header, filter chips (All / Following /
-     Likes / Comments / Gifts / Reposts) that change with a left/right swipe like Chats, and the
-     list in Today / Yesterday / Earlier sections. Long-press = select mode (header turns into
-     X + "N selected" + red delete). -->
+<!-- Notifications page (Ajay screenshots 2026-12-16): header, and the list in Today / Yesterday / Earlier sections. Long-press = select mode (header turns into
+     X + "N selected" + red delete).
+     Ajay 2026-12-25: the filter chips and the sideways swipe are replaced by one button in the
+     header that opens a menu (NotificationFilterMenu). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
@@ -20,7 +20,7 @@
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:layout_marginTop="@dimen/_46sdp"
+            android:layout_marginTop="@dimen/_35sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <!-- Normal header: back arrow, title, notification settings (bell + gear). -->
@@ -41,18 +41,55 @@
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/headerTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
+                    android:ellipsize="end"
                     android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="Notifications"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@id/settingsButton"
+                    app:layout_constraintEnd_toStartOf="@id/filterButton"
                     app:layout_constraintStart_toEndOf="@id/backButton"
                     app:layout_constraintTop_toTopOf="parent" />
+
+                <LinearLayout
+                    android:id="@+id/filterButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="14dp"
+                    android:background="@drawable/bg_nf_filter"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="7.5dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/settingsButton"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/filterText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/app_font_bold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        tools:text="All" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/filterChevron"
+                        android:layout_width="13.4dp"
+                        android:layout_height="13.4dp"
+                        android:layout_marginStart="3.5dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_nf_chevron_down" />
+                </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/settingsButton"
@@ -92,7 +129,7 @@
                     android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/deleteSelectedButton"
                     app:layout_constraintStart_toEndOf="@id/closeSelectButton"
@@ -113,79 +150,14 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </FrameLayout>
 
-        <!-- Filter chips: same look as the Chats chips. Scroll sideways; the page swipe moves
-             the selected chip into view. -->
-        <HorizontalScrollView
-            android:id="@+id/chipScroll"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:layout_marginTop="3dp"
-            android:overScrollMode="never"
-            android:scrollbars="none"
-            app:layout_constraintTop_toBottomOf="@id/headerLayout">
-
-            <LinearLayout
-                android:id="@+id/chipRow"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:paddingStart="13dp"
-                android:paddingEnd="9dp">
-
-                <LinearLayout android:id="@+id/chipAll" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="All" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/chipFollowing" style="@style/NotifChip">
-                    <!-- "Requests" + count while my account is private (Ajay 2026-12-24). -->
-                    <TextView
-                        android:id="@+id/tvFollowingChip"
-                        style="@style/NotifChipText"
-                        android:text="Following" />
-
-                    <TextView
-                        android:id="@+id/tvRequestCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="14dp"
-                        android:layout_marginStart="4.5dp"
-                        android:background="@drawable/bg_nf_count"
-                        android:fontFamily="@font/app_font_bold"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:minWidth="14dp"
-                        android:paddingHorizontal="3dp"
-                        android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/chipLikes" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="Likes" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/chipComments" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="Comments" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/chipGifts" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="Gifts" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/chipReposts" style="@style/NotifChip">
-                    <TextView style="@style/NotifChipText" android:text="Reposts" />
-                </LinearLayout>
-            </LinearLayout>
-        </HorizontalScrollView>
-
         <com.scwang.smart.refresh.layout.SmartRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:background="@color/screen_background_black"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/chipScroll">
+            app:layout_constraintTop_toBottomOf="@id/headerLayout">
 
             <com.app.hihlo.ui.HomeNew.CustomRefreshHeader
                 android:layout_width="match_parent"
@@ -227,6 +199,37 @@
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- The open filter menu: dims the list, a tap beside the menu closes it. -->
+        <FrameLayout
+            android:id="@+id/filterLayer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:background="#99000000"
+            android:clickable="true"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/headerLayout">
+
+            <!-- Its right edge is the right edge of the filter button. -->
+            <ScrollView
+                android:layout_width="186.5dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginEnd="66dp"
+                android:background="@drawable/bg_nf_filter_menu"
+                android:clickable="true"
+                android:clipToOutline="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/filterLines"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="5dp" />
+            </ScrollView>
+        </FrameLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

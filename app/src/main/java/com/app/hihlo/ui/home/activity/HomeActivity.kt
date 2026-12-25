@@ -614,25 +614,25 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // Room for the phone's own buttons / gesture handle under the tabs (same spacing as
         // Ajay's reference). The glass of clBottomBar shows behind them.
         // Pages without tabs keep the old gesture-mode behaviour (no spacer).
-        val spacerHeight = if (isGestureNavigation() && !binding.clTabsContainer.isVisible) 0
+        val tabsShown = binding.clTabsContainer.isVisible
+        val navBarHeight = if (isGestureNavigation() && !tabsShown) 0
         else if (lastNavInsetsBottom > 0) lastNavInsetsBottom else getSystemNavBarHeight()
+        // The capsule rests right on the phone's nav bar. A phone that reports none (hidden
+        // gesture handle) still gets a small gap, so the capsule never touches the screen edge.
+        val spacerHeight = if (tabsShown) {
+            maxOf(navBarHeight, resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp))
+        } else navBarHeight
         binding.navBarSpacer.updateLayoutParams<ViewGroup.LayoutParams> {
             height = spacerHeight
         }
-        // Fixed strip at the bottom of the screen, drawn just under the tab capsule.
-        // Ajay 2026-12-14 (final): on Home / Chat / Search / Profile the strip starts at the TOP
-        // of the black capsule (the free space on its left/right), 100% transparent there, and
-        // fades down to the bottom of the screen where it is 70% transparent (30% black,
-        // bg_nav_base_fade). No flat dark strip behind the phone's buttons there.
-        // On Clips everything from the top of the capsule down (right under the video progress
-        // line, to the screen bottom behind the phone's buttons) is one full-width NAVY gradient,
-        // the same colours as the capsule on the other tabs, but no capsule/curve (Ajay 2026-12-15).
-        // Pages without tabs keep the flat 70% strip behind the phone's buttons only.
-        val tabsShown = binding.clTabsContainer.isVisible
+        // Fixed strip at the bottom of the screen, drawn just under the tab capsule, from the
+        // capsule's top to the screen bottom. Home / Chat / Search / Profile: a shade that is
+        // clear at the top and darkest behind the phone's buttons (bg_nav_base_fade). Clips: one
+        // flat colour, no capsule. Pages without tabs keep the flat 70% strip behind the phone's
+        // buttons only.
         val reelsPage = navReelsStyleApplied == true
         val barPart = if (tabsShown)
-            binding.clTabsContainer.layoutParams.height +
-                (binding.clTabsContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+            binding.clTabsContainer.layoutParams.height
         else 0
         val pageColor = navStripPageColor
         if (!tabsShown && pageColor != null) {
@@ -642,7 +642,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         } else binding.navGlassStrip.setBackgroundResource(
             when {
                 !tabsShown -> R.color.nav_bar_glass
-                reelsPage -> R.drawable.bg_nav_clips_navy
+                reelsPage -> R.color.nav_clips_bottom
                 else -> R.drawable.bg_nav_base_fade
             }
         )
@@ -702,8 +702,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     private var cachedProfileUnselectedDrawable: Drawable? = null
 
     private fun updateProfileAvatar(isSelected: Boolean) {
-        // Ajay reference 2026-12-10: the avatar stays 24dp; selected adds a separate white ring
-        // (navProfileRing, ~29dp) on the dark pill, so the photo itself never carries a stroke.
+        // The avatar keeps its size; selected adds a separate white ring (navProfileRing) around
+        // it on the pill, so the photo itself never carries a stroke.
         binding.navProfileRing.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
         @Suppress("NAME_SHADOWING") val isSelected = false
         val cleanUrl = userImageUrl.trim().takeIf { it.isNotBlank() && it != "null" } ?: ""
@@ -725,7 +725,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             .asBitmap()
             .load(cleanUrl)
             .circleCrop()
-            .into(object : CustomTarget<Bitmap>(100, 100) {
+            .into(object : CustomTarget<Bitmap>(150, 150) {
                 override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                     cachedProfileUrl = cleanUrl
                     cachedProfileSelectedDrawable = getCircularDrawableWithStroke(this@HomeActivity, resource, true)
@@ -823,9 +823,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     /**
      * Ajay 2026-12-14: the bar, buttons and button sizes are EXACTLY the same on every tab,
-     * Clips included (black capsule, gray pill 40x25sdp, icons/avatar 19sdp, ring 23sdp,
-     * avatar frame 21sdp, dot 6sdp; set in activity_home.xml). The only Clips difference is the
-     * bottom of the screen: one full-width navy gradient area, no capsule shape (updateNavBarSpacer).
+     * Clips included (sizes are set in activity_home.xml). The only Clips difference is the
+     * bottom of the screen: one full-width flat colour area, no capsule shape (updateNavBarSpacer).
      */
     private var navReelsStyleApplied: Boolean? = null
 
@@ -833,8 +832,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         if (navReelsStyleApplied == reelsPage) return
         navReelsStyleApplied = reelsPage
         // Ajay 2026-12-14: on Clips the curved capsule must not show at all, not even its edge.
-        // The capsule has no background there; the whole bottom is the flat black strip
-        // navy gradient strip (navGlassStrip) under it. Icons and the slate selected pill
+        // The capsule has no background there; the whole bottom is the flat strip
+        // (navGlassStrip) under it. Icons and the selected pill
         // (bg_nav_selected_pill) are the same as on the other tabs.
         binding.clTabsContainer.setBackgroundResource(
             if (reelsPage) android.R.color.transparent else R.drawable.bg_nav_floating_glass

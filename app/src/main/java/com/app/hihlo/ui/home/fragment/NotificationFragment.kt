@@ -5,7 +5,6 @@ import com.app.hihlo.utils.keepBelowStatusBar
 import com.app.hihlo.utils.uiDensity
 import android.content.Intent
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -76,6 +75,15 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         override fun handleOnBackPressed() = exitSelectMode()
     }
 
+    /** Header button + menu that choose the page; the choice stays when coming back to the page. */
+    private var filterMenu: NotificationFilterMenu? = null
+    private var filterTab = 0
+    private val backInFilterMenu = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            filterMenu?.close()
+        }
+    }
+
     private val items = mutableListOf<Notif>()
     private var currentPage = 1
     private var pendingPage = 1
@@ -118,7 +126,10 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
 
     override fun initView(savedInstanceState: Bundle?) {
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
-        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._46sdp)))
+        // Header close under it, like Home: at least 4sdp of space (the 44dp header has its own too).
+        val headerTop = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp)
+        val headerGap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(headerTop, headerGap))
         pageAdapters = List(AdapterNotification.TAB_COUNT) {
             AdapterNotification(
                 onRowClick = ::onRowClicked,
@@ -136,7 +147,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         inSelectMode = false
         selectedKeys.clear()
         pagesAdapter.loaded = items.isNotEmpty()
-        setupPagesAndChips()
+        setupPagesAndFilter()
         // Requests accepted on the last visit are normal followers now.
         items.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
         showItems()
@@ -152,6 +163,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             insets
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backInSelectMode)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backInFilterMenu)
         binding.closeSelectButton.setOnClickListener { exitSelectMode() }
         binding.deleteSelectedButton.setOnClickListener { deleteSelected() }
 
@@ -162,7 +174,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         binding.swipeRefresh.applyCustomSpinner()
         binding.swipeRefresh.setOnRefreshListener { loadPage(1) }
 
-        // Row swipe-to-delete removed: a sideways swipe now changes the tab (like Chats).
+        // Row swipe-to-delete removed: see select mode.
         // Delete = long-press + delete button (select mode).
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
         binding.settingsButton.setOnClickListener { navigateTo(R.id.notificationSettingFragment) }
@@ -188,6 +200,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     override fun onDestroyView() {
         actorsSheet = null
         actorsRequest = null
+        filterMenu = null
+        backInFilterMenu.isEnabled = false
         super.onDestroyView()
     }
 
@@ -701,48 +715,28 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         viewModel.hitDeleteNotificationDataApi(token)
     }
 
-    // ---------------------------------------------------------------- tabs + chips
+    // ---------------------------------------------------------------- filter
 
-    private fun chips(): List<View> = with(binding) {
-        listOf(chipAll, chipFollowing, chipLikes, chipComments, chipGifts, chipReposts)
-    }
-
-    private fun setupPagesAndChips() {
+    private fun setupPagesAndFilter() {
         val pager = binding.notificationPager
         pager.adapter = pagesAdapter
-        // All six pages stay built, so a swipe never shows a page laying itself out.
+        // All six pages stay built, so a change never shows a page laying itself out.
         pager.offscreenPageLimit = AdapterNotification.TAB_COUNT - 1
-        chips().forEachIndexed { i, chip ->
-            chip.setOnClickListener {
-                val cur = pager.currentItem
-                if (cur != i) pager.setCurrentItem(i, kotlin.math.abs(i - cur) == 1)
-            }
-        }
+        // Pages change only with the filter menu, not with a sideways swipe (Ajay 2026-12-25).
+        pager.isUserInputEnabled = false
+        filterMenu = NotificationFilterMenu(
+            binding,
+            onOpen = { backInFilterMenu.isEnabled = it },
+            onPick = { pager.setCurrentItem(it, false) }
+        )
+        pager.setCurrentItem(filterTab, false)
+        filterMenu?.select(filterTab)
         pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) = selectChip(position)
-        })
-        selectChip(pager.currentItem)
-    }
-
-    /** Selected chip = blue gradient (Chats look) and scrolled into view. */
-    private fun selectChip(page: Int) {
-        val list = chips()
-        list.forEachIndexed { i, chip ->
-            chip.setBackgroundResource(if (i == page) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
-        }
-        styleRequestCount(selected = page == 1)
-        val chip = list.getOrNull(page) ?: return
-        val scroll = binding.chipScroll
-        scroll.post {
-            if (_binding == null) return@post
-            val pad = (12 * resources.displayMetrics.density).toInt()
-            val left = chip.left - pad
-            val right = chip.right + pad - scroll.width
-            when {
-                left < scroll.scrollX -> scroll.smoothScrollTo(left.coerceAtLeast(0), 0)
-                right > scroll.scrollX -> scroll.smoothScrollTo(right, 0)
+            override fun onPageSelected(position: Int) {
+                filterTab = position
+                filterMenu?.select(position)
             }
-        }
+        })
     }
 
     /** Fills every tab from [items]. */
@@ -751,27 +745,16 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         val isPrivate = PrivateAccount.isMine(requireContext())
         pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab, isPrivate) }) }
         pagesAdapter.refreshEmpty()
-        showRequestsChip(isPrivate)
+        showRequests(isPrivate)
     }
 
-    /** Private account: the Following chip becomes Requests with the number still waiting. */
-    private fun showRequestsChip(isPrivate: Boolean) {
-        binding.tvFollowingChip.text = if (isPrivate) "Requests" else "Following"
+    /** Private account: Following becomes Requests with the number still waiting. */
+    private fun showRequests(isPrivate: Boolean) {
         // Pages load one after another: keep the last number until all are in, so it never counts up.
         if (!canLoadMore || currentPage >= MAX_AUTO_PAGES) {
             PrivateAccount.setWaiting(requireContext(), items.count { AdapterNotification.isPendingRequest(it) })
         }
-        val waiting = PrivateAccount.waiting(requireContext())
-        binding.tvRequestCount.isVisible = isPrivate && waiting > 0
-        binding.tvRequestCount.text = if (waiting > 99) "99+" else waiting.toString()
-    }
-
-    /** Blue circle, white number; on the selected (blue) chip white circle, blue number. */
-    private fun styleRequestCount(selected: Boolean) {
-        val blue = Color.parseColor("#4CA4FE")
-        binding.tvRequestCount.backgroundTintList =
-            android.content.res.ColorStateList.valueOf(if (selected) Color.WHITE else blue)
-        binding.tvRequestCount.setTextColor(if (selected) blue else Color.WHITE)
+        filterMenu?.setRequests(isPrivate, PrivateAccount.waiting(requireContext()))
     }
 
     private fun replaceItem(updated: Notif) {

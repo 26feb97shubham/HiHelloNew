@@ -33,4 +33,10 @@ class GiftCard(private val view: View) {
         if (mine) tick.setImageResource(ChatUtils.checkMessageStatus(message))
         details.setOnClickListener { onDetails(message) }
     }
+
+    /** As the quote of a reply: only to look at. */
+    fun bindSmall(message: Messages, mine: Boolean) {
+        bind(message, mine) {}
+        details.isClickable = false
+    }
 }

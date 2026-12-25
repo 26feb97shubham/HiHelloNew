@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ajay 2026-12-14: light shade at the bottom of the screen on every tab page except Clips.
-     Full width, from the TOP of the black tab capsule (the free space on its left and right)
-     down to the bottom of the screen (the phone's own buttons). Fully clear at the top, fading
-     to 30% black at the bottom, so the page stays 70% visible there. Drawn under the capsule,
-     which stays solid black. Not a dark base. -->
+<!-- Shade at the bottom of the screen on every tab page except Clips, full width, from the top of
+     the tab capsule to the bottom of the screen, drawn under the capsule. Fully clear at the top,
+     darkest behind the phone's own buttons (Ajay 2026-12-25, measured on his screenshots). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="@android:color/transparent"
+        android:startColor="@color/nav_base_fade_top"
+        android:centerColor="@color/nav_base_fade_middle"
         android:endColor="@color/nav_base_fade_bottom"
         android:type="linear" />
 </shape>

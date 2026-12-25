@@ -28,15 +28,16 @@
             android:visibility="invisible"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Repost header (Ajay mockup 2026-12-09): reposter avatar + name, "Repost . time"
-             under the name, Follow, menu, the reposter's caption. The original post (its own header,
-             caption, media, actions) follows inside a thin line (repostFrame). Gone for normal posts. -->
+        <!-- Repost header, same look as the reposter row on Clips (Ajay 2026-12-25): reposter
+             avatar + name, "Repost, clock, time" under the name, Follow, menu, the reposter's
+             caption, then the repost arrows right above the original author's avatar. No line
+             around the original post. Gone for normal posts. -->
         <LinearLayout
             android:id="@+id/repostHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="@dimen/_8sdp"
+            android:paddingTop="@dimen/_9sdp"
             android:visibility="gone"
             app:layout_constraintTop_toBottomOf="@id/topSeparator"
             tools:visibility="visible">
@@ -99,29 +100,43 @@
                             android:src="@drawable/ic_verified_badge" />
                     </LinearLayout>
 
+                    <!-- "Repost", clock, time: same as the reposter row on Clips (item_reel repostLayout). -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_2sdp"
+                        android:layout_marginTop="@dimen/_3sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_9sdp"
-                            android:layout_height="@dimen/_9sdp"
-                            android:src="@drawable/ic_clip_repost"
-                            app:tint="#9E9E9E" />
-
                         <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/repostLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_3sdp"
                             android:fontFamily="@font/app_font_regular"
                             android:includeFontPadding="false"
-                            android:text="Repost"
-                            android:textColor="#9E9E9E"
-                            android:textSize="13.5sp" />
+                            android:maxLines="1"
+                            android:text="@string/clip_repost_label"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/post_header_sub_text" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/repostTimeIcon"
+                            android:layout_width="9.5dp"
+                            android:layout_height="9.5dp"
+                            android:layout_marginStart="3.5dp"
+                            android:src="@drawable/ic_watch_time"
+                            app:tint="#CCCCCC" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/repostTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2.4dp"
+                            android:fontFamily="@font/app_font_regular"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/post_header_sub_text"
+                            tools:text="6d" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -161,10 +176,16 @@
                 tools:text="Ye line har kisi ko padhni chahiye"
                 tools:visibility="visible" />
 
-            <!-- repostFrame (the line around the original post) starts under this space. -->
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_8sdp" />
+            <!-- 17sdp between the two avatars, arrows centred in it. The original author's row
+                 starts right below, so it has no top margin of its own on a repost. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_29sdp"
+                android:layout_height="@dimen/_17sdp"
+                android:layout_marginStart="@dimen/_9sdp"
+                android:importantForAccessibility="no"
+                android:paddingVertical="@dimen/_1sdp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_repost_checked" />
         </LinearLayout>
 
         <!-- Profile header row -->
@@ -172,8 +193,8 @@
             android:id="@+id/userDetailsLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_8sdp"
             android:paddingBottom="0dp"
+            app:layout_goneMarginTop="@dimen/_8sdp"
             app:layout_constraintTop_toBottomOf="@id/repostHeader">
 
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -900,19 +921,6 @@
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <!-- Repost card: thin line on all four sides of the original post, over its media. -->
-        <View
-            android:id="@+id/repostFrame"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="@drawable/bg_repost_frame"
-            android:importantForAccessibility="no"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/repostHeader" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

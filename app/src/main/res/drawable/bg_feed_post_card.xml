@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home feed post card (FB-style): dark rounded card, full screen width, 14dp corners. -->
+<!-- Home feed post card (FB-style): rounded card, full screen width, 14dp corners.
+     Very dark grey, measured on Ajay's screenshot 2026-12-25 (was #1C1C1C). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/black_1c1c1c" />
+    <solid android:color="@color/feed_post_card" />
     <corners android:radius="@dimen/_11sdp" />
 </shape>

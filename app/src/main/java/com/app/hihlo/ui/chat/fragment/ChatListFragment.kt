@@ -921,7 +921,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             val loc = IntArray(2)
             binding.root.getLocationOnScreen(loc)
             val rootBottom = loc[1] + binding.root.height
-            val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._45sdp)
+            val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._49sdp)
             val lp = fab.layoutParams as ViewGroup.MarginLayoutParams
             lp.bottomMargin = (rootBottom - tabsTop + gap).coerceAtLeast(gap)
             fab.layoutParams = lp

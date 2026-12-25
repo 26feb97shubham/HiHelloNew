@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Selected bottom-nav tab pill, 40x25sdp, fully round ends. Ajay 2026-12-15: lighter SLATE pill
-     on the navy capsule (sampled from his screenshot). Same pill on Clips (navy bottom there too). -->
+<!-- Selected bottom-nav tab pill, 34sdp high, fully round ends. Same on every tab, Clips included. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/nav_navy_pill" />
-    <corners android:radius="@dimen/_13sdp" />
+    <solid android:color="@color/nav_bar_pill" />
+    <corners android:radius="@dimen/_17sdp" />
 </shape>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification row card: plain grey, same as the Home feed post card (Ajay 2026-12-19, was a navy gradient). -->
+<!-- Notification row card: plain grey #1C1C1C (Ajay 2026-12-19, was a navy gradient). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/black_1c1c1c" />
     <corners android:radius="7dp" />

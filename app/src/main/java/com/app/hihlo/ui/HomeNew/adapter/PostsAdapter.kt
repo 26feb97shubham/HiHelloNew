@@ -1529,21 +1529,22 @@ class PostsAdapter(
 
         /**
          * Repost card (Ajay mockup): reposter header + caption on top,
-         * then the original post as usual inside a thin line. Also the Repost count / pink state in the
+         * then the original post as usual. Also the Repost count / pink state in the
          * action row. Shows when the feed item carries who reposted it (`repostDetail` on
          * Home since 2026-12-19, or `reposted_by`).
          */
         private fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
             binding.repostHeader.isVisible = by != null
-            binding.repostFrame.isVisible = by != null
             bindReposterFollow(post)
             if (by != null) {
                 binding.repostUserName.text = by.name?.takeIf { it.isNotBlank() } ?: by.username.orEmpty()
                 binding.repostVerifiedTick.isVisible = by.is_creator == 1
                 // Home repostDetail carries the repost time inside it (2026-12-19).
                 val time = TimeUtils.getRelativeTime(post.repostedAt ?: by.created_at)
-                binding.repostLabel.text = if (time.isNotEmpty()) "Repost \u00B7 $time" else "Repost"
+                binding.repostTimeIcon.isVisible = time.isNotEmpty()
+                binding.repostTime.isVisible = time.isNotEmpty()
+                binding.repostTime.text = time
                 val cap = post.repostCaption?.trim().orEmpty()
                 binding.repostCaption.isVisible = cap.isNotEmpty()
                 binding.repostCaption.text = cap
@@ -1669,8 +1670,9 @@ class PostsAdapter(
             (binding.userImageCardView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 if (lp.marginStart != px(5f)) { lp.marginStart = px(5f); binding.userImageCardView.layoutParams = lp }
             }
-            (binding.userDetailsLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                if (lp.topMargin != px(5f)) { lp.topMargin = px(5f); binding.userDetailsLayout.layoutParams = lp }
+            // The gone margin is the one in use while the repost header above is hidden.
+            (binding.userDetailsLayout.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
+                if (lp.goneTopMargin != px(5f)) { lp.goneTopMargin = px(5f); binding.userDetailsLayout.layoutParams = lp }
             }
             (binding.nameLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 if (lp.marginStart != px(5f)) { lp.marginStart = px(5f); binding.nameLayout.layoutParams = lp }

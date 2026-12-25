@@ -35,17 +35,21 @@
     <color name="nav_bar_top">#FF000000</color>
     <color name="nav_bar_bottom">#B3000000</color>
     <color name="nav_selected_pill">#FF262626</color>
-    <!-- Ajay 2026-12-14: bottom-of-screen fade (bg_nav_base_fade) ends at 30% black at the
-         phone's own buttons (70% transparent there); 100% transparent at the capsule top. -->
-    <color name="nav_base_fade_bottom">#4D000000</color>
-    <!-- Ajay 2026-12-15: Home top buttons (Settings, Hihlo pill, bell) and the bottom tab capsule
-         use a dark NAVY gradient instead of pure black (black did not show on dark content).
-         Colours sampled from his screenshot: capsule ~#1C2437, selected pill ~#495062.
-         Top buttons use the same gradient at 80% (CC) so 20% of the feed shows through. -->
-    <color name="nav_navy_top">#FF262F47</color>
-    <color name="nav_navy_bottom">#FF1A2033</color>
-    <color name="nav_navy_rim">#26FFFFFF</color>
-    <color name="nav_navy_pill">#FF495062</color>
+    <!-- Bottom tab bar (Ajay 2026-12-25, sampled from his screenshots; replaces the navy one):
+         flat dark grey capsule, slightly lighter selected pill. Clips: one flat colour from the
+         video progress line to the screen bottom. -->
+    <color name="nav_bar_grey">#FF1B1C20</color>
+    <color name="nav_bar_pill">#FF25282D</color>
+    <color name="nav_clips_bottom">#FF0C0F14</color>
+    <!-- Shade under the capsule (bg_nav_base_fade): clear at the capsule top, stays light behind
+         it and gets darker behind the phone's own buttons, like Instagram. -->
+    <color name="nav_base_fade_top">#00101319</color>
+    <color name="nav_base_fade_middle">#26101319</color>
+    <color name="nav_base_fade_bottom">#B5101319</color>
+    <!-- Home feed post card (Ajay 2026-12-25). -->
+    <color name="feed_post_card">#FF0B0B0B</color>
+    <!-- Ajay 2026-12-15: Home top buttons (Settings, Hihlo pill, bell): dark NAVY gradient at
+         80% (CC) so 20% of the feed shows through. -->
     <color name="header_navy_top">#CC262F47</color>
     <color name="header_navy_bottom">#CC1A2033</color>
     <color name="header_navy_rim">#1FFFFFFF</color>

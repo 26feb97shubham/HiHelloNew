@@ -27,7 +27,7 @@ import java.util.Calendar
 
 /**
  * One Notifications tab (Ajay screenshots 2026-12-16): Today / Yesterday / Earlier sections,
- * dark navy row cards, DP with the type badge cut into its corner (two stacked DPs for
+ * rows straight on the black page (no card), DP with the type badge cut into its corner (two stacked DPs for
  * "X and N others"), Following pill / post picture / gift tile on the right, yellow coins line
  * on gift rows. Long-press starts select mode ([SelectHost]); then a tap selects.
  */
@@ -159,7 +159,7 @@ class AdapterNotification(
         val selected = mode && host.isSelected(item)
         b.ivSelect.isVisible = mode
         b.ivSelect.setImageResource(if (selected) R.drawable.ic_nf_check_on else R.drawable.ic_nf_check_off)
-        b.notificationItemLayout.setBackgroundResource(if (selected) R.drawable.bg_nf_card_selected else R.drawable.bg_nf_card)
+        b.notificationItemLayout.setBackgroundResource(if (selected) R.drawable.bg_nf_card_selected else 0)
     }
 
     private fun bindItem(h: ItemViewHolder, item: Payload) {

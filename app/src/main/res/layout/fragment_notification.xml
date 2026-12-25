@@ -20,7 +20,7 @@
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:layout_marginTop="@dimen/_46sdp"
+            android:layout_marginTop="@dimen/_35sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <!-- Normal header: back arrow, title, notification settings (bell + gear). -->
@@ -48,7 +48,7 @@
                     android:includeFontPadding="false"
                     android:text="Notifications"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/settingsButton"
                     app:layout_constraintStart_toEndOf="@id/backButton"
@@ -92,7 +92,7 @@
                     android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/deleteSelectedButton"
                     app:layout_constraintStart_toEndOf="@id/closeSelectButton"

@@ -118,7 +118,10 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
 
     override fun initView(savedInstanceState: Bundle?) {
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
-        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._46sdp)))
+        // Header close under it, like Home: at least 4sdp of space (the 44dp header has its own too).
+        val headerTop = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp)
+        val headerGap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+        binding.root.keepBelowStatusBar(binding.root.statusReserve(headerTop, headerGap))
         pageAdapters = List(AdapterNotification.TAB_COUNT) {
             AdapterNotification(
                 onRowClick = ::onRowClicked,

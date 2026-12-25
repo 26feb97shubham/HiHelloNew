@@ -10,21 +10,16 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.app.hihlo.databinding.AdapterShowMediaViewPagerBinding
 import com.app.hihlo.model.get_profile.Data
 import com.app.hihlo.model.get_profile.Posts
 import com.app.hihlo.ui.signUpToHome.LoginResponse
-import com.app.hihlo.model.reel.response.Creator
-import com.app.hihlo.model.reel.response.Pagination
-import com.app.hihlo.model.reel.response.Payload
-import com.app.hihlo.model.reel.response.Reel
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.preferences.UserPreference
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
-import com.app.hihlo.ui.profile.fragment.ProfileFragmentDirections
 import com.app.hihlo.ui.profile.view_model.ProfilePostViewModel
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UserDataManager
@@ -111,50 +106,13 @@ class ProfileReelsFragment : Fragment(), PaginatingFragment {
     private fun getSelectedPost(reelPosition: Int) {
         RTVariable.IS_PROFILE_POST_LIST = true
         UserPreference.navigatedToMyProfile = true
-        findNavController().navigate(
-            ProfileFragmentDirections.actionProfileFragmentToProfileReelsViewerFragment(
-                Payload(pagination = Pagination(), reels = reels.data.toReelList().toMutableList()),
-                "profile",
-                reelPosition.toString()
-            )
-        )
-
+        // Post / Clips / Repost tabs on top (Ajay 2026-12-26).
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)
+            ?.openFeed(ProfileFeedViewModel.TAB_CLIPS, reels.data.getOrNull(reelPosition)?.id)
     }
 
-    fun List<Data>.toReelList(): List<Reel> {
-        return this.map { data ->
-            Reel(
-                assetType = data.asset_type ?: "",
-                assetUrl = data.asset_url ?: "",
-                caption = data.caption ?: "",
-                commentsCount = data.commentsCount ?: 0,
-                isCommentOff = data.isCommentOff,
-                isLiked = data.isLiked ?: data.isPostLiked ?: 0,
-                isFollowing = 0,
-                createdAt = data.created_at ?: "",
-                creator = Creator(
-                    name = data.creator_name ?: "",
-                    profileImage = data.creator_profile_image ?: "",
-                    username = data.creator_username ?: "",
-                    city = data.userCity ?: "",
-                    country = data.userCountry ?: "",
-                    user_live_status = data.status ?: "",
-                    isStoryUploaded = data.is_story_uploaded ?: 0
-                ),
-                creatorId = data.creator_id ?: data.user_id ?: userId.toIntOrNull() ?: 0,
-                id = data.id ?: 0,
-                likesCount = data.likesCount ?: 0,
-                status = data.status ?: "",
-                updatedAt = data.updated_at ?: "",
-                // Server state from GET profile (2026-12-19): saved / reposted by me + count.
-                isSaved = data.isSaved,
-                isReposted = data.isReposted,
-                repostsCount = data.repostsCount,
-                lastPlaybackPosition = 0L,
-                thumbnail = data.thumbnail ?: com.app.hihlo.utils.CoverPhotoCache.getCover(requireContext(), data.asset_url)
-            )
-        }
-    }
+    /** Clips loaded so far (the opened page starts with them). */
+    fun loadedClips(): List<Data>? = if (::reels.isInitialized) reels.data.toList() else null
 
     private fun setObserver() {
         viewModel.getProfileLiveData().observe(viewLifecycleOwner) {

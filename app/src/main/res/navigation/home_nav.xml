@@ -509,6 +509,17 @@
             app:destination="@id/profileFragment" />
 
     </fragment>
+    <!-- Opened Post / Clip / Repost of a profile with the three tabs on top (Ajay 2026-12-26).
+         Arguments: ProfileFeedFragment.args. The action is used by the comment sheet. -->
+    <fragment
+        android:id="@+id/profileFeedFragment"
+        android:name="com.app.hihlo.ui.profile.feed.ProfileFeedFragment"
+        android:label="ProfileFeedFragment"
+        tools:layout="@layout/fragment_profile_feed">
+        <action
+            android:id="@+id/action_userPostListFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
+    </fragment>
     <fragment
         android:id="@+id/safetyCenterFragment"
         android:name="com.app.hihlo.ui.profile.safety.SafetyCenterFragment"

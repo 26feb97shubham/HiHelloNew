@@ -38,6 +38,7 @@ import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import CommentPrefs
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.HomeNew.ThoughtComposer
 import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
@@ -93,7 +94,7 @@ class SavedFragment : Fragment() {
 
     /**
      * Someone else's reposts (Ajay 2026-12-18: tile tap on ANY profile's Reposts tab opens this
-     * view). List = [otherItems] from the server (user-reposts/{userId}); read-only: no undo icon
+     * view). List = [profileFeed] (profile-detail/{userId}); read-only: no undo icon
      * in the header and nothing is written to this phone's Saved / Reposts lists.
      */
     private val otherReposts by lazy { arguments?.getString("mode") == MODE_OTHER_REPOSTS }
@@ -104,6 +105,9 @@ class SavedFragment : Fragment() {
      * moves everything and the profile pager takes this page's full height ([contentHeight]).
      */
     private val embedded by lazy { arguments?.getBoolean(ARG_EMBEDDED) == true }
+    /** Set when this is the Repost tab of an opened profile (ProfileFeedFragment, Ajay 2026-12-26):
+     *  no header and no chips, one list with every repost. */
+    private val profileFeed by lazy { ProfileFeedViewModel.of(this) }
     private var startId: Int? = null
     private var startClip = false
 
@@ -118,8 +122,6 @@ class SavedFragment : Fragment() {
         private const val TAG = "SavedPage"
         const val MODE_REPOSTS = "reposts"
         const val MODE_OTHER_REPOSTS = "otherReposts"
-        /** Another user's reposts, as the profile tab loaded them (see [otherReposts]). */
-        var otherItems: List<Data> = emptyList()
 
         fun otherArgs(startId: Int?, startClip: Boolean) = Bundle().apply {
             putString("mode", MODE_OTHER_REPOSTS)
@@ -190,6 +192,10 @@ class SavedFragment : Fragment() {
                 lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
                 binding.chipsScroll.layoutParams = lp
             }
+        } else if (profileFeed != null) {
+            binding.topBar.visibility = View.GONE
+            (binding.pagerHost.layoutParams as ViewGroup.MarginLayoutParams).topMargin = 0
+            binding.root.padForSystemBars(top = false)
         } else {
             binding.root.padForSystemBars()
         }
@@ -205,7 +211,7 @@ class SavedFragment : Fragment() {
 
         loadSaved()
         setUpChips()
-        binding.pager.offscreenPageLimit = Tab.values().size
+        if (profileFeed == null) binding.pager.offscreenPageLimit = Tab.values().size
         binding.pager.adapter = PagesAdapter()
         binding.pager.setCurrentItem(currentTab, false)
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
@@ -233,12 +239,17 @@ class SavedFragment : Fragment() {
         // Saved: fetch-saved-content. My reposts: my-reposts (Ajay 2026-12-20). The copy on
         // this phone shows first, each chip's server list replaces it when it differs.
         if (serverList) startServerLoad()
+        if (otherReposts) profileFeed?.let { source ->
+            source.changed(ProfileFeedViewModel.TAB_REPOSTS).observe(viewLifecycleOwner) { showMoreReposts(source) }
+        }
 
         // A comment deleted inside the sheet: the count here goes down too.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     delay(1000)
+                    // Another tab is on screen: this news is for that one.
+                    if (profileFeed != null && !isResumed) continue
                     if (RTVariable.COMMENT_DELETED) {
                         val p = commentPost?.takeIf { it.id?.toString() == RTVariable.POST_ID }
                         if (p != null) {
@@ -255,6 +266,7 @@ class SavedFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        if (profileFeed != null) RTVariable.bottom_page = 3
         // Profile tab: something may have been saved / reposted elsewhere since last time.
         if (embedded && ::binding.isInitialized && storeChanged()) {
             loadSaved()
@@ -269,7 +281,7 @@ class SavedFragment : Fragment() {
     private fun storeIds(items: List<Data>) = items.map { "${it.id}:${it.savedKind}" }
 
     private fun storeChanged(): Boolean {
-        val now = if (otherReposts) otherItems
+        val now = if (otherReposts) profileFeed?.reposts.orEmpty()
             else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         return storeIds(now) != storeIds(saved)
     }
@@ -353,11 +365,27 @@ class SavedFragment : Fragment() {
     // ── Data ─────────────────────────────────────────────────────────────────────────────
 
     private fun loadSaved() {
-        saved = if (otherReposts) otherItems.map { it.copy() }
+        saved = if (otherReposts) profileFeed?.reposts?.toList().orEmpty()
             else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         postCache.clear()
         posts = saved.map(::feedPost)
     }
+
+    /** Repost tab of someone else's profile: the next page goes under the cards already shown. */
+    private fun showMoreReposts(source: ProfileFeedViewModel) {
+        val more = source.reposts.drop(saved.size)
+        if (more.isNotEmpty()) {
+            saved = source.reposts.toList()
+            posts = saved.map(::feedPost)
+            pageAdapters[currentTab]?.addPosts(more.map(::feedPost), emptyList(), emptyList())
+            pageLists[currentTab]?.postDelayed({ if (view != null) updateActiveVideo() }, 150)
+        }
+        pageEmpty[currentTab]?.root?.isVisible = showEmpty(posts)
+    }
+
+    /** Someone else's reposts still being read are not "no reposts" yet. */
+    private fun showEmpty(list: List<Post>): Boolean = list.isEmpty() &&
+        (!otherReposts || profileFeed?.ended(ProfileFeedViewModel.TAB_REPOSTS) != false)
 
     /**
      * One card object per item for every tab (All + its own tab), so a like / comment on one
@@ -476,6 +504,14 @@ class SavedFragment : Fragment() {
      * screen. A chip not read yet is read now.
      */
     private fun maybeLoadMore() {
+        val source = profileFeed
+        if (source != null && otherReposts) {
+            val lm = pageLists[currentTab]?.layoutManager as? LinearLayoutManager ?: return
+            if (lm.findLastVisibleItemPosition() >= posts.size - 4) {
+                source.loadMore(requireContext(), ProfileFeedViewModel.TAB_REPOSTS)
+            }
+            return
+        }
         if (!serverList) return
         val tab = Tab.values()[currentTab]
         val f = feeds[tab.ordinal]
@@ -584,7 +620,7 @@ class SavedFragment : Fragment() {
     private var scrollAccum = 0
 
     private fun onListScrolled(list: RecyclerView, dy: Int) {
-        if (embedded || dy == 0) return
+        if (embedded || profileFeed != null || dy == 0) return
         if (!list.canScrollVertically(-1)) {
             scrollAccum = 0
             setCollapsed(false)
@@ -664,7 +700,7 @@ class SavedFragment : Fragment() {
         inner class PageHolder(val root: FrameLayout, val list: RecyclerView, val empty: LayoutEmptyStateBinding) :
             RecyclerView.ViewHolder(root)
 
-        override fun getItemCount() = Tab.values().size
+        override fun getItemCount() = if (profileFeed != null) 1 else Tab.values().size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
             val ctx = parent.context
@@ -763,12 +799,13 @@ class SavedFragment : Fragment() {
                     Tab.CLIPS -> R.string.empty_reposts_clips_title to R.string.empty_reposts_clips_subtitle
                     Tab.THOUGHTS -> R.string.empty_reposts_thoughts_title to R.string.empty_reposts_thoughts_subtitle
                 }
-                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title, sub)
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title,
+                    if (otherReposts) null else sub)
             } else {
                 EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
             }
             val list = postsFor(tab)
-            holder.empty.root.isVisible = list.isEmpty()
+            holder.empty.root.isVisible = showEmpty(list)
             adapter.setPosts(list, emptyList(), emptyList())
             if (embedded) {
                 adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
@@ -814,7 +851,7 @@ class SavedFragment : Fragment() {
         Tab.values().forEachIndexed { i, tab ->
             val list = postsFor(tab)
             pageAdapters[i]?.setPosts(list, emptyList(), emptyList())
-            pageEmpty[i]?.root?.isVisible = list.isEmpty()
+            pageEmpty[i]?.root?.isVisible = showEmpty(list)
         }
         updateCount()
         fitInProfile()
@@ -1314,7 +1351,7 @@ class SavedFragment : Fragment() {
             sheet.dismiss()
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
-            if (otherReposts) otherItems = otherItems.filter { it.user_id?.toString() != userId && it.creator_id?.toString() != userId }
+            if (otherReposts) profileFeed?.reposts?.removeAll { it.user_id?.toString() == userId || it.creator_id?.toString() == userId }
             else if (repostsPage) {
                 val theirs = saved.filter { (it.user_id ?: it.creator_id)?.toString() == userId } +
                     feeds.flatMap { f -> f.items.filter { (it.user_id ?: it.creator_id)?.toString() == userId } }

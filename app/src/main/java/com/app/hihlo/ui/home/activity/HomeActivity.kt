@@ -1022,7 +1022,7 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
     private val profileOriginIds = setOf(
         R.id.homeNewFragment, R.id.reelsFragment, R.id.userPostListFragment,
         R.id.searchNewFragment, R.id.chatListFragment, R.id.notificationFragment,
-        R.id.followersFragment
+        R.id.followersFragment, R.id.profileFeedFragment
     )
 
     private fun fragmentChangeCallback() {

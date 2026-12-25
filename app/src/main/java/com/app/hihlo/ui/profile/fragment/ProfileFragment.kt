@@ -67,6 +67,10 @@ import com.app.hihlo.ui.home.bottom_sheet.ViewPostBottomSheetFragment
 import com.app.hihlo.ui.home.view_model.HomeViewModel
 import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMediaViewPager
+import com.app.hihlo.ui.profile.feed.ProfileFeedFragment
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
+import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfileReelsFragment
+import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfileRepostsFragment
 import com.app.hihlo.ui.profile.adapter.ShowProfileDetailsAdapter
 import com.app.hihlo.ui.profile.fragment.profile_view_pager.ProfilePostsFragment
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
@@ -279,6 +283,28 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         "f$currentItem" // Default tag format
 
         return childFragmentManager.findFragmentByTag("f$currentItem")
+    }
+
+    /**
+     * A tile of the Posts / Clips / Reposts grid was tapped: opens it with the tabs Post / Clips /
+     * Repost on top (Ajay 2026-12-26). The page starts with what the grids have loaded.
+     */
+    fun openFeed(tab: Int, startId: Int?, startClip: Boolean = false) {
+        if (!::profileMediaViewPager.isInitialized || startId == null) return
+        val nav = findNavController()
+        if (nav.currentDestination?.id != R.id.profileFragment) return // double tap
+        val pages = childFragmentManager
+        ProfileFeedViewModel.pendingSeed = ProfileFeedViewModel.Seed(
+            posts = (pages.findFragmentByTag("f0") as? ProfilePostsFragment)?.loadedPosts()
+                ?: profileMediaViewPager.posts.data.toList(),
+            clips = (pages.findFragmentByTag("f1") as? ProfileReelsFragment)?.loadedClips()
+                ?: profileMediaViewPager.reels.data.toList(),
+            reposts = (pages.findFragmentByTag("f2") as? ProfileRepostsFragment)?.loadedReposts()
+        )
+        nav.navigate(
+            R.id.profileFeedFragment,
+            ProfileFeedFragment.args(profileMediaViewPager.userId, profileMediaViewPager.isMyProfile, tab, startId, startClip)
+        )
     }
 
     private fun getSelectedPost(

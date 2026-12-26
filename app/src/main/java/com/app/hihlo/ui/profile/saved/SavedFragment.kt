@@ -718,7 +718,9 @@ class SavedFragment : Fragment() {
     private fun setUpFeedChips() {
         binding.feedChips.visibility = View.VISIBLE
         binding.feedChips.setItems(Tab.values().map {
-            com.app.hihlo.ui.profile.feed.PillBar.Item(it.icon, it.label, 9.4f, if (it == Tab.THOUGHTS) 1.17f else 1f)
+            com.app.hihlo.ui.profile.feed.PillBar.Item(
+                it.icon, it.label, 7.4f, iconWidth = if (it == Tab.THOUGHTS) 1.17f else 1f, iconGap = 2.8f
+            )
         }, small = true)
         binding.feedChips.onPillClick = { binding.pager.setCurrentItem(it, true) }
         binding.feedChips.setSelected(currentTab.toFloat())

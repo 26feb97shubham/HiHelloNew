@@ -19,11 +19,12 @@ import kotlin.math.roundToInt
 /**
  * One row of rounded pills over the content of an opened profile item (Ajay 2026-12-26
  * screenshots): the tabs Post / Clips / Repost / Saved on top and the chips All / Posts / Clips /
- * Thoughts at the bottom. The pills always fill the row exactly, with the same space inside each
- * one, on every screen width. The selected pill is blue; the blue moves with the swipe
+ * Thoughts at the bottom. The tabs always fill the row exactly, with the same space inside each
+ * one, on every screen width; the chips are smaller and stand together in the middle. The selected pill is blue; the blue moves with the swipe
  * ([setSelected]) and a pill can fold into a circle with only its icon ([setOpen]).
  *
- * Sizes measured on his 738px-wide shots (1sdp = 2.46px): pills 27sdp high, 4sdp apart.
+ * Sizes measured on his 738px-wide shots (1sdp = 2.46px): tabs 27sdp high, 4sdp apart.
+ * Chips (Ajay 2026-12-26, "smaller, with a light gap"): 19sdp high, 6sdp apart.
  */
 class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : ViewGroup(context, attrs) {
 
@@ -38,8 +39,11 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
     private val sdp = resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
     private val pillHeight = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)
-    private val gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
+    private var gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
     private var textSize = 12.1f * sdp
+    private var small = false
+    /** Above and below a chip: it looks smaller, but is as easy to hit as a tab. */
+    private var inset = 0f
     private val pills = ArrayList<Pill>()
 
     /** Every pill as wide as the others (three tabs), else the same space inside each one. */
@@ -47,9 +51,14 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
     var onPillClick: ((Int) -> Unit)? = null
 
-    /** [small] = the chips at the bottom: smaller text in pills of the same height. */
+    /** [small] = the chips at the bottom. */
     fun setItems(items: List<Item>, small: Boolean = false) {
-        if (small) textSize = 11.4f * sdp
+        this.small = small
+        if (small) {
+            textSize = 8.7f * sdp
+            gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+            inset = (pillHeight - 19f * sdp) / 2f
+        }
         removeAllViews()
         pills.clear()
         items.forEachIndexed { i, item ->
@@ -106,6 +115,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             scale -= 0.04f
             pad = padFor()
         }
+        if (small) pad = pad.coerceAtMost(6.5f * sdp)
         pills.forEachIndexed { i, pill ->
             pill.scale = scale
             val full = pill.contentWidth(scale) + 2f * pad
@@ -118,7 +128,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        var x = paddingLeft.toFloat()
+        // The chips stand in the middle; the tabs fill the row.
+        val used = pills.sumOf { it.exactWidth.toDouble() }.toFloat() + gap * (pills.size - 1)
+        var x = paddingLeft + if (small) (width - paddingLeft - paddingRight - used) / 2f else 0f
         for (pill in pills) {
             val left = x.roundToInt()
             pill.layout(left, paddingTop, left + pill.measuredWidth, paddingTop + pillHeight)
@@ -181,13 +193,14 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             (iconHeight * item.iconWidth + iconGap) * scale + labelWidth(scale) + countWidth(scale)
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            dark.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), 0xB82F3038.toInt(), 0x99101117.toInt(), Shader.TileMode.CLAMP)
-            blueFill.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xFF55AEFF.toInt(), 0xFF3F93FF.toInt(), Shader.TileMode.CLAMP)
+            dark.shader = LinearGradient(0f, 0f, 0f, h - 2f * inset, 0xB82F3038.toInt(), 0x99101117.toInt(), Shader.TileMode.CLAMP)
+            blueFill.shader = LinearGradient(0f, 0f, w.toFloat(), h - 2f * inset, 0xFF55AEFF.toInt(), 0xFF3F93FF.toInt(), Shader.TileMode.CLAMP)
         }
 
         override fun onDraw(canvas: Canvas) {
+            canvas.translate(0f, inset)
             val w = width.toFloat()
-            val h = height.toFloat()
+            val h = height - 2f * inset
             val r = h / 2f
             canvas.drawRoundRect(0f, 0f, w, h, r, r, dark)
             val half = edge.strokeWidth / 2f

@@ -351,12 +351,20 @@ interface ApiService {
         @Body request: FollowRequest,
     ): CommonResponse
 
-    // Private account (2026-12-24). NOT live on the backend yet, see utils/PrivateAccount.kt.
-    @POST("account-privacy")
+    // Private account (live 2026-12-26), see utils/PrivateAccount.kt.
+    @POST("update-account-privacy")
     suspend fun updateAccountPrivacy(
         @Header("Authorization") token: String,
         @Body request: com.app.hihlo.model.follow.request.AccountPrivacyRequest,
-    ): CommonResponse
+    ): com.app.hihlo.model.follow.response.AccountPrivacyResponse
+
+    /** People waiting for my answer. Page numbers: see utils/FollowRequests.loadAll. */
+    @GET("get-follow-requests")
+    suspend fun getFollowRequests(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+    ): com.app.hihlo.model.follow.response.FollowRequestsResponse
 
     @POST("follow-request-action")
     suspend fun followRequestAction(

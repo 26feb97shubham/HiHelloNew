@@ -148,6 +148,8 @@ object SocialLinkPrefs {
             "x"         -> "X"
             "facebook"  -> "Facebook"
             "linkedin"  -> "LinkedIn"
+            "whatsapp"  -> "WhatsApp"
+            "telegram"  -> "Telegram"
             "snapchat"  -> "Snapchat"
             "tiktok"    -> "TikTok"
             "pinterest" -> "Pinterest"
@@ -176,6 +178,9 @@ object SocialLinkPrefs {
             "x"         -> PlatformMeta("X",         R.drawable.ic_social_x,         0xFF000000.toInt())
             "facebook"  -> PlatformMeta("Facebook",  R.drawable.ic_social_facebook,  0xFF1877F2.toInt())
             "linkedin"  -> PlatformMeta("LinkedIn",  R.drawable.ic_social_linkedin,  0xFF0A66C2.toInt())
+            "whatsapp"  -> PlatformMeta("WhatsApp",  R.drawable.ic_social_whatsapp,  0xFF00BD3C.toInt())
+            "telegram"  -> PlatformMeta("Telegram",  R.drawable.ic_social_telegram,  0xFF29A9EA.toInt())
+            "other"     -> PlatformMeta("Other",     R.drawable.ic_social_link,      0xFF333333.toInt())
             "snapchat"  -> PlatformMeta("Snapchat",  R.drawable.ic_social_snapchat,  0xFFFFFC00.toInt(), isDarkIcon = true)
             "tiktok"    -> PlatformMeta("TikTok",    R.drawable.ic_social_tiktok,    0xFF010101.toInt())
             "pinterest" -> PlatformMeta("Pinterest", R.drawable.ic_social_pinterest, 0xFFE60023.toInt())

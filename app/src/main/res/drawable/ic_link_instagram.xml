@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Links sheet: Instagram. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M0,32A32,32 0 1 1 64,32A32,32 0 1 1 0,32Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="20"
+                android:centerY="66"
+                android:gradientRadius="64"
+                android:type="radial">
+                <item android:color="#FFF3C96B" android:offset="0" />
+                <item android:color="#FFF9C04F" android:offset="0.12" />
+                <item android:color="#FFF5433F" android:offset="0.5" />
+                <item android:color="#FFE0218A" android:offset="0.78" />
+                <item android:color="#FFB52FB0" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M0,32A32,32 0 1 1 64,32A32,32 0 1 1 0,32Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="8"
+                android:centerY="2"
+                android:gradientRadius="50"
+                android:type="radial">
+                <item android:color="#FF3F5DB8" android:offset="0" />
+                <item android:color="#D94F55A8" android:offset="0.35" />
+                <item android:color="#003F5DB8" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M22.8,14.3H40.599999999999994A9.5,9.5 0 0 1 50.099999999999994,23.8V41.599999999999994A9.5,9.5 0 0 1 40.599999999999994,51.099999999999994H22.8A9.5,9.5 0 0 1 13.3,41.599999999999994V23.8A9.5,9.5 0 0 1 22.8,14.3Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M22.8,32.2A9,9 0 1 1 40.8,32.2A9,9 0 1 1 22.8,32.2Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40.1,21.4A2.5,2.5 0 1 1 45.1,21.4A2.5,2.5 0 1 1 40.1,21.4Z"
+        android:fillColor="#FFFFFF" />
+</vector>

@@ -2625,7 +2625,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.savedTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
         }
-        binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {
             val intent = Intent(requireActivity(), RechargeCoinsActivity::class.java)
@@ -2824,11 +2823,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     private fun openSocialLinksSheet() {
-        if (!isAdded) return
-        val ctx = context ?: return
-        val effectiveId = getEffectiveUserId()
-        // Instagram-style full pages: "Links" list -> "Add link" (Ajay, 2026-12-08).
-        ProfileLinksScreen.open(ctx, effectiveId) { if (_binding != null) refreshSocialLinks() }
+        if (!isAdded || _binding == null) return
+        childFragmentManager.setFragmentResultListener(ProfileLinksSheet.CHANGED, viewLifecycleOwner) { _, _ ->
+            if (_binding != null) refreshSocialLinks()
+        }
+        val navBar = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        ProfileLinksSheet.show(childFragmentManager, getEffectiveUserId(), requireActivity().window.decorView.height, navBar)
     }
 
 //    override fun onDestroyView() {

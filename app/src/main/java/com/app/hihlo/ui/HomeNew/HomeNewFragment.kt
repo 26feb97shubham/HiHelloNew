@@ -633,14 +633,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                 )
                             }
 
-                            PostsAdapter.PostClickAction.REPOSTER_FOLLOW ->
-                                post.repostedBy?.user_id?.let { getSendFollow(it.toString()) }
-
-                            PostsAdapter.PostClickAction.REPOSTER_MENU -> {
-                                activeVideoHolder?.pauseVideo()
-                                openReposterMenu(view, post)
-                            }
-
                             PostsAdapter.PostClickAction.SHARE -> {
                                 activeVideoHolder?.pauseVideo()
 
@@ -723,7 +715,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                             PostsAdapter.PostClickAction.GIFT -> {
                                 // Video keeps playing behind the gift sheet and after it closes
-                                // (Ajay 2026-12-15, like comments). The Thought "Read full" hold
+                                // (Ajay 2026-12-15, like comments). The full Thought view's hold
                                 // (SinglePlayback.hold) still pauses media when gift is opened there.
 
                                 val postId = post.id ?: 0
@@ -1258,15 +1250,14 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
      */
     private fun openOtherPostMenu(
         anchor: View,
-        post: com.app.hihlo.model.home.response.Post,
-        // Follow, Block and Report are about this person: the creator, or the one who reposted.
-        userId: String = post.user_id.toString(),
-        name: String? = post.creatorDetail?.name,
-        username: String? = post.creatorDetail?.username,
-        image: String? = post.creatorDetail?.profile_image,
-        /** Null = not known, no Follow row. */
-        isFollowing: Boolean? = post.is_follow == 1
+        post: com.app.hihlo.model.home.response.Post
     ) {
+        // Follow, Block and Report are about the creator, also on a repost.
+        val userId = post.user_id.toString()
+        val name = post.creatorDetail?.name
+        val username = post.creatorDetail?.username
+        val image = post.creatorDetail?.profile_image
+        val isFollowing = post.is_follow == 1
         val ctx = requireContext()
         val who = (name?.takeIf { it.isNotBlank() } ?: username)
             ?.trim().orEmpty().ifEmpty { "this account" }
@@ -1300,15 +1291,15 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 },
                 // Follow / Unfollow row (Ajay reference 2026-12-14): same API and
                 // Unfollow confirm as the Follow pill on the post header.
-                isFollowing = isFollowing == true,
-                onFollowToggle = if (isFollowing == null) null else ({
+                isFollowing = isFollowing,
+                onFollowToggle = {
                     if (isFollowing) {
                         UnfollowUserDialog.show(ctx, username ?: name, image) { getSendUnFollow(userId) }
                     } else {
                         getSendFollow(userId)
                     }
                     updateActiveVideo()
-                }),
+                },
                 onBlock = {
                     com.app.hihlo.utils.DeleteConfirmDialog.show(
                         ctx,
@@ -1334,48 +1325,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 onClosed = { updateActiveVideo() }
             )
         )
-    }
-
-    /** Three-line menu in the header of the person who reposted. My own repost can be undone here. */
-    private fun openReposterMenu(anchor: View, post: com.app.hihlo.model.home.response.Post) {
-        val by = post.repostedBy ?: return
-        val ctx = requireContext()
-        val myId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId
-        if (by.user_id != myId) {
-            openOtherPostMenu(
-                anchor, post, by.user_id.toString(), by.name, by.username, by.profile_image,
-                postAdapter.isFollowingReposter(post)
-            )
-            return
-        }
-        val isSaved = com.app.hihlo.utils.SavedStore.resolve(ctx, post.id, false, post.isSaved)
-        com.app.hihlo.utils.PostOptionsMenu.showRows(
-            anchor,
-            listOf(
-                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_save, if (isSaved) "Remove from saved" else "Save") {
-                    toggleSavedPost(post)
-                    updateActiveVideo()
-                },
-                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_share, "Share") { sharePost(post.asset_url.toString()) },
-                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_opt_link, "Copy link") {
-                    copyPostLink(post)
-                    updateActiveVideo()
-                },
-                com.app.hihlo.utils.PostOptionsMenu.Row(R.drawable.ic_clip_repost, "Undo repost", danger = true) {
-                    (binding.rvPost.findContainingViewHolder(anchor) as? PostsAdapter.PostViewHolder)?.tapRepost()
-                    updateActiveVideo()
-                }
-            ),
-            onClosed = { updateActiveVideo() }
-        )
-    }
-
-    /** Follow beside reposters needs the list of people I follow (see FollowedPeople). */
-    private fun loadFollowedPeople() {
-        if (!::postAdapter.isInitialized || viewModel.postsCache.none { it.repostedBy != null }) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            if (com.app.hihlo.utils.FollowedPeople.load(requireContext().applicationContext)) postAdapter.refreshReposters()
-        }
     }
 
     /** Copies the post's media link (there is no post web page / deep link yet). */
@@ -1508,7 +1457,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                                     )
                                 }
                             }
-                            loadFollowedPeople()
                             viewModel.isHomeDataLoaded = true
                             isLoadingMore = false
                             if (RTVariable.ISHOMECLICKED) {
@@ -2040,7 +1988,6 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         BackgroundUploadManager.finishedListener = { finished -> onUploadFinished(finished) }
         (requireActivity() as? HomeActivity)?.let { it.animateShowBottomNav(); it.setHomeBottomBarHidden(false) }
         binding.root.post { padFeedForBottomBar() }
-        loadFollowedPeople()
         // Coming back: header and bottom bar both start visible (they move together).
         if (isHeaderHidden) {
             isHeaderHidden = false

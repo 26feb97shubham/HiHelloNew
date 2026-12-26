@@ -29,16 +29,16 @@
             android:visibility="invisible"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Repost header, same look as the reposter row on Clips (Ajay 2026-12-25): reposter
-             avatar + name, "Repost, clock, time" under the name, Follow, menu, the reposter's
-             caption, then the repost arrows right above the original author's avatar. No line
-             around the original post. Gone for normal posts. -->
+        <!-- Repost header (Ajay 2026-12-26): in place of the profile header row below. The menu is
+             the post's own. Gone for normal posts. -->
         <LinearLayout
             android:id="@+id/repostHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingTop="@dimen/_9sdp"
+            android:paddingTop="@dimen/_7sdp"
             android:visibility="gone"
             app:layout_constraintTop_toBottomOf="@id/topSeparator"
             tools:visibility="visible">
@@ -48,109 +48,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_9sdp"
                 android:layout_marginEnd="@dimen/_9sdp"
-                android:gravity="center_vertical"
+                android:clipChildren="false"
                 android:orientation="horizontal">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/repostUserImageCard"
-                    android:layout_width="@dimen/_29sdp"
-                    android:layout_height="@dimen/_29sdp"
-                    app:cardBackgroundColor="@color/black"
-                    app:cardCornerRadius="@dimen/_15sdp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/repostUserImage"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/profile_placeholder" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <LinearLayout
+                <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_6sdp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:clipChildren="false">
 
-                    <LinearLayout
+                    <include
+                        android:id="@+id/repostWho"
+                        layout="@layout/view_repost_header"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/repostUserName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="@font/app_font_bold"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textColor="@color/white"
-                            android:textSize="15.5sp"
-                            tools:text="Funny Bunny" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/repostVerifiedTick"
-                            android:layout_width="@dimen/_11sdp"
-                            android:layout_height="@dimen/_11sdp"
-                            android:layout_marginStart="@dimen/_3sdp"
-                            android:src="@drawable/ic_verified_badge" />
-                    </LinearLayout>
-
-                    <!-- "Repost", clock, time: same as the reposter row on Clips (item_reel repostLayout). -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_3sdp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_regular"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="@string/clip_repost_label"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/post_header_sub_text" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/repostTimeIcon"
-                            android:layout_width="9.5dp"
-                            android:layout_height="9.5dp"
-                            android:layout_marginStart="3.5dp"
-                            android:src="@drawable/ic_watch_time"
-                            app:tint="#CCCCCC" />
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/repostTime"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="2.4dp"
-                            android:fontFamily="@font/app_font_regular"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/post_header_sub_text"
-                            tools:text="6d" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Follow and menu of the reposter, same place and size as the original post's. -->
-                <FrameLayout
-                    android:id="@+id/repostFollowLayout"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_6sdp"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <androidx.appcompat.widget.AppCompatTextView style="@style/FollowPillText" />
+                        android:layout_height="wrap_content" />
                 </FrameLayout>
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -158,6 +69,7 @@
                     android:layout_width="@dimen/_18sdp"
                     android:layout_height="@dimen/_18sdp"
                     android:layout_marginStart="@dimen/_8sdp"
+                    android:layout_marginTop="@dimen/_7sdp"
                     android:contentDescription="More options"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_feed_hamburger" />
@@ -176,17 +88,6 @@
                 android:visibility="gone"
                 tools:text="Ye line har kisi ko padhni chahiye"
                 tools:visibility="visible" />
-
-            <!-- 17sdp between the two avatars, arrows centred in it. The original author's row
-                 starts right below, so it has no top margin of its own on a repost. -->
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="@dimen/_29sdp"
-                android:layout_height="@dimen/_17sdp"
-                android:layout_marginStart="@dimen/_9sdp"
-                android:importantForAccessibility="no"
-                android:paddingVertical="@dimen/_1sdp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_repost_checked" />
         </LinearLayout>
 
         <!-- Profile header row -->
@@ -394,7 +295,7 @@
             android:layout_marginTop="@dimen/_6sdp"
             android:layout_marginHorizontal="@dimen/dp_12"
             android:visibility="gone"
-            app:layout_goneMarginTop="@dimen/_2sdp"
+            app:layout_goneMarginTop="@dimen/_6sdp"
             app:layout_constraintTop_toBottomOf="@+id/userDetailsLayout">
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -526,27 +427,13 @@
                 android:textSize="11.5sp" />
         </LinearLayout>
 
-        <!-- "Read full" pill at the end of a long Thought's last line (Ajay 2026-12-14). Top margin is
-             set in PostsAdapter.bindThought so it sits centred on the last line. Opens ThoughtFullView. -->
+        <!-- "Read more" right behind the dots of a long Thought (Ajay 2026-12-26). Placed by
+             ThoughtReadMore; opens ThoughtFullView. -->
         <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/thoughtReadFull"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/_15sdp"
-            android:layout_marginEnd="@dimen/_6sdp"
-            android:background="@drawable/bg_thought_read_full"
-            android:drawableEnd="@drawable/ic_thought_expand"
-            android:drawablePadding="4dp"
-            android:fontFamily="@font/app_font_semibold"
-            android:gravity="center_vertical"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:paddingStart="8dp"
-            android:paddingEnd="7dp"
-            android:text="Read full.."
-            android:textColor="@color/white"
-            android:textSize="12sp"
+            android:id="@+id/thoughtReadMore"
+            style="@style/ThoughtReadMoreText"
             android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/thoughtText"
             app:layout_constraintTop_toTopOf="@id/thoughtText" />
 
         <!-- Double-tap like heart over a Thought (Ajay 2026-12-14): same burst as photo/video posts.

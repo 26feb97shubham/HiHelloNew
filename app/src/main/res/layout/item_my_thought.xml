@@ -69,8 +69,8 @@
         </LinearLayout>
 
         <!-- The thought, same rule and size as a Home Thought (Ajay 2026-12-17): as tall as its
-             text up to a 16:9 box of its width; longer = "..." + "Read full.." pill on the
-             last line, which opens the same full Thought view as Home. -->
+             text up to a 16:9 box of its width; longer = "..." + "Read more" on the last
+             line, which opens the same full Thought view as Home. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -90,22 +90,9 @@
                 android:textSize="14.5sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvReadFull"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/_15sdp"
-                android:layout_gravity="top|end"
-                android:background="@drawable/bg_thought_read_full"
-                android:drawableEnd="@drawable/ic_thought_expand"
-                android:drawablePadding="4dp"
-                android:fontFamily="@font/app_font_semibold"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:paddingStart="8dp"
-                android:paddingEnd="7dp"
-                android:text="Read full.."
-                android:textColor="@color/white"
-                android:textSize="12sp"
+                android:id="@+id/tvReadMore"
+                style="@style/ThoughtReadMoreText"
+                android:layout_gravity="top|start"
                 android:visibility="gone" />
         </FrameLayout>
         <View

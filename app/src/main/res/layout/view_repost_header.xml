@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Header of a reposted post or clip (Ajay screenshots 2026-12-26), the same on Home and on Clips:
+    two photos, the person who reposted in front (bottom left) and the original author behind it;
+    line 1 = who reposted + "Repost", line 2 = the original author, tick and the date of the
+    original post. No city / country. Measured on his 738px shots (1sdp = 2.46px).
+    Filled by ui/repost/RepostHeader.kt.
+-->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:orientation="horizontal">
+
+        <!-- The photos take 34sdp; the online dot in front hangs a little below them, so no
+             parent of this header may clip it (clipChildren). -->
+        <FrameLayout
+            android:layout_width="@dimen/_40sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:clipChildren="false">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/authorImage"
+                android:layout_width="@dimen/_24sdp"
+                android:layout_height="@dimen/_24sdp"
+                android:layout_marginStart="@dimen/_12sdp"
+                android:contentDescription="Original profile photo"
+                android:scaleType="centerCrop"
+                android:src="@drawable/profile_placeholder"
+                app:shapeAppearanceOverlay="@style/RepostPhoto" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/authorStatus"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_marginStart="@dimen/_28sdp"
+                android:layout_marginTop="@dimen/_16sdp"
+                tools:src="@drawable/online_status_green" />
+
+            <!-- 1sdp dark edge, so the front photo stands clear of the one behind it. -->
+            <View
+                android:layout_width="@dimen/_26sdp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_minus1sdp"
+                android:layout_marginTop="@dimen/_9sdp"
+                android:background="@drawable/bg_repost_photo_edge" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/reposterImage"
+                android:layout_width="@dimen/_24sdp"
+                android:layout_height="@dimen/_24sdp"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:contentDescription="Profile photo of who reposted"
+                android:scaleType="centerCrop"
+                android:src="@drawable/profile_placeholder"
+                app:shapeAppearanceOverlay="@style/RepostPhoto" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/reposterStatus"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_marginStart="@dimen/_16sdp"
+                android:layout_marginTop="@dimen/_26sdp"
+                tools:src="@drawable/online_status_green" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_34sdp"
+            android:layout_marginStart="@dimen/_2sdp"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/reposterRow"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_15sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/reposterName"
+                    style="@style/RepostHeaderText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="@dimen/post_header_name_text"
+                    tools:text="Shachish Singh" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="@dimen/_12sdp"
+                    android:layout_height="@dimen/_12sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_repost_checked" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/RepostHeaderText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_1sdp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:text="@string/clip_repost_label"
+                    android:textSize="@dimen/post_header_sub_text" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/authorRow"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_15sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/authorName"
+                    style="@style/RepostHeaderText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/app_font_bold"
+                    android:textSize="@dimen/post_header_name_text"
+                    tools:text="Movie Time" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/authorTick"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:src="@drawable/ic_verified_badge" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/timeIcon"
+                    android:layout_width="9.5dp"
+                    android:layout_height="9.5dp"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_watch_time"
+                    app:tint="#CCCCCC" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/time"
+                    style="@style/RepostHeaderText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2.4dp"
+                    android:fontFamily="@font/app_font_regular"
+                    android:textSize="@dimen/post_header_sub_text"
+                    tools:text="1w" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</layout>

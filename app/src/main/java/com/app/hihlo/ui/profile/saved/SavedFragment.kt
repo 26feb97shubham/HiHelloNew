@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
  * Header (ringed back, "Saved", count at the right that follows the chip), chips All / Posts /
  * Clips / Thoughts (tap or swipe the pages), and on each page the saved items as full feed
  * cards: the Home card (PostsAdapter) in its Saved look ([PostsAdapter.savedMode]), so video
- * play / mute / progress line, carousels, Read full, like, comment, repost and gift all work
+ * play / mute / progress line, carousels, Read more, like, comment, repost and gift all work
  * exactly as on Home. The profile Saved tab is a different screen and is unchanged.
  *
  * Data (Ajay 2026-12-19): the Saved list comes from the server, fetch-saved-content page by

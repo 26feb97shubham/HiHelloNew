@@ -216,7 +216,6 @@ class PostsAdapter(
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
-        private const val REPOSTER_UPDATE = "REPOSTER_UPDATE"
     }
 
     init {
@@ -288,7 +287,7 @@ class PostsAdapter(
         POST_PROFILE, POST_FOLLOW, POST_UNFOLLOW, GIFT,
         POST_PROFILE_NAME, TOWARDS_STORY, VIDEO_CLICK,
         /** The same for the person who reposted ([Post.repostedBy]). */
-        REPOSTER_PROFILE, REPOSTER_FOLLOW, REPOSTER_MENU,
+        REPOSTER_PROFILE,
         /** Saved page: the filled bookmark was tapped (remove from saved). */
         UNSAVE,
         /** Repost / undo confirmed (or rolled back): post.isReposted holds the new state. */
@@ -544,8 +543,6 @@ class PostsAdapter(
         if (holder is PostViewHolder && position < postsList.size) {
             if (payloads.isNotEmpty() && payloads.contains("STORY_UPDATE")) {
                 holder.updateStoryUI(postsList[position])
-            } else if (payloads.isNotEmpty() && payloads.all { it == REPOSTER_UPDATE }) {
-                holder.bindReposterFollow(postsList[position])
             } else {
                 holder.bind(postsList[position])
             }
@@ -569,33 +566,15 @@ class PostsAdapter(
         }
     }
 
-    /** I follow / unfollowed [userId]: on their own posts and on their reposts. */
+    /** I follow / unfollowed [userId]: on all their posts. */
     fun setFollowing(userId: Int, isFollowing: Boolean) {
-        com.app.hihlo.utils.FollowedPeople.set(userId, isFollowing)
         val state = if (isFollowing) 1 else 2
         postsList.forEachIndexed { i, p ->
-            val isAuthor = p.user_id == userId
-            val isReposter = p.repostedBy?.user_id == userId
-            if (isAuthor) p.is_follow = state
-            if (isReposter) p.repostedBy?.is_follow = state
-            if (isAuthor || isReposter) notifyItemChanged(i)
+            if (p.user_id == userId) {
+                p.is_follow = state
+                notifyItemChanged(i)
+            }
         }
-    }
-
-    /** Whether I follow the person who reposted [post]; null = not known yet. */
-    fun isFollowingReposter(post: Post): Boolean? {
-        val by = post.repostedBy ?: return null
-        val id = by.user_id ?: return null
-        return when {
-            id == post.user_id -> post.is_follow == 1
-            by.is_follow != null -> by.is_follow == 1
-            else -> com.app.hihlo.utils.FollowedPeople.isFollowing(id)
-        }
-    }
-
-    /** The list of people I follow was read: Follow on the repost headers is known now. */
-    fun refreshReposters() {
-        postsList.forEachIndexed { i, p -> if (p.repostedBy != null) notifyItemChanged(i, REPOSTER_UPDATE) }
     }
 
     fun updateCover(position: Int, isCover: String) {
@@ -750,20 +729,9 @@ class PostsAdapter(
                 actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.userImage)
             }
 
-            val openReposter = View.OnClickListener {
-                val post = postsList.getOrNull(adapterPosition) ?: return@OnClickListener
-                actionListener?.onPostAction(post, PostClickAction.REPOSTER_PROFILE, adapterPosition, binding.repostUserImage)
-            }
-            binding.repostUserImageCard.setOnClickListener(openReposter)
-            binding.repostUserName.setOnClickListener(openReposter)
-            binding.repostFollowLayout.setOnClickListener {
-                val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
-                binding.repostFollowLayout.isVisible = false
-                actionListener?.onPostAction(post, PostClickAction.REPOSTER_FOLLOW, adapterPosition, binding.repostFollowLayout)
-            }
             binding.repostSideOptions.setOnClickListener {
                 val post = postsList.getOrNull(adapterPosition) ?: return@setOnClickListener
-                actionListener?.onPostAction(post, PostClickAction.REPOSTER_MENU, adapterPosition, binding.repostSideOptions)
+                actionListener?.onPostAction(post, PostClickAction.OPTIONS_MENU, adapterPosition, binding.repostSideOptions)
             }
 
             binding.likeImage.setOnClickListener { handleLikeClick(binding.likeImage) }
@@ -799,7 +767,7 @@ class PostsAdapter(
 
             // Thought double tap = like (Ajay 2026-12-14), like photo / video posts: a double tap
             // likes (never unlikes) and plays the heart burst where the finger is. Single taps do
-            // nothing new (the "Read full.." pill keeps its own click); drags still scroll the feed
+            // nothing new ("Read more" keeps its own click); drags still scroll the feed
             // because the RecyclerView takes them past the touch slop.
             val thoughtGestureDetector = android.view.GestureDetector(
                 binding.root.context,
@@ -1528,20 +1496,8 @@ class PostsAdapter(
             }
         }
 
-        /** Follow beside the reposter: only for someone else I don't follow yet. */
-        fun bindReposterFollow(post: Post) {
-            val id = post.repostedBy?.user_id
-            binding.repostFollowLayout.isVisible = id != null &&
-                id != myUserId(binding.root.context) && isFollowingReposter(post) == false
-        }
-
-        /** The post's own repost button (repost / undo with its confirm). */
-        fun tapRepost() {
-            binding.repostImage.performClick()
-        }
-
         /**
-         * Repost card (Ajay mockup): reposter header + caption on top,
+         * Repost card: who reposted and the original author in one header + repost caption on top,
          * then the original post as usual. Also the Repost count / pink state in the
          * action row. Shows when the feed item carries who reposted it (`repostDetail` on
          * Home since 2026-12-19, or `reposted_by`).
@@ -1549,24 +1505,28 @@ class PostsAdapter(
         private fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
             binding.repostHeader.isVisible = by != null
-            bindReposterFollow(post)
+            binding.userDetailsLayout.isVisible = by == null
             if (by != null) {
-                binding.repostUserName.text = by.name?.takeIf { it.isNotBlank() } ?: by.username.orEmpty()
-                binding.repostVerifiedTick.isVisible = by.is_creator == 1
-                // Home repostDetail carries the repost time inside it (2026-12-19).
-                val time = TimeUtils.getRelativeTime(post.repostedAt ?: by.created_at)
-                binding.repostTimeIcon.isVisible = time.isNotEmpty()
-                binding.repostTime.isVisible = time.isNotEmpty()
-                binding.repostTime.text = time
+                val author = post.creatorDetail
+                com.app.hihlo.ui.repost.RepostHeader.bind(
+                    binding.repostWho, by,
+                    com.app.hihlo.ui.repost.RepostHeader.Author(
+                        post.user_id, author?.name, author?.profile_image, author?.is_creator == 1, author?.user_live_status
+                    ),
+                    TimeUtils.getRelativeTime(post.created_at),
+                    openReposter = {
+                        actionListener?.onPostAction(post, PostClickAction.REPOSTER_PROFILE, adapterPosition, binding.repostWho.reposterImage)
+                    },
+                    openAuthor = {
+                        actionListener?.onPostAction(post, PostClickAction.POST_PROFILE, adapterPosition, binding.repostWho.authorImage)
+                    }
+                )
+                // The full Thought view copies the hidden author row: no city / country there too.
+                binding.locationIcon.visibility = View.GONE
+                binding.userLocation.visibility = View.GONE
                 val cap = post.repostCaption?.trim().orEmpty()
                 binding.repostCaption.isVisible = cap.isNotEmpty()
                 binding.repostCaption.text = cap
-                Glide.with(binding.root.context)
-                    .load(by.profile_image)
-                    .override(120, 120)
-                    .placeholder(R.drawable.profile_placeholder)
-                    .error(R.drawable.profile_placeholder)
-                    .into(binding.repostUserImage)
             }
             // Reposted? This session's own tap, then the feed's isReposted, then what was
             // reposted from this phone (feeds that don't send isReposted yet).
@@ -1730,7 +1690,7 @@ class PostsAdapter(
 
         /**
          * Thought post (Thought Flow design): the text is the post. Natural height up to a
-         * 16:9 box of its width, then "..." + "Read full.." (full view); #hashtags in blue.
+         * 16:9 box of its width, then "..." + "Read more" (full view); #hashtags in blue.
          */
         private fun bindThought(post: Post, isThought: Boolean) {
             val tv = binding.thoughtText
@@ -1740,7 +1700,7 @@ class PostsAdapter(
                 more.visibility = View.GONE
                 binding.thoughtBg.visibility = View.GONE
                 binding.thoughtCloud.visibility = View.GONE
-                binding.thoughtReadFull.visibility = View.GONE
+                binding.thoughtReadMore.visibility = View.GONE
                 binding.thoughtLikeAnim.visibility = View.GONE
                 return
             }
@@ -1763,7 +1723,7 @@ class PostsAdapter(
             more.visibility = View.GONE
             // Ajay 2026-12-14 (replaces the inner scroll of 2026-12-11/12): the feed shows a Thought
             // up to a 16:9 box of its width (Ajay 2026-12-24, was a 1:1 square). A longer one stops at the last line that fits,
-            // ends with "..." and a "Read full.." pill at the end of that line; the pill opens the
+            // ends with "..." and "Read more" right behind it ([ThoughtReadMore]), which opens the
             // whole Thought in ThoughtFullView (5:7 card on solid black, scrolls inside).
             val ctx = tv.context
             val res = ctx.resources
@@ -1784,15 +1744,14 @@ class PostsAdapter(
             setThoughtScrollable(tv, false)
             // Double tap on the text likes (the listener is set in init, kept on the root's tag).
             tv.setOnTouchListener(binding.root.getTag(R.id.thoughtBg) as? View.OnTouchListener)
-            val pill = binding.thoughtReadFull
-            pill.visibility = View.GONE
-            pill.setOnClickListener(null)
+            val readMore = binding.thoughtReadMore
+            readMore.visibility = View.GONE
+            readMore.setOnClickListener(null)
 
-            // Text area: view = card - 12dp start margin - 4dp end margin; 8dp end padding.
-            // Saved page: the box's own margins and paddings (set in applySavedThoughtBox).
+            // Text area: the card minus the view's own margins and paddings. Exactly what the view
+            // gets, so its lines break as measured here ("Read more" stands behind the last one).
             val tlp = tv.layoutParams as ViewGroup.MarginLayoutParams
-            val textWidth = if (savedMode) cardWidth - tlp.marginStart - tlp.marginEnd - tv.paddingLeft - tv.paddingRight
-                else cardWidth - 12.toPx(ctx) - 4.toPx(ctx) - tv.paddingLeft - 8.toPx(ctx)
+            val textWidth = cardWidth - tlp.marginStart - tlp.marginEnd - tv.paddingLeft - tv.paddingRight
             if (textWidth <= 0 || text.isEmpty()) return
             // Line 1 stops before the cloud at the top right (Ajay 2026-12-14): same indent the
             // cloud takes (its 19sdp width + 20sdp end margin, minus the text's 12dp end inset, + 6dp).
@@ -1808,45 +1767,15 @@ class PostsAdapter(
                 tv.text = shown
                 return
             }
-            // Last line that fits in the box. Never an empty one: the dots and the pill go at the
-            // end of real text, and the room for them is measured on that line.
+            // Last line that fits in the box. Never an empty one: the dots and "Read more" go at
+            // the end of real text.
             var last = full.getLineForVertical(availH)
             while (last > 0 && (full.getLineBottom(last) > availH ||
                     shown.subSequence(full.getLineStart(last), full.getLineEnd(last)).isBlank())) last--
-            // Room at the end of that line for " ..." + the pill.
-            pill.measure(
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp), View.MeasureSpec.EXACTLY)
-            )
-            val dots = " ..."
-            val pillEndGap = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp) - 12.toPx(ctx)
-            val room = textWidth - tv.paint.measureText(dots) - pill.measuredWidth -
-                6.toPx(ctx) - pillEndGap.coerceAtLeast(0)
-            val lineStart = full.getLineStart(last)
-            var lineEnd = full.getLineEnd(last)
-            while (lineEnd > lineStart && shown[lineEnd - 1].isWhitespace()) lineEnd--
-            var cut = lineStart + if (room > 0)
-                tv.paint.breakText(shown, lineStart, lineEnd, true, room, null) else 0
-            if (cut < lineEnd) {
-                // Break at a word boundary when the line has one.
-                var w = cut
-                while (w > lineStart && !shown[w - 1].isWhitespace()) w--
-                if (w > lineStart) cut = w
+            com.app.hihlo.ui.HomeNew.ThoughtReadMore.show(tv, readMore, shown, full, last, textWidth) {
+                thoughtLayout(it, tv, textWidth)
             }
-            while (cut > 0 && shown[cut - 1].isWhitespace()) cut--
-            val truncated = SpannableStringBuilder(shown.subSequence(0, cut)).append(dots)
-            tv.text = truncated
-            // Centre the pill on the last line.
-            val tl = thoughtLayout(truncated, tv, textWidth)
-            val n = tl.lineCount - 1
-            val fm = tv.paint.fontMetrics
-            val lineCentre = tv.paddingTop + tl.getLineBaseline(n) + (fm.ascent + fm.descent) / 2f
-            (pill.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                val top = (lineCentre - pill.measuredHeight / 2f).toInt().coerceAtLeast(0)
-                if (lp.topMargin != top) { lp.topMargin = top; pill.layoutParams = lp }
-            }
-            pill.visibility = View.VISIBLE
-            pill.setOnClickListener {
+            readMore.setOnClickListener {
                 com.app.hihlo.ui.HomeNew.ThoughtFullView.show(binding, spannable) {
                     // Double tap inside the full view: like here too (its own heart plays there).
                     toggleDoubleTapLike(showHeart = false)

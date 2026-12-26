@@ -28,7 +28,7 @@ import com.app.hihlo.databinding.AdapterNewUserPostBinding
 import com.app.hihlo.utils.LikeAnimationView
 
 /**
- * Full Thought (Ajay 2026-12-14, his screenshot): opened from the feed's "Read full.." pill.
+ * Full Thought (Ajay 2026-12-14, his screenshot): opened from the feed's "Read more".
  * - "Thought" title with the cloud icon above the card.
  * - The card is 5:7 (width : height), the same dark-blue Thought gradient, with the post header
  *   (DP, name + tick, place + time), a close button (inward arrows) at the top right, the whole
@@ -49,7 +49,7 @@ object ThoughtFullView {
     private const val CARD_BORDER = "#2E3B57"
 
     /**
-     * Tallest a Thought gets in a list before it ends with "..." + "Read full..": a 16:9 box
+     * Tallest a Thought gets in a list before it ends with "..." + "Read more": a 16:9 box
      * of [width] (Ajay 2026-12-24, was 1:1). Same rule on Home, opened posts, Saved, My Thoughts.
      */
     fun feedMaxHeight(width: Int): Int = width * 9 / 16

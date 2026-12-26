@@ -40,7 +40,7 @@ object SinglePlayback {
     }
 
     // ── Hold: pause everything while a popup covers the feed ───────────────────────────────
-    // Ajay 2026-12-15: when a Thought's "Read full.." popup opens, any feed video / audio playing
+    // Ajay 2026-12-15: when a Thought's full view opens, any feed video / audio playing
     // behind it pauses; when the popup closes, exactly what was playing before plays again. A video
     // the user had paused (or one that wasn't playing) stays as it was.
     private var holdCount = 0

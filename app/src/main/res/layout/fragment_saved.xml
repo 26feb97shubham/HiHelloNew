@@ -145,14 +145,15 @@
                 android:layout_height="match_parent" />
 
             <!-- Only inside an opened profile item (ProfileFeedFragment, Ajay 2026-12-26): the
-                 chips with their numbers lie over the cards, 8sdp above the bottom. -->
+                 chips with their numbers lie over the cards, 8sdp above the bottom
+                 (4sdp here + 4sdp touch area below each chip). -->
             <com.app.hihlo.ui.profile.feed.PillBar
                 android:id="@+id/feedChips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
                 android:layout_marginHorizontal="@dimen/_12sdp"
-                android:layout_marginBottom="@dimen/_8sdp"
+                android:layout_marginBottom="@dimen/_4sdp"
                 android:visibility="gone" />
         </com.app.hihlo.utils.NestedSwipeHost>
     </LinearLayout>

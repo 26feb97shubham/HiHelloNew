@@ -14,7 +14,8 @@ import kotlin.math.sign
  * Reposts / Saved tab: chips All / Posts / Clips / Thoughts inside the profile tabs, Ajay
  * 2026-12-17). A sideways swipe stays with the inner pager while it can still move that way;
  * past its first or last page the outer pager takes the same swipe (Reposts first chip ->
- * Clips tab, Reposts last chip -> Saved tab). An up / down drag goes to the page scroll.
+ * Clips tab, Reposts last chip -> Saved tab). An up / down drag goes to the page scroll. When the
+ * inner pager doesn't take swipes, every sideways swipe is for the outer one.
  */
 class NestedSwipeHost @JvmOverloads constructor(
     context: Context,
@@ -29,7 +30,7 @@ class NestedSwipeHost @JvmOverloads constructor(
 
     /** dx < 0 (finger to the left) = next page. */
     private fun innerCanMove(dx: Float): Boolean {
-        val pager = child ?: return false
+        val pager = child?.takeIf { it.isUserInputEnabled } ?: return false
         val count = pager.adapter?.itemCount ?: return false
         return if (dx < 0) pager.currentItem < count - 1 else pager.currentItem > 0
     }

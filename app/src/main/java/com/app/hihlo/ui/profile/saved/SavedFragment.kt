@@ -718,10 +718,19 @@ class SavedFragment : Fragment() {
     private fun setUpFeedChips() {
         binding.feedChips.visibility = View.VISIBLE
         binding.feedChips.setItems(Tab.values().map {
-            com.app.hihlo.ui.profile.feed.PillBar.Item(it.icon, it.label, 9.4f, if (it == Tab.THOUGHTS) 1.17f else 1f)
+            com.app.hihlo.ui.profile.feed.PillBar.Item(
+                it.icon, it.label, 7.4f, iconWidth = if (it == Tab.THOUGHTS) 1.17f else 1f, iconGap = 2.8f
+            )
         }, small = true)
         binding.feedChips.onPillClick = { binding.pager.setCurrentItem(it, true) }
         binding.feedChips.setSelected(currentTab.toFloat())
+        // A sideways swipe moves the tabs on top only; the chips change by a tap (Ajay 2026-12-26).
+        binding.pager.isUserInputEnabled = false
+    }
+
+    /** Opened profile item: moves the chips against the swipe, so they stand still on the screen. */
+    fun holdFeedChips(shift: Float) {
+        if (::binding.isInitialized) binding.feedChips.translationX = shift
     }
 
     /** The server's number of each chip where it sends one, else how many are here. */

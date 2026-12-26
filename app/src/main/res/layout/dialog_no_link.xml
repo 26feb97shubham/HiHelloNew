@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "No link available" (Ajay screenshot 2026-12-26). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_qr_dialog"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_13sdp"
+        android:paddingTop="@dimen/_15sdp"
+        android:paddingBottom="@dimen/_13sdp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/_36sdp"
+            android:layout_height="@dimen/_36sdp"
+            android:background="@drawable/bg_link_photo"
+            android:importantForAccessibility="no"
+            android:padding="@dimen/_9sdp"
+            android:src="@drawable/ic_links" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_10sdp"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="No link available"
+            android:textColor="@color/white"
+            android:textSize="17.9sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/ok"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_32sdp"
+            android:layout_marginTop="@dimen/_14sdp"
+            android:background="@drawable/bg_qr_pill"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="OK"
+            android:textColor="@color/white"
+            android:textSize="15.6sp" />
+    </LinearLayout>
+</layout>

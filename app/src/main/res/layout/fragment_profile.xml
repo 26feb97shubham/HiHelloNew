@@ -247,6 +247,44 @@
                                 android:textSize="12.5sp"/>
                         </LinearLayout>
 
+                        <!-- Someone else's links: up to three icons, then "+2" (Ajay 2026-12-26). -->
+                        <LinearLayout
+                            android:id="@+id/userLinksBtn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/_25sdp"
+                            android:background="@drawable/bg_profile_link_pill"
+                            android:contentDescription="Links"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_7sdp"
+                            android:visibility="gone">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_links"
+                                app:tint="#EEEEF2" />
+
+                            <FrameLayout
+                                android:id="@+id/userLinkIcons"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/userLinksMore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_2sdp"
+                                android:layout_marginEnd="@dimen/_1sdp"
+                                android:fontFamily="@font/app_font_semibold"
+                                android:includeFontPadding="false"
+                                android:textColor="#EEEEF2"
+                                android:textSize="13.5sp" />
+                        </LinearLayout>
+
                     </LinearLayout>
 
                     <!-- Kept for the binding; "Bio :" is now written into bioEditText in bold. -->

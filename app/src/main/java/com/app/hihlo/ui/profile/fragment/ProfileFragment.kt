@@ -2608,9 +2608,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         // Social links
         binding.addSocialLinkBtn.setOnClickListener {
-            // Others' profile: Link button only for now (Ajay will define what it opens).
-            if (isOwnLinks) openSocialLinksSheet()
+            if (isOwnLinks) openSocialLinksSheet() else UserLinks.open(requireContext(), userLinks)
         }
+        binding.userLinksBtn.setOnClickListener { UserLinks.open(requireContext(), userLinks) }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
         // Tap the (small) cover to see it in its uploaded size: handled by coverTouchHook
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
@@ -2729,24 +2729,31 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private var socialCarouselAdapter: SocialCarouselAdapter? = null
     private var isOwnLinks = true
+    /** Links of the other person whose profile is open. */
+    private var userLinks: List<ProfileLinkItem> = emptyList()
 
     private fun refreshSocialLinks() {
         val ctx = context ?: return
         val effectiveId = getEffectiveUserId()
         val myUserId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId?.toString() ?: ""
         val isOwn = isMyProfile == "1" || (effectiveId.isNotEmpty() && effectiveId == myUserId)
-        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
         isOwnLinks = isOwn
+        binding.userLinksBtn.isVisible = false
 
         if (!isOwn) {
-            // Ajay (2026-12-08): others' profile always shows a Link button; what it opens
-            // comes later (links aren't on the server yet).
+            // Ajay (2026-12-26): icons of the links; without any the plain Link button stays.
+            userLinks = UserLinks.of(ctx, effectiveId, userDetails.links)
+            UserLinks.showIcons(binding.userLinkIcons, binding.userLinksMore, userLinks)
             binding.socialLinksContainerLayout.isVisible = true
             binding.socialIconsRecycler.isVisible = false
-            binding.addSocialLinkBtn.isVisible = true
+            binding.addSocialLinkBtn.isVisible = userLinks.isEmpty()
+            binding.userLinksBtn.isVisible = userLinks.isNotEmpty()
             binding.editSocialLinksBtn.setImageResource(R.drawable.ic_social_link)
             binding.addSocialLinkText.text = "Link"
-        } else if (links.isEmpty()) {
+            return
+        }
+        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
+        if (links.isEmpty()) {
             binding.socialLinksContainerLayout.isVisible = true
             binding.socialIconsRecycler.isVisible = false
             binding.addSocialLinkBtn.isVisible = true

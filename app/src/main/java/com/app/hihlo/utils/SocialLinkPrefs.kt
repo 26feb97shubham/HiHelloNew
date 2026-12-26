@@ -67,6 +67,12 @@ object SocialLinkPrefs {
         sp.edit().putString(getPrefKey(userId), jsonArray.toString()).apply()
     }
 
+    /** Links saved on this phone for exactly this account (never the old shared ones). */
+    fun savedLinks(context: Context, userId: String): List<ProfileLinkItem> {
+        val sp = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        return if (userId.isNotBlank() && sp.contains(getPrefKey(userId))) loadLinks(context, userId) else emptyList()
+    }
+
     fun loadLinks(context: Context, userId: String): List<ProfileLinkItem> {
         if (userId.isBlank()) return emptyList()
         val sp = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)

@@ -1145,11 +1145,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             isFollowing = userDetails.is_following == 1
                             followRequested = !isFollowing && PrivateAccount.isRequested(userDetails.follow_status)
                             RTVariable.USER_IS_FOLLOWING = isFollowing
-                            binding.followUserButton.text = when {
-                                isFollowing -> "Unfollow"
-                                followRequested -> "Requested"
-                                else -> "Follow"
-                            }
+                            showFollowButton()
 
                             val forceRefresh = forceOtherProfileMediaRefresh || isLocked
                             forceOtherProfileMediaRefresh = false
@@ -1546,6 +1542,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 }
             }
         }
+    }
+
+    /** Icon and word of the button on someone else's profile (Ajay 2026-12-26). */
+    private fun showFollowButton() {
+        val (icon, text) = when {
+            isFollowing -> R.drawable.ic_profile_button_following to "Following"
+            followRequested -> R.drawable.ic_profile_button_requested to "Requested"
+            else -> R.drawable.ic_profile_button_follow to "Follow"
+        }
+        binding.followUserIcon.setImageResource(icon)
+        binding.followUserText.text = text
     }
 
     private fun openUploadBottomSheet() {

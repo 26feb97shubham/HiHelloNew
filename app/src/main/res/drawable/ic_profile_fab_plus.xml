@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Profile floating + button: pink-to-purple circle with a soft white ring and a white +.
+<!-- Profile + button (Ajay screenshot 2026-12-26): dark grey circle, thin light edge, white +.
      ProfileFragment rotates it 45 degrees (+ becomes x) while the upload menu is open. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -9,10 +9,7 @@
     android:viewportHeight="64">
 
     <path
-        android:fillColor="#59FFFFFF"
-        android:pathData="M32,1A31,31 0,1 1,32,63A31,31 0,1 1,32,1Z" />
-
-    <path android:pathData="M32,4A28,28 0,1 1,32,60A28,28 0,1 1,32,4Z">
+        android:pathData="M32,0.6A31.4,31.4 0,1 1,32,63.4A31.4,31.4 0,1 1,32,0.6Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
@@ -20,16 +17,20 @@
                 android:startY="10"
                 android:endX="54"
                 android:endY="54"
-                android:startColor="#F013B8"
-                android:centerColor="#B90A66"
-                android:endColor="#7B2FF7" />
+                android:startColor="#414045"
+                android:endColor="#2F2E33" />
         </aapt:attr>
     </path>
 
     <path
+        android:pathData="M32,0.6A31.4,31.4 0,1 1,32,63.4A31.4,31.4 0,1 1,32,0.6Z"
+        android:strokeColor="#5A595E"
+        android:strokeWidth="0.8" />
+
+    <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.6"
+        android:strokeWidth="3.2"
         android:strokeLineCap="round"
-        android:pathData="M32,21V43M21,32H43" />
+        android:pathData="M32,21.1V42.9M21.1,32H42.9" />
 </vector>

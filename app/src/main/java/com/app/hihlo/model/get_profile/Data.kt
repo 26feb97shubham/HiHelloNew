@@ -63,6 +63,11 @@ data class Data(
     /** isSaved from the server (home / profile / saved list, 2026-12-19): 1 = saved, 0 = not, null = not sent. */
     @SerializedName("isSaved", alternate = ["is_saved"])
     var isSaved: Int? = null,
+    /** Saved / reposts list: do I follow the owner (1 = yes)? Null = not sent. */
+    @SerializedName("is_follow", alternate = ["isFollowing", "is_following"])
+    var is_follow: Int? = null,
+    /** Saved / reposts list: the owner's user_live_status ("1" = online). Null = not sent. */
+    var creator_live_status: String? = null,
 ): Parcelable
 
 @Parcelize

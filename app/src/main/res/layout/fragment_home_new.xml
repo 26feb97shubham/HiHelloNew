@@ -74,7 +74,7 @@
                     app:layout_constraintTop_toTopOf="@+id/feedSwitcher" />
 
                 <!-- Hihlo logo + chevron in the middle: opens the "Choose feed" menu
-                     (All / Thoughts / Reposts / Trending / Following / Saved). -->
+                     (All / Thoughts / Reposts / Trending / Following / Liked / Saved). -->
                 <LinearLayout
                     android:id="@+id/feedSwitcher"
                     android:layout_width="wrap_content"

@@ -69,6 +69,10 @@ import com.app.hihlo.preferences.UserPreference.CALL_USER_NAME
 import com.app.hihlo.preferences.UserPreference.CHANNEL_NAME
 import com.app.hihlo.preferences.UserPreference.OTHER_USER_ID
 import com.app.hihlo.preferences.UserPreference.U_ID
+import com.app.hihlo.ui.HomeNew.ClipFeedType
+import com.app.hihlo.ui.HomeNew.FeedChooser
+import com.app.hihlo.ui.HomeNew.FeedLoader
+import com.app.hihlo.ui.HomeNew.FeedSources
 import com.app.hihlo.ui.HomeNew.StatusModel.StatusViewModel
 import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
 import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
@@ -92,6 +96,7 @@ import com.app.hihlo.utils.ReusablePopup
 import com.app.hihlo.utils.UserDataManager
 import com.app.hihlo.utils.VideoCacheManager
 import com.app.hihlo.utils.applyCustomSpinner
+import com.app.hihlo.utils.createPinkProgressDrawable
 import com.app.hihlo.utils.logD
 import com.app.hihlo.utils.network_utils.ProcessDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -153,7 +158,19 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private val profileFeed by lazy { ProfileFeedViewModel.of(this) }
 
     private val currentReelsList: MutableList<Reel>
-        get() = profileFeed?.clips ?: if (from == "profile") RTVariable.profileReelsCache else RTVariable.reelsCache
+        get() = profileFeed?.clips
+            ?: if (from == "profile") RTVariable.profileReelsCache
+            else if (isChosenFeed) chosenClips
+            else RTVariable.reelsCache
+
+    // ── Choose Clip Feed (All pill, Ajay 2026-12-26) ────────────────────────
+    /** Lasts while you stay on the Clips tab, like the Home menu; back on the tab it is All. */
+    private var clipFeed = ClipFeedType.ALL
+    private val isChosenFeed: Boolean get() = isMainReelsTab && clipFeed != ClipFeedType.ALL
+    /** Clips of the chosen feed; All stays in RTVariable.reelsCache with its place. */
+    private val chosenClips = mutableListOf<Reel>()
+    private var clipLoader: FeedLoader<Reel>? = null
+    private var clipFeedMenu: android.widget.PopupWindow? = null
 
 
     var totalAvailableCoins: Int? = null
@@ -357,6 +374,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             // Coming back to the Reels tab: stay on the same reel, at the same
             // time, instead of reloading from the first reel.
             if (!restoreReelsSession()) refreshReels()
+            setupClipFeedPill()
         }
 
         viewModel.hitCoinDetailsApi(
@@ -386,7 +404,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                             RTVariable.COMMENT_COUNT
                         )
                         updateCommentBar(binding.viewPager.currentItem)
-                    } else {
+                    } else if (!isChosenFeed) { // a chosen feed is not in these pages
                         Log.e("RRRRR", "RRRRR>>>" + RTVariable.REELS_CURRENT_PAGE)
                         getReels(RTVariable.REELS_CURRENT_PAGE, 6)
                     }
@@ -482,9 +500,142 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun setClipControlsVisible(visible: Boolean, animate: Boolean) {
         (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(visible, animate)
         val alpha = if (visible) 1f else 0f
-        binding.clipCounter.animate().cancel()
-        if (animate) binding.clipCounter.animate().alpha(alpha).setDuration(200).start()
-        else binding.clipCounter.alpha = alpha
+        listOf(binding.clipCounter, binding.clipFeedPill).forEach {
+            it.animate().cancel()
+            if (animate) it.animate().alpha(alpha).setDuration(200).start() else it.alpha = alpha
+        }
+        binding.clipFeedPill.isEnabled = visible
+    }
+
+    private fun setupClipFeedPill() {
+        val pill = binding.clipFeedPill
+        FeedChooser.bindPill(pill, clipFeed.title)
+        pill.isVisible = true
+        binding.clipFeedLoading.indeterminateDrawable = requireContext().createPinkProgressDrawable()
+        pill.setOnClickListener {
+            if (clipFeedMenu?.isShowing == true) return@setOnClickListener
+            // The menu draws the same pill over this one: chevron up on both.
+            binding.clipFeedPill.findViewById<View>(R.id.clipFeedChevron).rotation = 180f
+            clipFeedMenu = FeedChooser.show(
+                anchor = pill,
+                title = "Choose Clip Feed",
+                options = ClipFeedType.entries,
+                current = clipFeed,
+                pillName = clipFeed.title,
+                onPick = { applyClipFeed(it) },
+                onClosed = {
+                    clipFeedMenu = null
+                    _binding?.clipFeedPill?.findViewById<View>(R.id.clipFeedChevron)?.rotation = 0f
+                }
+            )
+        }
+    }
+
+    private fun applyClipFeed(type: ClipFeedType) {
+        if (_binding == null || type == clipFeed) return
+        if (clipFeed == ClipFeedType.ALL) rememberAllPlace() else keepChosenClipChanges()
+        clipLoader?.cancel()
+        clipLoader = null
+        clipFeed = type
+        FeedChooser.bindPill(binding.clipFeedPill, type.title)
+        if (type == ClipFeedType.ALL) {
+            chosenClips.clear()
+            updateClipFeedState()
+            val all = RTVariable.reelsCache
+            if (all.isEmpty()) return refreshReels()
+            showClips(all.indexOfFirst { it.id.toString() == RTVariable.REELS_RESUME_ID }.coerceAtLeast(0))
+            return
+        }
+        // Clips of this feed that are already here start at once, the rest follows after them.
+        // Trending is put in order first, so nothing of it is shown before.
+        val here = if (type == ClipFeedType.TRENDING) emptyList()
+            else RTVariable.reelsCache.filter { type.matches(it) }.distinctBy { it.id }
+        chosenClips.clear()
+        chosenClips.addAll(here)
+        showClips(0)
+        loadChosenClips(type, here, replace = false)
+    }
+
+    /** [replace] (pull to refresh): the clips on screen stay until the first new ones are there. */
+    private fun loadChosenClips(type: ClipFeedType, here: List<Reel>, replace: Boolean) {
+        val app = requireContext().applicationContext
+        clipLoader?.cancel()
+        var old = replace
+        clipLoader = FeedLoader(
+            scope = viewLifecycleOwner.lifecycleScope,
+            keyOf = { it.id },
+            shown = here,
+            pagesFirst = if (type == ClipFeedType.TRENDING) 3 else 1,
+            order = { clips -> clips.sortedByDescending { FeedSources.score(it) } },
+            fetch = { page -> FeedSources.clips(app, type, page) },
+            onItems = { clips ->
+                val first = old || chosenClips.isEmpty()
+                if (old) chosenClips.clear()
+                old = false
+                chosenClips.addAll(clips)
+                if (first) showClips(0) else adapter.appendReels(clips.toMutableList())
+                updateClipFeedState()
+            },
+            onIdle = { loader ->
+                if (old && !loader.failed) {
+                    chosenClips.clear()
+                    showClips(0)
+                }
+                old = false
+                binding.swipeRefresh.finishRefresh()
+                updateClipFeedState()
+            }
+        ).also { it.loadMore() }
+        updateClipFeedState()
+    }
+
+    /** Spinner while the first clips of a chosen feed are read, a line of text when it has none. */
+    private fun updateClipFeedState() {
+        val b = _binding ?: return
+        val loader = clipLoader
+        val none = isChosenFeed && chosenClips.isEmpty()
+        b.clipFeedLoading.isVisible = none && loader?.loading == true
+        b.clipFeedEmpty.isVisible = none && loader?.loading == false
+        b.clipFeedEmpty.text = if (loader?.failed == true) "Couldn't load. Pull down to try again." else clipFeed.emptyText
+    }
+
+    /** The list on screen changed as a whole: [position] of [currentReelsList] plays from its start. */
+    private fun showClips(position: Int) {
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        adapter.currentViewHolder = null
+        adapter.updateList(currentReelsList.toMutableList())
+        binding.viewPager.setCurrentItem(position, false)
+        // The page number often stays the same, so the pager reports nothing: start the clip here.
+        binding.viewPager.post {
+            if (_binding != null && currentReelsList.isNotEmpty()) pageCallback?.onPageSelected(position)
+        }
+    }
+
+    /** All: the clip on screen, for coming back to it (tab opened again, or All chosen again). */
+    private fun rememberAllPlace() {
+        val position = binding.viewPager.currentItem
+        // Ajay 2026-12-17: back on the Clips tab the same clip starts from the beginning.
+        RTVariable.REELS_RESUME_MS = 0L
+        RTVariable.REELS_RESUME_ID = RTVariable.reelsCache.getOrNull(position)?.id?.toString() ?: ""
+        UserDataManager.setReelsPosition(requireContext(), position)
+    }
+
+    /** Likes, follows ... made in a chosen feed also show in All (its clips are other objects). */
+    private fun keepChosenClipChanges() {
+        val byId = chosenClips.associateBy { it.id }
+        val follow = chosenClips.associate { it.creatorId to it.isFollowing }
+        RTVariable.reelsCache.forEach { clip ->
+            follow[clip.creatorId]?.let { clip.isFollowing = it }
+            val now = byId[clip.id] ?: return@forEach
+            clip.isLiked = now.isLiked
+            clip.likesCount = now.likesCount
+            clip.commentsCount = now.commentsCount
+            clip.isReposted = now.isReposted
+            clip.repostsCount = now.repostsCount
+            clip.isSaved = now.isSaved
+            clip.isCommentOff = now.isCommentOff
+        }
     }
 
     private fun getRefreshStory(page: Int, gender_id: Int) {
@@ -584,6 +735,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     private fun refreshReels() {
+        if (isChosenFeed) return loadChosenClips(clipFeed, emptyList(), replace = true)
         pendingResumeIndex = -1
         pendingResumeMs = 0L
         currentPage = 1
@@ -760,6 +912,12 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
             binding.backButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = if (statusBarHeight > 0) statusBarHeight + (8f * resources.displayMetrics.uiDensity).toInt() else (44f * resources.displayMetrics.uiDensity).toInt()
+            }
+
+            // Same line as the clip's share icon (ReelsAdapter puts it there).
+            binding.clipFeedPill.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = if (statusBarHeight > 0) statusBarHeight + (10f * resources.displayMetrics.uiDensity).toInt()
+                    else (44f * resources.displayMetrics.uiDensity).toInt()
             }
 
             updateBottomCommentBarPadding(imeHeight)
@@ -1220,7 +1378,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 setOnlyCurrentReelVisible(false)
                 val totalItems = currentReelsList.size
                 Log.i("TAG", "onPageSelected: $totalItems   $position")
-                if (position == totalItems - 2 && isLoading) {
+                if (isChosenFeed) {
+                    if (position >= totalItems - 3) clipLoader?.loadMore()
+                } else if (position == totalItems - 2 && isLoading) {
                     currentPage++
                     RTVariable.REELS_CURRENT_PAGE = currentPage
                     hitGetReelsApi(currentPage)
@@ -1739,6 +1899,17 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                             return@observe
                         }
 
+                        if (isMainReelsTab) {
+                            // Clips tab: the deleted clip leaves, the next one takes its place.
+                            ProcessDialog.dismissDialog(true)
+                            val gone = currentReelsList.getOrNull(currentPosition)?.id
+                            RTVariable.reelsCache.removeAll { clip -> clip.id == gone }
+                            chosenClips.removeAll { clip -> clip.id == gone }
+                            showClips(currentPosition.coerceIn(0, (currentReelsList.size - 1).coerceAtLeast(0)))
+                            updateClipFeedState()
+                            return@observe
+                        }
+
                         if (currentPosition in reelsList.indices) {
                             reelsList.removeAt(currentPosition)
                         }
@@ -1812,7 +1983,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
                 Status.LOADING -> {
                     isLoading = true
-                    if (currentPage == 1 && currentReelsList.isEmpty()) {
+                    if (currentPage == 1 && currentReelsList.isEmpty() && !isChosenFeed) {
                         ProcessDialog.showDialog(requireContext(), true)
                     }
                 }
@@ -1827,7 +1998,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     if (data?.status == 1 && data.code == 200) {
                         val newReels = data.payload.reels ?: mutableListOf()
 
-                        if (newReels.isNotEmpty()) {
+                        if (newReels.isNotEmpty() && isChosenFeed) {
+                            // Asked before another feed was chosen: keep it for All.
+                            if (currentPage == 1) RTVariable.reelsCache.clear()
+                            RTVariable.reelsCache.addAll(newReels)
+                            RTVariable.REELS_LAST_POSITION = currentPage
+                            RTVariable.IS_REELS_LOADED = true
+                        } else if (newReels.isNotEmpty()) {
 
                             if (currentPage == 1) {
                                 // First page → full reset
@@ -2630,23 +2807,18 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     override fun onPause() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onPause")
         stopProgressUpdates()
+        clipFeedMenu?.dismiss()
         val position = binding.viewPager.currentItem
         if (::exoPlayer.isInitialized) {
             RTVariable.REELS_PLAYING_POSITION = exoPlayer.currentPosition
-            if (isMainReelsTab) {
-                // Ajay 2026-12-17: back on the Clips tab the same clip starts from the beginning.
-                RTVariable.REELS_RESUME_MS = 0L
-                RTVariable.REELS_RESUME_ID = currentReelsList.getOrNull(position)?.id?.toString() ?: ""
-            }
             exoPlayer.pause()
             // Left for the Post / Repost tab: starts from the beginning on return (his rule for
             // every clip you come back to).
             if (profileFeed?.let { it.currentTab != ProfileFeedViewModel.TAB_CLIPS } == true) exoPlayer.seekTo(0)
         }
         // Profile / single-video viewers must not overwrite the Reels tab's place.
-        if (isMainReelsTab) {
-            UserDataManager.setReelsPosition(requireContext(), position)
-        }
+        // A chosen feed neither: its likes go to All, which keeps the place it was left at.
+        if (isChosenFeed) keepChosenClipChanges() else if (isMainReelsTab) rememberAllPlace()
         super.onPause()
     }
 
@@ -2729,6 +2901,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onDestroyView() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onDestroyView")
+        clipLoader?.cancel()
+        clipLoader = null
+        clipFeed = ClipFeedType.ALL
+        chosenClips.clear()
         stopPoster()
         posterPlayer?.release()
         posterPlayer = null

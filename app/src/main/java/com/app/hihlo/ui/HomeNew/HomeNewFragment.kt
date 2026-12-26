@@ -297,6 +297,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         viewModel.hasNextPage = true
         viewModel.isRefreshing = true
         hitServiceListApi(viewModel.currentPage, 0)
+        if (viewModel.feedType != FeedType.ALL) loadChosenFeed(viewModel.feedType, emptyList(), replace = true)
     }
 
     private var scrollListener: ScrollDirectionListener? = null
@@ -417,7 +418,14 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     val headerCount = if (::storiesHeaderAdapter.isInitialized) storiesHeaderAdapter.itemCount else 0
                     postAdapter.preloadAhead(recyclerView.context, lastVisibleItem - headerCount)
                 }
-                if (!isLoadingMore && viewModel.hasNextPage && totalItemCount > 0 && lastVisibleItem >= totalItemCount - 2) {
+                val chosen = feedLoader
+                if (chosen != null) {
+                    // Another feed is on screen (Choose Feed): it has its own pages.
+                    if (!chosen.loading && !chosen.ended && lastVisibleItem >= totalItemCount - 3) {
+                        chosen.loadMore()
+                        recyclerView.post { if (_binding != null) postAdapter.showLoadingFooter(chosen.loading) }
+                    }
+                } else if (!isLoadingMore && viewModel.hasNextPage && totalItemCount > 0 && lastVisibleItem >= totalItemCount - 2) {
                     isLoadingMore = true
                     viewModel.currentPage++
                     postAdapter.showLoadingFooter(true)
@@ -1089,16 +1097,20 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     // ── Choose feed (Hihlo logo + chevron, Ajay 2026-12-07) ─────────────────
     private var feedMenu: android.widget.PopupWindow? = null
+    /** Reads the chosen feed; null while All is shown. */
+    private var feedLoader: FeedLoader<Post>? = null
 
     private fun setupFeedChooser() {
         postAdapter.onShownCountChanged = { count -> updateFeedEmpty(count) }
-        if (viewModel.feedType != FeedType.ALL) postAdapter.setFeedType(viewModel.feedType)
+        if (viewModel.feedType != FeedType.ALL) applyFeedType(viewModel.feedType)
         binding.feedSwitcher.setOnClickListener {
             if (feedMenu?.isShowing == true) return@setOnClickListener
             activeVideoHolder?.pauseVideo()
             binding.ivFeedChevron.animate().rotation(180f).setDuration(150).start()
             feedMenu = FeedChooser.show(
                 anchor = binding.feedSwitcher,
+                title = "Choose Feed",
+                options = FeedType.entries,
                 current = viewModel.feedType,
                 onPick = { type -> applyFeedType(type) },
                 onClosed = {
@@ -1112,10 +1124,20 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     }
 
     private fun applyFeedType(type: FeedType) {
+        keepChosenFeedChanges()
+        feedLoader?.cancel()
+        feedLoader = null
         viewModel.feedType = type
         activeVideoHolder?.deactivateForScroll()
         activeVideoHolder = null
-        postAdapter.setFeedType(type) {
+        postAdapter.showLoadingFooter(false)
+        // Posts of this feed that are already here show at once, the rest follows below them.
+        // Trending is put in order first, so nothing of it is shown before.
+        val here = if (type == FeedType.ALL || type == FeedType.TRENDING) emptyList()
+            else viewModel.postsCache.filter { type.matches(it) }.distinctBy { FeedSources.postKey(type, it) }
+        // The loader exists before the list changes: an empty list is then "loading", not "nothing".
+        if (type != FeedType.ALL) loadChosenFeed(type, here, replace = false)
+        postAdapter.setFeedType(type, here) {
             if (_binding == null) return@setFeedType
             (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
             binding.appBar.setExpanded(true, false)
@@ -1123,11 +1145,68 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    /**
+     * Reads the posts of [type] and adds them below [here]. [replace] (pull to refresh): the
+     * posts on screen stay until the first new ones are there.
+     */
+    private fun loadChosenFeed(type: FeedType, here: List<Post>, replace: Boolean) {
+        val app = requireContext().applicationContext
+        feedLoader?.cancel()
+        var old = replace
+        val redraw = {
+            _binding?.rvPost?.post { if (_binding != null && isResumed) updateActiveVideo() }
+            Unit
+        }
+        feedLoader = FeedLoader(
+            scope = viewLifecycleOwner.lifecycleScope,
+            keyOf = { FeedSources.postKey(type, it) },
+            shown = here,
+            pagesFirst = if (type == FeedType.TRENDING) 3 else 1,
+            order = { posts -> posts.sortedByDescending { FeedSources.score(it) } },
+            fetch = { page ->
+                FeedSources.posts(app, type, page) { user ->
+                    viewModel.postsCache.firstOrNull { it.user_id == user }?.is_follow
+                }
+            },
+            onItems = { posts ->
+                if (old) postAdapter.setFeedType(type, posts, redraw) else postAdapter.appendChosen(posts, redraw)
+                old = false
+            },
+            onIdle = { loader ->
+                if (old && !loader.failed) postAdapter.setFeedType(type)
+                old = false
+                postAdapter.showLoadingFooter(false)
+                updateFeedEmpty(postAdapter.shownPosts.size)
+            }
+        ).also { it.loadMore() }
+        binding.tvFeedEmpty.isVisible = false
+        binding.rvPost.post { if (_binding != null) postAdapter.showLoadingFooter(feedLoader?.loading == true) }
+    }
+
+    /** Likes, follows ... made in a chosen feed also show in All (its posts are other objects). */
+    private fun keepChosenFeedChanges() {
+        if (!::postAdapter.isInitialized || postAdapter.feedType == FeedType.ALL) return
+        val byId = postAdapter.shownPosts.associateBy { it.id }
+        val follow = postAdapter.shownPosts.associate { it.user_id to it.is_follow }
+        viewModel.postsCache.forEach { post ->
+            follow[post.user_id]?.let { post.is_follow = it }
+            val now = byId[post.id] ?: return@forEach
+            post.isLiked = now.isLiked
+            post.likesCount = now.likesCount
+            post.commentsCount = now.commentsCount
+            post.isReposted = now.isReposted
+            post.repostsCount = now.repostsCount
+            post.isSaved = now.isSaved
+            post.isCommentOff = now.isCommentOff
+        }
+    }
+
     private fun updateFeedEmpty(shownCount: Int) {
         val b = _binding ?: return
         val type = viewModel.feedType
-        val show = type != FeedType.ALL && shownCount == 0 && (viewModel.isHomeDataLoaded || !type.hasApi)
-        b.tvFeedEmpty.text = type.emptyText
+        val loader = feedLoader
+        val show = type != FeedType.ALL && shownCount == 0 && loader != null && !loader.loading
+        b.tvFeedEmpty.text = if (loader?.failed == true) "Couldn't load. Pull down to try again." else type.emptyText
         b.tvFeedEmpty.isVisible = show
     }
 
@@ -1964,6 +2043,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     override fun onPause() {
         super.onPause()
         feedMenu?.dismiss()
+        keepChosenFeedChanges()
         Log.d(
             "EXO_DEBUG",
             "HOME onPause -> activeHolder=${activeVideoHolder?.hashCode()}"

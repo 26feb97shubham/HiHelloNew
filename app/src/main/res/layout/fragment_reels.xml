@@ -119,6 +119,43 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <!-- Clips tab: chosen feed (All / Following / ...), in one row with the clip's share icon;
+             opens "Choose Clip Feed" (Ajay 2026-12-26). Top margin follows the status bar. -->
+        <include
+            android:id="@+id/clipFeedPill"
+            layout="@layout/view_clip_feed_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_21sdp"
+            android:layout_marginTop="@dimen/_36sdp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- A chosen feed that has no clips, or none yet -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/clipFeedEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/app_font_regular"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/_25sdp"
+            android:textColor="#9A9AA0"
+            android:textSize="13.5sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ProgressBar
+            android:id="@+id/clipFeedLoading"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
         <!-- "Clips 3/7": only inside the profile tabs (ProfileFeedFragment, Ajay 2026-12-26),
              in one row with the clip's share icon. -->
         <androidx.appcompat.widget.AppCompatTextView

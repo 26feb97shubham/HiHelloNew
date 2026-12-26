@@ -1,7 +1,8 @@
 package com.app.hihlo.ui.HomeNew
 
-import com.app.hihlo.utils.uiDensity
+import android.content.res.Resources
 import android.graphics.drawable.ColorDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -11,70 +12,114 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import com.app.hihlo.R
 import com.app.hihlo.model.home.response.Post
+import com.app.hihlo.model.reel.response.Reel
+import com.app.hihlo.utils.UiScale
+import com.app.hihlo.utils.uiDensity
+
+/** One row of a Choose Feed menu. */
+interface FeedOption {
+    val title: String
+    val subtitle: String
+    val icon: Int
+    /** Icon box in sdp: the pictures fill their boxes differently, so each has its measured size. */
+    val iconSdp: Float
+}
 
 /**
- * Home "Choose feed" menu (Ajay, 2026-12-07), opened from the Hihlo logo + chevron.
- *
- * The backend has only one feed API (GET home: page, pageSize, genderId), so:
- * - All: the normal feed.
- * - Thoughts: Thought posts (asset type "T") from the loaded feed.
- * - Trending: the loaded feed, most liked + commented first.
- * - Following: posts from people you follow (is_follow == 1) in the loaded feed.
- * - Reposts, Saved: no API yet, so they show an empty message.
- * When the backend adds real endpoints, only [matches] / [arrange] need to change.
+ * Home "Choose Feed" menu (Ajay 2026-12-07; look and Liked 2026-12-26), opened from the Hihlo
+ * logo. Where each feed comes from: [FeedSources.posts].
  */
 enum class FeedType(
-    val title: String,
-    val subtitle: String,
-    val icon: Int,
-    val emptyText: String,
-    /** True when the backend has the data for this feed. */
-    val hasApi: Boolean = true
-) {
-    ALL("All", "Everything in one feed", R.drawable.ic_feed_all, "No posts yet"),
-    THOUGHTS("Thoughts", "Only thought posts", R.drawable.ic_feed_thoughts, "No thoughts yet"),
-    REPOSTS(
-        "Reposts", "Posts you reposted", R.drawable.ic_feed_reposts,
-        "Reposted posts will show here soon", hasApi = false
-    ),
-    TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, "Nothing trending yet"),
-    FOLLOWING("Following", "From people you follow", R.drawable.ic_following_check, "No posts from people you follow yet"),
-    SAVED(
-        "Saved", "Posts you have saved", R.drawable.ic_feed_saved,
-        "Saved posts will show here soon", hasApi = false
-    );
+    override val title: String,
+    override val subtitle: String,
+    override val icon: Int,
+    override val iconSdp: Float,
+    val emptyText: String
+) : FeedOption {
+    ALL("All", "Everything in one feed", R.drawable.ic_nav_home_filled, 17.6f, "No posts yet"),
+    THOUGHTS("Thoughts", "Only thought posts", R.drawable.ic_thought_cloud, 15.3f, "No thoughts yet"),
+    REPOSTS("Reposts", "Posts you reposted", R.drawable.ic_feed_reposts, 14f, "You haven't reposted any posts yet"),
+    TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, 14f, "Nothing trending yet"),
+    FOLLOWING("Following", "From people you follow", R.drawable.ic_following_check, 14f, "No posts from people you follow yet"),
+    LIKED("Liked", "Posts you have liked", R.drawable.ic_feed_liked, 14f, "You haven't liked any posts yet"),
+    SAVED("Saved", "Posts you have saved", R.drawable.ic_feed_saved, 14f, "You haven't saved any posts yet");
 
+    /** Is [post] of the main feed part of this feed? (Reposts and Saved have their own lists.) */
     fun matches(post: Post): Boolean = when (this) {
         ALL, TRENDING -> true
         THOUGHTS -> ThoughtComposer.isThought(post)
         FOLLOWING -> post.is_follow == 1
+        LIKED -> post.isLiked == 1
         REPOSTS, SAVED -> false
     }
+}
 
-    fun arrange(posts: List<Post>): List<Post> {
-        val kept = posts.filter { matches(it) }
-        return if (this == TRENDING) {
-            kept.sortedByDescending { (it.likesCount ?: 0) + 2 * (it.commentsCount ?: 0) }
-        } else kept
+/** Clips tab "Choose Clip Feed" menu (Ajay 2026-12-26), opened from the All pill. */
+enum class ClipFeedType(
+    override val title: String,
+    override val subtitle: String,
+    override val icon: Int,
+    override val iconSdp: Float,
+    val emptyText: String
+) : FeedOption {
+    ALL("All", "Every clip in one place", R.drawable.ic_nav_clip_filled, 16.8f, "No clips yet"),
+    FOLLOWING("Following", "From people you follow", R.drawable.ic_following_check, 14f, "No clips from people you follow yet"),
+    TRENDING("Trending", "Most watched right now", R.drawable.ic_feed_trending, 14f, "Nothing trending yet"),
+    REPOSTS("Reposts", "Clips people reposted", R.drawable.ic_feed_reposts, 14f, "No reposted clips yet"),
+    LIKED("Liked", "Clips you have liked", R.drawable.ic_feed_liked, 14f, "You haven't liked any clips yet"),
+    SAVED("Saved", "Clips you have saved", R.drawable.ic_feed_saved, 14f, "You haven't saved any clips yet");
+
+    /** Is [clip] of the Clips list part of this feed? (Saved has its own list.) */
+    fun matches(clip: Reel): Boolean = when (this) {
+        ALL, TRENDING -> true
+        FOLLOWING -> clip.isFollowing == 1
+        REPOSTS -> clip.repostedBy != null || (clip.repostsCount ?: 0) > 0
+        LIKED -> clip.isLiked == 1
+        SAVED -> false
     }
 }
 
 object FeedChooser {
 
-    /** Shows the menu under [anchor]; [onPick] gets the chosen feed. */
-    fun show(
+    /** [value] sdp in px, also for sizes between two sdp steps. */
+    private fun sdp(res: Resources, value: Float) = UiScale.dp(res, value * UiScale.CALIBRATION)
+
+    /** Text sizes grow with the screen like the boxes around them. */
+    private fun TextView.menuTextSize(sp: Float) =
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * UiScale.factor(resources))
+
+    /** Name on the Clips pill (layout view_clip_feed_pill). */
+    fun bindPill(pill: View, name: String) {
+        pill.findViewById<TextView>(R.id.clipFeedName).apply {
+            menuTextSize(14.95f)
+            text = name
+        }
+        pill.contentDescription = "Choose clip feed, $name"
+    }
+
+    /**
+     * Shows the menu under [anchor]; [onPick] gets the chosen feed. [pillName] is set when the
+     * anchor is the Clips pill: it stays bright over the dimmed page, chevron up.
+     */
+    fun <T : FeedOption> show(
         anchor: View,
-        current: FeedType,
-        onPick: (FeedType) -> Unit,
+        title: String,
+        options: List<T>,
+        current: T,
+        pillName: String? = null,
+        onPick: (T) -> Unit,
         onClosed: () -> Unit = {}
     ): PopupWindow {
         val ctx = anchor.context
+        val res = ctx.resources
+        val dm = res.displayMetrics
         val root = LayoutInflater.from(ctx).inflate(R.layout.popup_choose_feed, null) as FrameLayout
         val card = root.findViewById<LinearLayout>(R.id.feedMenuCard)
         val rows = root.findViewById<LinearLayout>(R.id.feedMenuRows)
-        val dm = ctx.resources.displayMetrics
 
         val popup = PopupWindow(
             root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true
@@ -85,65 +130,81 @@ object FeedChooser {
             setOnDismissListener { onClosed() }
         }
 
-        // Ajay's reference (2026-12-09): thin line between rows, none next to the
-        // selected (pink) row, none after the last row.
-        val types = FeedType.values()
+        root.findViewById<TextView>(R.id.feedMenuTitle).apply {
+            text = title
+            menuTextSize(16.1f)
+            minimumHeight = sdp(res, 32.2f).toInt()
+            // The title sits a little below the middle of the space above the first row.
+            setPadding(0, sdp(res, 4.8f).toInt(), 0, 0)
+        }
+
         var widestSubtitle = 0f
-        types.forEachIndexed { index, type ->
-            if (index > 0 && type != current && types[index - 1] != current) {
-                rows.addView(View(ctx).apply {
-                    setBackgroundColor(0xFF2C2C34.toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, (0.8f * dm.uiDensity).toInt())
-                    ).apply { marginStart = (48 * dm.uiDensity).toInt(); marginEnd = (6 * dm.uiDensity).toInt() }
-                })
-            }
+        options.forEachIndexed { index, option ->
             val row = LayoutInflater.from(ctx).inflate(R.layout.item_choose_feed, rows, false)
-            val selected = type == current
-            row.findViewById<ImageView>(R.id.ivFeedIcon).setImageResource(type.icon)
-            row.findViewById<TextView>(R.id.tvFeedTitle).text = type.title
-            row.findViewById<TextView>(R.id.tvFeedSubtitle).apply {
-                text = type.subtitle
-                widestSubtitle = maxOf(widestSubtitle, paint.measureText(type.subtitle))
+            val selected = option == current
+            val pill = row.findViewById<View>(R.id.feedRowPill)
+            pill.minimumHeight = sdp(res, 40f).toInt()
+            val gap = sdp(res, 2.25f).toInt()
+            pill.updateLayoutParams<FrameLayout.LayoutParams> { topMargin = gap; bottomMargin = gap }
+            row.minimumHeight = sdp(res, 44.5f).toInt()
+
+            row.findViewById<ImageView>(R.id.ivFeedIcon).apply {
+                setImageResource(option.icon)
+                val size = sdp(res, option.iconSdp).toInt()
+                updateLayoutParams<FrameLayout.LayoutParams> { width = size; height = size }
             }
-            row.findViewById<View>(R.id.feedIconTile).setBackgroundResource(
-                if (selected) R.drawable.bg_feed_menu_tile_selected else R.drawable.bg_feed_menu_tile
-            )
-            row.findViewById<View>(R.id.ivFeedCheck).visibility =
-                if (selected) View.VISIBLE else View.INVISIBLE
-            if (selected) row.setBackgroundResource(R.drawable.bg_feed_menu_row_selected)
-            row.setOnClickListener {
+            row.findViewById<TextView>(R.id.tvFeedTitle).apply {
+                text = option.title
+                menuTextSize(17f)
+            }
+            row.findViewById<TextView>(R.id.tvFeedSubtitle).apply {
+                text = option.subtitle
+                menuTextSize(12.8f)
+                updateLayoutParams<LinearLayout.LayoutParams> { topMargin = sdp(res, 2.6f).toInt() }
+                widestSubtitle = maxOf(widestSubtitle, paint.measureText(option.subtitle))
+            }
+            if (selected) {
+                pill.setBackgroundResource(R.drawable.bg_feed_menu_row_selected)
+                row.findViewById<View>(R.id.feedIconTile).background = null
+                row.findViewById<View>(R.id.ivFeedCheck).isVisible = true
+            }
+            // Thin line between two rows, none next to the chosen one and none after the last.
+            row.findViewById<View>(R.id.feedRowLine).isVisible =
+                !selected && index < options.lastIndex && options[index + 1] != current
+            pill.isSelected = selected
+            pill.setOnClickListener {
                 popup.dismiss()
-                if (type != current) onPick(type)
+                if (!selected) onPick(option)
             }
             rows.addView(row)
         }
 
-        // Width from the screen (device independent). Ajay 2026-12-09: 20% smaller than
-        // before (was 68% of the screen, min 280dp). Ajay 2026-12-14: 5% wider, and never
-        // narrower than the longest description on one line (they wrapped to 2 lines on
-        // All / Trending / Following / Saved), so every row keeps one line on any phone
-        // or font size. Capped at the screen width minus 12dp each side.
-        val minW = (224 * 1.05f * dm.uiDensity).toInt()
-        val res = ctx.resources
-        fun d(id: Int) = res.getDimension(id)
-        val fixed = 2 * d(com.intuit.sdp.R.dimen._5sdp) +   // card padding
-            2 * d(com.intuit.sdp.R.dimen._5sdp) +           // row padding
-            d(com.intuit.sdp.R.dimen._25sdp) +              // icon tile
-            d(com.intuit.sdp.R.dimen._8sdp) +               // text margin
-            d(com.intuit.sdp.R.dimen._12sdp) + d(com.intuit.sdp.R.dimen._6sdp) + // check + margin
-            4 * dm.density                                  // rounding slack
-        val needed = (widestSubtitle + fixed).toInt()
-        val width = maxOf((dm.widthPixels * 0.544f * 1.05f).toInt(), minW, needed)
+        // 216sdp = 72% of the screen, as on the screenshot; never narrower than the longest
+        // description on one line (bigger phone font), never wider than the screen.
+        val besideText = sdp(res, 6f + 8f + 25f + 9f + 4f + 12f + 12f + 6f) + 4 * dm.density
+        val width = maxOf(sdp(res, 216f), widestSubtitle + besideText).toInt()
             .coerceAtMost(dm.widthPixels - (24 * dm.uiDensity).toInt())
-        (card.layoutParams as FrameLayout.LayoutParams).apply {
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val below = if (pillName == null) 4 * dm.uiDensity else sdp(res, 5.9f)
+        card.updateLayoutParams<FrameLayout.LayoutParams> {
             this.width = width
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            val loc = IntArray(2)
-            anchor.getLocationOnScreen(loc)
-            topMargin = loc[1] + anchor.height + (4 * dm.uiDensity).toInt()
-            card.layoutParams = this
+            topMargin = loc[1] + anchor.height + below.toInt()
         }
+
+        val pill = root.findViewById<View>(R.id.feedMenuPill)
+        if (pillName != null) {
+            pill.isVisible = true
+            bindPill(pill, pillName)
+            pill.findViewById<View>(R.id.clipFeedChevron).rotation = 180f
+            pill.updateLayoutParams<FrameLayout.LayoutParams> {
+                gravity = Gravity.TOP or Gravity.LEFT
+                leftMargin = loc[0]
+                topMargin = loc[1]
+            }
+            pill.setOnClickListener { popup.dismiss() }
+        }
+
         root.setOnClickListener { popup.dismiss() }
         popup.showAtLocation(anchor.rootView, Gravity.TOP or Gravity.START, 0, 0)
         return popup

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clips tab feed pill: name of the chosen feed + chevron. Used on the page and, bright over
+     the dimmed clip, in the open menu (FeedChooser), so both are exactly the same. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clipFeedPill"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/_21sdp"
+    android:background="@drawable/bg_clip_feed_pill"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/_9sdp"
+    android:paddingEnd="@dimen/_5sdp">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/clipFeedName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/app_font_bold"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:shadowColor="#80000000"
+        android:shadowRadius="3"
+        android:text="All"
+        android:textColor="@color/white" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/clipFeedChevron"
+        android:layout_width="@dimen/_10sdp"
+        android:layout_height="@dimen/_10sdp"
+        android:layout_marginStart="@dimen/_2sdp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_picker_chevron_down" />
+</LinearLayout>

@@ -28,9 +28,7 @@ import com.app.hihlo.databinding.LayoutEmptyStateBinding
 import com.app.hihlo.model.follow.request.FollowRequest
 import com.app.hihlo.model.get_profile.Data
 import com.app.hihlo.model.get_reel_comments.response.Payload
-import com.app.hihlo.model.home.response.CreatorDetail
 import com.app.hihlo.model.home.response.Post
-import com.app.hihlo.model.home.response.PostMedia
 import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.network_call.RetrofitBuilder
@@ -41,6 +39,7 @@ import CommentPrefs
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.HomeNew.ThoughtComposer
 import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
+import com.app.hihlo.ui.HomeNew.toFeedPost
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
 import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel
@@ -1622,52 +1621,9 @@ class SavedFragment : Fragment() {
 
     /** A saved copy shown as a Home feed card. */
     private fun Data.toFeedPost(): Post {
-        val myId = me()?.userId
         val owner = user_id ?: creator_id
-        val creator = CreatorDetail(
-            interest_id = 0,
-            interest_name = "",
-            user_live_status = "",
-            profile_image = creator_profile_image ?: "",
-            name = creator_name ?: "",
-            city = userCity ?: "",
-            country = userCountry ?: "",
-            gender_id = 0,
-            gender_name = "",
-            interest_image = "",
-            is_creator = 0,
-            isStoryUploaded = is_story_uploaded,
-            myStory = null,
-            username = creator_username ?: ""
-        )
-        return Post(
-            asset_url = asset_url,
-            asset_type = asset_type,
-            playback_url = playback_url,
-            media = media.map {
-                PostMedia(
-                    id = it.id, post_id = it.post_id, media_type = it.media_type,
-                    original_url = it.original_url, thumbnail_url = it.thumbnail_url,
-                    playback_url = it.playback_url, sort_order = it.sort_order, created_at = it.created_at
-                )
-            }.takeIf { it.isNotEmpty() },
-            thumbnail = thumbnail,
-            isLiked = isLiked ?: isPostLiked,
-            // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
-            is_follow = if ((owner != null && owner == myId) || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0,
-            likesCount = likesCount,
-            commentsCount = commentsCount,
-            isCommentOff = isCommentOff,
-            caption = caption,
-            created_at = created_at,
-            id = id,
-            user_id = owner,
-            post_height_size = post_height_size,
-            creatorDetail = creator,
-            repostsCount = repostsCount,
-            isReposted = isReposted,
-            savedKind = savedKind,
-            isSaved = isSaved
-        )
+        // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
+        val mine = owner != null && owner == me()?.userId
+        return toFeedPost(owner, if (mine || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0, liveStatus = "")
     }
 }

@@ -268,7 +268,9 @@ object SaveApi {
                 repostsCount = o.int("repostCount") ?: o.int("repost_count") ?: o.int("repostsCount"),
                 isReposted = if (repost) 1 else (o.int("isRepost") ?: o.int("isReposted"))?.let { if (it == 1) 1 else 0 },
                 isSaved = if (repost) o.int("isSaved")?.let { if (it == 1) 1 else 0 } else 1,
-                savedKind = SavedStore.KIND_CLIP
+                savedKind = SavedStore.KIND_CLIP,
+                is_follow = o.int("isFollowing") ?: o.int("is_follow"),
+                creator_live_status = c?.str("user_live_status")
             )
         } else {
             // Post names already match Data (asset_url, media, post_height_size, ...).
@@ -288,7 +290,8 @@ object SaveApi {
                 // isRepost: 1 = reposted by me, 0 / 2 = not.
                 isReposted = if (repost) 1 else base.isReposted?.let { if (it == 1) 1 else 0 },
                 isSaved = if (repost) base.isSaved?.let { if (it == 1) 1 else 0 } else 1,
-                savedKind = null
+                savedKind = null,
+                creator_live_status = c?.str("user_live_status")
             )
         }
     }

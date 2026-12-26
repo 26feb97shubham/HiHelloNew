@@ -738,7 +738,8 @@ class ReelAdapter(
             repostLayout.isVisible = hasRepost
             userImageCardView.isInvisible = hasRepost
             nameLayout.isInvisible = hasRepost
-            onlineStatusImage.isInvisible = hasRepost
+            onlineStatusImage.isInvisible = hasRepost ||
+                reel.creator.user_live_status == com.app.hihlo.ui.HomeNew.FeedSources.LIVE_UNKNOWN
             if (by == null) return
             followButtonLayout.isVisible = false
             fun open(userId: String) {

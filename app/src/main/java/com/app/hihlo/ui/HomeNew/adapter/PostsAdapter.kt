@@ -347,8 +347,11 @@ class PostsAdapter(
     fun getStoriesList(): List<Story> = storiesList.toList()
 
     // ── Choose feed (Home logo menu) ───────────────────────────────────────
-    /** Every loaded post; the list shown is [feedType]'s part of it. */
+    /** Every loaded post of the All feed. */
     private val allPosts = mutableListOf<Post>()
+    /** What is shown while another feed is chosen (HomeNewFragment fills it). */
+    private val chosenPosts = mutableListOf<Post>()
+    val shownPosts: List<Post> get() = if (feedType == com.app.hihlo.ui.HomeNew.FeedType.ALL) allPosts else chosenPosts
 
     var feedType: com.app.hihlo.ui.HomeNew.FeedType = com.app.hihlo.ui.HomeNew.FeedType.ALL
         private set
@@ -363,9 +366,22 @@ class PostsAdapter(
         }
     }
 
-    fun setFeedType(type: com.app.hihlo.ui.HomeNew.FeedType, onDone: (() -> Unit)? = null) {
+    /** Switches to [type], starting with [posts] (ignored for All, which has its own list). */
+    fun setFeedType(type: com.app.hihlo.ui.HomeNew.FeedType, posts: List<Post> = emptyList(), onDone: (() -> Unit)? = null) {
         feedType = type
-        submitShown(type.arrange(allPosts), onDone)
+        chosenPosts.clear()
+        if (type != com.app.hihlo.ui.HomeNew.FeedType.ALL) {
+            chosenPosts.addAll(posts)
+            prebufferFirstVideo(posts)
+        }
+        submitShown(shownPosts.toList(), onDone)
+    }
+
+    /** More posts of the chosen feed, always at the end. */
+    fun appendChosen(posts: List<Post>, onDone: (() -> Unit)? = null) {
+        if (chosenPosts.isEmpty()) prebufferFirstVideo(posts)
+        chosenPosts.addAll(posts)
+        submitShown(chosenPosts.toList(), onDone)
     }
 
     fun setPosts(newPosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
@@ -376,20 +392,19 @@ class PostsAdapter(
         storiesList.addAll(stories_List)
         allPosts.clear()
         allPosts.addAll(newPosts)
-        val shown = feedType.arrange(allPosts)
-        submitShown(shown)
-        prebufferFirstVideo(shown)
+        // Another feed is on screen: it stays as it is.
+        if (feedType != com.app.hihlo.ui.HomeNew.FeedType.ALL) return
+        submitShown(allPosts.toList())
+        prebufferFirstVideo(allPosts)
     }
 
     fun addPosts(morePosts: List<Post>, my_story: List<MyStory>, stories_List: List<Story>) {
         isLoadingFooter = false
         allPosts.addAll(morePosts)
-        val merged = if (feedType == com.app.hihlo.ui.HomeNew.FeedType.ALL) {
-            differ.currentList.toMutableList().apply { addAll(morePosts) }
-        } else feedType.arrange(allPosts)
         my_storiesList.addAll(my_story)
         storiesList.addAll(stories_List)
-        submitShown(merged)
+        if (feedType != com.app.hihlo.ui.HomeNew.FeedType.ALL) return
+        submitShown(differ.currentList.toMutableList().apply { addAll(morePosts) })
     }
 
     /** "Not interested": take the post out of the feed. Returns what [restorePost] needs for Undo. */
@@ -398,6 +413,7 @@ class PostsAdapter(
         val shownIndex = differ.currentList.indexOfFirst { itemKey(it) == itemKey(post) }
         if (allIndex < 0 && shownIndex < 0) return null
         if (allIndex >= 0) allPosts.removeAt(allIndex)
+        chosenPosts.removeAll { itemKey(it) == itemKey(post) }
         if (shownIndex >= 0) submitShown(differ.currentList.toMutableList().apply { removeAt(shownIndex) })
         return allIndex to shownIndex
     }
@@ -408,6 +424,9 @@ class PostsAdapter(
             allPosts.add(where.first.coerceIn(0, allPosts.size), post)
         }
         if (where.second >= 0 && differ.currentList.none { itemKey(it) == itemKey(post) }) {
+            if (feedType != com.app.hihlo.ui.HomeNew.FeedType.ALL) {
+                chosenPosts.add(where.second.coerceIn(0, chosenPosts.size), post)
+            }
             val list = differ.currentList.toMutableList()
             list.add(where.second.coerceIn(0, list.size), post)
             submitShown(list)
@@ -425,6 +444,7 @@ class PostsAdapter(
 
     fun clearList() {
         allPosts.clear()
+        chosenPosts.clear()
         differ.submitList(emptyList())
     }
 
@@ -1308,6 +1328,8 @@ class PostsAdapter(
                     followButtonText.showFollowState(false)
                 }
                 giftImage.isVisible = post.creatorDetail?.username != user
+                onlineStatusImage.isVisible =
+                    post.creatorDetail?.user_live_status != com.app.hihlo.ui.HomeNew.FeedSources.LIVE_UNKNOWN
                 when (post.creatorDetail?.user_live_status) {
                     "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
                     "2", "3" -> onlineStatusImage.setImageResource(R.drawable.offline_status_red)

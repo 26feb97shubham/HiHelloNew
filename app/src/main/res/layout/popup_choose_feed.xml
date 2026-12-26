@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ajay 2026-12-09: whole menu 20% smaller than PR 71 (sizes x0.8).
-     Home "Choose feed" menu, opened from the Hihlo logo + chevron. Full screen so the
-     feed behind is dimmed; a tap outside the card closes it. Rows are added in code
-     (FeedChooser). Inflated directly, not through a Binding. -->
+<!-- "Choose Feed" (Home, from the Hihlo logo) and "Choose Clip Feed" (Clips, from the All pill),
+     measured on Ajay's screenshots of 2026-12-26. Full screen so the page behind is dimmed; a tap
+     outside the card closes it. Rows and the sizes that fall between two sdp steps come from
+     FeedChooser. Inflated directly, not through a Binding. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/feedMenuRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#99000000">
+    android:background="#8C000000">
+
+    <!-- Clips: the pill stays bright over the dimmed clip. -->
+    <include
+        android:id="@+id/feedMenuPill"
+        layout="@layout/view_clip_feed_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/_21sdp"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/feedMenuCard"
@@ -16,22 +24,21 @@
         android:layout_gravity="top|center_horizontal"
         android:background="@drawable/bg_feed_menu_card"
         android:clickable="true"
-        android:elevation="@dimen/_12sdp"
         android:focusable="true"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/_5sdp"
-        android:paddingTop="@dimen/_8sdp"
-        android:paddingBottom="@dimen/_5sdp">
+        android:paddingHorizontal="@dimen/_6sdp"
+        android:paddingBottom="@dimen/_6sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/feedMenuTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_8sdp"
-            android:layout_marginBottom="@dimen/_5sdp"
-            android:fontFamily="@font/app_font_bold"
-            android:text="Choose Feed"
-            android:textColor="#E6E6EA"
-            android:textSize="12.5sp" />
+            android:layout_marginStart="@dimen/_9sdp"
+            android:fontFamily="@font/app_font_semibold"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#F0F0F2" />
 
         <LinearLayout
             android:id="@+id/feedMenuRows"

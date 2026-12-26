@@ -47,6 +47,7 @@ import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.view_model.GetProfileViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.AccountApi
+import com.app.hihlo.utils.FollowRequests
 import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
@@ -56,6 +57,8 @@ import com.app.hihlo.utils.network_utils.Status
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 //changes applied to AdapterNotification,NotificationViewModel,AdapterLikedUsers,GetNotificationListResponse
@@ -86,6 +89,21 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     }
 
     private val items = mutableListOf<Notif>()
+
+    /** Follow requests to me (get-follow-requests) plus those accepted since the page was opened. */
+    private val requests = mutableListOf<Notif>()
+
+    /** The server has told us the waiting requests; before that the notifications' own rows count. */
+    private var requestsKnown = false
+
+    /**
+     * The first list waits for the requests (at most [REQUESTS_WAIT_MS]), so they don't push rows
+     * down a moment after the page showed.
+     */
+    private var requestsAwaited = true
+    private var listLoaded = false
+    private var requestsJob: kotlinx.coroutines.Job? = null
+
     private var currentPage = 1
     private var pendingPage = 1
     private var isRequesting = false
@@ -147,10 +165,11 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         // A new page view (e.g. back from a profile) starts out of select mode.
         inSelectMode = false
         selectedKeys.clear()
-        pagesAdapter.loaded = items.isNotEmpty()
+        pagesAdapter.loaded = listLoaded && !requestsAwaited
         setupPagesAndFilter()
         // Requests accepted on the last visit are normal followers now.
         items.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
+        requests.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
         showItems()
         // Last row above the phone's nav buttons: pages get the nav bar height as bottom space.
         val navInset = { v: View ->
@@ -170,10 +189,14 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
 
         profileViewModel.hitProfileDataApi(token, "1", "100")
 
+        loadRequests()
         if (items.isEmpty()) loadPage(1)
 
         binding.swipeRefresh.applyCustomSpinner()
-        binding.swipeRefresh.setOnRefreshListener { loadPage(1) }
+        binding.swipeRefresh.setOnRefreshListener {
+            loadRequests()
+            loadPage(1)
+        }
 
         // Row swipe-to-delete removed: see select mode.
         // Delete = long-press + delete button (select mode).
@@ -213,16 +236,51 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         viewModel.hitNotificationListDataApi(token, PAGE_SIZE.toString(), page.toString())
     }
 
+    /** Reads the waiting requests again; a failed call keeps what is on screen. */
+    private fun loadRequests() {
+        val auth = token
+        requestsJob?.cancel()
+        requestsJob = viewLifecycleOwner.lifecycleScope.launch {
+            if (requestsAwaited) launch {
+                delay(REQUESTS_WAIT_MS)
+                stopAwaitingRequests()
+            }
+            val waiting = try {
+                FollowRequests.loadAll {
+                    RetrofitBuilder.apiService.getFollowRequests(auth, it, FollowRequests.LIMIT)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("FOLLOW", "Follow requests not loaded: ${e.message}")
+                null
+            }
+            if (waiting != null) {
+                requestsKnown = true
+                val senders = waiting.map { it.sender_id }.toSet()
+                requests.removeAll { AdapterNotification.isPendingRequest(it) || it.sender_id in senders }
+                requests.addAll(waiting)
+            }
+            if (requestsAwaited) stopAwaitingRequests() else showItems()
+            coroutineContext.cancelChildren()
+        }
+    }
+
+    private fun stopAwaitingRequests() {
+        if (!requestsAwaited) return
+        requestsAwaited = false
+        pagesAdapter.loaded = listLoaded
+        showItems()
+    }
+
     private fun observe() {
         profileViewModel.getProfileLiveData().observe(viewLifecycleOwner) {
             if (it.status == Status.SUCCESS && it.data?.status == 1 && it.data.code == 200) {
                 myPosts = it.data.payload.posts
                 myReels = it.data.payload.reels
-                val isPrivate = it.data.payload.userDetails.is_private == 1
-                if (isPrivate != PrivateAccount.isMine(requireContext())) {
-                    PrivateAccount.setMine(requireContext(), isPrivate)
-                    showItems()
-                }
+                val before = PrivateAccount.isMine(requireContext())
+                PrivateAccount.readMine(requireContext(), it.data.payload.userDetails)
+                if (before != PrivateAccount.isMine(requireContext())) showItems()
             }
         }
 
@@ -252,7 +310,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                         if (currentPage == 1) items.clear()
                         val seen = items.map { n -> n.rowKey }.toHashSet()
                         items.addAll(body.payload.filter { n -> seen.add(n.rowKey) })
-                        pagesAdapter.loaded = true
+                        listLoaded = true
                         showItems()
                         seedFollowStateCacheFromItems()
                         RTVariable.notificationListGlobal.clear()
@@ -372,7 +430,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         if (_binding == null) return
         binding.noNotificationFoundPlaceholder.isVisible = false
         if (::pagesAdapter.isInitialized) {
-            pagesAdapter.loaded = true
+            pagesAdapter.loaded = !requestsAwaited
             pagesAdapter.refreshEmpty()
         }
     }
@@ -599,6 +657,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
                 accept -> replaceItem(n.copy(request_status = "ACCEPTED", acceptedNow = true))
                 else -> {
                     items.removeAll { it.rowKey == n.rowKey }
+                    requests.removeAll { it.rowKey == n.rowKey }
                     showItems()
                     updateEmptyState()
                 }
@@ -650,6 +709,33 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             }
         }, 150)
     }
+    private fun deleteRequests(gone: List<Notif>) {
+        if (gone.isEmpty()) return
+        val auth = token
+        viewLifecycleOwner.lifecycleScope.launch {
+            var failed: String? = null
+            gone.forEach { n ->
+                try {
+                    val res = RetrofitBuilder.apiService.followRequestAction(
+                        auth, FollowRequestActionRequest(n.sender_id ?: return@forEach, FollowRequestActionRequest.DELETE)
+                    )
+                    if (res.error || res.code != 200) failed = res.message
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = AccountApi.serverMessage(e).orEmpty()
+                }
+            }
+            failed?.let {
+                Toast.makeText(
+                    requireContext(), it.ifBlank { "Couldn't delete the request. Please try again." }, Toast.LENGTH_SHORT
+                ).show()
+                // The list shows what the server really has.
+                loadRequests()
+            }
+        }
+    }
+
     private fun deleteAllFailed(message: String?) {
         if (!isAdded) return
         android.widget.Toast.makeText(
@@ -740,28 +826,34 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         })
     }
 
-    /** Fills every tab from [items]. */
+    /** Fills every tab from [items] and [requests]. */
     private fun showItems() {
         if (!::pageAdapters.isInitialized) return
         val isPrivate = PrivateAccount.isMine(requireContext())
-        pageAdapters.forEachIndexed { tab, a -> a.setItems(items.filter { AdapterNotification.inTab(it, tab, isPrivate) }) }
+        val rows = when {
+            requestsAwaited -> emptyList()
+            requestsKnown -> FollowRequests.merge(items, requests)
+            else -> items
+        }
+        pageAdapters.forEachIndexed { tab, a -> a.setItems(rows.filter { AdapterNotification.inTab(it, tab, isPrivate) }) }
         pagesAdapter.refreshEmpty()
         showRequests(isPrivate)
     }
 
     /** Private account: Following becomes Requests with the number still waiting. */
     private fun showRequests(isPrivate: Boolean) {
-        // Pages load one after another: keep the last number until all are in, so it never counts up.
-        if (!canLoadMore || currentPage >= MAX_AUTO_PAGES) {
-            PrivateAccount.setWaiting(requireContext(), items.count { AdapterNotification.isPendingRequest(it) })
+        // Until the server has answered, the last number stays.
+        if (requestsKnown) {
+            PrivateAccount.setWaiting(requireContext(), requests.count { AdapterNotification.isPendingRequest(it) })
         }
         filterMenu?.setRequests(isPrivate, PrivateAccount.waiting(requireContext()))
     }
 
     private fun replaceItem(updated: Notif) {
-        val i = items.indexOfFirst { it.rowKey == updated.rowKey }
+        val list = if (FollowRequests.isRequestRow(updated)) requests else items
+        val i = list.indexOfFirst { it.rowKey == updated.rowKey }
         if (i >= 0) {
-            items[i] = updated
+            list[i] = updated
             showItems()
         }
     }
@@ -811,13 +903,22 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
 
     /**
      * Deletes the picked rows: removed from the list at once, then ONE notification-delete
-     * call with all of them, body {notifications: [{id, source}]} (Ajay 2026-12-20).
+     * call with all of them, body {notifications: [{id, source}]} (Ajay 2026-12-20). Picked
+     * follow requests are not notifications: those that still wait are deleted as requests.
      */
     private fun deleteSelected() {
         if (selectedKeys.isEmpty()) return
         val gone = items.filter { it.rowKey in selectedKeys }
+        val goneRequests = requests.filter { it.rowKey in selectedKeys }
+        requests.removeAll(goneRequests)
+        deleteRequests(goneRequests.filter { AdapterNotification.isPendingRequest(it) })
         // Never send an empty list: the repository would treat that as "delete all".
-        if (gone.isEmpty()) { exitSelectMode(); return }
+        if (gone.isEmpty()) {
+            exitSelectMode()
+            showItems()
+            updateEmptyState()
+            return
+        }
         items.removeAll { it.rowKey in selectedKeys }
         RTVariable.notificationListGlobal.removeAll { it.rowKey in selectedKeys }
         viewModel.hitDeleteNotificationDataApi(
@@ -860,6 +961,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     }
 
     companion object {
+        private const val REQUESTS_WAIT_MS = 3_000L
         private const val PAGE_SIZE = 100
         /** Safety stop for reading every page in a row. */
         private const val MAX_AUTO_PAGES = 30

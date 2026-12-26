@@ -18,13 +18,15 @@ import kotlinx.coroutines.launch
 /**
  * Private accounts and follow requests (Ajay 2026-12-24).
  *
- * The backend is NOT live yet (checked 2026-12-24). The app reads / calls:
+ * Live since 2026-12-26 (Ajay's samples):
+ *  - POST update-account-privacy {is_private}
+ *  - GET get-follow-requests: who is waiting for my answer, see [FollowRequests]
+ *  - POST follow-request-action {user_id, action}
+ * Asked for, no sample seen yet:
  *  - is_private and follow_status ("NONE" / "REQUESTED" / "FOLLOWING") in profile and
- *    profile-detail; until the server sends them every account behaves as public.
- *  - POST account-privacy {is_private}
+ *    profile-detail; an account without them behaves as public.
  *  - POST follow on a private account answers payload.follow_status = "REQUESTED";
  *    POST unfollow takes a waiting request back.
- *  - POST follow-request-action {user_id, action} from the FOLLOW_REQUEST notification row.
  */
 object PrivateAccount {
 
@@ -40,6 +42,11 @@ object PrivateAccount {
 
     fun setMine(context: Context, isPrivate: Boolean) =
         Preferences.setStringPreference(context, mineKey(context), if (isPrivate) "1" else "0")
+
+    /** Takes my setting from my own profile. A profile without the field changes nothing. */
+    fun readMine(context: Context, me: UserDetailsX) {
+        me.is_private?.let { setMine(context, it == 1) }
+    }
 
     /** Follow requests waiting for my answer as last counted, for the number on the Requests chip. */
     fun waiting(context: Context): Int =
@@ -97,7 +104,7 @@ object PrivateAccount {
     /** My profile came from the server: show its value, unless the user is changing it right now. */
     fun onMyProfile(user: UserDetailsX, switch: SwitchCompat, scope: LifecycleCoroutineScope, onSaved: () -> Unit = {}) {
         if (!switch.isEnabled) return
-        setMine(switch.context, user.is_private == 1)
+        readMine(switch.context, user)
         showSaved(switch, scope, onSaved)
     }
 
@@ -117,11 +124,13 @@ object PrivateAccount {
         switch.isEnabled = false
         scope.launch {
             var message: String? = null
+            var saved = makePrivate
             val ok = try {
                 val res = RetrofitBuilder.apiService.updateAccountPrivacy(
                     token(switch.context), AccountPrivacyRequest(if (makePrivate) 1 else 0)
                 )
                 message = res.message
+                res.payload?.is_private?.let { saved = it == 1 }
                 !res.error && res.code == 200
             } catch (e: CancellationException) {
                 throw e
@@ -129,7 +138,7 @@ object PrivateAccount {
                 message = AccountApi.serverMessage(e)
                 false
             }
-            if (ok) setMine(switch.context, makePrivate)
+            if (ok) setMine(switch.context, saved)
             showSaved(switch, scope, onSaved)
             if (ok) {
                 onSaved()

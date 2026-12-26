@@ -1,7 +1,5 @@
 package com.app.hihlo.ui.search.adapter
 
-import com.app.hihlo.utils.uiDensity
-import android.content.Context
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -9,147 +7,84 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
-import com.app.hihlo.databinding.AdapterSearchUsersFragmentBinding
-import com.app.hihlo.databinding.AdapterSearchListBinding
+import com.app.hihlo.databinding.AdapterFollowersBinding
 import com.app.hihlo.model.home.response.MyStory
-import com.app.hihlo.model.home.response.Post
 import com.app.hihlo.model.home.response.Story
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.model.search_user_list.response.SearchUserListResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
+import com.app.hihlo.utils.PlaceName
+import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
-import com.app.hihlo.utils.createPinkProgressDrawable
+import com.app.hihlo.utils.showFollowListPill
+import com.app.hihlo.utils.sizeToNameFont
 import com.bumptech.glide.Glide
 
+/**
+ * Search results. Same row as the Followers / Following page (Ajay 2026-12-26): adapter_followers.xml
+ * with its Follow / Following pill.
+ */
 class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>, val getSelectedChat: (Int, Int, View) -> Unit): RecyclerView.Adapter<SearchAdapter.ViewHolder>() {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-        return ViewHolder(AdapterSearchUsersFragmentBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-    }
-
-    fun Int.toPx(context: Context): Int {
-        return (this * context.resources.displayMetrics.uiDensity).toInt()
+        return ViewHolder(AdapterFollowersBinding.inflate(LayoutInflater.from(parent.context), parent, false))
     }
 
     override fun onBindViewHolder(
         holder: ViewHolder,
         position: Int
     ) {
+        val user = users[position]
         holder.binding.apply {
-            when(users[position].user_live_status){
-                "1"->{
-                    onlineStatusImage.setImageResource(R.drawable.online_status_green)
-                }
-                "2", "3"->{
-                    onlineStatusImage.setImageResource(R.drawable.offline_status_red)
-                }
-                /*"3"->{
-                    onlineStatusImage.setImageResource(R.drawable.busy_status)
-                }*/
-            }
-            userLocation.isVisible=true
+            val me = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
+            val isMe = user.username == me
 
-            verifiedNameTick.isVisible = users[position].is_creator || users[position].role.equals("Creator", ignoreCase = true)
-            name.text = users[position].name
-            userId.text = users[position].username
-            userLocation.text = com.app.hihlo.utils.PlaceName.pretty(users[position].city+", "+users[position].country)
-            Glide.with(root.context).load(users[position].profile_image).into(userImage)
-            var user = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
-            if (users[position].username==user){
-                /*holder.binding.myStoryGradient.setPadding(0, 0, 0, 0)
-                val sizeInDp = 55
-                val scale = root.context.resources.displayMetrics.uiDensity
-                val sizeInPx = (sizeInDp * scale).toInt()
-                val params = holder.binding.innerCard.layoutParams
-                params.width = sizeInPx
-                params.height = sizeInPx
-                holder.binding.innerCard.layoutParams = params */
-                holder.binding.myStoryGradient.background = holder.binding.root.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
-            }else{
-                if (users[position].isStoryUploaded==1){
-                    /*val padding = 6.toPx(root.context)
-                    holder.binding.myStoryGradient.setPadding(
-                        padding,
-                        padding,
-                        padding,
-                        padding
-                    )
-                    val sizeInDp = 42
-                    val scale = root.context.resources.displayMetrics.uiDensity
-                    val sizeInPx = (sizeInDp * scale).toInt()
-                    val params = holder.binding.innerCard.layoutParams
-                    params.width = sizeInPx
-                    params.height = sizeInPx
-                    holder.binding.innerCard.layoutParams = params */
-                    val story = storiesList?.find { story -> story.user_id == users[position].id }
-                    Log.e("TTTTT", "SSSSS>>> "+story)
-                    holder.binding.myStoryGradient.background =
-                        if (story != null && story.is_seen == 0) {
-                            root.context.resources.getDrawable(R.drawable.gredient_circle, null)
-                        } else {
-                            root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
-                        }
-                }else{
-                    /*holder.binding.myStoryGradient.setPadding(0, 0, 0, 0)
-                    val sizeInDp = 55
-                    val scale = root.context.resources.displayMetrics.uiDensity
-                    val sizeInPx = (sizeInDp * scale).toInt()
-                    val params = holder.binding.innerCard.layoutParams
-                    params.width = sizeInPx
-                    params.height = sizeInPx
-                    holder.binding.innerCard.layoutParams = params */
-                    holder.binding.myStoryGradient.background = holder.binding.root.resources.getDrawable(R.drawable.gredient_circle_transparent, null)
+            when (user.user_live_status) {
+                "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
+                "2", "3" -> onlineStatusImage.setImageResource(R.drawable.offline_status_red)
+            }
+            name.text = user.name
+            verifiedNameTick.sizeToNameFont(name)
+            verifiedNameTick.isVisible = user.is_creator || user.role.equals("Creator", ignoreCase = true)
+            userName.text = user.username
+            val place = PlaceName.cityCountry(user.city, user.country)
+            userLocation.text = place
+            locationRow.isVisible = place.isNotEmpty()
+            Glide.with(root.context).load(user.profile_image)
+                .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
+
+            val story = storiesList.find { it.user_id == user.id }
+            userImageCardView.setBackgroundResource(
+                when {
+                    isMe || user.isStoryUploaded != 1 -> R.drawable.gredient_circle_transparent
+                    story != null && story.is_seen == 0 -> R.drawable.gredient_circle
+                    else -> R.drawable.gredient_circle_black
                 }
-            }
-            //var user = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
-            if (users[position].username==user){
-                followButtonLayout.isVisible = false
-            }else if (users[position].is_follow!=1){
-                followButtonLayout.isVisible = true
-                followButtonImage.setImageResource(R.drawable.ic_follow_user)
-            }else{
-                followButtonImage.setImageResource(R.drawable.ic_following_user)
-                followButtonLayout.isVisible = true
-            }
+            )
+
+            val following = user.is_follow == 1
+            val requested = !following && PrivateAccount.isRequested(user.follow_status)
+            followButtonLayout.isVisible = !isMe
+            followButtonImage.showFollowListPill(following, requested)
+
             userImage.setOnClickListener {
-                var user = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
-                if (users[position].username==user){
+                if (!isMe && user.isStoryUploaded == 1) {
+                    RTVariable.USER_ID = user.id.toString()
+                    RTVariable.STORY_POSITION = storiesList.indexOfFirst { it.user_id == user.id }
+                    getSelectedChat(position, 4, userImage)
+                } else {
                     getSelectedChat(position, 1, userImage)
-                }else{
-                    if(users[position].isStoryUploaded == 1){
-                        val story = storiesList.find { it.user_id == users[position].id }
-                        Log.e("YYYY", "YYYY>>>"+story)
-                        if (story != null && story.is_seen == 0) {
-                            val storyPosition = storiesList.indexOfFirst { it.user_id == users[position].id }
-                            RTVariable.USER_ID = users[position].id.toString()
-                            RTVariable.STORY_POSITION = storyPosition
-                            getSelectedChat(position, 4, userImage)
-                        } else {
-                            val storyPosition = storiesList.indexOfFirst { it.user_id == users[position].id }
-                            RTVariable.USER_ID = users[position].id.toString()
-                            RTVariable.STORY_POSITION = storyPosition
-                            getSelectedChat(position, 4, userImage)
-                        }
-                    }else{
-                        getSelectedChat(position, 1, userImage)
-                    }
                 }
             }
             name.setOnClickListener {
                 getSelectedChat(position, 1, name)
             }
             followButtonImage.setOnClickListener {
-                //getSelectedUser(data.follower_id, data.isFollowing, 3)
-                //RTVariable.MY_USER_ID = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.userId.toString()
-                RTVariable.USER_ID = users[position].id.toString()
-                if (users[position].is_follow!=1){
-                    getSelectedChat(position, 2, followButtonImage)
-                }else{
-                    getSelectedChat(position, 3, followButtonImage)
-                }
+                // 5 = take back a waiting request, 3 = unfollow (both ask first), 2 = follow.
+                getSelectedChat(position, if (following) 3 else if (requested) 5 else 2, followButtonImage)
             }
             root.setOnClickListener {
                 getSelectedChat(position, 1, root)
@@ -158,11 +93,22 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
 
     }
 
+    /** Swap one row's pill without reloading the list. */
+    fun setFollowState(userId: Int, following: Boolean, requested: Boolean = false) {
+        users.forEachIndexed { i, user ->
+            if (user.id == userId) {
+                user.is_follow = if (following) 1 else 0
+                user.follow_status = if (requested) "REQUESTED" else null
+                notifyItemChanged(i)
+            }
+        }
+    }
+
     override fun getItemCount(): Int {
         return users.size
     }
 
-    inner class ViewHolder(val binding: AdapterSearchUsersFragmentBinding): RecyclerView.ViewHolder(binding.root)
+    inner class ViewHolder(val binding: AdapterFollowersBinding): RecyclerView.ViewHolder(binding.root)
 
     private val my_storiesList: MutableList<MyStory> = mutableListOf()
     private val storiesList: MutableList<Story> = mutableListOf()

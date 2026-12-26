@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.showFollowListPill
 import com.app.hihlo.utils.sizeToNameFont
 import com.app.hihlo.utils.uiDensity
 import android.content.Context
@@ -7,8 +8,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
@@ -87,11 +86,11 @@ class AdapterFollowers(
                         followButtonLayout.isVisible = false
                     }else{
                         followButtonLayout.isVisible = true
-                        setFollowPill(followButtonImage, isFollowingNow(data), isRequestedNow(data))
+                        followButtonImage.showFollowListPill(isFollowingNow(data), isRequestedNow(data))
                     }
                 }else{
                     followButtonLayout2.isVisible = true
-                    setFollowPill(followButtonImage2, isFollowingNow(data), isRequestedNow(data))
+                    followButtonImage2.showFollowListPill(isFollowingNow(data), isRequestedNow(data))
                 }
                 if(from=="followers"){
                     val story = storiesList?.find { story -> story.user_id == data.follower_id }
@@ -280,30 +279,6 @@ class AdapterFollowers(
         requestedOverride[userId] = requested
         resultList?.forEachIndexed { i, row ->
             if (targetId(row) == userId) notifyItemChanged(i)
-        }
-    }
-
-    /** Outlined white "Follow" pill, or dark grey filled "Following" pill (Ajay screenshot 2026-12-14; ~9% bigger since). */
-    private fun setFollowPill(pill: TextView, isFollowing: Boolean, isRequested: Boolean) {
-        val res = pill.resources
-        // "Requested" uses the grey "Following" pill.
-        val following = isFollowing || isRequested
-        pill.text = if (isRequested) "Requested" else if (following) "Following" else "Follow"
-        pill.setBackgroundResource(
-            if (following) R.drawable.bg_follow_list_following else R.drawable.bg_follow_list_follow
-        )
-        pill.textSize = if (following) 11f else 14f
-        pill.typeface = ResourcesCompat.getFont(
-            pill.context,
-            if (following) R.font.app_font_semibold else R.font.app_font_bold
-        )
-        pill.layoutParams = pill.layoutParams.apply {
-            width = res.getDimensionPixelSize(
-                if (following) com.intuit.sdp.R.dimen._60sdp else com.intuit.sdp.R.dimen._59sdp
-            )
-            height = res.getDimensionPixelSize(
-                if (following) com.intuit.sdp.R.dimen._23sdp else com.intuit.sdp.R.dimen._21sdp
-            )
         }
     }
 

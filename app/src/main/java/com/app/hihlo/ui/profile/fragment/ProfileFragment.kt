@@ -286,8 +286,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /**
-     * A tile of the Posts / Clips / Reposts grid was tapped: opens it with the tabs Post / Clips /
-     * Repost on top (Ajay 2026-12-26). The page starts with what the grids have loaded.
+     * A tile of the Posts / Clips / Reposts / Saved grid was tapped: opens it with the same tabs
+     * on top (Ajay 2026-12-26). The page starts with what the grids have loaded.
      */
     fun openFeed(tab: Int, startId: Int?, startClip: Boolean = false) {
         if (!::profileMediaViewPager.isInitialized || startId == null) return
@@ -1145,11 +1145,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                             isFollowing = userDetails.is_following == 1
                             followRequested = !isFollowing && PrivateAccount.isRequested(userDetails.follow_status)
                             RTVariable.USER_IS_FOLLOWING = isFollowing
-                            binding.followUserButton.text = when {
-                                isFollowing -> "Unfollow"
-                                followRequested -> "Requested"
-                                else -> "Follow"
-                            }
+                            showFollowButton()
 
                             val forceRefresh = forceOtherProfileMediaRefresh || isLocked
                             forceOtherProfileMediaRefresh = false
@@ -1546,6 +1542,17 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 }
             }
         }
+    }
+
+    /** Icon and word of the button on someone else's profile (Ajay 2026-12-26). */
+    private fun showFollowButton() {
+        val (icon, text) = when {
+            isFollowing -> R.drawable.ic_profile_button_following to "Following"
+            followRequested -> R.drawable.ic_profile_button_requested to "Requested"
+            else -> R.drawable.ic_profile_button_follow to "Follow"
+        }
+        binding.followUserIcon.setImageResource(icon)
+        binding.followUserText.text = text
     }
 
     private fun openUploadBottomSheet() {
@@ -2608,9 +2615,9 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         // Social links
         binding.addSocialLinkBtn.setOnClickListener {
-            // Others' profile: Link button only for now (Ajay will define what it opens).
-            if (isOwnLinks) openSocialLinksSheet()
+            if (isOwnLinks) openSocialLinksSheet() else UserLinks.open(requireContext(), userLinks)
         }
+        binding.userLinksBtn.setOnClickListener { UserLinks.open(requireContext(), userLinks) }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
         // Tap the (small) cover to see it in its uploaded size: handled by coverTouchHook
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
@@ -2625,7 +2632,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         binding.savedTab.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
         }
-        binding.editSocialLinksBtn.setOnClickListener { openSocialLinksSheet() }
 
         binding.walletButton.setOnClickListener {
             val intent = Intent(requireActivity(), RechargeCoinsActivity::class.java)
@@ -2730,24 +2736,31 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private var socialCarouselAdapter: SocialCarouselAdapter? = null
     private var isOwnLinks = true
+    /** Links of the other person whose profile is open. */
+    private var userLinks: List<ProfileLinkItem> = emptyList()
 
     private fun refreshSocialLinks() {
         val ctx = context ?: return
         val effectiveId = getEffectiveUserId()
         val myUserId = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload?.userId?.toString() ?: ""
         val isOwn = isMyProfile == "1" || (effectiveId.isNotEmpty() && effectiveId == myUserId)
-        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
         isOwnLinks = isOwn
+        binding.userLinksBtn.isVisible = false
 
         if (!isOwn) {
-            // Ajay (2026-12-08): others' profile always shows a Link button; what it opens
-            // comes later (links aren't on the server yet).
+            // Ajay (2026-12-26): icons of the links; without any the plain Link button stays.
+            userLinks = UserLinks.of(ctx, effectiveId, userDetails.links)
+            UserLinks.showIcons(binding.userLinkIcons, binding.userLinksMore, userLinks)
             binding.socialLinksContainerLayout.isVisible = true
             binding.socialIconsRecycler.isVisible = false
-            binding.addSocialLinkBtn.isVisible = true
+            binding.addSocialLinkBtn.isVisible = userLinks.isEmpty()
+            binding.userLinksBtn.isVisible = userLinks.isNotEmpty()
             binding.editSocialLinksBtn.setImageResource(R.drawable.ic_social_link)
             binding.addSocialLinkText.text = "Link"
-        } else if (links.isEmpty()) {
+            return
+        }
+        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
+        if (links.isEmpty()) {
             binding.socialLinksContainerLayout.isVisible = true
             binding.socialIconsRecycler.isVisible = false
             binding.addSocialLinkBtn.isVisible = true
@@ -2824,11 +2837,13 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     private fun openSocialLinksSheet() {
-        if (!isAdded) return
-        val ctx = context ?: return
-        val effectiveId = getEffectiveUserId()
-        // Instagram-style full pages: "Links" list -> "Add link" (Ajay, 2026-12-08).
-        ProfileLinksScreen.open(ctx, effectiveId) { if (_binding != null) refreshSocialLinks() }
+        if (!isAdded || _binding == null) return
+        childFragmentManager.setFragmentResultListener(ProfileLinksSheet.CHANGED, viewLifecycleOwner) { _, _ ->
+            if (_binding != null) refreshSocialLinks()
+        }
+        val navBar = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        ProfileLinksSheet.show(childFragmentManager, getEffectiveUserId(), requireActivity().window.decorView.height, navBar)
     }
 
 //    override fun onDestroyView() {

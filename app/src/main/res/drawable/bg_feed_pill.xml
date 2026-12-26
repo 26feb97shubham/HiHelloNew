@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See-through dark pill over an opened profile item: Back and the "Clips 3/7" counter
+     (same colours as PillBar). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="#99101117"
+        android:startColor="#B82F3038"
+        android:type="linear" />
+    <stroke
+        android:width="0.5dp"
+        android:color="#24FFFFFF" />
+    <corners android:radius="@dimen/_14sdp" />
+</shape>

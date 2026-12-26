@@ -68,6 +68,10 @@ data class UserDetailsX(
     val notificationSettings: NotificationSettings?=null,
     val username: String?=null,
     val isStoryUploaded: Int?=null,
+    /** Links of the profile. The backend does not send them yet (2026-12-26). */
+    @SerializedName("links", alternate = ["profile_links", "profileLinks"])
+    @com.google.gson.annotations.JsonAdapter(ProfileLinksReader::class)
+    val links: List<ServerProfileLink>?=null,
 ):Parcelable {
     /** Server cover URL (cover_photo, else cover_image), https:// added when missing; null when none. */
     fun coverUrl(): String? = com.app.hihlo.utils.CoverSync.coverUrl(cover_photo, cover_image)

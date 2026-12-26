@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Delete link?" (Ajay screenshot 2026-12-26). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_qr_dialog"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_13sdp"
+        android:paddingTop="@dimen/_17sdp"
+        android:paddingBottom="@dimen/_13sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Delete link?"
+            android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/white"
+            android:textSize="18.7sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_7sdp"
+            android:gravity="center"
+            android:text="It will be removed from your profile."
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:textColor="#B0B0B4"
+            android:textSize="14.8sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_33sdp"
+            android:layout_marginTop="@dimen/_16sdp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/cancel"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_qr_pill"
+                android:gravity="center"
+                android:text="Cancel"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="15.6sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/confirm"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_qr_delete"
+                android:gravity="center"
+                android:text="Delete"
+                android:fontFamily="@font/app_font_bold"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="15.6sp" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

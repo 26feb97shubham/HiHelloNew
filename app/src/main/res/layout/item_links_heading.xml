@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Your links" / "Add more". -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/heading"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_20sdp"
+        android:fontFamily="@font/app_font_medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:paddingHorizontal="@dimen/_13sdp"
+        android:paddingTop="@dimen/_4sdp"
+        android:textColor="#A9A9AE"
+        android:textSize="14.4sp" />
+</layout>

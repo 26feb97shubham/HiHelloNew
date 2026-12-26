@@ -8,16 +8,17 @@
     </data>
 
     <!-- Feed card: FULL screen width (no side margins) with 14dp rounded corners (Ajay,
-         2026-12-08), 4dp black gap between posts.
+         2026-12-08), 1px line all around and 7dp black gap between posts (2026-12-26).
          PostsAdapter turns on clipToOutline so the media follows the corners. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/postCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/_3sdp"
+        android:layout_marginBottom="@dimen/_5sdp"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:background="@drawable/bg_feed_post_card">
+        android:background="@drawable/bg_feed_post_card"
+        android:foreground="@drawable/fg_feed_post_line">
 
         <!-- Separator line at top of each item -->
         <View

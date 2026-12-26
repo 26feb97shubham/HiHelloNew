@@ -76,6 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.getValue
+import com.app.hihlo.network_call.repository.ApiRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import com.app.hihlo.model.home.response.Creator
 import com.app.hihlo.model.story_response.StoryUser
@@ -420,15 +422,26 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
                 }
 
                 2 -> {
-                    getSendFollow(RTVariable.USER_ID)
+                    // Swap to "Following" at once, then call the API (same as the Followers page).
+                    RTVariable.users_List.getOrNull(position)?.let { user ->
+                        if (pendingFollow.add(user.id)) {
+                            searchAdapter.setFollowState(user.id, true)
+                            sendFollowChange(user.id, follow = true)
+                        }
+                    }
                 }
 
-                3 -> {
-                    val user = RTVariable.users_List.getOrNull(position)
-                    val targetName = user?.username ?: user?.name
-                    val targetPic = user?.profile_image
-                    UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
-                        getSendUnFollow(RTVariable.USER_ID)
+                3, 5 -> {
+                    val wasRequested = click == 5
+                    RTVariable.users_List.getOrNull(position)?.takeIf { it.id !in pendingFollow }?.let { user ->
+                        UnfollowUserDialog.show(
+                            requireContext(), user.username ?: user.name, user.profile_image, cancelRequest = wasRequested
+                        ) {
+                            if (pendingFollow.add(user.id)) {
+                                searchAdapter.setFollowState(user.id, false)
+                                sendFollowChange(user.id, follow = false, wasRequested = wasRequested)
+                            }
+                        }
                     }
                 }
 
@@ -531,6 +544,7 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
         }
     }
 
+    /** Read on every return to the page, so a follow or unfollow made on a profile shows here too. */
     private fun fetchFollowingList() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -538,95 +552,69 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
                     requireContext(),
                     LOGIN_DATA
                 )?.payload?.authToken
-                val response = RetrofitBuilder.apiService.getFollowingList(token, self = "1")
+                val response = ApiRepository().getFollowingListApi(token, self = "true", other = "", otherUserId = "")
                 if (response.status == 1 && response.code == 200) {
+                    val before = myFollowingIds.toSet()
+                    val now = response.payload.followingList
+                        .filterNot { PrivateAccount.isRequested(it.follow_status) }
+                        .map { it.following_id }.toSet()
                     myFollowingIds.clear()
-                    response.payload.followingList.forEach {
-                        myFollowingIds.add(it.following_id)
-                    }
-                    RTVariable.users_List.forEach { user ->
-                        if (myFollowingIds.contains(user.id)) {
-                            user.is_follow = 1
+                    myFollowingIds.addAll(now)
+                    RTVariable.users_List.toList().forEach { user ->
+                        if (user.id in pendingFollow) return@forEach
+                        if (user.id in now && user.is_follow != 1) {
+                            searchAdapter.setFollowState(user.id, true)
+                        } else if (user.id in before && user.id !in now && user.is_follow == 1) {
+                            searchAdapter.setFollowState(user.id, false)
                         }
                     }
-                    searchAdapter.notifyDataSetChanged()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("SearchNewFragment", "Failed to fetch following list", e)
             }
         }
     }
 
-    private fun getSendFollow(user_id: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitBuilder.apiService.followUser(
-                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
-                        LOGIN_DATA
-                    )?.payload?.authToken,
-                    FollowRequest(following_id = user_id)
-                )
-                val isAlreadyFollowing = response.message?.contains("already following", ignoreCase = true) == true
-                if (PrivateAccount.isRequested(response)) {
-                    PrivateAccount.toastRequestSent(requireContext())
-                } else if ((response.status == 1 && response.code == 200) || isAlreadyFollowing) {
-                    val targetId = user_id.toIntOrNull()
-                    if (targetId != null) {
-                        myFollowingIds.add(targetId)
-                        RTVariable.users_List.find { it.id == targetId }?.is_follow = 1
-                        searchAdapter.notifyDataSetChanged()
-                    }
-                    Toast.makeText(
-                        requireContext(),
-                        if (isAlreadyFollowing) "Following" else "Follow successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    Toast.makeText(
-                        requireContext(),
-                        response.message ?: "Failed",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-            }
-            RTVariable.USER_ID = ""
-        }
-    }
+    /** Rows whose follow / unfollow is on its way to the server. */
+    private val pendingFollow = mutableSetOf<Int>()
 
-    private fun getSendUnFollow(user_id: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
+    /**
+     * Follow or unfollow from the results. The pill has already swapped, the list is not reloaded;
+     * on failure the pill swaps back (same as the Followers page).
+     */
+    private fun sendFollowChange(userId: Int, follow: Boolean, wasRequested: Boolean = false) {
+        val token = PrivateAccount.token(requireContext())
+        lifecycleScope.launch {
+            var ok = false
+            var requested = false
+            var message: String? = null
             try {
-                val response = RetrofitBuilder.apiService.unfollowUser(
-                    token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
-                        requireContext(),
-                        LOGIN_DATA
-                    )?.payload?.authToken,
-                    FollowRequest(unfollowId = user_id)
-                )
-                if (response.status == 1 && response.code == 200) {
-                    val targetId = user_id.toIntOrNull()
-                    if (targetId != null) {
-                        myFollowingIds.remove(targetId)
-                        RTVariable.users_List.find { it.id == targetId }?.is_follow = 0
-                        searchAdapter.notifyDataSetChanged()
-                    }
-                    Toast.makeText(
-                        requireContext(),
-                        "Unfollow successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                val response = if (follow) {
+                    RetrofitBuilder.apiService.followUser(token, FollowRequest(following_id = userId.toString()))
                 } else {
-                    Toast.makeText(
-                        requireContext(),
-                        response.message ?: "Failed",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    RetrofitBuilder.apiService.unfollowUser(token, FollowRequest(unfollowId = userId.toString()))
                 }
+                message = response.message
+                requested = follow && PrivateAccount.isRequested(response)
+                ok = (response.status == 1 && response.code == 200) ||
+                    (follow && message?.contains("already following", ignoreCase = true) == true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.e("SearchNewFragment", "Follow change failed", e)
             }
-            RTVariable.USER_ID = ""
+            pendingFollow.remove(userId)
+            when {
+                // Private account: the follow is only a request until they accept.
+                requested -> searchAdapter.setFollowState(userId, following = false, requested = true)
+                ok -> if (follow) myFollowingIds.add(userId) else myFollowingIds.remove(userId)
+                else -> {
+                    searchAdapter.setFollowState(userId, !follow && !wasRequested, wasRequested)
+                    context?.let { Toast.makeText(it, message ?: "Failed", Toast.LENGTH_SHORT).show() }
+                }
+            }
         }
     }
 
@@ -805,9 +793,7 @@ class SearchNewFragment : BaseFragment<FragmentSearchNewBinding>() {
 
     override fun onResume() {
         super.onResume()
-        if (myFollowingIds.isEmpty()) {
-            fetchFollowingList()
-        }
+        fetchFollowingList()
         Log.e("IS_SEARCHING", "IS_SEARCHING>>> " + RTVariable.IS_USER_SEARCH_STARTED)
         // Ajay 2026-12-16 (no fluctuation): put the list back at its old place BEFORE the
         // first frame is drawn. Restoring it one frame later showed the top first and then

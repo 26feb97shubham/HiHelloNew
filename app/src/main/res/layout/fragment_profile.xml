@@ -247,6 +247,44 @@
                                 android:textSize="12.5sp"/>
                         </LinearLayout>
 
+                        <!-- Someone else's links: up to three icons, then "+2" (Ajay 2026-12-26). -->
+                        <LinearLayout
+                            android:id="@+id/userLinksBtn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/_25sdp"
+                            android:background="@drawable/bg_profile_link_pill"
+                            android:contentDescription="Links"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/_7sdp"
+                            android:paddingEnd="@dimen/_7sdp"
+                            android:visibility="gone">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_12sdp"
+                                android:layout_height="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_4sdp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_links"
+                                app:tint="#EEEEF2" />
+
+                            <FrameLayout
+                                android:id="@+id/userLinkIcons"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/userLinksMore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_2sdp"
+                                android:layout_marginEnd="@dimen/_1sdp"
+                                android:fontFamily="@font/app_font_semibold"
+                                android:includeFontPadding="false"
+                                android:textColor="#EEEEF2"
+                                android:textSize="13.5sp" />
+                        </LinearLayout>
+
                     </LinearLayout>
 
                     <!-- Kept for the binding; "Bio :" is now written into bioEditText in bold. -->
@@ -387,7 +425,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_12sdp"
-                    android:layout_marginTop="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
                     android:visibility="visible"
                     app:layout_constraintTop_toBottomOf="@+id/profileDetailsLayout">
 
@@ -398,48 +436,80 @@
                         android:orientation="vertical"
                         app:layout_constraintGuide_percent="0.5" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <LinearLayout
                         android:id="@+id/followUserButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/_5sdp"
-                        android:background="@drawable/background_10dp_corner_round"
-                        android:backgroundTint="@color/black_303030"
-                        android:fontFamily="@font/app_font_bold"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_marginEnd="3dp"
+                        android:background="@drawable/bg_profile_button"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center"
-                        android:paddingVertical="@dimen/_7sdp"
-                        android:text="Follow"
-                        android:textColor="@color/white"
-                        android:textSize="15.5sp"
+                        android:orientation="horizontal"
                         app:layout_constraintEnd_toStartOf="@id/guidelineHalfTwo"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent">
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/followUserIcon"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
+                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_profile_button_follow" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/followUserText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="Follow"
+                            android:textColor="@color/white"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/messageUserButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_5sdp"
-                        android:background="@drawable/background_10dp_corner_round"
-                        android:backgroundTint="@color/theme"
-                        android:fontFamily="@font/app_font_bold"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_marginStart="3dp"
+                        android:background="@drawable/bg_profile_button"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center"
-                        android:paddingVertical="@dimen/_7sdp"
-                        android:text="Message"
-                        android:textColor="@color/white"
-                        android:textSize="15.5sp"
+                        android:orientation="horizontal"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/guidelineHalfTwo"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
+                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_profile_button_message" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="Message"
+                            android:textColor="@color/white"
+                            android:textSize="15sp" />
+                    </LinearLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Own profile: Edit Profile (pink) + Share (dark), icon next to the text -->
+                <!-- Own profile: Edit Profile + Share -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/editShareLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_12sdp"
-                    android:layout_marginTop="@dimen/_11sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
                     android:visibility="gone"
                     app:layout_constraintTop_toBottomOf="@+id/profileDetailsLayout">
 
@@ -453,63 +523,65 @@
                     <LinearLayout
                         android:id="@+id/editProfileButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/_5sdp"
-                        android:background="@drawable/background_10dp_corner_round"
-                        android:backgroundTint="@color/theme"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_marginEnd="3dp"
+                        android:background="@drawable/bg_profile_button"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingVertical="@dimen/_7sdp"
                         app:layout_constraintEnd_toStartOf="@id/guidelineHalf"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_14sdp"
-                            android:layout_height="@dimen/_14sdp"
-                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
+                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_profile_edit_pencil" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_bold"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
                             android:text="Edit Profile"
                             android:textColor="@color/white"
-                            android:textSize="15.5sp" />
+                            android:textSize="15sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/shareButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_5sdp"
-                        android:background="@drawable/background_10dp_corner_round"
-                        android:backgroundTint="@color/black_303030"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_marginStart="3dp"
+                        android:background="@drawable/bg_profile_button"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingVertical="@dimen/_7sdp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/guidelineHalf"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_14sdp"
-                            android:layout_height="@dimen/_14sdp"
-                            android:layout_marginEnd="@dimen/_6sdp"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
+                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_profile_share" />
 
                         <androidx.appcompat.widget.AppCompatTextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/app_font_bold"
+                            android:fontFamily="@font/app_font_semibold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
                             android:text="Share"
                             android:textColor="@color/white"
-                            android:textSize="15.5sp" />
+                            android:textSize="15sp" />
                     </LinearLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -519,7 +591,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_6sdp"
-                    android:layout_marginTop="@dimen/_9sdp"
+                    android:layout_marginTop="@dimen/_10sdp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@+id/followMessageLayout">
@@ -738,7 +810,7 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
-        <!-- Pink + button; opens the upload menu and turns into an x while it is open -->
+        <!-- Grey + button; opens the upload menu and turns into an x while it is open -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/addReel"
             android:layout_width="@dimen/_43sdp"

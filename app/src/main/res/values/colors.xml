@@ -48,6 +48,7 @@
     <color name="nav_base_fade_bottom">#B5101319</color>
     <!-- Home feed post card (Ajay 2026-12-25). -->
     <color name="feed_post_card">#FF0B0B0B</color>
+    <color name="feed_post_line">#FF2A2A2D</color>
     <!-- Ajay 2026-12-15: Home top buttons (Settings, Hihlo pill, bell): dark NAVY gradient at
          80% (CC) so 20% of the feed shows through. -->
     <color name="header_navy_top">#CC262F47</color>

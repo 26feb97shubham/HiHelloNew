@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.home.fragment
 
+import com.app.hihlo.utils.atUsername
 import com.app.hihlo.utils.statusReserve
 import com.app.hihlo.utils.keepBelowStatusBar
 import com.app.hihlo.utils.uiDensity
@@ -1289,7 +1290,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>() {
             } else {
                 val username = data.getEffectiveUsername()
                 if (!username.isNullOrBlank()) {
-                    Toast.makeText(requireContext(), "@$username", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), atUsername(username), Toast.LENGTH_SHORT).show()
                 }
             }
         }

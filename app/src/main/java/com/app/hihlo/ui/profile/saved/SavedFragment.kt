@@ -100,13 +100,19 @@ class SavedFragment : Fragment() {
     private val otherReposts by lazy { arguments?.getString("mode") == MODE_OTHER_REPOSTS }
 
     /**
+     * Post tab of an opened profile (Ajay 2026-12-26): that person's posts, thoughts and clips
+     * from [profileFeed], as normal Home cards (no bookmark / repost icon in the header).
+     */
+    private val profilePosts by lazy { arguments?.getString("mode") == MODE_PROFILE_POSTS }
+
+    /**
      * Inside the profile Reposts / Saved tab (Ajay 2026-12-17): the same page with no header
      * (back / title / count). Its lists never scroll by themselves; the profile page scroll
      * moves everything and the profile pager takes this page's full height ([contentHeight]).
      */
     private val embedded by lazy { arguments?.getBoolean(ARG_EMBEDDED) == true }
-    /** Set when this is the Repost tab of an opened profile (ProfileFeedFragment, Ajay 2026-12-26):
-     *  no header and no chips, one list with every repost. */
+    /** Set when this is a tab of an opened profile (ProfileFeedFragment, Ajay 2026-12-26): no
+     *  header, the cards start under the tab pills and the chips lie over them at the bottom. */
     private val profileFeed by lazy { ProfileFeedViewModel.of(this) }
     private var startId: Int? = null
     private var startClip = false
@@ -122,12 +128,7 @@ class SavedFragment : Fragment() {
         private const val TAG = "SavedPage"
         const val MODE_REPOSTS = "reposts"
         const val MODE_OTHER_REPOSTS = "otherReposts"
-
-        fun otherArgs(startId: Int?, startClip: Boolean) = Bundle().apply {
-            putString("mode", MODE_OTHER_REPOSTS)
-            if (startId != null) putInt(ARG_START_ID, startId)
-            putBoolean(ARG_START_CLIP, startClip)
-        }
+        const val MODE_PROFILE_POSTS = "profilePosts"
         /** Optional: the item to start at (profile Saved / Reposts grid tap). */
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
@@ -141,8 +142,9 @@ class SavedFragment : Fragment() {
             }
         }
 
-        fun args(reposts: Boolean, startId: Int?, startClip: Boolean) = Bundle().apply {
-            if (reposts) putString("mode", MODE_REPOSTS)
+        /** [mode] null = my saved items. */
+        fun args(mode: String?, startId: Int?, startClip: Boolean) = Bundle().apply {
+            if (mode != null) putString("mode", mode)
             if (startId != null) putInt(ARG_START_ID, startId)
             putBoolean(ARG_START_CLIP, startClip)
         }
@@ -211,10 +213,15 @@ class SavedFragment : Fragment() {
 
         loadSaved()
         setUpChips()
-        if (profileFeed == null) binding.pager.offscreenPageLimit = Tab.values().size
+        if (profileFeed != null) setUpFeedChips()
+        binding.pager.offscreenPageLimit = Tab.values().size
         binding.pager.adapter = PagesAdapter()
         binding.pager.setCurrentItem(currentTab, false)
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                if (profileFeed != null) binding.feedChips.setSelected(position + positionOffset)
+            }
+
             override fun onPageSelected(position: Int) {
                 currentTab = position
                 // A page that sits at its top shows the title row again.
@@ -242,6 +249,10 @@ class SavedFragment : Fragment() {
         if (otherReposts) profileFeed?.let { source ->
             source.changed(ProfileFeedViewModel.TAB_REPOSTS).observe(viewLifecycleOwner) { showMoreReposts(source) }
         }
+        if (profilePosts) profileFeed?.let { source ->
+            source.changed(ProfileFeedViewModel.TAB_POSTS).observe(viewLifecycleOwner) { showProfilePosts(source) }
+            source.changed(ProfileFeedViewModel.TAB_CLIPS).observe(viewLifecycleOwner) { showProfilePosts(source) }
+        }
 
         // A comment deleted inside the sheet: the count here goes down too.
         viewLifecycleOwner.lifecycleScope.launch {
@@ -266,7 +277,16 @@ class SavedFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (profileFeed != null) RTVariable.bottom_page = 3
+        profileFeed?.let { source ->
+            RTVariable.bottom_page = 3
+            if (profilePosts) refreshClipCards(source)
+            // Something may have been saved / reposted on another tab of this page.
+            else if (serverList && ::binding.isInitialized && storeChanged()) {
+                loadSaved()
+                refreshPages()
+                startServerLoad()
+            }
+        }
         // Profile tab: something may have been saved / reposted elsewhere since last time.
         if (embedded && ::binding.isInitialized && storeChanged()) {
             loadSaved()
@@ -337,6 +357,7 @@ class SavedFragment : Fragment() {
     }
 
     override fun onPause() {
+        profileFeed?.let(::keepPlaces)
         activeHolder?.deactivateForScroll()
         activeHolder = null
         super.onPause()
@@ -365,7 +386,8 @@ class SavedFragment : Fragment() {
     // ── Data ─────────────────────────────────────────────────────────────────────────────
 
     private fun loadSaved() {
-        saved = if (otherReposts) profileFeed?.reposts?.toList().orEmpty()
+        saved = if (profilePosts) profileFeed?.postsAndClips().orEmpty()
+            else if (otherReposts) profileFeed?.reposts?.toList().orEmpty()
             else if (repostsPage) RepostedStore.list(requireContext()) else SavedStore.list(requireContext())
         postCache.clear()
         posts = saved.map(::feedPost)
@@ -373,19 +395,84 @@ class SavedFragment : Fragment() {
 
     /** Repost tab of someone else's profile: the next page goes under the cards already shown. */
     private fun showMoreReposts(source: ProfileFeedViewModel) {
-        val more = source.reposts.drop(saved.size)
-        if (more.isNotEmpty()) {
+        val more = source.reposts.size > saved.size
+        if (more) {
             saved = source.reposts.toList()
             posts = saved.map(::feedPost)
-            pageAdapters[currentTab]?.addPosts(more.map(::feedPost), emptyList(), emptyList())
-            pageLists[currentTab]?.postDelayed({ if (view != null) updateActiveVideo() }, 150)
         }
-        pageEmpty[currentTab]?.root?.isVisible = showEmpty(posts)
+        showGrown(more)
     }
 
-    /** Someone else's reposts still being read are not "no reposts" yet. */
-    private fun showEmpty(list: List<Post>): Boolean = list.isEmpty() &&
-        (!otherReposts || profileFeed?.ended(ProfileFeedViewModel.TAB_REPOSTS) != false)
+    /**
+     * Post tab: more posts or clips were read, or one was deleted. The list is sorted by time, so
+     * new cards can also come in between; the cards on screen stay where they are.
+     */
+    private fun showProfilePosts(source: ProfileFeedViewModel) {
+        val now = source.postsAndClips()
+        val changed = storeIds(now) != storeIds(saved)
+        if (changed) {
+            saved = now
+            posts = saved.map(::feedPost)
+        }
+        showGrown(changed)
+    }
+
+    private fun showGrown(changed: Boolean) {
+        Tab.values().forEachIndexed { i, tab ->
+            val list = postsFor(tab)
+            if (changed) pageAdapters[i]?.setPosts(list, emptyList(), emptyList())
+            pageEmpty[i]?.root?.isVisible = showEmpty(list)
+        }
+        updateCount()
+        if (changed) pageLists[currentTab]?.postDelayed({ if (view != null) updateActiveVideo() }, 150)
+        // A chip with few cards in the pages read so far: read on until it fills the screen.
+        binding.root.post { if (view != null) maybeLoadMore() }
+    }
+
+    /** Back on the Post tab: likes, comments ... done on the Clips tab show on the clip cards. */
+    private fun refreshClipCards(source: ProfileFeedViewModel) {
+        source.syncClipCards()
+        for (d in saved) {
+            if (d.savedKind != SavedStore.KIND_CLIP) continue
+            val p = postCache[keyOf(d)] ?: continue
+            if (p.isLiked == d.isLiked && p.likesCount == d.likesCount && p.commentsCount == d.commentsCount &&
+                p.isReposted == d.isReposted && p.repostsCount == d.repostsCount && p.isCommentOff == d.isCommentOff
+            ) continue
+            p.isLiked = d.isLiked
+            p.likesCount = d.likesCount
+            p.commentsCount = d.commentsCount
+            p.isReposted = d.isReposted
+            p.repostsCount = d.repostsCount
+            p.isCommentOff = d.isCommentOff
+            p.isSaved = d.isSaved
+            refreshEverywhere(p)
+        }
+    }
+
+    /** Items still being read are not "nothing here" yet. */
+    private fun showEmpty(list: List<Post>): Boolean {
+        val source = profileFeed
+        if (list.isNotEmpty() || source == null) return list.isEmpty()
+        return when {
+            profilePosts -> source.ended(ProfileFeedViewModel.TAB_POSTS) && source.ended(ProfileFeedViewModel.TAB_CLIPS)
+            otherReposts -> source.ended(ProfileFeedViewModel.TAB_REPOSTS)
+            else -> true
+        }
+    }
+
+    // Back from another page builds these lists again: same chip, same card, same place.
+
+    private fun placeKey(chip: Int) = "${arguments?.getString("mode")}:$chip"
+
+    private fun keepPlaces(source: ProfileFeedViewModel) {
+        pageLists.forEachIndexed { i, list ->
+            val lm = list?.layoutManager as? LinearLayoutManager ?: return@forEachIndexed
+            val first = lm.findFirstVisibleItemPosition()
+            if (first == RecyclerView.NO_POSITION) return@forEachIndexed
+            val top = lm.findViewByPosition(first)?.top ?: 0
+            source.places[placeKey(i)] = ProfileFeedViewModel.Place(first, top - list.paddingTop)
+        }
+    }
 
     /**
      * One card object per item for every tab (All + its own tab), so a like / comment on one
@@ -399,7 +486,7 @@ class SavedFragment : Fragment() {
     // ── Server list (fetch-saved-content, Ajay 2026-12-19) ───────────────────────────────
 
     /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
-    private val savedList get() = !repostsPage && !otherReposts
+    private val savedList get() = !repostsPage && !profilePosts
 
     /** My reposts (Settings > Reposts or the own profile Reposts tab): GET my-reposts. */
     private val myReposts get() = repostsPage && !otherReposts
@@ -459,6 +546,8 @@ class SavedFragment : Fragment() {
             loadNextPage(Tab.ALL)
             val open = Tab.values()[currentTab]
             if (open != Tab.ALL) loadNextPage(open)
+            // Every chip shows its number here, not only the open one.
+            if (profileFeed != null) Tab.values().forEach { if (feeds[it.ordinal].page == 0) loadNextPage(it) }
         }
     }
 
@@ -505,10 +594,17 @@ class SavedFragment : Fragment() {
      */
     private fun maybeLoadMore() {
         val source = profileFeed
-        if (source != null && otherReposts) {
+        if (source != null && !serverList) {
+            // Only the tab on screen reads on.
+            if (!isResumed) return
             val lm = pageLists[currentTab]?.layoutManager as? LinearLayoutManager ?: return
-            if (lm.findLastVisibleItemPosition() >= posts.size - 4) {
-                source.loadMore(requireContext(), ProfileFeedViewModel.TAB_REPOSTS)
+            val tab = Tab.values()[currentTab]
+            if (lm.findLastVisibleItemPosition() < postsFor(tab).size - 4) return
+            val ctx = requireContext()
+            if (otherReposts) source.loadMore(ctx, ProfileFeedViewModel.TAB_REPOSTS)
+            else {
+                if (tab != Tab.CLIPS) source.loadMore(ctx, ProfileFeedViewModel.TAB_POSTS)
+                if (tab == Tab.ALL || tab == Tab.CLIPS) source.loadMore(ctx, ProfileFeedViewModel.TAB_CLIPS)
             }
             return
         }
@@ -563,6 +659,11 @@ class SavedFragment : Fragment() {
         d.repostsCount = p.repostsCount
         d.isReposted = p.isReposted
         d.isCommentOff = p.isCommentOff
+        d.isSaved = p.isSaved
+        if (profilePosts) {
+            if (isClip(p)) profileFeed?.cardChanged(d)
+            return
+        }
         if (otherReposts) return
         if (repostsPage) RepostedStore.replaceAll(requireContext(), saved)
         else SavedStore.replaceAll(requireContext(), saved)
@@ -576,6 +677,10 @@ class SavedFragment : Fragment() {
     // ── Header: count + chips ────────────────────────────────────────────────────────────
 
     private fun updateCount() {
+        profileFeed?.let {
+            showChipCounts(it)
+            return
+        }
         val tab = Tab.values()[currentTab]
         // Saved page: the server's total for this chip (status filter), else what is listed.
         val n = feeds[tab.ordinal].total?.takeIf { serverList }?.coerceAtLeast(0) ?: postsFor(tab).size
@@ -606,6 +711,33 @@ class SavedFragment : Fragment() {
         binding.tvTitle.compoundDrawablePadding = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._5sdp)
         binding.tvCount.setCompoundDrawablesRelative(icon(com.intuit.sdp.R.dimen._9sdp, Color.parseColor("#B3B2B8")), null, null, null)
         binding.tvCount.compoundDrawablePadding = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
+    }
+
+    // ── Chips over an opened profile item (Ajay 2026-12-26) ──────────────────────────────
+
+    private fun setUpFeedChips() {
+        binding.feedChips.visibility = View.VISIBLE
+        binding.feedChips.setItems(Tab.values().map {
+            com.app.hihlo.ui.profile.feed.PillBar.Item(it.icon, it.label, 9.4f, if (it == Tab.THOUGHTS) 1.17f else 1f)
+        }, small = true)
+        binding.feedChips.onPillClick = { binding.pager.setCurrentItem(it, true) }
+        binding.feedChips.setSelected(currentTab.toFloat())
+    }
+
+    /** The server's number of each chip where it sends one, else how many are here. */
+    private fun showChipCounts(source: ProfileFeedViewModel) {
+        Tab.values().forEachIndexed { i, tab ->
+            val here = postsFor(tab).size
+            val n = when {
+                serverList -> feeds[i].total?.coerceAtLeast(0) ?: here
+                otherReposts -> if (tab == Tab.ALL) source.total(ProfileFeedViewModel.TAB_REPOSTS) else here
+                tab == Tab.ALL ->
+                    source.total(ProfileFeedViewModel.TAB_POSTS) + source.total(ProfileFeedViewModel.TAB_CLIPS)
+                tab == Tab.CLIPS -> source.total(ProfileFeedViewModel.TAB_CLIPS)
+                else -> here
+            }
+            binding.feedChips.setCount(i, RTVariable.formatCount(n))
+        }
     }
 
     // ── Collapsing top bar (Ajay 2026-12-18) ─────────────────────────────────────────────
@@ -700,7 +832,7 @@ class SavedFragment : Fragment() {
         inner class PageHolder(val root: FrameLayout, val list: RecyclerView, val empty: LayoutEmptyStateBinding) :
             RecyclerView.ViewHolder(root)
 
-        override fun getItemCount() = if (profileFeed != null) 1 else Tab.values().size
+        override fun getItemCount() = Tab.values().size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
             val ctx = parent.context
@@ -746,7 +878,13 @@ class SavedFragment : Fragment() {
                 itemAnimator = null
                 overScrollMode = View.OVER_SCROLL_NEVER
                 clipToPadding = false
-                setPadding(side, 0, side, resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp))
+                // Opened profile item: the first card starts under the tab pills, the last one
+                // ends above the chips; in between the cards pass behind both.
+                val inFeed = profileFeed != null
+                setPadding(
+                    side, if (inFeed) com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) else 0,
+                    side, resources.getDimensionPixelSize(if (inFeed) com.intuit.sdp.R.dimen._43sdp else com.intuit.sdp.R.dimen._12sdp)
+                )
             }
             root.addView(list, FrameLayout.LayoutParams(-1, -1))
             val empty = LayoutEmptyStateBinding.inflate(LayoutInflater.from(ctx), root, false)
@@ -766,9 +904,10 @@ class SavedFragment : Fragment() {
                 },
                 onPostClick = null
             )
-            adapter.savedMode = true
+            adapter.savedMode = !profilePosts
+            adapter.clipBadge = profilePosts
             adapter.repostsMode = repostsPage
-            adapter.hideSavedHeaderIcon = otherReposts
+            adapter.repostIconIsMark = otherReposts
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
@@ -801,6 +940,18 @@ class SavedFragment : Fragment() {
                 }
                 EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title,
                     if (otherReposts) null else sub)
+            } else if (profilePosts) {
+                val (title, sub) = when (tab) {
+                    Tab.CLIPS -> R.string.empty_clips_title to R.string.empty_clips_subtitle
+                    Tab.THOUGHTS -> R.string.empty_thoughts_title to R.string.empty_posts_subtitle
+                    else -> R.string.empty_posts_title to R.string.empty_posts_subtitle
+                }
+                val icon = when (tab) {
+                    Tab.CLIPS -> R.drawable.ic_empty_clips
+                    Tab.THOUGHTS -> tab.icon
+                    else -> R.drawable.ic_empty_posts
+                }
+                EmptyState.bind(holder.empty, icon, title, sub.takeIf { profileFeed?.isMine == true })
             } else {
                 EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
             }
@@ -819,6 +970,8 @@ class SavedFragment : Fragment() {
                 val at = list.indexOfFirst { it.id == startId && isClip(it) == startClip }
                 startId = null
                 if (at > 0) startAt(holder.list, adapter, at)
+            } else profileFeed?.places?.get(placeKey(position))?.let { place ->
+                if (place.position in list.indices) startAt(holder.list, adapter, place.position, place.offset)
             }
             if (position == currentTab) holder.list.post { updateActiveVideo() }
         }
@@ -828,17 +981,17 @@ class SavedFragment : Fragment() {
      * Puts item [at] at the top. The feed adapter fills its list a moment later (list differ),
      * so this waits for the rows to be there, then jumps before they are drawn.
      */
-    private fun startAt(list: RecyclerView, adapter: PostsAdapter, at: Int) {
+    private fun startAt(list: RecyclerView, adapter: PostsAdapter, at: Int, offset: Int = 0) {
         val lm = list.layoutManager as LinearLayoutManager
         if (adapter.itemCount > at) {
-            lm.scrollToPositionWithOffset(at, 0)
+            lm.scrollToPositionWithOffset(at, offset)
             return
         }
         adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
             private fun check() {
                 if (adapter.itemCount > at) {
                     adapter.unregisterAdapterDataObserver(this)
-                    lm.scrollToPositionWithOffset(at, 0)
+                    lm.scrollToPositionWithOffset(at, offset)
                 }
             }
             override fun onChanged() = check()
@@ -970,7 +1123,7 @@ class SavedFragment : Fragment() {
      * failed undo (rolled back) brings it back from the list.
      */
     private fun onRepostChanged(post: Post, from: PostsAdapter?) {
-        if (!repostsPage || otherReposts) {
+        if (!myReposts) {
             remember(post)
             refreshEverywhere(post, except = from)
             return
@@ -994,12 +1147,12 @@ class SavedFragment : Fragment() {
 
     /** Real saved state (the Reposts page menu shows Save / Remove from saved). */
     private fun isSavedHere(post: Post): Boolean =
-        if (!repostsPage) true
+        if (savedList) true
         else SavedStore.resolve(requireContext(), post.id, isClip(post), post.isSaved)
 
     /** Menu Save: Saved page = unsave (Undo); Reposts page = save / unsave in SavedStore. */
     private fun onMenuSave(post: Post) {
-        if (!repostsPage) {
+        if (savedList) {
             unsave(post)
             return
         }
@@ -1010,6 +1163,7 @@ class SavedFragment : Fragment() {
             else { SavedStore.restore(act, item, 0); true }
         } else SavedStore.toggle(act, post)
         post.isSaved = if (nowSaved) 1 else 0
+        if (profilePosts) remember(post)
         PostOptionsMenu.snackbar(act, if (nowSaved) "Saved" else "Removed from saved")
     }
 
@@ -1078,6 +1232,7 @@ class SavedFragment : Fragment() {
                     if (follow && PrivateAccount.isRequested(res)) {
                         context?.let { PrivateAccount.toastRequestSent(it) }
                     } else if (res.status == 1) {
+                        if (profilePosts) RTVariable.USER_IS_FOLLOWING = follow
                         posts.filter { it.user_id?.toString() == uid }.forEach { p ->
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)
@@ -1290,8 +1445,18 @@ class SavedFragment : Fragment() {
                     activity?.let { PostOptionsMenu.snackbar(it, "We'll suggest more posts like this for 30 days.", onUndo = {}) }
                 },
                 onNotInterested = {
-                    resume()
-                    activity?.let { PostOptionsMenu.snackbar(it, "We'll suggest fewer posts like this.", onUndo = {}) }
+                    // Post tab of an opened profile: the card goes away, Undo brings it back.
+                    val hidden = if (!profilePosts) emptyList() else {
+                        activeHolder?.deactivateForScroll()
+                        activeHolder = null
+                        pageAdapters.mapNotNull { a -> a?.hidePost(post)?.let { a to it } }
+                    }
+                    binding.root.post { resume() }
+                    activity?.let {
+                        PostOptionsMenu.snackbar(it, "We'll suggest fewer posts like this.", onUndo = {
+                            if (view != null) hidden.forEach { (adapter, where) -> adapter.restorePost(post, where) }
+                        })
+                    }
                 },
                 isFollowing = post.is_follow == 1,
                 onFollowToggle = { follow(post, post.is_follow != 1); resume() },
@@ -1347,8 +1512,13 @@ class SavedFragment : Fragment() {
             putString("screen", screen)
             putString("userId", userId)
         }
-        sheet.onBlockSuccessful = {
+        sheet.onBlockSuccessful = onBlock@{
             sheet.dismiss()
+            if (profilePosts) {
+                // Everything on this page is theirs.
+                if (screen == "block") findNavController().popBackStack()
+                return@onBlock
+            }
             // Their items leave the Saved page too.
             val gone = posts.filter { it.user_id?.toString() == userId }
             if (otherReposts) profileFeed?.reposts?.removeAll { it.user_id?.toString() == userId || it.creator_id?.toString() == userId }
@@ -1406,6 +1576,8 @@ class SavedFragment : Fragment() {
                 ?: feeds.firstNotNullOfOrNull { f -> f.items.firstOrNull { keyOf(it) == key } })
                 ?.let { changeTotals(it, -1) }
         }
+        // Post tab: leaves the shared lists, which redraws this page (showProfilePosts).
+        profileFeed?.takeIf { it.isMine }?.remove(post.id, isClip(post))
         val i = posts.indexOfFirst { keyOf(it) == keyOf(post) }
         if (i >= 0) {
             saved = saved.toMutableList().apply { removeAt(i) }
@@ -1496,7 +1668,7 @@ class SavedFragment : Fragment() {
             thumbnail = thumbnail,
             isLiked = isLiked ?: isPostLiked,
             // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
-            is_follow = if (owner != null && owner == myId) 1 else 0,
+            is_follow = if ((owner != null && owner == myId) || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0,
             likesCount = likesCount,
             commentsCount = commentsCount,
             isCommentOff = isCommentOff,

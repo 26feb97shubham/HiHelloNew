@@ -119,6 +119,28 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <!-- "Clips 3/7": only inside the profile tabs (ProfileFeedFragment, Ajay 2026-12-26),
+             in one row with the clip's share icon. -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/clipCounter"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_19sdp"
+            android:layout_marginStart="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_9sdp"
+            android:background="@drawable/bg_feed_pill"
+            android:drawablePadding="@dimen/_3sdp"
+            android:fontFamily="@font/app_font_semibold"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingStart="@dimen/_5sdp"
+            android:paddingEnd="@dimen/_7sdp"
+            android:textColor="@color/white"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Clips 3/7" />
+
         <!-- Shown only inside the profile tabs (ProfileFeedFragment) when the person has none. -->
         <include
             android:id="@+id/emptyState"

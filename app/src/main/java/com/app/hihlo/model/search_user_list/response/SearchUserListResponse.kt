@@ -37,6 +37,8 @@ data class SearchUserListResponse(
             val interest_name: String? = null,
             val isStoryUploaded: Int? = null,
             var is_follow: Int = 0,
+            /** "REQUESTED" = private account, my request is waiting. */
+            var follow_status: String? = null,
             val is_seen: Int? = null,
             val is_creator: Boolean = false,
             val is_verified: Boolean = false,

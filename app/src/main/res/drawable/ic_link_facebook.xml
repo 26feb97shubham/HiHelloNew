@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Links sheet: Facebook. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M0,32A32,32 0 1 1 64,32A32,32 0 1 1 0,32Z"
+        android:fillColor="#1B76FA" />
+    <path
+        android:pathData="M26.4,63.4V42.4H19V32H26.4V27.4C26.4,19.4 31,14.7 38.6,14.7H45V24H40.6C38,24 37.2,25.2 37.2,27.6V32H44.6V42.4H37.2V63.4Z"
+        android:fillColor="#FFFFFF" />
+</vector>

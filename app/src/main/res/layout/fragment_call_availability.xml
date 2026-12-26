@@ -511,7 +511,7 @@
                         android:paddingVertical="@dimen/_4sdp"
                         android:textColor="#D0CFD4"
                         android:textColorHint="#6F6E74"
-                        android:textCursorDrawable="@color/white"
+                        android:textCursorDrawable="@drawable/text_cursor_white"
                         android:textSize="10.5sp" />
                 </LinearLayout>
             </LinearLayout>

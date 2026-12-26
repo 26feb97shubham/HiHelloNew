@@ -12,7 +12,6 @@ import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMedia
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.profile.fragment.PaginatingFragment
-import androidx.navigation.fragment.findNavController
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.app.hihlo.utils.RepostedStore
@@ -21,13 +20,13 @@ import com.app.hihlo.utils.SavedStore
 /**
  * Profile Reposts AND Saved tabs (Ajay 2026-12-18, replaces the PR 220 inline cards): the same
  * 3-column grid as the Posts tab, each tile with its type icon (Clip / Post / Thought). Tap
- * opens the Settings Reposts / Saved page at that item. [saved] = Saved tab: the copy on this
+ * opens it with the profile tabs on top (ProfileFeedFragment). [saved] = Saved tab: the copy on this
  * phone ([SavedStore]) shows at once, then the server list (fetch-saved-content, Ajay
  * 2026-12-19) replaces it, page 1 first and the next page when the profile reaches the bottom.
  *
  * Reposts tab. YOUR profile: what you reposted, newest first, posts + Clips + Thoughts, from
  * GET my-reposts (Ajay 2026-12-20) through [RepostedStore] (the same list as Settings >
- * Reposts; the phone copy shows at once). Tap opens the Reposts page at that item.
+ * Reposts; the phone copy shows at once).
  * Someone else's profile: the "reposts" block of GET profile-detail/{id} (Ajay 2026-12-20),
  * page 1 first, the next page when the profile reaches the bottom.
  */
@@ -199,22 +198,11 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
 
     private fun open(position: Int) {
         val item = reposts.data.getOrNull(position) ?: return
-        if (!saved) {
-            // Post / Clips / Repost tabs on top (Ajay 2026-12-26).
-            (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)
-                ?.openFeed(ProfileFeedViewModel.TAB_REPOSTS, item.id, item.savedKind == SavedStore.KIND_CLIP)
-            return
-        }
-        try {
-            findNavController().navigate(
-                R.id.savedFragment,
-                com.app.hihlo.ui.profile.saved.SavedFragment.args(
-                    reposts = false, startId = item.id, startClip = item.savedKind == SavedStore.KIND_CLIP
-                )
-            )
-        } catch (e: Exception) {
-            android.util.Log.e("ProfileReposts", "open Saved page failed", e)
-        }
+        // Post / Clips / Repost / Saved tabs on top (Ajay 2026-12-26).
+        (parentFragment as? com.app.hihlo.ui.profile.fragment.ProfileFragment)?.openFeed(
+            if (saved) ProfileFeedViewModel.TAB_SAVED else ProfileFeedViewModel.TAB_REPOSTS,
+            item.id, item.savedKind == SavedStore.KIND_CLIP
+        )
     }
 
     /** Someone else's reposts loaded so far; null = not read yet. */

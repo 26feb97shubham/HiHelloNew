@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line around every post (Ajay 2026-12-26): one real pixel, the thinnest a screen can draw, so
+     px and not dp. Drawn over the card, so photos and videos do not cover it. Same corners as
+     bg_feed_post_card. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <stroke
+        android:width="1px"
+        android:color="@color/feed_post_line" />
+    <corners android:radius="@dimen/_11sdp" />
+</shape>

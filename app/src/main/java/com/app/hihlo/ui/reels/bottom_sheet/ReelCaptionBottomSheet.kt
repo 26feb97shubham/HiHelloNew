@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.reels.bottom_sheet
 
+import com.app.hihlo.utils.atUsername
 import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -53,9 +54,7 @@ class ReelCaptionBottomSheet : BottomSheetDialogFragment() {
 
         binding.tvCreatorName.text = creatorName
         val handleTime = buildString {
-            if (!creatorHandle.isNullOrBlank()) {
-                append("@$creatorHandle")
-            }
+            append(atUsername(creatorHandle))
             if (timeAgo.isNotBlank()) {
                 if (isNotEmpty()) append(" • ")
                 append(timeAgo)

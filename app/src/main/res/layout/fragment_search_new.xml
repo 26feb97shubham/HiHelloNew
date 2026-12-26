@@ -72,7 +72,7 @@
                     android:singleLine="true"
                     android:textColor="@color/white"
                     android:textColorHint="@color/white"
-                    android:textCursorDrawable="@color/white"
+                    android:textCursorDrawable="@drawable/text_cursor_white"
                     android:textSize="16.5sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -148,11 +148,11 @@
                             android:layout_height="wrap_content"
                             android:nestedScrollingEnabled="false"
                             android:orientation="vertical"
-                            android:paddingTop="@dimen/_8sdp"
+                            android:paddingTop="@dimen/_7sdp"
                             android:visibility="gone"
                             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                             tools:ignore="MissingConstraints"
-                            tools:listitem="@layout/adapter_search_users_fragment" />
+                            tools:listitem="@layout/adapter_followers" />
 
                         <ProgressBar
                             android:id="@+id/searchBottomProgressBar"

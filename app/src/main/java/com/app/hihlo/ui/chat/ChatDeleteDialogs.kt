@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat
 
+import com.app.hihlo.utils.atUsername
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -51,7 +52,7 @@ object ChatDeleteDialogs {
         val place = PlaceName.pretty(
             listOfNotNull(user.city, user.country).filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(", ")
         )
-        binding.about.text = listOfNotNull(user.username?.takeIf { it.isNotBlank() }?.let { "@$it" }, place.takeIf { it.isNotBlank() })
+        binding.about.text = listOf(atUsername(user.username), place).filter { it.isNotBlank() }
             .joinToString("  \u00B7  ")
         binding.about.isVisible = binding.about.text.isNotEmpty()
         binding.title.text = if (everyone) "Delete for everyone?" else "Delete for me?"

@@ -1,13 +1,9 @@
 package com.app.hihlo.ui.profile.feed
 
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
-import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -15,22 +11,22 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.app.hihlo.R
 import com.app.hihlo.databinding.FragmentProfileFeedBinding
-import com.app.hihlo.model.get_profile.Posts
-import com.app.hihlo.ui.home.fragment.UserPostListFragment
-import com.app.hihlo.ui.home.fragment.UserPostListFragmentArgs
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel.Companion.TAB_CLIPS
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel.Companion.TAB_POSTS
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel.Companion.TAB_REPOSTS
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel.Companion.TAB_SAVED
 import com.app.hihlo.ui.profile.saved.SavedFragment
 import com.app.hihlo.ui.reels.fragment.ReelsFragment
 import com.app.hihlo.utils.keepBelowStatusBar
 import kotlin.math.abs
 
 /**
- * A Post, Clip or Repost opened from any profile's grid (Ajay 2026-12-26): Back and the tabs
- * Post / Clips / Repost stay on top, so the user moves between that person's three lists by a
- * tap or a sideways swipe without going back. Each tab is the page that opened before:
- * [UserPostListFragment], the Clips player [ReelsFragment] and the Reposts list [SavedFragment].
+ * A Post, Clip, Repost or Saved item opened from a profile's grid (Ajay 2026-12-26): Back and the
+ * tab pills Post / Clips / Repost / Saved stay on top, so the user moves between that person's
+ * lists by a tap or a sideways swipe without going back. Saved is there on the own profile only.
+ *
+ * The pills lie over the page. The lists ([SavedFragment]) start under them and scroll away
+ * behind them; the Clips player ([ReelsFragment]) keeps that strip black.
  */
 class ProfileFeedFragment : Fragment() {
 
@@ -41,7 +37,11 @@ class ProfileFeedFragment : Fragment() {
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
 
-        /** [startId] = the tapped item; [startClip] = it is a clip (Reposts mix both kinds). */
+        /** Height of the strip with the pills: 6sdp + 27sdp + 4sdp under them. */
+        fun headerHeight(res: android.content.res.Resources) =
+            res.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)
+
+        /** [startId] = the tapped item; [startClip] = it is a clip (Reposts and Saved mix both kinds). */
         fun args(userId: String, isMyProfile: String, tab: Int, startId: Int, startClip: Boolean) = Bundle().apply {
             putString(ARG_USER_ID, userId)
             putString(ARG_IS_MY_PROFILE, isMyProfile)
@@ -54,8 +54,6 @@ class ProfileFeedFragment : Fragment() {
     private val feed: ProfileFeedViewModel by viewModels()
     private var _binding: FragmentProfileFeedBinding? = null
     private val binding get() = _binding!!
-    /** Where the underline is: 0 Post .. 2 Repost, in between while swiping. */
-    private var indicatorAt = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,24 +69,28 @@ class ProfileFeedFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.root.keepBelowStatusBar()
         binding.feedBack.setOnClickListener { findNavController().popBackStack() }
-        listOf(binding.tabPost, binding.tabClips, binding.tabRepost).forEachIndexed { i, tab ->
-            tab.setOnClickListener { goTo(i) }
-        }
-        binding.feedTabs.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeIndicator() }
+        binding.feedTabs.setItems(
+            listOfNotNull(
+                PillBar.Item(R.drawable.ic_feed_photo, "Post", 15.4f, iconGap = 3f),
+                PillBar.Item(R.drawable.ic_feed_clips, "Clips", 14.8f, iconGap = 3f),
+                PillBar.Item(R.drawable.ic_profile_tab_repost, "Repost", 15f),
+                PillBar.Item(R.drawable.ic_saved_bookmark_filled, "Saved", 12f, iconGap = 1.6f).takeIf { feed.isMine }
+            )
+        )
+        // Someone else's profile: three tabs of the same width (Ajay 2026-12-26 screenshots).
+        binding.feedTabs.equalWidths = !feed.isMine
+        binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()
         binding.feedPager.setCurrentItem(feed.currentTab, false)
-        indicatorAt = feed.currentTab.toFloat()
-        showSelected(feed.currentTab)
+        showAt(feed.currentTab.toFloat())
         binding.feedPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
-                indicatorAt = position + positionOffset
-                placeIndicator()
+                showAt(position + positionOffset)
             }
 
             override fun onPageSelected(position: Int) {
                 feed.currentTab = position
-                showSelected(position)
                 feed.ensureLoaded(requireContext(), position)
             }
         })
@@ -105,52 +107,41 @@ class ProfileFeedFragment : Fragment() {
         if (pager.currentItem != tab) pager.setCurrentItem(tab, abs(tab - pager.currentItem) == 1)
     }
 
-    /** Colours only: the underline follows the pages (onPageScrolled), also on a tap. */
-    private fun showSelected(tab: Int) {
-        val b = binding
-        listOf(
-            Triple(b.tabPost, b.tabPostIcon, b.tabPostText),
-            Triple(b.tabClips, b.tabClipsIcon, b.tabClipsText),
-            Triple(b.tabRepost, b.tabRepostIcon, b.tabRepostText)
-        ).forEachIndexed { i, (box, icon, text) ->
-            val color = if (i == tab) ContextCompat.getColor(requireContext(), R.color.theme) else Color.WHITE
-            box.isSelected = i == tab
-            ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(color))
-            text.setTextColor(color)
-        }
-    }
-
-    private fun placeIndicator() {
-        val b = _binding ?: return
-        val column = b.feedTabs.width / 3f
-        b.feedIndicator.translationX = column * indicatorAt + (column - b.feedIndicator.layoutParams.width) / 2f
+    /**
+     * [at] = the tab on screen, in between while swiping. Four labels don't fit in one row: on
+     * Post and Clips the last tab is only its icon, on Repost and Saved the first one is.
+     */
+    private fun showAt(at: Float) {
+        val tabs = _binding?.feedTabs ?: return
+        tabs.setSelected(at)
+        if (!feed.isMine) return
+        val right = (at - TAB_CLIPS).coerceIn(0f, 1f)
+        tabs.setOpen(TAB_POSTS, 1f - right)
+        tabs.setOpen(TAB_SAVED, right)
     }
 
     private inner class Pages : FragmentStateAdapter(childFragmentManager, viewLifecycleOwner.lifecycle) {
-        override fun getItemCount() = 3
+        override fun getItemCount() = if (feed.isMine) 4 else 3
 
         override fun createFragment(position: Int): Fragment {
-            val page = when (position) {
-                TAB_POSTS -> UserPostListFragment().apply {
-                    // The list itself comes from ProfileFeedViewModel.
-                    arguments = UserPostListFragmentArgs(arrayOf(), Posts(), "profile", "0").toBundle()
-                }
-                TAB_CLIPS -> ReelsFragment().apply {
-                    arguments = Bundle().apply { putString("from", "profile") }
-                }
-                else -> SavedFragment().apply { arguments = repostArgs() }
-            }
+            val page = if (position == TAB_CLIPS) ReelsFragment().apply {
+                arguments = Bundle().apply { putString("from", "profile") }
+            } else SavedFragment().apply { arguments = listArgs(position) }
             page.requireArguments().putBoolean(ProfileFeedViewModel.ARG_IN_FEED, true)
             return page
         }
     }
 
-    private fun repostArgs(): Bundle {
+    private fun listArgs(tab: Int): Bundle {
         val a = requireArguments()
-        // Only a tapped repost is a start place; from the other tabs the list starts at its top.
-        val startId = if (a.getInt(ARG_TAB) == TAB_REPOSTS) a.getInt(ARG_START_ID) else null
-        val startClip = a.getBoolean(ARG_START_CLIP)
-        return if (feed.isMine) SavedFragment.args(reposts = true, startId = startId, startClip = startClip)
-        else SavedFragment.otherArgs(startId, startClip)
+        // Only the tapped item is a start place; the other tabs start at their top.
+        val startId = if (a.getInt(ARG_TAB) == tab) a.getInt(ARG_START_ID) else null
+        val mode = when {
+            tab == TAB_POSTS -> SavedFragment.MODE_PROFILE_POSTS
+            tab == TAB_REPOSTS && feed.isMine -> SavedFragment.MODE_REPOSTS
+            tab == TAB_REPOSTS -> SavedFragment.MODE_OTHER_REPOSTS
+            else -> null
+        }
+        return SavedFragment.args(mode, startId, a.getBoolean(ARG_START_CLIP))
     }
 }

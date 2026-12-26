@@ -6,6 +6,7 @@ import android.app.Activity.RESULT_OK
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -95,10 +96,6 @@ import com.yalantis.ucrop.model.AspectRatio
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.app.hihlo.ui.reels.view_model.AddReelViewModel
-import com.app.hihlo.ui.profile.adapter.SocialCarouselAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.LinearSnapHelper
 import com.app.hihlo.utils.SocialLinkPrefs
 import com.app.hihlo.utils.ProfileLinkItem
 import androidx.core.net.toUri
@@ -2618,6 +2615,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             if (isOwnLinks) openSocialLinksSheet() else UserLinks.open(requireContext(), userLinks)
         }
         binding.userLinksBtn.setOnClickListener { UserLinks.open(requireContext(), userLinks) }
+        binding.myLinks.setOnClickListener { UserLinks.open(requireContext(), userLinks) }
         binding.coverCameraButton.setOnClickListener { openCoverGallery() }
         // Tap the (small) cover to see it in its uploaded size: handled by coverTouchHook
         // (HomeActivity.pageTouchHook), see onCoverPageTouch for why a click listener failed.
@@ -2734,9 +2732,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         return if (isMyProfile == "1" || userId.isEmpty()) myUserId else userId
     }
 
-    private var socialCarouselAdapter: SocialCarouselAdapter? = null
     private var isOwnLinks = true
-    /** Links of the other person whose profile is open. */
+    /** Links of the profile that is open, mine or someone else's. */
     private var userLinks: List<ProfileLinkItem> = emptyList()
 
     private fun refreshSocialLinks() {
@@ -2746,93 +2743,33 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val isOwn = isMyProfile == "1" || (effectiveId.isNotEmpty() && effectiveId == myUserId)
         isOwnLinks = isOwn
         binding.userLinksBtn.isVisible = false
+        binding.myLinks.isVisible = false
 
         if (!isOwn) {
             // Ajay (2026-12-26): icons of the links; without any the plain Link button stays.
             userLinks = UserLinks.of(ctx, effectiveId, userDetails.links)
             UserLinks.showIcons(binding.userLinkIcons, binding.userLinksMore, userLinks)
             binding.socialLinksContainerLayout.isVisible = true
-            binding.socialIconsRecycler.isVisible = false
             binding.addSocialLinkBtn.isVisible = userLinks.isEmpty()
             binding.userLinksBtn.isVisible = userLinks.isNotEmpty()
             binding.editSocialLinksBtn.setImageResource(R.drawable.ic_social_link)
             binding.addSocialLinkText.text = "Link"
             return
         }
-        val links = SocialLinkPrefs.loadLinks(ctx, effectiveId)
-        if (links.isEmpty()) {
+        userLinks = SocialLinkPrefs.loadLinks(ctx, effectiveId)
+        if (userLinks.isEmpty()) {
             binding.socialLinksContainerLayout.isVisible = true
-            binding.socialIconsRecycler.isVisible = false
             binding.addSocialLinkBtn.isVisible = true
             binding.editSocialLinksBtn.setImageResource(R.drawable.ic_plus_white)
             binding.addSocialLinkText.text = "Link"
         } else {
             binding.socialLinksContainerLayout.isVisible = true
-            binding.socialIconsRecycler.isVisible = true
-            binding.addSocialLinkBtn.isVisible = isOwn
+            // Ajay (2026-12-26): the same icons as on other profiles, beside the Edit button.
+            UserLinks.showIcons(binding.myLinkIcons, binding.myLinksMore, userLinks, ringColor = Color.BLACK)
+            binding.myLinks.isVisible = true
+            binding.addSocialLinkBtn.isVisible = true
             binding.editSocialLinksBtn.setImageResource(R.drawable.ic_social_link)
             binding.addSocialLinkText.text = "Edit"
-            setupSocialCarousel(links)
-        }
-    }
-
-    private fun setupSocialCarousel(links: List<ProfileLinkItem>) {
-        val ctx = context ?: return
-        val recycler = binding.socialIconsRecycler
-
-        if (socialCarouselAdapter == null) {
-            socialCarouselAdapter = SocialCarouselAdapter(ctx, links) { item ->
-                try {
-                    val u = if (!item.url.startsWith("http://") && !item.url.startsWith("https://")) "https://${item.url}" else item.url
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(u))
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(ctx, "Cannot open link", Toast.LENGTH_SHORT).show()
-                }
-            }
-            val layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
-            recycler.layoutManager = layoutManager
-            recycler.adapter = socialCarouselAdapter
-
-            val snapHelper = LinearSnapHelper()
-            snapHelper.attachToRecyclerView(recycler)
-
-            recycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    super.onScrolled(recyclerView, dx, dy)
-                    applyCarouselScaleEffect(recyclerView)
-                }
-            })
-        } else {
-            socialCarouselAdapter?.updateList(links)
-        }
-
-        recycler.post {
-            applyCarouselScaleEffect(recycler)
-        }
-    }
-
-    private fun applyCarouselScaleEffect(recyclerView: RecyclerView) {
-        val width = recyclerView.width
-        if (width <= 0) return
-        val centerX = width / 2f
-        val maxDist = width / 2f
-
-        for (i in 0 until recyclerView.childCount) {
-            val child = recyclerView.getChildAt(i) ?: continue
-            val childCenter = (child.left + child.right) / 2f
-            val dist = kotlin.math.abs(centerX - childCenter)
-            val factor = 1f - (dist / maxDist).coerceIn(0f, 1f)
-
-            // Scaled dynamically: active/centered icon gets larger (1.18x), neighboring icons scale down (0.85x)
-            val scale = 0.85f + 0.33f * factor
-            val alpha = 0.70f + 0.30f * factor
-
-            child.scaleX = scale
-            child.scaleY = scale
-            child.alpha = alpha
-            child.pivotX = child.width / 2f
-            child.pivotY = child.height / 2f
         }
     }
 

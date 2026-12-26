@@ -170,6 +170,22 @@ class QuickReplySheet : BottomSheetDialogFragment() {
         binding.delete.isVisible = reply != null
         binding.form.scrollTo(0, 0)
         open(Page.FORM)
+        startTyping(withKeyboard = reply == null)
+    }
+
+    /**
+     * The cursor stands in the first box as soon as the form opens (Ajay 2026-12-26). A new reply
+     * gets the keyboard too; an existing one only on a tap, so that Delete is not covered.
+     */
+    private fun startTyping(withKeyboard: Boolean) {
+        val input = _binding?.shortcutInput ?: return
+        input.requestFocus()
+        input.setSelection(input.length())
+        if (!withKeyboard) return
+        input.post {
+            val window = dialog?.window ?: return@post
+            if (page == Page.FORM) WindowInsetsControllerCompat(window, input).show(WindowInsetsCompat.Type.ime())
+        }
     }
 
     private fun applyPage() {

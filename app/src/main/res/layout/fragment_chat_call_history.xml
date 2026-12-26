@@ -103,7 +103,7 @@
                 android:padding="0dp"
                 android:textColor="@color/white"
                 android:textColorHint="#98979F"
-                android:textCursorDrawable="@color/white"
+                android:textCursorDrawable="@drawable/text_cursor_white"
                 android:textSize="13.5sp" />
 
             <androidx.appcompat.widget.AppCompatImageView

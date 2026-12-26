@@ -207,7 +207,7 @@
                         android:includeFontPadding="false"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:textCursorDrawable="@color/white" />
+                        android:textCursorDrawable="@drawable/text_cursor_white" />
 
                     <View
                         android:layout_width="match_parent"
@@ -251,7 +251,7 @@
                         android:includeFontPadding="false"
                         android:textColor="@color/white"
                         android:textSize="16sp"
-                        android:textCursorDrawable="@color/white" />
+                        android:textCursorDrawable="@drawable/text_cursor_white" />
 
                     <View
                         android:layout_width="match_parent"

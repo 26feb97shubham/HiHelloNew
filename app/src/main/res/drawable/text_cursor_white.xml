@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Typing cursor of the dark text boxes. It needs a width: a plain colour as cursor is not drawn. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/white" />
+    <size android:width="2dp" />
+</shape>

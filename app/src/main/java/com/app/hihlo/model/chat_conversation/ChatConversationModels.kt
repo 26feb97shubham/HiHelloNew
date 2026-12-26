@@ -1,5 +1,7 @@
 package com.app.hihlo.model.chat_conversation
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
 
 /** POST chat/conversations. */
@@ -18,6 +20,22 @@ data class CreateConversationResponse(
         @SerializedName("is_new") val isNew: Boolean? = null,
     )
 }
+
+/** POST chat/conversations/{conversationId}/archive: 1 = archive, 0 = move back to the inbox. */
+data class ArchiveConversationRequest(
+    @SerializedName("is_archived") val isArchived: Int,
+)
+
+/** DELETE chat/conversations/{conversationId}: "ME" or "EVERYONE", as for a single message. */
+data class DeleteConversationRequest(
+    @SerializedName("delete_type") val deleteType: String,
+)
+
+data class ConversationActionResponse(
+    val error: Boolean? = null,
+    val code: Int? = null,
+    val message: String? = null,
+)
 
 /** GET chat/conversations-list?page=&limit= */
 data class ConversationListResponse(
@@ -65,7 +83,13 @@ data class Conversation(
     @SerializedName("last_message") val lastMessage: String? = null,
     @SerializedName("last_message_at") val lastMessageAt: String? = null,
     @SerializedName("unread_count") val unreadCount: Int? = null,
-)
+    /** Read as it comes (1 / 0 or true / false), so the list opens either way. See [archived]. */
+    @SerializedName("is_archived") val isArchived: JsonElement? = null,
+) {
+    /** Null when the server does not say. */
+    val archived: Boolean?
+        get() = (isArchived as? JsonPrimitive)?.let { if (it.isBoolean) it.asBoolean else it.asString == "1" }
+}
 
 /** A saved message, in the socket events and in the history. */
 data class SocketMessage(

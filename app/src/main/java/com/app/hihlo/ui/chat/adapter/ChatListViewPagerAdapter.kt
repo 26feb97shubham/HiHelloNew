@@ -24,7 +24,6 @@ class ChatListViewPagerAdapter(
     private val onItemSelected: (click: Int, position: Int, data: RecentChat, view: View, page: Int) -> Unit,
     /**
      * Row swiped left: All / Unread = archive (true), Archived = unarchive (false).
-     * Archive is kept on this phone only until the backend has an archive API (see ChatArchive).
      */
     private val onSwipeArchive: (chat: RecentChat, archive: Boolean) -> Unit,
     /** Scrolled to less than one screen from the end: time for the next page. */

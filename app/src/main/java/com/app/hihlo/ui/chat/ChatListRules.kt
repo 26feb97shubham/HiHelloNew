@@ -3,6 +3,9 @@ package com.app.hihlo.ui.chat
 import android.content.Context
 import com.app.hihlo.R
 import com.app.hihlo.model.get_recent_chat.response.RecentChat
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -88,39 +91,98 @@ object ChatListRules {
 }
 
 /**
- * Archived chats. The backend has no archive field / endpoint yet (2026-12-15), so the list of
- * archived chat ids is kept on this phone (per logged-in user). When recent-chats starts sending
- * isArchived and an archive endpoint exists, set [SERVER_READY] = true and call it from
- * [setArchived] (see the PR for the proposed contract); the server value then wins.
+ * Archived chats. The list on this phone (per logged-in user) is what the Chats tab shows, so a
+ * chat moves at once; every change is also sent to the server, and what the server says about a
+ * chat is taken over. While the server has no archive API the phone's list is all there is; chats
+ * archived in that time are sent as soon as the server starts to answer.
  */
 object ChatArchive {
-    const val SERVER_READY = false
     private const val PREFS = "chat_archive"
+
+    /** Changes go out one after the other, so the last one also arrives last. */
+    private val sending = Mutex()
+    private var changes = 0
+    /** Chats with a change on its way, and the number of the newest one. */
+    private val changing = HashMap<Int, Int>()
+    /** Chats already sent by [syncWithServer] since the app started. */
+    private val sent = mutableSetOf<Int>()
 
     private fun key(userId: Int?) = "archived_${userId ?: 0}"
 
-    fun ids(context: Context, userId: Int?): Set<Int> =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getStringSet(key(userId), emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+    /** Archived chats that the server has as archived too. */
+    private fun serverKey(userId: Int?) = "archived_on_server_${userId ?: 0}"
 
-    fun isArchived(context: Context, userId: Int?, chat: RecentChat): Boolean {
-        chat.isArchived?.let { if (SERVER_READY) return it == 1 }
-        val id = chat.chatId ?: return false
-        return id in ids(context, userId)
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun read(context: Context, key: String): Set<Int> =
+        prefs(context).getStringSet(key, emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+
+    private fun put(context: Context, key: String, chatId: Int, add: Boolean) {
+        val now = read(context, key)
+        val new = if (add) now + chatId else now - chatId
+        if (new != now) prefs(context).edit().putStringSet(key, new.map { it.toString() }.toSet()).apply()
     }
 
-    fun setArchived(context: Context, userId: Int?, chatId: Int?, archived: Boolean) {
-        chatId ?: return
-        val now = ids(context, userId).map { it.toString() }.toMutableSet()
-        if (archived) now.add(chatId.toString()) else now.remove(chatId.toString())
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(key(userId), now).apply()
+    fun ids(context: Context, userId: Int?): Set<Int> = read(context, key(userId))
+
+    fun isArchived(context: Context, userId: Int?, chat: RecentChat): Boolean =
+        chat.chatId != null && chat.chatId in ids(context, userId)
+
+    /** [onFailed] gets the server's reason, if it gave one; the chat is then back where it was. */
+    fun setArchived(context: Context, userId: Int?, chat: RecentChat, archived: Boolean, onFailed: (String?) -> Unit) {
+        val chatId = chat.chatId ?: return
+        put(context, key(userId), chatId, archived)
+        send(context.applicationContext, userId, chat, archived) { reason ->
+            put(context.applicationContext, key(userId), chatId, !archived)
+            onFailed(reason)
+        }
+    }
+
+    private fun send(context: Context, userId: Int?, chat: RecentChat, archived: Boolean, onFailed: (String?) -> Unit) {
+        val chatId = chat.chatId ?: return
+        val participantId = chat.userDetails?.id ?: return
+        val change = ++changes
+        changing[chatId] = change
+        SocketChat.scope.launch {
+            sending.withLock {
+                val failure = try {
+                    val saved = SocketChat.setArchivedOnServer(userId, participantId, archived)
+                    if (saved) put(context, serverKey(userId), chatId, archived)
+                    null
+                } catch (e: SocketChat.SendException) {
+                    e
+                }
+                // A newer change of the same chat decides where it is.
+                if (changing[chatId] != change) return@withLock
+                changing.remove(chatId)
+                if (failure != null) onFailed(failure.message.takeIf { it.isNotBlank() })
+            }
+        }
+    }
+
+    /** Takes over what the server says about these chats, e.g. one archived on another phone. */
+    fun syncWithServer(context: Context, userId: Int?, chats: List<RecentChat>) {
+        val here = ids(context, userId)
+        val onServer = read(context, serverKey(userId))
+        chats.forEach { chat ->
+            val chatId = chat.chatId ?: return@forEach
+            val archived = (chat.isArchived ?: return@forEach) == 1
+            if (chatId in changing) return@forEach
+            if (!archived && chatId in here && chatId !in onServer) {
+                // Archived here while the server could not keep it.
+                if (sent.add(chatId)) send(context.applicationContext, userId, chat, true) {}
+                return@forEach
+            }
+            put(context, key(userId), chatId, archived)
+            put(context, serverKey(userId), chatId, archived)
+        }
     }
 }
 
 /**
  * Chats that must stay silent on this phone: archived ones (messages and calls) and message
- * requests (messages, until I reply). Kept on the phone for pushes, as the server does not know
- * about archived chats and sends no "request" mark with a message push.
+ * requests (messages, until I reply). Kept on the phone for pushes, as a message
+ * push does not say that its chat is archived or a request.
  */
 object MutedChats {
     private const val PREFS = "chat_muted"

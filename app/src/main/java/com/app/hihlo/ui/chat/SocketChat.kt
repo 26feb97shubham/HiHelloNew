@@ -1,9 +1,11 @@
 package com.app.hihlo.ui.chat
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.model.chat_conversation.Conversation
+import com.app.hihlo.model.chat_conversation.ConversationActionResponse
 import com.app.hihlo.model.chat_conversation.ConversationMessagesResponse
 import com.app.hihlo.model.chat_conversation.SocketMessage
 import com.app.hihlo.model.get_profile.UserDetailsX
@@ -29,13 +31,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Response
 
 /**
  * Text messages over the shared socket ([SocketManager]) and the server's conversation list.
  *
  * Texts are also kept in Firestore (ChatViewModel), next to the photos, voice notes, gifts and
- * calls that are only there. The server has no API to delete a whole chat and does not list how
- * far the other person has read, so both are remembered on this phone.
+ * calls that are only there. The server does not list how far the other person has read, and a
+ * deleted chat must stay away in Firestore too, so both are remembered on this phone.
  *
  * Main thread only.
  */
@@ -112,6 +115,8 @@ object SocketChat {
             userId = id
             conversations.clear()
             conversationIds.clear()
+            archived.clear()
+            archiveChangedAt.clear()
             loadedPages = 0
             lookedUp.clear()
             readSent.clear()
@@ -156,6 +161,7 @@ object SocketChat {
     private suspend fun load(first: Boolean): Boolean = listLock.withLock {
         if (!useCurrentAccount()) return@withLock false
         val account = userId
+        val startedAt = SystemClock.elapsedRealtime()
         val page = if (first) 1 else loadedPages + 1
         val payload = try {
             repository.getConversationsApi(token, page, PAGE_SIZE).takeIf { it.error != true }?.payload
@@ -167,7 +173,10 @@ object SocketChat {
         }
         if (payload == null || account != userId) return@withLock false
         val before = conversations.toMap()
-        payload.conversations.orEmpty().forEach(::store)
+        payload.conversations.orEmpty().forEach { conversation ->
+            store(conversation)
+            storeArchived(conversation, startedAt)
+        }
         if (page > loadedPages) {
             loadedPages = page
             hasMore = payload.pagination?.hasMore == true
@@ -189,6 +198,72 @@ object SocketChat {
         val mark = readMark(participantId)
         val count = fetched.unreadCount ?: 0
         if (count < mark.count) saveReadMark(participantId, mark.copy(count = count))
+    }
+
+    // ── Archive / delete on the server ───────────────────────────────────────────────────────
+
+    /** What the server says about a chat being archived, by the other person's id. */
+    private val archived = HashMap<Int, Boolean>()
+    private val archiveChangedAt = HashMap<Int, Long>()
+
+    /** A list that was asked for before the last change can still have the old value. */
+    private fun storeArchived(conversation: Conversation, askedAt: Long) {
+        val participantId = conversation.participantId ?: return
+        val value = conversation.archived ?: return
+        if (askedAt > (archiveChangedAt[participantId] ?: -1)) archived[participantId] = value
+    }
+
+    /**
+     * Archives the chat on the server, or moves it back to the inbox. False when the server can't
+     * keep it: the API is not there yet, or there is no conversation with this person.
+     *
+     * @throws SendException when the server refused or was not reached.
+     */
+    suspend fun setArchivedOnServer(account: Int?, participantId: Int, archive: Boolean): Boolean {
+        val id = conversationIdOrNull(participantId) ?: return false
+        if (account != userId) return false
+        val done = isDone { repository.archiveConversationApi(token, id, archive) }
+        if (done && account == userId) {
+            archived[participantId] = archive
+            archiveChangedAt[participantId] = SystemClock.elapsedRealtime()
+        }
+        return done
+    }
+
+    /**
+     * Deletes the conversation on the server. False when it has none, or no such API yet.
+     *
+     * @throws SendException when the server refused or was not reached.
+     */
+    suspend fun deleteOnServer(account: Int, participantId: Int, everyone: Boolean): Boolean {
+        val id = conversationIdOrNull(participantId) ?: return false
+        if (account != userId) return false
+        return isDone { repository.deleteConversationApi(token, id, everyone) }
+    }
+
+    private suspend fun conversationIdOrNull(participantId: Int): Long? = try {
+        conversationId(participantId)
+    } catch (_: SendException) {
+        null
+    }
+
+    /** False for 404: no such API, or no such conversation. */
+    private suspend fun isDone(call: suspend () -> Response<ConversationActionResponse>): Boolean {
+        val response = try {
+            call()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "conversation not changed", e)
+            throw SendException("")
+        }
+        if (response.code() == 404) return false
+        if (!response.isSuccessful) throw SendException(serverMessage(HttpException(response)).orEmpty())
+        val answer = response.body()
+        if (answer?.error == true || answer?.code?.let { it !in 200..299 } == true) {
+            throw SendException(answer?.message.orEmpty())
+        }
+        return true
     }
 
     // ── History ──────────────────────────────────────────────────────────────────────────────
@@ -576,6 +651,8 @@ object SocketChat {
         if (!useCurrentAccount() || upTo <= clearedUpTo(participantId)) return
         prefs()?.edit()?.putLong("cleared_$participantId", upTo)?.remove("marked_unread_$participantId")?.apply()
         if (isCleared(participantId, conversations[participantId]?.lastMessageAt)) markRead(participantId)
+        // The server may have deleted the conversation: the next message asks for its id again.
+        conversationIds.remove(participantId)
         _cleared.tryEmit(participantId)
         _listChanged.tryEmit(Unit)
     }
@@ -620,8 +697,9 @@ object SocketChat {
      */
     fun withLatest(chats: List<RecentChat>): List<RecentChat> {
         if (!useCurrentAccount()) return chats
-        return chats.map { chat ->
-            val participantId = chat.userDetails?.id
+        return chats.map { row ->
+            val participantId = row.userDetails?.id
+            val chat = archived[participantId]?.let { row.copy(isArchived = if (it) 1 else 0) } ?: row
             val conversation = conversations[participantId]
             if (participantId == null) chat
             else if (conversation == null) {

@@ -3,6 +3,7 @@ package com.app.hihlo.ui.profile.fragment
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
@@ -14,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.ColorInt
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -32,8 +34,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.intuit.sdp.R as Sdp
 
 /**
- * Links on someone else's profile (Ajay screenshots 2026-12-26): icons in the button, a sheet
- * where a tap opens the link, or "No link available".
+ * Links on a profile (Ajay screenshots 2026-12-26): round icons, a sheet where a tap opens the
+ * link, or "No link available". My own profile shows the same icons beside its Edit button.
  */
 object UserLinks {
 
@@ -59,8 +61,8 @@ object UserLinks {
         }
     }
 
-    /** Up to three overlapping icons, the first on top, and "+n" for the others. */
-    fun showIcons(icons: FrameLayout, more: TextView, links: List<ProfileLinkItem>) {
+    /** Up to three overlapping icons, the first on top, and "+n" for the others. [ringColor] = what is behind them. */
+    fun showIcons(icons: FrameLayout, more: TextView, links: List<ProfileLinkItem>, @ColorInt ringColor: Int? = null) {
         icons.removeAllViews()
         val size = icons.resources.getDimensionPixelSize(Sdp.dimen._18sdp)
         val ring = icons.resources.getDimensionPixelSize(Sdp.dimen._1sdp)
@@ -68,6 +70,7 @@ object UserLinks {
         links.take(MAX_ICONS).withIndex().reversed().forEach { (i, link) ->
             val icon = ImageView(icons.context).apply {
                 setBackgroundResource(R.drawable.bg_link_ring)
+                ringColor?.let { backgroundTintList = ColorStateList.valueOf(it) }
                 setPadding(ring, ring, ring, ring)
                 showLinkIcon(LinkPlatform.of(link), link, round = true)
             }

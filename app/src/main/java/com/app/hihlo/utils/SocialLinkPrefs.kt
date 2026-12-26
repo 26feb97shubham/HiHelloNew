@@ -3,7 +3,6 @@ package com.app.hihlo.utils
 import android.content.Context
 import android.net.Uri
 import android.preference.PreferenceManager
-import com.app.hihlo.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -175,32 +174,6 @@ object SocialLinkPrefs {
             }
         }
     }
-
-    fun getPlatformMeta(platform: String): PlatformMeta {
-        return when (platform) {
-            "instagram" -> PlatformMeta("Instagram", R.drawable.ic_social_instagram, 0xFFE1306C.toInt())
-            "youtube"   -> PlatformMeta("YouTube",   R.drawable.ic_social_youtube,   0xFFFF0000.toInt())
-            "threads"   -> PlatformMeta("Threads",   R.drawable.ic_social_threads,   0xFF000000.toInt())
-            "x"         -> PlatformMeta("X",         R.drawable.ic_social_x,         0xFF000000.toInt())
-            "facebook"  -> PlatformMeta("Facebook",  R.drawable.ic_social_facebook,  0xFF1877F2.toInt())
-            "linkedin"  -> PlatformMeta("LinkedIn",  R.drawable.ic_social_linkedin,  0xFF0A66C2.toInt())
-            "whatsapp"  -> PlatformMeta("WhatsApp",  R.drawable.ic_social_whatsapp,  0xFF00BD3C.toInt())
-            "telegram"  -> PlatformMeta("Telegram",  R.drawable.ic_social_telegram,  0xFF29A9EA.toInt())
-            "other"     -> PlatformMeta("Other",     R.drawable.ic_social_link,      0xFF333333.toInt())
-            "snapchat"  -> PlatformMeta("Snapchat",  R.drawable.ic_social_snapchat,  0xFFFFFC00.toInt(), isDarkIcon = true)
-            "tiktok"    -> PlatformMeta("TikTok",    R.drawable.ic_social_tiktok,    0xFF010101.toInt())
-            "pinterest" -> PlatformMeta("Pinterest", R.drawable.ic_social_pinterest, 0xFFE60023.toInt())
-            "github"    -> PlatformMeta("GitHub",    R.drawable.ic_social_github,    0xFF333333.toInt())
-            else        -> PlatformMeta("Website",   R.drawable.ic_social_web,       0xFF1976D2.toInt())
-        }
-    }
-
-    data class PlatformMeta(
-        val name: String,
-        val iconRes: Int,
-        val bgColor: Int,
-        val isDarkIcon: Boolean = false
-    )
 
     fun normalizeUrl(url: String): String {
         val trimmed = url.trim()

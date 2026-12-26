@@ -724,6 +724,13 @@ class SavedFragment : Fragment() {
         }, small = true)
         binding.feedChips.onPillClick = { binding.pager.setCurrentItem(it, true) }
         binding.feedChips.setSelected(currentTab.toFloat())
+        // A sideways swipe moves the tabs on top only; the chips change by a tap (Ajay 2026-12-26).
+        binding.pager.isUserInputEnabled = false
+    }
+
+    /** Opened profile item: moves the chips against the swipe, so they stand still on the screen. */
+    fun holdFeedChips(shift: Float) {
+        if (::binding.isInitialized) binding.feedChips.translationX = shift
     }
 
     /** The server's number of each chip where it sends one, else how many are here. */

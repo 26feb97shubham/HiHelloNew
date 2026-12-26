@@ -24,6 +24,8 @@ import kotlin.math.abs
  * A Post, Clip, Repost or Saved item opened from a profile's grid (Ajay 2026-12-26): Back and the
  * tab pills Post / Clips / Repost / Saved stay on top, so the user moves between that person's
  * lists by a tap or a sideways swipe without going back. Saved is there on the own profile only.
+ * A swipe moves these tabs only; the chips All / Posts / Clips / Thoughts at the bottom change by
+ * a tap and stand still. In a post with several photos the swipe goes through them first.
  *
  * The pills lie over the page. The lists ([SavedFragment]) start under them and scroll away
  * behind them; the Clips player ([ReelsFragment]) keeps that strip black.
@@ -82,6 +84,12 @@ class ProfileFeedFragment : Fragment() {
         binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()
+        // The chips of a list don't slide away with it: they stay in their place on the screen.
+        binding.feedPager.setPageTransformer { page, position ->
+            childFragmentManager.fragments.forEach {
+                if (it is SavedFragment && it.view?.parent === page) it.holdFeedChips(-position * page.width)
+            }
+        }
         binding.feedPager.setCurrentItem(feed.currentTab, false)
         showAt(feed.currentTab.toFloat())
         binding.feedPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {

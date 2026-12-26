@@ -82,7 +82,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         val pill = pills.getOrNull(index) ?: return
         if (pill.open == open) return
         pill.open = open
-        requestLayout()
+        arrangeNow()
     }
 
     /** Number after the label; null = not known. */
@@ -90,12 +90,30 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         val pill = pills.getOrNull(index) ?: return
         if (pill.count == count) return
         pill.count = count
-        requestLayout()
+        arrangeNow()
+    }
+
+    /**
+     * The row itself never changes size, so its pills are placed right here. A requestLayout()
+     * would be lost when the pager reports its position while it is being laid out (a jump over
+     * two tabs): Post stayed a small circle after a tap on it from Saved (Ajay 2026-12-26).
+     */
+    private fun arrangeNow() {
+        if (width == 0) {
+            requestLayout()
+            return
+        }
+        measurePills(width)
+        placePills()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         setMeasuredDimension(width, pillHeight + paddingTop + paddingBottom)
+        measurePills(width)
+    }
+
+    private fun measurePills(width: Int) {
         if (pills.isEmpty()) return
         val room = (width - paddingLeft - paddingRight - gap * (pills.size - 1)).toFloat()
         val open = pills.map { it.open }
@@ -127,7 +145,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         }
     }
 
-    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = placePills()
+
+    private fun placePills() {
         // The chips stand in the middle; the tabs fill the row.
         val used = pills.sumOf { it.exactWidth.toDouble() }.toFloat() + gap * (pills.size - 1)
         var x = paddingLeft + if (small) (width - paddingLeft - paddingRight - used) / 2f else 0f
@@ -159,6 +179,10 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         }
 
         var open = 1f
+            set(value) {
+                field = value
+                invalidate()
+            }
         var scale = 1f
         var exactWidth = 0f
         var blue = 0f
@@ -170,6 +194,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         var count: String? = null
             set(value) {
                 field = value
+                invalidate()
                 contentDescription = if (value == null) item.label else "${item.label} $value"
             }
 

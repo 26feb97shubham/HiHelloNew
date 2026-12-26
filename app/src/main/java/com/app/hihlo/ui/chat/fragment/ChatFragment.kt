@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat.fragment
 
+import com.app.hihlo.utils.atUsername
 import androidx.core.view.doOnPreDraw
 import com.app.hihlo.utils.statusReserve
 import com.app.hihlo.utils.keepBelowStatusBar
@@ -534,8 +535,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(prof.ivReqDp)
         prof.tvReqName.text = user?.name?.takeIf { it.isNotBlank() } ?: user?.username.orEmpty()
         prof.ivReqTick.isVisible = user?.isCreator == 1
-        prof.tvReqUsername.text = user?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }.orEmpty()
-        prof.tvReqUsername.isVisible = !user?.username.isNullOrBlank()
+        prof.tvReqUsername.text = atUsername(user?.username)
+        prof.tvReqUsername.isVisible = prof.tvReqUsername.text.isNotEmpty()
         val city = com.app.hihlo.utils.PlaceName.pretty(listOfNotNull(user?.city, user?.country)
             .filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(", "))
         prof.tvReqCity.text = city

@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.chat.bottom_sheet
 
+import com.app.hihlo.utils.atUsername
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -165,7 +166,7 @@ class ForwardMessageSheet : BottomSheetDialogFragment() {
             holder.binding.apply {
                 name.text = person.name?.takeIf { it.isNotBlank() } ?: person.username.orEmpty()
                 tick.isVisible = person.isCreator == 1
-                username.text = person.username?.takeIf { it.isNotBlank() }?.let { "@$it" }.orEmpty()
+                username.text = atUsername(person.username)
                 Glide.with(root).load(person.profileImage ?: person.profile_image)
                     .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
                     .dontAnimate().into(image)

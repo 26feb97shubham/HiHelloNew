@@ -26,14 +26,20 @@ import kotlinx.coroutines.launch
  * Deletes a whole chat from the Chats tab. The row goes away at once; the chat itself is deleted
  * when the Undo time is over or the Chats tab is left.
  *
- * - For me: only this phone's view of the chat and my own Firestore copy. The server is not told,
- *   because its delete-chats removes the chat for both people.
- * - For everyone: also delete-chats, their Firestore copy, and a mark that makes their app hide
- *   the texts the server still has (it can't delete a whole conversation yet).
+ * - For me: only this phone's view of the chat and my own Firestore copy. The server is told once
+ *   [SERVER_DELETES_FOR_ME] is on; its delete-chats is never used, that removes the chat for both.
+ * - For everyone: also the server's conversation, delete-chats, their Firestore copy, and a mark
+ *   that makes their app hide the texts it still has.
  */
 object ChatDelete {
     const val UNDO_MS = 5_000L
     private const val TAG = "ChatDelete"
+
+    /**
+     * Off until the backend confirms that DELETE chat/conversations/{id} with delete_type "ME"
+     * leaves the other person's chat alone: a chat deleted for both can't be brought back.
+     */
+    private const val SERVER_DELETES_FOR_ME = false
 
     class Pending(
         val chat: RecentChat,
@@ -105,6 +111,9 @@ object ChatDelete {
     private suspend fun run(delete: Pending) {
         try {
             val chatId = delete.chat.chatId
+            if (delete.everyone || SERVER_DELETES_FOR_ME) {
+                SocketChat.deleteOnServer(delete.myId, delete.participantId, delete.everyone)
+            }
             if (delete.everyone && chatId != null) {
                 val answer = ApiRepository().deleteRecentChatApi(delete.token, SaveRecentChatRequest(toUserId = chatId.toString()))
                 if (answer.status != 1 || answer.code != 200) return failed(answer.message)
@@ -114,6 +123,8 @@ object ChatDelete {
             SocketChat.clearChat(delete.participantId, delete.upTo)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: SocketChat.SendException) {
+            return failed(e.message)
         } catch (e: Exception) {
             Log.e(TAG, "chat not deleted", e)
             return failed(null)

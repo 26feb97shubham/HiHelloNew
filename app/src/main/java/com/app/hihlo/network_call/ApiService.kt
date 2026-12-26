@@ -1,8 +1,11 @@
 package com.app.hihlo.network_call
 
+import com.app.hihlo.model.chat_conversation.ArchiveConversationRequest
+import com.app.hihlo.model.chat_conversation.ConversationActionResponse
 import com.app.hihlo.model.chat_conversation.ConversationListResponse
 import com.app.hihlo.model.chat_conversation.ConversationMessagesResponse
 import com.app.hihlo.model.chat_conversation.CreateConversationRequest
+import com.app.hihlo.model.chat_conversation.DeleteConversationRequest
 import com.app.hihlo.model.chat_conversation.CreateConversationResponse
 import com.app.hihlo.model.GetUserIdResponse.GetUserIdByUserNameResponse
 import com.app.hihlo.model.coin_details.CoinDetailsResponse
@@ -73,10 +76,12 @@ import com.app.hihlo.ui.profile.become_creater.model.VerifyPhoneOtpRequest
 import com.app.hihlo.ui.profile.model.DeleteAccountRequest
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -511,6 +516,20 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): ConversationMessagesResponse
+
+    @POST("chat/conversations/{conversationId}/archive")
+    suspend fun archiveConversation(
+        @Header("Authorization") token: String,
+        @Path("conversationId") conversationId: Long,
+        @Body request: ArchiveConversationRequest,
+    ): Response<ConversationActionResponse>
+
+    @HTTP(method = "DELETE", path = "chat/conversations/{conversationId}", hasBody = true)
+    suspend fun deleteConversation(
+        @Header("Authorization") token: String,
+        @Path("conversationId") conversationId: Long,
+        @Body request: DeleteConversationRequest,
+    ): Response<ConversationActionResponse>
 
     @GET("predefined-chats")
     suspend fun getPredefinedChats(@Header("Authorization") token: String): PredefinedChatsResponse

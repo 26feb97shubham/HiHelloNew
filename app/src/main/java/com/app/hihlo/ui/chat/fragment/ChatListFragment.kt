@@ -249,9 +249,14 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         ChatDelete.finishNow()
     }
 
-    /** Archive / unarchive (kept on this phone until the server has an archive field, see ChatArchive). */
+    /** The chat moves at once, and back again if the server refuses (see ChatArchive). */
     private fun setArchived(chat: RecentChat, archived: Boolean) {
-        ChatArchive.setArchived(requireContext(), myId, chat.chatId, archived)
+        val app = requireContext().applicationContext
+        ChatArchive.setArchived(app, myId, chat, archived) { reason ->
+            val text = "Couldn't ${if (archived) "archive" else "unarchive"} the chat. Please try again."
+            Toast.makeText(app, reason ?: text, Toast.LENGTH_SHORT).show()
+            refreshPages()
+        }
         Toast.makeText(requireContext(), if (archived) "Chat archived" else "Chat unarchived", Toast.LENGTH_SHORT).show()
         refreshPages()
     }
@@ -276,6 +281,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
 
         val inbox = visible(inboxChats())
+        ChatArchive.syncWithServer(ctx, myId, inbox)
         val (archived, active) = inbox.partition { ChatArchive.isArchived(ctx, myId, it) }
         val unread = active.filter { ChatListRules.isUnread(it, myId) }
         val requests = visible(newestFirst(SocketChat.withLatest(RTVariable.chat_requestUsersList)))

@@ -17,7 +17,9 @@ import com.app.hihlo.model.notification.response.GetNotificationActorsResponse
 import com.app.hihlo.model.post_comments.request.PostCommentsRequest
 import com.app.hihlo.model.rating_review.RatingReviewRequest
 import com.app.hihlo.model.reply_to_comment.request.ReplyToCommentRequest
+import com.app.hihlo.model.chat_conversation.ArchiveConversationRequest
 import com.app.hihlo.model.chat_conversation.CreateConversationRequest
+import com.app.hihlo.model.chat_conversation.DeleteConversationRequest
 import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.model.send_gift.SendGiftRequest
 import com.app.hihlo.model.story_delete.request.StoryDeleteRequest
@@ -350,6 +352,12 @@ class ApiRepository {
 
     suspend fun getConversationMessagesApi(token: String, conversationId: Long, page: Int, limit: Int) =
         service.getConversationMessages(token, conversationId, page, limit)
+
+    suspend fun archiveConversationApi(token: String, conversationId: Long, archived: Boolean) =
+        service.archiveConversation(token, conversationId, ArchiveConversationRequest(if (archived) 1 else 0))
+
+    suspend fun deleteConversationApi(token: String, conversationId: Long, everyone: Boolean) =
+        service.deleteConversation(token, conversationId, DeleteConversationRequest(if (everyone) "EVERYONE" else "ME"))
 
     suspend fun deleteAccountReasons() = service.deleteAccountReasons()
 

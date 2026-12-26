@@ -20,6 +20,7 @@ import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.utils.CoverPhotoCache
 import com.app.hihlo.utils.CoverPost
+import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.RepostedStore
 import com.app.hihlo.utils.SavedStore
 import kotlinx.coroutines.launch
@@ -308,7 +309,8 @@ private fun Data.toReel(context: Context, profileUserId: String) = Reel(
     commentsCount = commentsCount ?: 0,
     isCommentOff = isCommentOff,
     isLiked = isLiked ?: isPostLiked ?: 0,
-    isFollowing = 0,
+    // Someone I follow: no Follow button on their clips (same rule as their post cards).
+    isFollowing = if (RTVariable.USER_IS_FOLLOWING) 1 else 0,
     createdAt = created_at ?: "",
     creator = Creator(
         name = creator_name ?: "",

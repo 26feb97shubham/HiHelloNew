@@ -323,8 +323,11 @@ class PostsAdapter(
      */
     var clipBadge = false
 
-    /** Someone else's Reposts page (Ajay 2026-12-18): no bookmark / undo icon in the header. */
-    var hideSavedHeaderIcon = false
+    /**
+     * Someone else's Reposts: the blue repost icon in the header only marks the card (Ajay
+     * 2026-12-26 screenshot), a tap on it does nothing: it is not my repost to undo.
+     */
+    var repostIconIsMark = false
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -928,6 +931,7 @@ class PostsAdapter(
             }
             binding.savedBookmark.setOnClickListener {
                 // Reposts page: the header repost icon = the row's repost button (undo).
+                if (repostIconIsMark) return@setOnClickListener
                 if (repostsMode) {
                     binding.repostImage.performClick()
                     return@setOnClickListener
@@ -1621,13 +1625,14 @@ class PostsAdapter(
             val res = ctx.resources
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
             binding.followButtonLayout.isVisible = false
-            binding.savedBookmark.isVisible = !hideSavedHeaderIcon
+            binding.savedBookmark.isVisible = true
+            binding.savedBookmark.isClickable = !repostIconIsMark
             if (repostsMode) {
                 binding.savedBookmark.setImageResource(R.drawable.ic_clip_repost)
                 binding.savedBookmark.setColorFilter(REPOSTS_BLUE)
                 val p2 = sdp(com.intuit.sdp.R.dimen._2sdp)
                 binding.savedBookmark.setPadding(p2, p2, p2, p2)
-                binding.savedBookmark.contentDescription = "Undo repost"
+                binding.savedBookmark.contentDescription = if (repostIconIsMark) "Reposted" else "Undo repost"
             }
             binding.timeIcon.visibility = View.GONE
             binding.postTime.visibility = View.GONE

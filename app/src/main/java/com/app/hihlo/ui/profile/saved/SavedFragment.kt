@@ -907,7 +907,7 @@ class SavedFragment : Fragment() {
             adapter.savedMode = !profilePosts
             adapter.clipBadge = profilePosts
             adapter.repostsMode = repostsPage
-            adapter.hideSavedHeaderIcon = otherReposts
+            adapter.repostIconIsMark = otherReposts
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())

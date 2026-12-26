@@ -42,6 +42,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     private var textSize = 12.1f * sdp
     private val pills = ArrayList<Pill>()
 
+    /** Every pill as wide as the others (three tabs), else the same space inside each one. */
+    var equalWidths = false
+
     var onPillClick: ((Int) -> Unit)? = null
 
     /** [small] = the chips at the bottom: smaller text in pills of the same height. */
@@ -91,10 +94,13 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         val minPad = 5f * sdp
         // Too much text for a narrow screen: everything inside the pills gets a little smaller.
         var scale = 1f
-        fun padFor(): Float {
+        fun evenPad(): Float {
             val used = pills.indices.sumOf { (pillHeight * (1f - open[it]) + pills[it].contentWidth(scale) * open[it]).toDouble() }
             return if (openSum <= 0f) 0f else (room - used.toFloat()) / (2f * openSum)
         }
+        val equal = room / pills.size
+        fun padFor(): Float =
+            if (equalWidths) (equal - pills.maxOf { it.contentWidth(scale) }) / 2f else evenPad()
         var pad = padFor()
         while (pad < minPad && scale > 0.6f) {
             scale -= 0.04f
@@ -103,7 +109,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         pills.forEachIndexed { i, pill ->
             pill.scale = scale
             val full = pill.contentWidth(scale) + 2f * pad
-            pill.exactWidth = pillHeight + (full - pillHeight) * open[i]
+            pill.exactWidth = if (equalWidths) equal else pillHeight + (full - pillHeight) * open[i]
             pill.measure(
                 MeasureSpec.makeMeasureSpec(pill.exactWidth.roundToInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(pillHeight, MeasureSpec.EXACTLY)

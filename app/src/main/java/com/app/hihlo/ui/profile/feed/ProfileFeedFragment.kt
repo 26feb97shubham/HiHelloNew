@@ -77,6 +77,8 @@ class ProfileFeedFragment : Fragment() {
                 PillBar.Item(R.drawable.ic_saved_bookmark_filled, "Saved", 12f, iconGap = 1.6f).takeIf { feed.isMine }
             )
         )
+        // Someone else's profile: three tabs of the same width (Ajay 2026-12-26 screenshots).
+        binding.feedTabs.equalWidths = !feed.isMine
         binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()

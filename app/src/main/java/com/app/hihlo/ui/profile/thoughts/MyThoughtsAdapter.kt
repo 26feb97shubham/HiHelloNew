@@ -17,7 +17,7 @@ import java.util.Locale
 
 /**
  * Cards of the My Thoughts page (Ajay screenshot 2026-12-17): cloud + date, three dots, the
- * thought (same rule as a Home Thought: up to a 16:9 box, then "Read full.." opening the
+ * thought (same rule as a Home Thought: up to a 16:9 box, then "Read more" opening the
  * same full view), divider, heart / comment / repost with counts and the gift at the end.
  * Taps go to [listener]; the page does the API work and calls [refresh] with the new numbers.
  */
@@ -140,12 +140,11 @@ class MyThoughtsAdapter(private val listener: Listener) :
         /**
          * Same rule as a Home Thought (PostsAdapter.bindThought, Ajay 2026-12-17): the text is as
          * tall as it needs, up to a 16:9 box of its width. A longer one stops at the last line
-         * that fits, ends with " ..." and the "Read full.." pill on that line; the pill opens
+         * that fits, ends with "..." and "Read more" right behind it, which opens
          * the same full Thought view as Home. #hashtags in blue, like Home.
          */
         private fun bindText(item: Data) {
             val tv = b.tvText
-            val pill = b.tvReadFull
             val text = item.caption?.trim().orEmpty()
             val spannable = android.text.SpannableStringBuilder(text)
             Regex("#\\w+").findAll(text).forEach { m ->
@@ -153,8 +152,8 @@ class MyThoughtsAdapter(private val listener: Listener) :
                     m.range.first, m.range.last + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             tv.text = spannable
-            pill.visibility = View.GONE
-            pill.setOnClickListener(null)
+            b.tvReadMore.visibility = View.GONE
+            b.tvReadMore.setOnClickListener(null)
             val ctx = tv.context
             val res = ctx.resources
             // Width known before layout: screen - list padding - the text's 10dp sides.
@@ -167,37 +166,13 @@ class MyThoughtsAdapter(private val listener: Listener) :
             val availH = com.app.hihlo.ui.HomeNew.ThoughtFullView.feedMaxHeight(textWidth + tv.paddingLeft + tv.paddingRight) - tv.paddingTop - tv.paddingBottom
             if (full.height <= availH) return
             var last = full.getLineForVertical(availH)
-            // Never end on an empty line: the dots and the pill go at the end of real text.
+            // Never end on an empty line: the dots and the link go at the end of real text.
             while (last > 0 && (full.getLineBottom(last) > availH ||
                     spannable.subSequence(full.getLineStart(last), full.getLineEnd(last)).isBlank())) last--
-            pill.measure(
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(res.getDimensionPixelSize(com.intuit.sdp.R.dimen._15sdp), View.MeasureSpec.EXACTLY)
-            )
-            val dots = " ..."
-            val room = textWidth - tv.paint.measureText(dots) - pill.measuredWidth - dp(ctx, 6f)
-            val lineStart = full.getLineStart(last)
-            var lineEnd = full.getLineEnd(last)
-            while (lineEnd > lineStart && spannable[lineEnd - 1].isWhitespace()) lineEnd--
-            var cut = lineStart + if (room > 0) tv.paint.breakText(spannable, lineStart, lineEnd, true, room, null) else 0
-            if (cut < lineEnd) {
-                var w = cut
-                while (w > lineStart && !spannable[w - 1].isWhitespace()) w--
-                if (w > lineStart) cut = w
+            com.app.hihlo.ui.HomeNew.ThoughtReadMore.show(tv, b.tvReadMore, spannable, full, last, textWidth) {
+                layout(it, tv, textWidth)
             }
-            while (cut > 0 && spannable[cut - 1].isWhitespace()) cut--
-            val truncated = android.text.SpannableStringBuilder(spannable.subSequence(0, cut)).append(dots)
-            tv.text = truncated
-            val tl = layout(truncated, tv, textWidth)
-            val n = tl.lineCount - 1
-            val fm = tv.paint.fontMetrics
-            val lineCentre = tv.paddingTop + tl.getLineBaseline(n) + (fm.ascent + fm.descent) / 2f
-            (pill.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                val top = (lineCentre - pill.measuredHeight / 2f).toInt().coerceAtLeast(0)
-                if (lp.topMargin != top) { lp.topMargin = top; pill.layoutParams = lp }
-            }
-            pill.visibility = View.VISIBLE
-            pill.setOnClickListener { openFull(item, spannable) }
+            b.tvReadMore.setOnClickListener { openFull(item, spannable) }
         }
 
         /** The same full Thought view as Home, with my own DP / name and this card's actions. */

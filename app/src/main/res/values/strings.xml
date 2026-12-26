@@ -172,6 +172,8 @@
     <!-- Empty states (Ajay 2026-12-14) -->
     <string name="empty_posts_title">No posts yet</string>
     <string name="empty_posts_subtitle">Share your first post and thoughts.\nThey will show up here.</string>
+    <string name="empty_photos_title">No photos yet</string>
+    <string name="empty_videos_title">No videos yet</string>
     <string name="empty_clips_title">No clips yet</string>
     <string name="empty_clips_subtitle">Upload your first clip and\nit will appear here.</string>
     <string name="empty_reposts_title">No reposts yet</string>

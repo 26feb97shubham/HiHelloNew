@@ -135,6 +135,65 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** A video post (Post tab chips Photos / Videos). A post with several goes by its first one. */
+        fun isVideoPost(post: Post): Boolean = isSingleVideo(post) || carouselItems(post).firstOrNull()?.isVideo == true
+
+        /** One video (the feed player plays it). Several videos, or photos + videos ("H"), use the carousel. */
+        private fun isSingleVideo(post: Post): Boolean {
+            val urls = getMediaUrls(post)
+            if (urls.size > 1) return false
+            val type = post.asset_type?.trim()?.uppercase()
+            if (com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)) return false
+            if (type == "V") return true
+            // Ajay (2026-12-09): a video opened from a profile showed an empty dark box. The
+            // profile API can mark a one-video post as something other than "V" (e.g. a
+            // mixed "H" post with one page), so the card loaded the video file as a photo.
+            // Decide from the media itself too.
+            val m = post.media?.firstOrNull()
+            if (m != null) return FeedCarouselAdapter.looksLikeVideo(m.media_type, m.original_url, m.playback_url)
+            return FeedCarouselAdapter.looksLikeVideo(null, urls.firstOrNull(), null) ||
+                (type != "I" && !post.playback_url.isNullOrBlank())
+        }
+
+        /** Carousel items of a post, with video pages marked. */
+        private fun carouselItems(post: Post): List<FeedCarouselAdapter.Item> {
+            val media = post.media
+                ?.sortedBy { it.sort_order ?: 0 }
+                ?.filter { !it.original_url.isNullOrBlank() }
+                .orEmpty()
+            if (media.isNotEmpty()) {
+                return media.map { m ->
+                    val url = m.original_url!!
+                    val video = FeedCarouselAdapter.looksLikeVideo(m.media_type, url, m.playback_url)
+                    FeedCarouselAdapter.Item(
+                        url = url,
+                        isVideo = video,
+                        videoUrl = if (video) (m.playback_url?.takeIf { it.isNotBlank() } ?: url) else null,
+                        thumbnailUrl = m.thumbnail_url?.takeIf { it.isNotBlank() }
+                    )
+                }
+            }
+            return getMediaUrls(post).map { url ->
+                val video = FeedCarouselAdapter.looksLikeVideo(null, url, null)
+                FeedCarouselAdapter.Item(url, video, if (video) url else null, null)
+            }
+        }
+
+        private fun getMediaUrls(post: Post): List<String> {
+            val fromMedia = post.media
+                ?.sortedBy { it.sort_order ?: 0 }
+                ?.mapNotNull { it.original_url }
+                ?.filter { it.isNotBlank() }
+                .orEmpty()
+            if (fromMedia.isNotEmpty()) return fromMedia
+
+            return post.asset_url
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+        }
+
         /** Reposts page blue (Ajay screenshot 2026-12-17), same as the selected chip. */
         private val REPOSTS_BLUE = android.graphics.Color.parseColor("#5AB5FF")
         /** Thought posts show this many lines before "See more". */
@@ -174,51 +233,10 @@ class PostsAdapter(
         }
     }
 
-    /** One video (the feed player plays it). Several videos, or photos + videos ("H"), use the carousel. */
-    private fun isSingleVideo(post: Post): Boolean {
-        val urls = getMediaUrls(post)
-        if (urls.size > 1) return false
-        val type = post.asset_type?.trim()?.uppercase()
-        if (com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)) return false
-        if (type == "V") return true
-        // Ajay (2026-12-09): a video opened from a profile showed an empty dark box. The
-        // profile API can mark a one-video post as something other than "V" (e.g. a
-        // mixed "H" post with one page), so the card loaded the video file as a photo.
-        // Decide from the media itself too.
-        val m = post.media?.firstOrNull()
-        if (m != null) return FeedCarouselAdapter.looksLikeVideo(m.media_type, m.original_url, m.playback_url)
-        return FeedCarouselAdapter.looksLikeVideo(null, urls.firstOrNull(), null) ||
-            (type != "I" && !post.playback_url.isNullOrBlank())
-    }
-
     /** Cover for a video before it plays: the post's thumbnail, else its media's thumbnail. */
     private fun videoThumbOf(post: Post): String? =
         post.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
             ?: post.media?.firstNotNullOfOrNull { it.thumbnail_url?.trim()?.takeIf { t -> t.isNotEmpty() } }
-
-    /** Carousel items of a post, with video pages marked. */
-    private fun carouselItems(post: Post): List<FeedCarouselAdapter.Item> {
-        val media = post.media
-            ?.sortedBy { it.sort_order ?: 0 }
-            ?.filter { !it.original_url.isNullOrBlank() }
-            .orEmpty()
-        if (media.isNotEmpty()) {
-            return media.map { m ->
-                val url = m.original_url!!
-                val video = FeedCarouselAdapter.looksLikeVideo(m.media_type, url, m.playback_url)
-                FeedCarouselAdapter.Item(
-                    url = url,
-                    isVideo = video,
-                    videoUrl = if (video) (m.playback_url?.takeIf { it.isNotBlank() } ?: url) else null,
-                    thumbnailUrl = m.thumbnail_url?.takeIf { it.isNotBlank() }
-                )
-            }
-        }
-        return getMediaUrls(post).map { url ->
-            val video = FeedCarouselAdapter.looksLikeVideo(null, url, null)
-            FeedCarouselAdapter.Item(url, video, if (video) url else null, null)
-        }
-    }
 
     /**
      * Picture for the comment screen header: for a carousel, the page the user is on (like
@@ -230,21 +248,6 @@ class PostsAdapter(
         val page = (carouselPages[post.id.toString()] ?: 0).coerceIn(0, items.size - 1)
         val item = items[page]
         return if (item.isVideo) item.thumbnailUrl else item.url
-    }
-
-    private fun getMediaUrls(post: Post): List<String> {
-        val fromMedia = post.media
-            ?.sortedBy { it.sort_order ?: 0 }
-            ?.mapNotNull { it.original_url }
-            ?.filter { it.isNotBlank() }
-            .orEmpty()
-        if (fromMedia.isNotEmpty()) return fromMedia
-
-        return post.asset_url
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
     }
 
     private val differ = AsyncListDiffer(this, object : DiffUtil.ItemCallback<Post>() {
@@ -316,12 +319,6 @@ class PostsAdapter(
      * reposted icon + count in the action row blue (#5AB5FF) instead of white + check.
      */
     var repostsMode = false
-
-    /**
-     * Post tab of an opened profile (Ajay 2026-12-26): the normal Home card, but the list also
-     * holds that person's clips and those carry the "Clip" badge.
-     */
-    var clipBadge = false
 
     /**
      * Someone else's Reposts: the blue repost icon in the header only marks the card (Ajay
@@ -1366,9 +1363,6 @@ class PostsAdapter(
                     postMediaContainer.layoutParams = mediaLp
                 }
                 if (savedMode) applySavedLook(post)
-                else if (clipBadge) showTypeBadge(
-                    post, post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
-                )
 
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)

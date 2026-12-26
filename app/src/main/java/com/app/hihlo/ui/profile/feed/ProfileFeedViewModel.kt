@@ -22,7 +22,6 @@ import com.app.hihlo.utils.CoverPhotoCache
 import com.app.hihlo.utils.CoverPost
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.RepostedStore
-import com.app.hihlo.utils.SavedStore
 import kotlinx.coroutines.launch
 
 /**
@@ -75,8 +74,6 @@ class ProfileFeedViewModel : ViewModel() {
 
     val posts = Posts()
     val clips: MutableList<Reel> = mutableListOf()
-    /** The same clips as cards of the Post tab, which shows posts, thoughts and clips together. */
-    private val clipCards: MutableList<Data> = mutableListOf()
     /** Someone else's reposts. My own come from my-reposts (SavedFragment / RepostedStore). */
     val reposts: MutableList<Data> = mutableListOf()
 
@@ -101,8 +98,8 @@ class ProfileFeedViewModel : ViewModel() {
     /** True once everything of [tab] was read (an empty list is then really empty). */
     fun ended(tab: Int): Boolean = cursors[tab].ended
 
-    /** Posts, thoughts and clips of this person in one list, newest first (Post tab). */
-    fun postsAndClips(): List<Data> = (posts.data + clipCards).sortedByDescending { it.created_at.orEmpty() }
+    /** Photo and video posts and thoughts of this person, newest first (Post tab). */
+    fun postCards(): List<Data> = posts.data.sortedByDescending { it.created_at.orEmpty() }
 
     /** How many [tab] has: the server's number until the whole list is here. */
     fun total(tab: Int): Int {
@@ -112,42 +109,12 @@ class ProfileFeedViewModel : ViewModel() {
         return maxOf(here, if (tab == TAB_POSTS) server - coverIds.size else server)
     }
 
-    /** The card of a clip changed on the Post tab (like, comment, repost ...): same on Clips. */
-    fun cardChanged(card: Data) {
-        val clip = clips.firstOrNull { it.id == card.id } ?: return
-        clip.isLiked = card.isLiked ?: clip.isLiked
-        clip.likesCount = card.likesCount ?: clip.likesCount
-        clip.commentsCount = card.commentsCount ?: clip.commentsCount
-        clip.repostsCount = card.repostsCount
-        clip.isReposted = card.isReposted
-        clip.isCommentOff = card.isCommentOff
-        clip.isSaved = card.isSaved
-    }
-
-    /** The other way round: brings the cards up to date with what was done on Clips. */
-    fun syncClipCards() {
-        val byId = clips.associateBy { it.id }
-        for (card in clipCards) {
-            val clip = byId[card.id] ?: continue
-            card.isLiked = clip.isLiked
-            card.isPostLiked = clip.isLiked
-            card.likesCount = clip.likesCount
-            card.commentsCount = clip.commentsCount
-            card.repostsCount = clip.repostsCount
-            card.isReposted = clip.isReposted
-            card.isCommentOff = clip.isCommentOff
-            card.isSaved = clip.isSaved
-        }
-    }
-
     /** A deleted post, thought or clip leaves every tab. */
     fun remove(id: Int?, clip: Boolean) {
         val tab = if (clip) TAB_CLIPS else TAB_POSTS
         val before = size(tab)
-        if (clip) {
-            clips.removeAll { it.id == id }
-            clipCards.removeAll { it.id == id }
-        } else posts.data.removeAll { it.id == id }
+        if (clip) clips.removeAll { it.id == id }
+        else posts.data.removeAll { it.id == id }
         if (size(tab) == before) return
         cursors[tab].total = cursors[tab].total?.minus(1)
         changes[tab].value = Unit
@@ -288,13 +255,6 @@ class ProfileFeedViewModel : ViewModel() {
         val known = clips.mapTo(HashSet()) { it.id }
         val fresh = items.filter { it.id != null && known.add(it.id) }
         clips.addAll(fresh.map { it.toReel(context, userId) })
-        clipCards.addAll(fresh.map { d ->
-            d.copy(
-                savedKind = SavedStore.KIND_CLIP,
-                user_id = d.user_id ?: d.creator_id ?: userId.toIntOrNull(),
-                thumbnail = d.thumbnail ?: CoverPhotoCache.getCover(context, d.asset_url)
-            )
-        })
     }
 
     private fun login(context: Context) =

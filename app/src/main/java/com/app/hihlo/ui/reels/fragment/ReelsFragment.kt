@@ -432,16 +432,59 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             binding.emptyState, R.drawable.ic_empty_clips, R.string.empty_clips_title,
             if (source.isMine) R.string.empty_clips_subtitle else null
         )
+        // The strip behind the tab pills stays black: the clip starts under it and is never
+        // drawn in it, also while swiping up and down.
+        binding.root.setPadding(0, com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources), 0, 0)
+        (binding.root as ViewGroup).clipToPadding = true
+        val icon = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.ic_saved_clip)?.mutate()
+        val iconSize = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
+        icon?.setBounds(0, 0, iconSize, iconSize)
+        binding.clipCounter.setCompoundDrawablesRelative(icon, null, null, null)
+        binding.clipCounter.setTextSize(TypedValue.COMPLEX_UNIT_PX, 9.6f * resources.getDimension(com.intuit.sdp.R.dimen._1sdp))
         fun update() {
             val shown = adapter.itemCount
             if (source.clips.size > shown) {
                 adapter.appendReels(source.clips.drop(shown).toMutableList())
+            } else if (source.clips.size < shown) {
+                // Deleted, here or on the Post tab: the same clip stays, or the next one comes.
+                val at = binding.viewPager.currentItem
+                val same = adapter.getReel(at)?.id?.let { id -> source.clips.indexOfFirst { it.id == id } } ?: -1
+                showClipsAfterDelete(source, if (same >= 0) same else at)
             }
             binding.emptyState.root.isVisible = source.clips.isEmpty() && source.ended(ProfileFeedViewModel.TAB_CLIPS)
-            binding.bottomCommentBar.isVisible = source.clips.isNotEmpty()
+            updateClipCounter()
         }
         update()
         source.changed(ProfileFeedViewModel.TAB_CLIPS).observe(viewLifecycleOwner) { update() }
+    }
+
+    /** "Clips 3/7": the clip on screen and how many this person has. */
+    private fun updateClipCounter() {
+        val source = profileFeed ?: return
+        if (_binding == null) return
+        val total = source.total(ProfileFeedViewModel.TAB_CLIPS)
+        binding.clipCounter.isVisible = source.clips.isNotEmpty()
+        binding.clipCounter.text = "Clips ${source.clipPosition + 1}/$total"
+    }
+
+    /** Back from the Post tab: a clip liked or commented on there shows it here. */
+    private fun refreshLikesAndComments() {
+        val rv = binding.viewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val holder = rv.getChildViewHolder(rv.getChildAt(i)) as? ReelAdapter.ReelViewHolder ?: continue
+            val clip = adapter.getReel(holder.bindingAdapterPosition) ?: continue
+            holder.sideOptionAdapter?.update(clip.isLiked, clip.likesCount)
+            holder.sideOptionAdapter?.updateCommentCountDeleted(clip.commentsCount)
+        }
+    }
+
+    /** The clip's icons, name ... step aside for the comments; the counter goes with them. */
+    private fun setClipControlsVisible(visible: Boolean, animate: Boolean) {
+        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(visible, animate)
+        val alpha = if (visible) 1f else 0f
+        binding.clipCounter.animate().cancel()
+        if (animate) binding.clipCounter.animate().alpha(alpha).setDuration(200).start()
+        else binding.clipCounter.alpha = alpha
     }
 
     private fun getRefreshStory(page: Int, gender_id: Int) {
@@ -988,8 +1031,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     private fun removeDeletedClip(position: Int) {
         val source = profileFeed ?: return
-        if (position !in source.clips.indices) return
-        source.clips.removeAt(position)
+        val clip = source.clips.getOrNull(position) ?: return
+        source.remove(clip.id, clip = true) // redraws this page: showClipsAfterDelete
+    }
+
+    private fun showClipsAfterDelete(source: ProfileFeedViewModel, position: Int) {
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         source.clipPosition = position.coerceIn(0, (source.clips.size - 1).coerceAtLeast(0))
@@ -1001,9 +1047,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         binding.viewPager.post {
             if (_binding != null && source.clips.isNotEmpty()) pageCallback?.onPageSelected(next)
         }
-        val none = source.clips.isEmpty()
-        binding.emptyState.root.isVisible = none
-        binding.bottomCommentBar.isVisible = !none
     }
 
     private fun confirmDeleteClip(reelId: String) {
@@ -1193,6 +1236,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
                 profileFeed?.let {
                     it.clipPosition = position
+                    updateClipCounter()
                     if (position >= totalItems - 3) it.loadMore(requireContext(), ProfileFeedViewModel.TAB_CLIPS)
                 }
                 userId = currentReelsList[position].creatorId.toString()
@@ -2281,7 +2325,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
         isCommentsSheetOpen = true
         (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
-        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
+        setClipControlsVisible(false, animate = true)
         (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
 
         val currentVh = (binding.viewPager.adapter as? ReelAdapter)?.currentViewHolder
@@ -2331,7 +2375,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             isCommentsSheetOpen = false
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
-            (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
+            setClipControlsVisible(true, animate = false)
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
             binding.viewPager.isUserInputEnabled = true
             binding.swipeRefresh.isEnabled = profileFeed == null
@@ -2341,7 +2385,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             return
         }
 
-        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = true)
+        setClipControlsVisible(true, animate = true)
         val effectiveSheetHeight = if (isMore) screenHeight * 0.35f else screenHeight * 0.65f
         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
         val standardRadius = (TypedValue.applyDimension(
@@ -2366,7 +2410,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     isCommentsSheetOpen = false
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
-                    (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(true, animate = false)
+                    setClipControlsVisible(true, animate = false)
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
                     binding.viewPager.isUserInputEnabled = true
                     binding.swipeRefresh.isEnabled = profileFeed == null
@@ -2493,7 +2537,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(sheetHeight)
                         (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
                         (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
-                        (binding.viewPager.adapter as? ReelAdapter)?.setReelControlsVisible(false, animate = true)
+                        setClipControlsVisible(false, animate = true)
                         (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
                     }
 
@@ -2697,7 +2741,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onResume() {
         super.onResume()
-        if (profileFeed != null) RTVariable.bottom_page = 2
+        if (profileFeed != null) {
+            RTVariable.bottom_page = 2
+            if (_binding != null) refreshLikesAndComments()
+        }
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onResume")
         startProgressUpdates()
         if (RTVariable.IS_MEDIA_UPLOADED && from != "profile") {
@@ -2728,8 +2775,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
     }
 
-    /** Comment bar under the clip is shown only when the clip is opened from a profile or a Home video. */
-    private fun isCommentBarMode(): Boolean = from == "profile" || from == "homeVideo"
+    /**
+     * Comment bar under the clip: only when a Home video is opened here. Clips opened from a
+     * profile had it too until Ajay had it removed (2026-12-26).
+     */
+    private fun isCommentBarMode(): Boolean = profileFeed == null && (from == "profile" || from == "homeVideo")
 
     private fun setProfileCommentBarUI() {
         if (!isCommentBarMode()) {

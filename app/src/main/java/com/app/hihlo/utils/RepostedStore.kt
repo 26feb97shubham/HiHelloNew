@@ -67,7 +67,7 @@ object RepostedStore {
     // ── Server list (GET profile "reposts", Ajay 2026-12-19) ─────────────────────────────
 
     /** One page of my reposts from GET profile. [totalPages] null = not sent. */
-    data class ServerPage(val items: List<Data>, val totalPages: Int?, val page: Int? = null)
+    data class ServerPage(val items: List<Data>, val totalPages: Int?, val page: Int? = null, val total: Int? = null)
 
     /**
      * Reads payload.reposts of GET profile / GET profile-detail/{id}: {data: [{repost_id,
@@ -103,7 +103,8 @@ object RepostedStore {
                 it.savedKind = if (type == "REEL") SavedStore.KIND_CLIP else null
             }
         }
-        return ServerPage(items, pages, current)
+        val total = pg?.get("total")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
+        return ServerPage(items, pages, current, total)
     }
 
     /**

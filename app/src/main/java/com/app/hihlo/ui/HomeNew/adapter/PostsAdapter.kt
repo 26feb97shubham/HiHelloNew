@@ -270,9 +270,15 @@ class PostsAdapter(
         return postsList.getOrNull(position)?.let(::itemKey) ?: position.toLong()
     }
 
-    /** The feed can hold one post several times: the post itself and each person's repost of it. */
+    /**
+     * The feed can hold one post several times: the post itself and each person's repost of it.
+     * Lists that mix posts and clips can hold a post and a clip with the same number.
+     */
     private fun itemKey(post: Post): Long? =
-        post.id?.let { ((post.repostedBy?.user_id ?: 0).toLong() shl 32) or it.toLong() }
+        post.id?.let {
+            val clip = if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP) 1L shl 62 else 0L
+            clip or ((post.repostedBy?.user_id ?: 0).toLong() shl 32) or it.toLong()
+        }
 
     enum class PostClickAction {
         LIKE, UNLIKE, OPTIONS_MENU, SHARE, COMMENT, POST_BODY,
@@ -310,6 +316,12 @@ class PostsAdapter(
      * reposted icon + count in the action row blue (#5AB5FF) instead of white + check.
      */
     var repostsMode = false
+
+    /**
+     * Post tab of an opened profile (Ajay 2026-12-26): the normal Home card, but the list also
+     * holds that person's clips and those carry the "Clip" badge.
+     */
+    var clipBadge = false
 
     /** Someone else's Reposts page (Ajay 2026-12-18): no bookmark / undo icon in the header. */
     var hideSavedHeaderIcon = false
@@ -1350,6 +1362,9 @@ class PostsAdapter(
                     postMediaContainer.layoutParams = mediaLp
                 }
                 if (savedMode) applySavedLook(post)
+                else if (clipBadge) showTypeBadge(
+                    post, post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+                )
 
                 val assetType = post.asset_type?.uppercase()
                 val mediaUrls = getMediaUrls(post)
@@ -1629,19 +1644,23 @@ class PostsAdapter(
                 media.clipToOutline = true
                 media.setTag(R.id.savedTypeBadge, true)
             }
-            val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
+            showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
+        }
+
+        /** "Clip" / "Post" pill at the top left of the media. */
+        private fun showTypeBadge(post: Post, show: Boolean) {
             val badge = binding.savedTypeBadge
-            badge.isVisible = !isThought
-            if (!isThought) {
-                val clip = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
-                badge.text = if (clip) "Clip" else "Post"
-                val icon = androidx.core.content.ContextCompat.getDrawable(
-                    ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
-                )?.mutate()
-                val size = sdp(com.intuit.sdp.R.dimen._9sdp)
-                icon?.setBounds(0, 0, size, size)
-                badge.setCompoundDrawablesRelative(icon, null, null, null)
-            }
+            badge.isVisible = show
+            if (!show) return
+            val ctx = binding.root.context
+            val clip = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+            badge.text = if (clip) "Clip" else "Post"
+            val icon = androidx.core.content.ContextCompat.getDrawable(
+                ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
+            )?.mutate()
+            val size = ctx.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+            icon?.setBounds(0, 0, size, size)
+            badge.setCompoundDrawablesRelative(icon, null, null, null)
         }
 
         /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */

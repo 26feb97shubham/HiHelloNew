@@ -286,8 +286,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
     }
 
     /**
-     * A tile of the Posts / Clips / Reposts grid was tapped: opens it with the tabs Post / Clips /
-     * Repost on top (Ajay 2026-12-26). The page starts with what the grids have loaded.
+     * A tile of the Posts / Clips / Reposts / Saved grid was tapped: opens it with the same tabs
+     * on top (Ajay 2026-12-26). The page starts with what the grids have loaded.
      */
     fun openFeed(tab: Int, startId: Int?, startClip: Boolean = false) {
         if (!::profileMediaViewPager.isInitialized || startId == null) return

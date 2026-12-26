@@ -48,7 +48,6 @@ import com.app.hihlo.ui.HomeNew.activity.PlayStatusActivity
 import com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment
 import com.app.hihlo.ui.HomeNew.adapter.PostsAdapter
 import com.app.hihlo.ui.home.view_model.HomeViewModel
-import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.home.view_model.UserPostListViewModel
 import com.app.hihlo.ui.reels.bottom_sheet.BlockFlagBottomSheet
 import com.app.hihlo.ui.reels.bottom_sheet.CommentReelBottomSheet
@@ -90,8 +89,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
     /** Same feed cards as Home (Ajay, 2026-12-08): photos, carousels and videos. */
     var adapter: PostsAdapter? = null
     private var feedPosts: List<Post> = emptyList()
-    /** Set when this is the Post tab of an opened profile (ProfileFeedFragment, Ajay 2026-12-26). */
-    private val profileFeed by lazy { ProfileFeedViewModel.of(this) }
     private var activeFeedHolder: PostsAdapter.PostViewHolder? = null
     private var forcedFeedHolder: PostsAdapter.PostViewHolder? = null
     private val viewModel4: ReelsViewModel by viewModels()
@@ -123,10 +120,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         from = args.from
         position = args.position.toIntOrNull() ?: 0
         profilePosts = args.profilePosts
-        profileFeed?.let {
-            profilePosts = it.posts
-            position = it.postPosition
-        }
 
         Log.d("POST_TYPE_DEBUG", "Source: $from")
         Log.d("POST_TYPE_DEBUG", "Profile posts count: ${profilePosts.data.size}")
@@ -146,11 +139,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
 
 
     private fun setUI() {
-        if (profileFeed != null) {
-            // Back and the tabs are above this page; the first card starts right under them.
-            binding.postListRecycler.setPadding(0, 0, 0, binding.postListRecycler.paddingBottom)
-            return
-        }
         // Ajay (2026-12-08): an opened post always has the Back button on top.
         binding.headerLayout.isVisible = true
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
@@ -207,10 +195,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         binding.postListRecycler.itemAnimator = null
         binding.postListRecycler.adapter = feed
         feed.setPosts(feedPosts, emptyList(), viewModel5.stories)
-        profileFeed?.let {
-            startAt(feed, position, it.postOffset)
-            return
-        }
         scrollToRecyclerPosition(position)
         viewLifecycleOwner.lifecycleScope.launch {
             delay(50)
@@ -220,42 +204,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             delay(150)
             updateActiveFeedVideo()
         }
-    }
-
-    /** Opens the list at [at] before it is drawn (the adapter may fill its list a moment later). */
-    private fun startAt(feed: PostsAdapter, at: Int, offset: Int) {
-        if (at == 0 && offset == 0) return
-        val lm = binding.postListRecycler.layoutManager as? LinearLayoutManager ?: return
-        if (feed.itemCount > at) {
-            lm.scrollToPositionWithOffset(at, offset)
-            return
-        }
-        feed.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                if (feed.itemCount <= at) return
-                feed.unregisterAdapterDataObserver(this)
-                lm.scrollToPositionWithOffset(at, offset)
-            }
-        })
-    }
-
-    /** Post tab: more posts were read, or the person has none. */
-    private fun observeProfileFeed(source: ProfileFeedViewModel) {
-        com.app.hihlo.ui.common.EmptyState.bind(
-            binding.emptyState, R.drawable.ic_empty_posts, R.string.empty_posts_title,
-            if (source.isMine) R.string.empty_posts_subtitle else null
-        )
-        fun update() {
-            val more = profilePosts.data.drop(feedPosts.size).map { it.toFeedPost() }
-            if (more.isNotEmpty()) {
-                feedPosts = feedPosts + more
-                adapter?.addPosts(more, emptyList(), emptyList())
-                binding.postListRecycler.post { if (_binding != null) updateActiveFeedVideo() }
-            }
-            binding.emptyState.root.isVisible = feedPosts.isEmpty() && source.ended(ProfileFeedViewModel.TAB_POSTS)
-        }
-        update()
-        source.changed(ProfileFeedViewModel.TAB_POSTS).observe(viewLifecycleOwner) { update() }
     }
 
     /** A profile grid post shown as a Home feed post. */
@@ -443,15 +391,12 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         RTVariable.bottom_page = 3
         super.onViewCreated(view, savedInstanceState)
         setObserver()
-        profileFeed?.let { observeProfileFeed(it) }
         onClick()
         hitServiceListApi()
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     delay(1000)
-                    // Another tab is on screen: this news is for that one.
-                    if (profileFeed != null && !isResumed) continue
                     if (RTVariable.COMMENT_DELETED) {
                         RTVariable.COMMENT_DELETED = false
                         feedPosts.getOrNull(RTVariable.POST_POSITION)?.let { p ->
@@ -472,9 +417,6 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         binding.postListRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 updateActiveFeedVideo()
-                val source = profileFeed ?: return
-                val last = (recyclerView.layoutManager as LinearLayoutManager).findLastVisibleItemPosition()
-                if (last >= feedPosts.size - 4) source.loadMore(requireContext(), ProfileFeedViewModel.TAB_POSTS)
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -561,22 +503,14 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         val firstVisible = layoutManager.findFirstVisibleItemPosition()
         val lastVisible = layoutManager.findLastVisibleItemPosition()
         Log.d("SCROLL", "First: $firstVisible  Last: $lastVisible")
-        val source = profileFeed
-        if (source == null) {
-            UserDataManager.setUserInnerPostIsResume(requireContext(), true)
-        } else if (firstVisible != RecyclerView.NO_POSITION) {
-            // Back from another page builds this list again: same post, same place.
-            source.postPosition = firstVisible
-            source.postOffset = (layoutManager.findViewByPosition(firstVisible)?.top ?: 0) - binding.postListRecycler.paddingTop
-        }
+        UserDataManager.setUserInnerPostIsResume(requireContext(), true)
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        if (profileFeed != null) RTVariable.bottom_page = 3
         binding.postListRecycler.post { updateActiveFeedVideo() }
-        if (profileFeed == null && UserDataManager.isUserInnerPostIsResume(requireContext())) {
+        if (UserDataManager.isUserInnerPostIsResume(requireContext())) {
             UserDataManager.setUserInnerPostIsResume(requireContext(), false)
             scrollToRecyclerPosition(UserDataManager.get_postCommentPosition(requireContext()))
         }

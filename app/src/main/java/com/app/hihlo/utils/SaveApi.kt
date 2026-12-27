@@ -270,7 +270,8 @@ object SaveApi {
                 isSaved = if (repost) o.int("isSaved")?.let { if (it == 1) 1 else 0 } else 1,
                 savedKind = SavedStore.KIND_CLIP,
                 is_follow = o.int("isFollowing") ?: o.int("is_follow"),
-                creator_live_status = c?.str("user_live_status")
+                creator_live_status = c?.str("user_live_status"),
+                creator_verified = c?.int("is_creator") ?: c?.int("isCreator")
             )
         } else {
             // Post names already match Data (asset_url, media, post_height_size, ...).
@@ -291,7 +292,8 @@ object SaveApi {
                 isReposted = if (repost) 1 else base.isReposted?.let { if (it == 1) 1 else 0 },
                 isSaved = if (repost) base.isSaved?.let { if (it == 1) 1 else 0 } else 1,
                 savedKind = null,
-                creator_live_status = c?.str("user_live_status")
+                creator_live_status = c?.str("user_live_status"),
+                creator_verified = c?.int("is_creator") ?: c?.int("isCreator")
             )
         }
     }

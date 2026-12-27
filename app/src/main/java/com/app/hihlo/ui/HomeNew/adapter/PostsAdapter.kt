@@ -216,6 +216,7 @@ class PostsAdapter(
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
+        private const val TYPE_REPOST_CLIP = 2
     }
 
     init {
@@ -265,7 +266,9 @@ class PostsAdapter(
     override fun getItemCount(): Int = differ.currentList.size + if (isLoadingFooter) 1 else 0
 
     override fun getItemViewType(position: Int): Int =
-        if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING else TYPE_POST
+        if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING
+        else if (postsList.getOrNull(position)?.let(::isRepostClip) == true) TYPE_REPOST_CLIP
+        else TYPE_POST
 
     override fun getItemId(position: Int): Long {
         if (getItemViewType(position) == TYPE_LOADING) return -9999L
@@ -324,6 +327,17 @@ class PostsAdapter(
      * 2026-12-26 screenshot), a tap on it does nothing: it is not my repost to undo.
      */
     var repostIconIsMark = false
+
+    /**
+     * Repost tab of an opened profile item (Ajay 2026-12-27, 2 screenshots), set together with
+     * [repostsMode]: "Repost" with its icon in place of city / country and time, white icons, no
+     * extra repost icon in the header, a label on every kind of card, Follow where I don't
+     * follow yet, and a Clip shown as the clip itself ([RepostClipCard]).
+     */
+    var profileRepostLook = false
+
+    private fun isRepostClip(post: Post) =
+        profileRepostLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -496,7 +510,9 @@ class PostsAdapter(
             val key = post.playback_url?.takeIf { it.isNotBlank() } ?: post.asset_url
             val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
             val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
-            return kotlin.math.round(width * hw).toInt()
+            // A wide clip under the clip's own buttons: whole video in a card they fit in.
+            val shown = if (profileRepostLook) maxOf(hw, RepostClipCard.MIN_HEIGHT_RATIO) else hw
+            return kotlin.math.round(width * shown).toInt()
         }
         val code = post.post_height_size
         val known = code != null && code in com.app.hihlo.utils.PostRatio.ALL
@@ -538,7 +554,7 @@ class PostsAdapter(
             val binding = AdapterNewUserPostBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            PostViewHolder(binding)
+            PostViewHolder(binding, isRepostClip = viewType == TYPE_REPOST_CLIP)
         }
     }
     /**
@@ -661,8 +677,17 @@ class PostsAdapter(
         }
     }
 
-    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding) :
+    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding, isRepostClip: Boolean = false) :
         RecyclerView.ViewHolder(binding.root) {
+
+        /** Set when this holder shows a reposted Clip as the clip itself. */
+        private val clipCard = if (!isRepostClip) null else RepostClipCard(binding) {
+            getPost()?.let { actionListener?.onPostAction(it, PostClickAction.SHARE, bindingAdapterPosition, binding.root) }
+        }
+
+        private fun showPausedIcon(paused: Boolean) {
+            clipCard?.showPaused(paused) ?: run { binding.videoPlayPauseIcon.isVisible = paused }
+        }
 
         /** See [headerStartInsetPx]: shifts the header rows right, never their content. */
         fun applyHeaderInset(px: Int) {
@@ -1004,8 +1029,8 @@ class PostsAdapter(
                 setProgress(0f)
             }
             binding.videoProgressTrack.visibility = View.VISIBLE
-            binding.videoPlayPauseIcon.isVisible = playingThis && userPaused
-            binding.videoMuteButton.visibility = View.VISIBLE
+            showPausedIcon(playingThis && userPaused)
+            if (clipCard == null) binding.videoMuteButton.visibility = View.VISIBLE
             updateMuteIcon()
         }
 
@@ -1052,12 +1077,12 @@ class PostsAdapter(
                 p.pause()
                 activePostId?.let { videoPositions[it] = p.currentPosition }
                 stopProgress()
-                binding.videoPlayPauseIcon.isVisible = true
+                showPausedIcon(true)
             } else {
                 userPaused = false
                 applyMute()
                 p.play()
-                binding.videoPlayPauseIcon.isVisible = false
+                showPausedIcon(false)
                 startProgress()
             }
         }
@@ -1086,7 +1111,7 @@ class PostsAdapter(
                 .override(w, h)
                 .priority(Priority.HIGH)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .centerCrop()
+                .let { if (clipCard != null) it.fitCenter() else it.centerCrop() }
                 .into(binding.postImage)
         }
 
@@ -1106,11 +1131,11 @@ class PostsAdapter(
                 if (userPaused) {
                     // Paused with a tap: stay paused until the next tap.
                     FeedPlayer.peek()?.pause()
-                    binding.videoPlayPauseIcon.isVisible = true
+                    showPausedIcon(true)
                     return
                 }
                 FeedPlayer.peek()?.play()
-                binding.videoPlayPauseIcon.isVisible = false
+                showPausedIcon(false)
                 startProgress()
                 return
             }
@@ -1133,7 +1158,7 @@ class PostsAdapter(
 
             applyMute()
             userPaused = false
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
             player.play()
             startProgress()
             preloadNext()
@@ -1165,7 +1190,7 @@ class PostsAdapter(
             userPaused = false
             stopProgress()
             setProgress(0f)
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
         }
 
         fun giveUpPlayer(restoreThumb: Boolean = true, restart: Boolean = false) {
@@ -1191,7 +1216,7 @@ class PostsAdapter(
             userPaused = false
             stopProgress()
             setProgress(0f)
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
         }
 
         fun detachPlayer(restoreThumb: Boolean = true) {
@@ -1374,7 +1399,7 @@ class PostsAdapter(
                     postImageCounter.visibility = View.GONE
                     postDotIndicator.visibility = View.GONE
                     postVideo.visibility = View.VISIBLE
-                    videoMuteButton.visibility = View.VISIBLE
+                    if (clipCard == null) videoMuteButton.visibility = View.VISIBLE
                     setupVideo(post)
                 } else {
                     postVideo.visibility = View.GONE
@@ -1516,6 +1541,7 @@ class PostsAdapter(
                 }
                 bindThought(post, isThought)
             }
+            clipCard?.afterBind()
         }
 
         /**
@@ -1582,7 +1608,7 @@ class PostsAdapter(
             }
             binding.repostCount.setTextColor(tint)
             // Reposts page: reposted = blue arrows (no check) + blue count (Ajay screenshot).
-            if (repostsMode) {
+            if (repostsMode && !profileRepostLook) {
                 if (reposted) {
                     if (drawIcon) {
                         binding.repostImage.setImageResource(R.drawable.ic_clip_repost)
@@ -1600,6 +1626,10 @@ class PostsAdapter(
             val ctx = binding.root.context
             val res = ctx.resources
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
+            if (profileRepostLook) {
+                applyProfileRepostLook(post)
+                return
+            }
             binding.followButtonLayout.isVisible = false
             binding.savedBookmark.isVisible = true
             binding.savedBookmark.isClickable = !repostIconIsMark
@@ -1628,6 +1658,31 @@ class PostsAdapter(
             showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
         }
 
+        /** Header and label of a card on an opened profile's Repost tab (see [profileRepostLook]). */
+        private fun applyProfileRepostLook(post: Post) {
+            // Not told whether I follow them: no Follow button rather than a wrong one.
+            if (post.is_follow == null) binding.followButtonLayout.isVisible = false
+            binding.savedBookmark.isVisible = false
+            binding.timeIcon.visibility = View.GONE
+            binding.postTime.visibility = View.GONE
+            val size = (11.5f * binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)).toInt()
+            binding.locationIcon.apply {
+                visibility = View.VISIBLE
+                setImageResource(R.drawable.ic_repost_checked)
+                imageTintList = null
+                if (layoutParams.width != size) {
+                    layoutParams = layoutParams.apply { width = size; height = size }
+                }
+            }
+            binding.userLocation.visibility = View.VISIBLE
+            binding.userLocation.text = "Repost"
+            (binding.userLocation.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                val gap = binding.root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._1sdp)
+                if (lp.marginStart != gap) { lp.marginStart = gap; binding.userLocation.layoutParams = lp }
+            }
+            showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
+        }
+
         /** "Clip" / "Post" pill at the top left of the media. */
         private fun showTypeBadge(post: Post, show: Boolean) {
             val badge = binding.savedTypeBadge
@@ -1639,7 +1694,9 @@ class PostsAdapter(
             val icon = androidx.core.content.ContextCompat.getDrawable(
                 ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
             )?.mutate()
-            val size = ctx.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+            val size = ctx.resources.getDimensionPixelSize(
+                if (clipCard != null) com.intuit.sdp.R.dimen._10sdp else com.intuit.sdp.R.dimen._9sdp
+            )
             icon?.setBounds(0, 0, size, size)
             badge.setCompoundDrawablesRelative(icon, null, null, null)
         }
@@ -1687,6 +1744,23 @@ class PostsAdapter(
             }
         }
 
+        /** "Thoughts" in the same pill as "Clip" / "Post" (see [profileRepostLook]). */
+        private fun showThoughtsPill() {
+            val pill = binding.savedThoughtLabel
+            fun sdp(id: Int) = pill.resources.getDimensionPixelSize(id)
+            pill.setBackgroundResource(R.drawable.bg_saved_type_badge)
+            pill.setPaddingRelative(sdp(com.intuit.sdp.R.dimen._5sdp), 0, sdp(com.intuit.sdp.R.dimen._6sdp), 0)
+            (pill.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                lp.height = sdp(com.intuit.sdp.R.dimen._15sdp)
+                lp.topMargin = sdp(com.intuit.sdp.R.dimen._7sdp)
+                pill.layoutParams = lp
+            }
+            binding.savedThoughtIcon.imageTintList =
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            binding.savedThoughtText.text = "Thoughts"
+            binding.savedThoughtText.setTextColor(android.graphics.Color.WHITE)
+        }
+
         /** Saved page Thought: bordered box, "Thought" label on top, text inside (see [savedMode]). */
         private fun applySavedThoughtBox() {
             val res = binding.root.context.resources
@@ -1731,6 +1805,7 @@ class PostsAdapter(
             binding.thoughtCloud.visibility = if (savedMode) View.GONE else View.VISIBLE
             binding.savedThoughtLabel.visibility = if (savedMode) View.VISIBLE else View.GONE
             if (savedMode) applySavedThoughtBox()
+            if (profileRepostLook) showThoughtsPill()
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
             val spannable = SpannableStringBuilder(text)
@@ -2018,6 +2093,11 @@ class PostsAdapter(
         }
 
         fun updateStoryUI(post: Post) {
+            drawStoryRing(post)
+            clipCard?.photoBox()
+        }
+
+        private fun drawStoryRing(post: Post) {
             val context = binding.root.context
             val story = storiesList.find { it.user_id == post.user_id }
             binding.userImageCardView.background =

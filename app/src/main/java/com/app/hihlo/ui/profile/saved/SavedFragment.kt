@@ -894,8 +894,11 @@ class SavedFragment : Fragment() {
                 // Opened profile item: the first card starts under the tab pills, the last one
                 // ends above the chips; in between the cards pass behind both.
                 val inFeed = profileFeed != null
+                // Reposts start a little lower (measured on Ajay's screenshot, 2026-12-27).
+                val top = if (!inFeed) 0 else com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) +
+                    if (repostsPage) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else 0
                 setPadding(
-                    side, if (inFeed) com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) else 0,
+                    side, top,
                     side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) + phoneButtonsHeight
                     else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp)
                 )
@@ -921,6 +924,7 @@ class SavedFragment : Fragment() {
             adapter.savedMode = !profilePosts
             adapter.repostsMode = repostsPage
             adapter.repostIconIsMark = otherReposts
+            adapter.profileRepostLook = repostsPage && profileFeed != null
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
@@ -1095,6 +1099,7 @@ class SavedFragment : Fragment() {
             }
             PostsAdapter.PostClickAction.COMMENT -> openComments(post)
             PostsAdapter.PostClickAction.GIFT -> openGiftSheet(post)
+            PostsAdapter.PostClickAction.SHARE -> share(post)
             PostsAdapter.PostClickAction.UNSAVE -> unsave(post)
             PostsAdapter.PostClickAction.OPTIONS_MENU -> openMenu(post, view)
             PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> openProfile(post)
@@ -1247,7 +1252,7 @@ class SavedFragment : Fragment() {
                         context?.let { PrivateAccount.toastRequestSent(it) }
                     } else if (res.status == 1) {
                         if (profilePosts) RTVariable.USER_IS_FOLLOWING = follow
-                        posts.filter { it.user_id?.toString() == uid }.forEach { p ->
+                        (posts + postCache.values).filter { it.user_id?.toString() == uid }.forEach { p ->
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)
                         }
@@ -1653,6 +1658,10 @@ class SavedFragment : Fragment() {
         val owner = user_id ?: creator_id
         // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
         val mine = owner != null && owner == me()?.userId
+        // An opened profile's Repost tab does show it: 0 = not following, null = not told.
+        if (repostsPage && profileFeed != null) {
+            return toFeedPost(owner, if (mine) 1 else is_follow, liveStatus = creator_live_status.orEmpty())
+        }
         return toFeedPost(owner, if (mine || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0, liveStatus = "")
     }
 }

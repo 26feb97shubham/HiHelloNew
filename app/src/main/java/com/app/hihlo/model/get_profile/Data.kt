@@ -68,6 +68,9 @@ data class Data(
     var is_follow: Int? = null,
     /** Saved / reposts list: the owner's user_live_status ("1" = online). Null = not sent. */
     var creator_live_status: String? = null,
+    /** Saved / reposts list: 1 = the owner has the blue tick. Null = not sent. */
+    @SerializedName("creator_verified", alternate = ["is_creator", "isCreator"])
+    var creator_verified: Int? = null,
 ): Parcelable
 
 @Parcelize

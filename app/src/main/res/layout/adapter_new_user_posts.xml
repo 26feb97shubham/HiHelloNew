@@ -189,7 +189,7 @@
 
                 </LinearLayout>
 
-                <LinearLayout
+                <com.app.hihlo.utils.PlaceTimeRow
                     android:id="@+id/locationTimeLayout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -242,7 +242,7 @@
                         tools:text="19 hr"
                         app:softShadowPeak="0.27" />
 
-                </LinearLayout>
+                </com.app.hihlo.utils.PlaceTimeRow>
 
             </LinearLayout>
 

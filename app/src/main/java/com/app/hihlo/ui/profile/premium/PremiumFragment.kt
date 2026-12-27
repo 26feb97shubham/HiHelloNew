@@ -57,7 +57,7 @@ class PremiumFragment : Fragment() {
                 Plan("3 Months", "₹249", "₹83 / month", "Save 16%", "₹249 / 3 months"),
                 Plan("12 Months", "₹799", "₹67 / month", "Best value · Save 33%", "₹799 / year")
             ),
-            R.drawable.bg_pm_plan_plus_sel, R.drawable.ic_pm_sel_pink, R.drawable.bg_pm_save_pink,
+            R.drawable.bg_pm_plan_plus_sel, R.drawable.ic_pm_sel_white, R.drawable.bg_pm_save_grey,
             R.drawable.bg_pm_plus_button, "Plus"
         ),
         Page(
@@ -93,6 +93,7 @@ class PremiumFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.root.padForSystemBars()
+        binding.premiumFit.pageMinHeight = measurePageMinHeight()
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
         binding.premiumPager.adapter = PagesAdapter()
         binding.premiumPager.offscreenPageLimit = 1
@@ -134,6 +135,17 @@ class PremiumFragment : Fragment() {
         val off = Color.parseColor("#B4B3B9")
         b.tabPlus.setTextColor(eval.evaluate(f, on, off) as Int)
         b.tabPro.setTextColor(eval.evaluate(f, off, on) as Int)
+    }
+
+    /** Height one page needs before it gets any spare space; both pages have the same rows. */
+    private fun measurePageMinHeight(): Int {
+        val page = LayoutInflater.from(requireContext()).inflate(R.layout.page_premium_plan, binding.premiumFit, false)
+        bindPage(page, 0)
+        page.measure(
+            View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        return (page as ViewGroup).getChildAt(0).measuredHeight
     }
 
     private inner class PagesAdapter : RecyclerView.Adapter<PagesAdapter.Holder>() {
@@ -191,6 +203,9 @@ class PremiumFragment : Fragment() {
                     setImageResource(p.selCheck)
                     visibility = if (on) View.VISIBLE else View.INVISIBLE
                 }
+                val lightText = on && p.tier == Premium.Tier.PLUS
+                cell.findViewById<TextView>(R.id.ppPerMonth)
+                    .setTextColor(Color.parseColor(if (lightText) "#C9CACF" else "#9A9AA0"))
             }
             buy.text = "Get ${p.buyName}  ·  ${p.plans[sel].buyLabel}"
         }

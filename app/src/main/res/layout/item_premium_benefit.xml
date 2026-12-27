@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One Hihlo Premium benefit row: icon circle 20sdp, bold title, grey line, green tick. -->
+<!-- One Hihlo Premium benefit row: icon circle 20sdp, bold title, grey line, green tick.
+     At least 29sdp high; the rows share the spare height of the card. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/_29sdp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
     android:gravity="center_vertical"
     android:orientation="horizontal"
+    android:minHeight="@dimen/_29sdp"
     android:paddingStart="@dimen/_9sdp"
-    android:paddingEnd="@dimen/_8sdp">
+    android:paddingTop="3dp"
+    android:paddingEnd="@dimen/_8sdp"
+    android:paddingBottom="3dp">
 
     <FrameLayout
         android:layout_width="@dimen/_20sdp"

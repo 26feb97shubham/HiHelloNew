@@ -2,11 +2,15 @@
 <!--
     One Hihlo Premium page (Plus or Pro), measured on Ajay's 738px screenshots
     (1sdp = 2.46px, ~2.02px per sp). Texts, colours and rows are set in PremiumFragment.
+    The page always fills the height under the tabs (fillViewport): spare height goes to the
+    benefits card and its rows (weights), a little to the gaps. It scrolls only as a last resort,
+    see PremiumFitLayout.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     android:overScrollMode="never"
     android:scrollbars="none">
 
@@ -15,7 +19,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingBottom="@dimen/_12sdp">
+        android:paddingBottom="@dimen/_6sdp">
 
         <!-- Benefits -->
         <LinearLayout
@@ -24,9 +28,15 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/_11sdp"
             android:layout_marginTop="@dimen/_9sdp"
+            android:layout_weight="10"
             android:background="@drawable/bg_pm_card"
             android:orientation="vertical"
-            android:paddingVertical="@dimen/_2sdp" />
+            android:paddingVertical="@dimen/_8sdp" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <TextView
             android:layout_width="match_parent"
@@ -48,6 +58,11 @@
             android:clipChildren="false"
             android:orientation="horizontal"
             android:paddingHorizontal="@dimen/_11sdp" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <TextView
             android:id="@+id/pmBuy"

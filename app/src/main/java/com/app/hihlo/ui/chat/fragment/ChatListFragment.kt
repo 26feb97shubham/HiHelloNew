@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
@@ -297,6 +298,11 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         }
 
         showCount(binding.chipUnreadCount, unread.size)
+        // Archived: new messages waiting there; a chat without a count from the server adds one.
+        showCount(
+            binding.chipArchivedCount,
+            archived.sumOf { if (ChatListRules.isUnread(it, myId)) (it.unreadCount ?: 0).coerceAtLeast(1) else 0 }
+        )
         showCount(binding.chipRequestsCount, requests.size)
         binding.llChatChips.requestLayout()
     }
@@ -383,20 +389,13 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         badge.text = if (count > 99) "99+" else count.toString()
     }
 
-    private fun chips(): List<Triple<View, android.widget.TextView, android.widget.TextView?>> = listOf(
-        Triple(binding.chipAll, binding.chipAllText, null),
-        Triple(binding.chipUnread, binding.chipUnreadText, binding.chipUnreadCount),
-        Triple(binding.chipArchived, binding.chipArchivedText, null),
-        Triple(binding.chipRequests, binding.chipRequestsText, binding.chipRequestsCount)
-    )
+    private fun chips(): List<View> =
+        listOf(binding.chipAll, binding.chipUnread, binding.chipArchived, binding.chipRequests)
 
-    /** Selected chip = blue gradient; its badge turns white with a blue number (screenshots). */
+    /** Selected chip = grey gradient; the badges stay green (Ajay screenshots 2026-12-27). */
     private fun selectChip(page: Int) {
-        chips().forEachIndexed { i, (chip, _, badge) ->
-            val selected = i == page
-            chip.setBackgroundResource(if (selected) R.drawable.bg_cx_blue_gradient else R.drawable.bg_cx_chip)
-            badge?.setBackgroundResource(if (selected) R.drawable.bg_cx_badge_white else R.drawable.bg_cx_badge)
-            badge?.setTextColor(if (selected) android.graphics.Color.parseColor("#3D8FF6") else android.graphics.Color.WHITE)
+        chips().forEachIndexed { i, chip ->
+            chip.setBackgroundResource(if (i == page) R.drawable.bg_chats_chip_selected else R.drawable.bg_chats_chip)
         }
     }
 
@@ -409,32 +408,34 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         row.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val available = v.width - v.paddingStart - v.paddingEnd
             if (available <= 0) return@addOnLayoutChangeListener
-            val items = chips().map { it.first }
-            val natural = items.map { chip ->
+            val items = chips()
+            // Text + count only: the padding and the width we set before are left out.
+            val contents = items.map { chip ->
                 chip.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.makeMeasureSpec(v.height, View.MeasureSpec.EXACTLY))
-                chip.measuredWidth.let { w ->
-                    // measuredWidth includes any width we set before: measure the content instead.
-                    val group = chip as ViewGroup
-                    var content = chip.paddingStart + chip.paddingEnd
-                    for (c in 0 until group.childCount) {
-                        val child = group.getChildAt(c)
-                        if (child.visibility == View.GONE) continue
-                        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                        content += child.measuredWidth + lp.marginStart + lp.marginEnd
-                    }
-                    if (content > 0) content else w
+                (chip as ViewGroup).children.filter { it.isVisible }.sumOf { child ->
+                    val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+                    child.measuredWidth + lp.marginStart + lp.marginEnd
                 }
             }
             val gaps = items.sumOf { (it.layoutParams as ViewGroup.MarginLayoutParams).marginEnd }
-            val spare = (available - gaps - natural.sum()).coerceAtLeast(0)
+            // Narrow phone or big font: less padding, so that the last chip is never cut.
+            val sides = items.size * 2
+            val padding = ((available - gaps - contents.sum()) / sides)
+                .coerceIn(0, resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp))
+            val spare = (available - gaps - contents.sum() - padding * sides).coerceAtLeast(0)
             val each = spare / items.size
             var left = spare - each * items.size
-            val widths = natural.map { it + each + if (left > 0) { left--; 1 } else 0 }
-            if (items.mapIndexed { i, c -> c.layoutParams.width == widths[i] }.all { it }) {
+            val widths = contents.map { it + padding * 2 + each + if (left > 0) { left--; 1 } else 0 }
+            if (items.withIndex().all { (i, c) -> c.layoutParams.width == widths[i] && c.paddingStart == padding }) {
                 v.alpha = 1f
                 return@addOnLayoutChangeListener
             }
-            v.post { items.forEachIndexed { i, chip -> chip.layoutParams = chip.layoutParams.apply { width = widths[i] } } }
+            v.post {
+                items.forEachIndexed { i, chip ->
+                    chip.setPadding(padding, 0, padding, 0)
+                    chip.layoutParams = chip.layoutParams.apply { width = widths[i] }
+                }
+            }
         }
     }
 
@@ -896,7 +897,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
 
     private fun onClick() {
         binding.apply {
-            chips().forEachIndexed { page, (chip, _, _) ->
+            chips().forEachIndexed { page, chip ->
                 chip.setOnClickListener {
                     if (viewPager.currentItem != page) viewPager.setCurrentItem(page, true)
                 }

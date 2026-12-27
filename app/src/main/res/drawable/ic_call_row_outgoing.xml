@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Call History row: outgoing call (Ajay screenshots 2026-12-27). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="17dp"
+    android:viewportWidth="20"
+    android:viewportHeight="17">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M1.2,15.9 L16,1.3"
+        android:strokeWidth="2.2"
+        android:strokeColor="#21C063"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.2,1.3 H16 V12.2"
+        android:strokeWidth="2.2"
+        android:strokeColor="#21C063"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

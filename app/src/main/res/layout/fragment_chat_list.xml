@@ -149,9 +149,9 @@
         <LinearLayout
             android:id="@+id/llChatChips"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_28sdp"
-            android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_6sdp"
+            android:layout_height="@dimen/_27sdp"
+            android:layout_marginHorizontal="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_7sdp"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@id/searchLayout">
 
@@ -161,7 +161,7 @@
 
                 <TextView
                     android:id="@+id/chipAllText"
-                    style="@style/ChatsChipText"
+                    style="@style/ChatsTabChipText"
                     android:text="All" />
             </LinearLayout>
 
@@ -171,12 +171,12 @@
 
                 <TextView
                     android:id="@+id/chipUnreadText"
-                    style="@style/ChatsChipText"
+                    style="@style/ChatsTabChipText"
                     android:text="Unread" />
 
                 <TextView
                     android:id="@+id/chipUnreadCount"
-                    style="@style/ChatsChipBadge"
+                    style="@style/ChatsTabBadge"
                     android:text="0" />
             </LinearLayout>
 
@@ -186,8 +186,13 @@
 
                 <TextView
                     android:id="@+id/chipArchivedText"
-                    style="@style/ChatsChipText"
+                    style="@style/ChatsTabChipText"
                     android:text="Archived" />
+
+                <TextView
+                    android:id="@+id/chipArchivedCount"
+                    style="@style/ChatsTabBadge"
+                    android:text="0" />
             </LinearLayout>
 
             <LinearLayout
@@ -197,12 +202,12 @@
 
                 <TextView
                     android:id="@+id/chipRequestsText"
-                    style="@style/ChatsChipText"
+                    style="@style/ChatsTabChipText"
                     android:text="Requests" />
 
                 <TextView
                     android:id="@+id/chipRequestsCount"
-                    style="@style/ChatsChipBadge"
+                    style="@style/ChatsTabBadge"
                     android:text="0" />
             </LinearLayout>
         </LinearLayout>

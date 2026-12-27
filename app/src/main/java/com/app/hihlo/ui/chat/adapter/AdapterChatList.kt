@@ -7,6 +7,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -42,8 +44,8 @@ class AdapterChatList(
     companion object {
         const val CLICK_DELETE = 3
         private val GREY = Color.parseColor("#98979C")
-        private val UNREAD_TEXT = Color.parseColor("#DEDEDE")
-        private val BLUE = Color.parseColor("#4AA4FA")
+        private val TIME = Color.parseColor("#9C9BA0")
+        private val REQUEST_TIME = Color.parseColor("#F77B80")
         private val RED = Color.parseColor("#EA7273")
     }
 
@@ -124,7 +126,7 @@ class AdapterChatList(
                 myStoryGradient.setBackgroundResource(R.drawable.gredient_circle_transparent)
             }
             val dpSize = root.resources.getDimensionPixelSize(
-                if (user?.isStoryUploaded == 1) com.intuit.sdp.R.dimen._34sdp else com.intuit.sdp.R.dimen._38sdp
+                if (user?.isStoryUploaded == 1) com.intuit.sdp.R.dimen._36sdp else com.intuit.sdp.R.dimen._40sdp
             )
             if (userImageCardView.layoutParams.width != dpSize) {
                 userImageCardView.layoutParams = userImageCardView.layoutParams.apply { width = dpSize; height = dpSize }
@@ -159,11 +161,7 @@ class AdapterChatList(
                 )
             }
 
-            val textColor = when {
-                preview.red -> RED
-                unread -> UNREAD_TEXT
-                else -> GREY
-            }
+            val textColor = if (preview.red) RED else GREY
             previewIcon.isVisible = preview.icon != null
             preview.icon?.let {
                 previewIcon.setImageResource(it)
@@ -187,18 +185,28 @@ class AdapterChatList(
             // Right side
             btnDelete.isVisible = isRequests
             lastMessageTime.text = ChatListRules.time(chat.chatUpdatedAt)
-            lastMessageTime.setTextColor(if (unread) BLUE else Color.parseColor("#9C9BA0"))
+            lastMessageTime.setTextColor(
+                when {
+                    isRequests -> REQUEST_TIME
+                    unread -> ContextCompat.getColor(ctx, R.color.chats_green)
+                    else -> TIME
+                }
+            )
+            // Coloured times are a little bolder than the grey ones.
+            lastMessageTime.typeface = ResourcesCompat.getFont(
+                ctx, if (unread || isRequests) R.font.app_font_medium else R.font.app_font_regular
+            )
             val count = ChatListRules.unreadCount(chat, myId)
             unreadBadge.isVisible = unread && !isRequests
-            // Count unknown (server sends no count yet): plain blue dot, never a made-up number.
+            // Count unknown (server sends no count yet): plain green dot, never a made-up number.
             unreadBadge.text = if (count != null && count > 0) (if (count > 99) "99+" else count.toString()) else ""
             val dot = count == null || count <= 0
             unreadBadge.layoutParams = unreadBadge.layoutParams.apply {
-                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._14sdp)
+                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
             }
             val side = if (dot) 0 else root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
             unreadBadge.setPadding(side, 0, side, 0)
-            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._14sdp)
+            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
         }
     }
 

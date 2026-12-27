@@ -7,7 +7,6 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -19,7 +18,6 @@ import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
-import android.text.TextUtils
 import android.text.method.ScrollingMovementMethod
 import android.text.style.ClickableSpan
 import android.view.Gravity
@@ -76,9 +74,6 @@ import com.app.hihlo.utils.network_utils.Status
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
-import com.google.android.material.shape.CornerFamily
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.launch
@@ -387,7 +382,6 @@ class PlayStatusActivity : AppCompatActivity() {
     private var storyStatusInset = 0
     private var storyNavInset = 0
     private var storyFrameSpec: com.app.hihlo.utils.StoryCardLayout.Frame? = null
-    private var isCaptionExpanded = false
     private var isOwnStoryShown = false
 
     /**
@@ -416,17 +410,16 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyProgressContainer.layoutParams = lp
         }
         applyCaptionPosition()
+        updateCaptionChevron()
     }
 
     /**
      * Caption just UNDER the card (reference). On short phones with no room under the
-     * card it sits on the card above the bottom row, over a soft dark fade. When it is
-     * opened in full it rises from the bottom of the screen.
+     * card it sits on the card's bottom, over a soft dark fade.
      * The mute button sits above whatever is at the bottom of the card.
      */
     private fun applyCaptionPosition() {
         val unset = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
-        val parentId = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
         val inside = storyFrameSpec?.captionInside == true
         val bottomRow = if (isOwnStoryShown) binding.bottomLayout.id else binding.replyBar.id
         // Ajay (2026-12-09, sir's phone, again): the caption must be at the BOTTOM on every
@@ -434,12 +427,12 @@ class PlayStatusActivity : AppCompatActivity() {
         // ABOVE the Message row (looked "upar"). Now it is the last thing on the card, and
         // the Message row / own-story bar moves up above it: same order as on tall phones.
         val hasCaption = !binding.captionCollapsed.text.isNullOrBlank()
-        val captionAtCardBottom = inside && hasCaption && !isCaptionExpanded
+        val captionAtCardBottom = inside && hasCaption
         for (row in listOf(binding.replyBar, binding.bottomLayout)) {
             (row.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { rl ->
                 val wantTop = if (captionAtCardBottom) binding.captionContainer.id else unset
                 val wantBottom = if (captionAtCardBottom) unset else binding.storyFrame.id
-                val wantMargin = dpToPx(if (captionAtCardBottom) 2 else if (row === binding.replyBar) 10 else 12)
+                val wantMargin = dpToPx(if (captionAtCardBottom) 6 else if (row === binding.replyBar) 10 else 12)
                 if (rl.bottomToTop != wantTop || rl.bottomToBottom != wantBottom || rl.bottomMargin != wantMargin) {
                     rl.bottomToTop = wantTop
                     rl.bottomToBottom = wantBottom
@@ -455,20 +448,19 @@ class PlayStatusActivity : AppCompatActivity() {
             lp.bottomToBottom = unset
             lp.topMargin = 0
             lp.bottomMargin = 0
-            when {
-                isCaptionExpanded -> {
-                    lp.bottomToBottom = parentId
-                    lp.bottomMargin = storyNavInset
-                }
-                inside -> {
-                    lp.bottomToBottom = binding.storyFrame.id
-                    lp.bottomMargin = dpToPx(4)
-                }
-                else -> lp.topToBottom = binding.storyFrame.id
+            // The card can be narrower than the screen (tablets): the strip keeps to the card.
+            lp.startToStart = binding.storyFrame.id
+            lp.endToEnd = binding.storyFrame.id
+            if (inside) {
+                lp.bottomToBottom = binding.storyFrame.id
+                lp.bottomMargin = dpToPx(4)
+            } else {
+                lp.topToBottom = binding.storyFrame.id
+                lp.topMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp)
             }
             binding.captionContainer.layoutParams = lp
         }
-        binding.replyScrim.isVisible = inside && !isCaptionExpanded
+        binding.replyScrim.isVisible = inside
         (binding.btnMuteUnmute.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)?.let { lp ->
             val anchor = bottomRow
             if (lp.bottomToTop != anchor || lp.bottomMargin != dpToPx(12)) {
@@ -653,7 +645,7 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
-    /** Full story caption in the app's "more" sheet; transparent backdrop (no dim), story paused. */
+    /** Full story caption in the Caption box (as tall as its text, at most 3/4 screen), story paused. */
     private fun showCaptionSheet(fullText: String) {
         com.app.hihlo.utils.MoreTextSheet.show(
             this, "Caption", fullText, binding.moreLessText,
@@ -1354,91 +1346,33 @@ class PlayStatusActivity : AppCompatActivity() {
         playCurrentStory()
     }
 
-    @SuppressLint("ClickableViewAccessibility")
+    /**
+     * One line under the story, with the "more" chevron when it does not fit (Ajay, 2026-12-27).
+     * A tap anywhere on the strip opens the whole caption; the story stays paused meanwhile.
+     */
     private fun setupCaption(fullText: String?) {
-        if (fullText.isNullOrEmpty()) {
-            binding.captionCollapsed.text = ""
-            binding.captionExpanded.text = ""
-            binding.moreLessText.visibility = View.GONE
-            binding.captionContainer.setBackgroundColor(Color.TRANSPARENT)
-            isCaptionExpanded = false
-            applyCaptionPosition()
+        val caption = fullText?.trim().orEmpty()
+        // Line breaks of the caption become spaces, so the one line shows as much as fits.
+        val oneLine = caption.replace(Regex("\\s+"), " ")
+        binding.captionContainer.isVisible = caption.isNotEmpty()
+        binding.captionCollapsed.text = oneLine
+        binding.captionContainer.contentDescription = oneLine
+        applyCaptionPosition()
+        if (caption.isEmpty()) {
+            binding.captionContainer.setOnClickListener(null)
             return
         }
+        updateCaptionChevron()
+        binding.captionContainer.setOnClickListener { showCaptionSheet(caption) }
+    }
 
-        fun setCaptionBackground(isExpanded: Boolean) {
-            if (isExpanded) {
-                val cornerRadius = 25f.toPx(this)
-                val shapeDrawable = MaterialShapeDrawable(
-                    ShapeAppearanceModel.Builder()
-                        .setTopLeftCorner(CornerFamily.ROUNDED, cornerRadius)
-                        .setTopRightCorner(CornerFamily.ROUNDED, cornerRadius)
-                        .build()
-                )
-                shapeDrawable.fillColor = ColorStateList.valueOf(Color.parseColor("#CC000000"))
-                binding.captionContainer.background = shapeDrawable
-            } else {
-                binding.captionContainer.setBackgroundColor(Color.TRANSPARENT)
-            }
-        }
-
-        binding.captionCollapsed.text = fullText
-        binding.captionCollapsed.maxLines = 1
-        binding.captionCollapsed.ellipsize = TextUtils.TruncateAt.END
-        binding.captionCollapsed.visibility = View.VISIBLE
-        binding.captionExpanded.visibility = View.GONE
-        binding.moreLessText.visibility = View.GONE
-        binding.moreLessText.rotation = 0f
-        isCaptionExpanded = false
-        applyCaptionPosition()
-
-        setCaptionBackground(false)
-
-        binding.captionCollapsed.post {
-            val layout = binding.captionCollapsed.layout
-            if (layout != null) {
-                val isTruncated = layout.lineCount > 1 ||
-                        (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
-                binding.moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
-            }
-        }
-
-        fun collapse() {
-            if (!isCaptionExpanded) return
-            isCaptionExpanded = false
-            binding.captionExpanded.visibility = View.GONE
-            binding.captionCollapsed.visibility = View.VISIBLE
-            binding.moreLessText.rotation = 0f
-            binding.moreLessText.contentDescription = "Show full caption"
-            setCaptionBackground(false)
-            applyCaptionPosition()
-            resumeStory()
-        }
-
-        // Chevron box: opens the full caption in a bottom sheet with NO grey dim behind it
-        // (Ajay, 2026-12-08). The story stays paused while the sheet is open.
-        binding.moreLessText.setOnClickListener { showCaptionSheet(fullText) }
-
-        // Touch conflict fix: a tap (not a scroll) on the open caption closes it.
-        var isScrolling = false
-        var downY = 0f
-        binding.captionExpanded.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    isScrolling = false
-                    downY = event.rawY
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-                    if (kotlin.math.abs(event.rawY - downY) > 20) isScrolling = true
-                }
-
-                MotionEvent.ACTION_UP -> {
-                    if (!isScrolling) collapse()
-                }
-            }
-            false
-        }
+    /** Chevron only when the caption is cut; measured, so it is right from the first frame. */
+    private fun updateCaptionChevron() {
+        val text = binding.captionCollapsed
+        val card = storyFrameSpec?.width ?: resources.displayMetrics.widthPixels
+        val sides = 2 * (resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) +
+            resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp))
+        binding.moreLessText.isVisible = text.paint.measureText(text.text.toString()) > card - sides
     }
 
     private fun startImageProgress() {

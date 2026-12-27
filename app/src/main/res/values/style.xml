@@ -28,6 +28,30 @@
         <item name="android:elevation">0dp</item>
     </style>
 
+    <!-- Caption box (sheet_more_text): grey, round top, soft shadow above it, no dim of its own. -->
+    <style name="CaptionSheetDialogTheme" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="bottomSheetStyle">@style/CaptionSheetStyle</item>
+    </style>
+
+    <style name="CaptionSheetStyle" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">#1E1E20</item>
+        <!-- Keep the round top while the box is fully open. -->
+        <item name="shouldRemoveExpandedCorners">false</item>
+        <item name="android:elevation">16dp</item>
+        <item name="shapeAppearance">@style/CaptionSheetShape</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+    </style>
+
+    <style name="CaptionSheetShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/_22sdp</item>
+        <item name="cornerSizeTopRight">@dimen/_22sdp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
     <style name="buttonStyle" parent="Widget.AppCompat.Button">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">@dimen/dp_48</item>

@@ -2,25 +2,37 @@ package com.app.hihlo.utils
 
 import android.app.Activity
 import android.content.Context
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewTreeObserver
-import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import com.app.hihlo.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 /**
  * The app-wide "more" (Ajay, 2026-12-08): every place that shortens text shows the story
- * caption chevron (ic_story_caption_chevron in bg_story_caption_toggle), and a tap opens
- * this bottom sheet with the full text and NO grey dim behind it.
+ * caption chevron (ic_story_caption_chevron); on stories a tap opens this bottom sheet with
+ * the full text.
  */
 object MoreTextSheet {
 
-    /** Opens the full [text]. [onShown] / [onClosed] let a caller pause and resume (stories). */
+    private const val SHEET_COLOR = 0xFF1E1E20.toInt()
+    private const val HASHTAG_COLOR = 0xFF8AB4F8.toInt()
+    private val HASHTAG = Regex("#[\\p{L}\\p{M}\\p{N}_]+")
+
+    /**
+     * Opens the full [text] in a box exactly as tall as the text (Ajay, 2026-12-27): one line =
+     * small box, at most 3/4 of the screen, then the text scrolls inside it.
+     * [onShown] / [onClosed] let a caller pause and resume (stories).
+     */
     fun show(
         context: Context,
         title: String,
@@ -30,36 +42,52 @@ object MoreTextSheet {
         onClosed: (() -> Unit)? = null
     ): BottomSheetDialog? {
         if (context is Activity && (context.isFinishing || context.isDestroyed)) return null
-        val sheet = BottomSheetDialog(context)
+        val sheet = BottomSheetDialog(context, R.style.CaptionSheetDialogTheme)
         val content = LayoutInflater.from(context).inflate(R.layout.sheet_more_text, null)
         content.findViewById<TextView>(R.id.tvMoreSheetTitle).text = title
-        content.findViewById<TextView>(R.id.tvMoreSheetText).text = text
-        // A long text scrolls inside the sheet; the sheet never passes 60% of the screen.
-        val maxScroll = (context.resources.displayMetrics.heightPixels * 0.6f).toInt()
-        val scroll = content.findViewById<View>(R.id.moreSheetScroll)
-        scroll.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (scroll.height > maxScroll) {
-                    scroll.layoutParams = scroll.layoutParams.apply { height = maxScroll }
-                }
-            }
-        })
+        content.findViewById<TextView>(R.id.tvMoreSheetText).text = withHashtags(text)
+
+        val scroll = content.findViewById<MaxHeightScrollView>(R.id.moreSheetScroll)
+        val fade = content.findViewById<View>(R.id.moreSheetFade)
+        scroll.maxHeight = maxTextHeight(context, content.findViewById(R.id.moreSheetHeader))
+        fun updateFade() { fade.isVisible = scroll.canScrollVertically(1) }
+        scroll.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> updateFade() })
+        scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scroll.post { updateFade() } }
+
         sheet.setContentView(content)
-        (content.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         chevron?.rotation = 180f
-        sheet.setOnShowListener {
-            sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-            sheet.behavior.skipCollapsed = true
-        }
         sheet.setOnDismissListener {
             chevron?.rotation = 0f
             onClosed?.invoke()
         }
         onShown?.invoke()
         sheet.show()
-        SheetChrome.clean(sheet, 0xFF1E1E20.toInt())
+        SheetChrome.flushToBottom(sheet, SHEET_COLOR)
         return sheet
+    }
+
+    /** What is left for the text when the whole box, phone buttons included, is 3/4 of the screen. */
+    private fun maxTextHeight(context: Context, header: View): Int {
+        val dm = context.resources.displayMetrics
+        val page = (context as? Activity)?.window?.decorView
+        val screen = page?.height?.takeIf { it > 0 } ?: dm.heightPixels
+        val nav = page?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        header.measure(
+            View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        return (screen * 3 / 4 - nav - header.measuredHeight).coerceAtLeast(0)
+    }
+
+    private fun withHashtags(text: CharSequence): CharSequence {
+        val out = SpannableString(text)
+        HASHTAG.findAll(text).forEach {
+            out.setSpan(ForegroundColorSpan(HASHTAG_COLOR), it.range.first, it.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
     }
 
     /**

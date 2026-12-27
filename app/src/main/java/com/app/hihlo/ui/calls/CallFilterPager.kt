@@ -1,9 +1,7 @@
 package com.app.hihlo.ui.calls
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.widget.HorizontalScrollView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -67,17 +65,6 @@ class CallFilterPager<A : RecyclerView.Adapter<*>>(
             shown[position] = holder.b
             if (holder.b.rvPage.adapter !== adapters[position]) holder.b.rvPage.adapter = adapters[position]
             holder.b.emptyState.root.isVisible = empty[position]
-        }
-    }
-
-    companion object {
-        /** Scrolls a sideways chip row so [chip] is fully in view (centred when possible). */
-        fun revealChip(row: HorizontalScrollView, chip: View) {
-            row.post {
-                val content = (chip.parent as? View)
-                val left = chip.left + (content?.left ?: 0)
-                row.smoothScrollTo((left - (row.width - chip.width) / 2).coerceAtLeast(0), 0)
-            }
         }
     }
 }

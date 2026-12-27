@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chats Call History date label ("Today", "Yesterday", "12 Dec 2026"). -->
+<!-- Chats Call History label: "Today", "Yesterday" or "Earlier" (Ajay screenshots 2026-12-27). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android">
 
     <data>
@@ -11,10 +11,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="@font/app_font_semibold"
+        android:gravity="center_vertical"
         android:includeFontPadding="false"
-        android:paddingStart="@dimen/_13sdp"
-        android:paddingTop="@dimen/_14sdp"
-        android:paddingBottom="@dimen/_4sdp"
-        android:textColor="#949398"
-        android:textSize="10.5sp" />
+        android:minHeight="@dimen/_17sdp"
+        android:paddingStart="@dimen/_14sdp"
+        android:paddingEnd="@dimen/_14sdp"
+        android:textColor="@color/white"
+        android:textSize="12.5sp" />
 </layout>

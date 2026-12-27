@@ -26,22 +26,6 @@
         <item name="android:textSize">13sp</item>
     </style>
 
-    <!-- Blue count badge on a chip; hidden in code when the count is 0. -->
-    <style name="ChatsChipBadge">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">@dimen/_10sdp</item>
-        <item name="android:layout_marginStart">@dimen/_3sdp</item>
-        <item name="android:minWidth">@dimen/_10sdp</item>
-        <item name="android:background">@drawable/bg_cx_badge</item>
-        <item name="android:fontFamily">@font/app_font_bold</item>
-        <item name="android:gravity">center</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:paddingHorizontal">@dimen/_2sdp</item>
-        <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">8sp</item>
-        <item name="android:visibility">gone</item>
-    </style>
-
     <!-- Chats tab chip text, a little smaller than on Call History. -->
     <style name="ChatsTabChipText" parent="ChatsChipText">
         <item name="android:textSize">12.3sp</item>

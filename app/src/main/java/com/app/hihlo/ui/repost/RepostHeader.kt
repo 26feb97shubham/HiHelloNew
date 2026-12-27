@@ -31,16 +31,20 @@ object RepostHeader {
         b: ViewRepostHeaderBinding, by: Reposter, author: Author, time: String,
         openReposter: () -> Unit, openAuthor: () -> Unit,
     ) {
+        val sameAsAuthor = by.user_id != null && by.user_id == author.id
         b.reposterName.text = nameOf(by).orEmpty()
         b.authorName.text = author.name.orEmpty()
+        b.reposterTick.isVisible = by.is_creator?.let { it == 1 }
+            ?: ((sameAsAuthor && author.verified) || KnownPeople.isVerified(b.root.context, by.user_id))
         b.authorTick.isVisible = author.verified
         b.timeIcon.isVisible = time.isNotEmpty()
         b.time.isVisible = time.isNotEmpty()
         b.time.text = time
         photo(b.reposterImage, by.profile_image)
         photo(b.authorImage, author.image)
-        // The server does not send the reposter's online state yet; known when it is the author.
-        dot(b.reposterStatus, by.user_live_status ?: author.status.takeIf { by.user_id != null && by.user_id == author.id })
+        // The server does not send the reposter's tick and online state yet: known from their own
+        // posts in the feed (KnownPeople), or when they are the author.
+        dot(b.reposterStatus, by.user_live_status ?: author.status.takeIf { sameAsAuthor } ?: KnownPeople.statusOf(by.user_id))
         dot(b.authorStatus, author.status)
         listOf(b.reposterImage, b.reposterRow).forEach { it.setOnClickListener { openReposter() } }
         listOf(b.authorImage, b.authorRow).forEach { it.setOnClickListener { openAuthor() } }

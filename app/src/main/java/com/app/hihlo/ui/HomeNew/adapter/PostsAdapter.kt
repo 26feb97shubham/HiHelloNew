@@ -337,6 +337,12 @@ class PostsAdapter(
      */
     var profileListLook = false
 
+    /**
+     * Home: like, comment, repost, gift and their counts 15% smaller than on an opened profile post
+     * (Ajay 2026-12-27: "like vagairah bhi bada ho gaya hai"). The touch areas stay.
+     */
+    var smallActionRow = false
+
     private fun isClipCard(post: Post) =
         profileListLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
 
@@ -375,6 +381,7 @@ class PostsAdapter(
     var onShownCountChanged: ((Int) -> Unit)? = null
 
     private fun submitShown(list: List<Post>, onDone: (() -> Unit)? = null) {
+        com.app.hihlo.ui.repost.KnownPeople.learn(list)
         differ.submitList(list) {
             onShownCountChanged?.invoke(differ.currentList.size)
             onDone?.invoke()
@@ -556,6 +563,7 @@ class PostsAdapter(
                 LayoutInflater.from(parent.context), parent, false
             )
             PostViewHolder(binding, isClipCard = viewType == TYPE_CLIP_CARD)
+                .also { if (smallActionRow) it.applySmallActionRow() }
         }
     }
     /**
@@ -1708,6 +1716,22 @@ class PostsAdapter(
             )
             icon?.setBounds(0, 0, size, size)
             badge.setCompoundDrawablesRelative(icon, null, null, null)
+        }
+
+        /** See [smallActionRow]. */
+        fun applySmallActionRow() {
+            val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
+            fun size(v: View, sdpSize: Float) {
+                v.layoutParams = v.layoutParams.apply {
+                    width = (sdpSize * sdp).toInt()
+                    height = (sdpSize * sdp).toInt()
+                }
+            }
+            size(binding.likeImage, 17f)
+            size(binding.commentImage, 15.3f)
+            size(binding.repostImage, 16.2f)
+            size(binding.giftImage, 20.4f)
+            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 12.5f
         }
 
         /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */

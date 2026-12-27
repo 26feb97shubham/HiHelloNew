@@ -2,6 +2,7 @@ package com.app.hihlo.utils
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.text.SpannableString
 import android.text.Spanned
@@ -14,12 +15,13 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import com.app.hihlo.R
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * The app-wide "more" (Ajay, 2026-12-08): every place that shortens text shows the story
@@ -42,6 +44,12 @@ object MoreTextSheet {
         val onFollow: () -> Unit = {}
     )
 
+    /** The sheet's grey and the strip behind the phone's buttons, from his Clips and Story shots. */
+    enum class Look(val sheet: Int, val phoneButtons: Int, val textBottomDp: Float) {
+        CLIP(0xFF222328.toInt(), Color.BLACK, 11.5f),
+        STORY(0xFF1E1E20.toInt(), 0xFF1E1E20.toInt(), 8.7f)
+    }
+
     class Sheet internal constructor(private val dialog: BottomSheetDialog, private val followPill: View) {
         val isShowing get() = dialog.isShowing
         fun dismiss() = dialog.dismiss()
@@ -59,6 +67,7 @@ object MoreTextSheet {
         person: Person,
         text: CharSequence,
         canFollow: Boolean = false,
+        look: Look = Look.CLIP,
         chevron: View? = null,
         onShown: (() -> Unit)? = null,
         onClosed: (() -> Unit)? = null
@@ -69,11 +78,17 @@ object MoreTextSheet {
         val sheet = Sheet(dialog, content.findViewById(R.id.captionSheetFollow))
         bindPerson(content, person, sheet)
         sheet.showFollow(canFollow)
-        content.findViewById<TextView>(R.id.tvMoreSheetText).text = withHashtags(text)
+        content.findViewById<TextView>(R.id.tvMoreSheetText).apply {
+            this.text = withHashtags(text)
+            updatePadding(bottom = (look.textBottomDp * resources.displayMetrics.density).roundToInt())
+        }
 
         val scroll = content.findViewById<MaxHeightScrollView>(R.id.moreSheetScroll)
         val fade = content.findViewById<View>(R.id.moreSheetFade)
         val fadeTop = content.findViewById<View>(R.id.moreSheetFadeTop)
+        val grey = ColorStateList.valueOf(look.sheet)
+        fade.backgroundTintList = grey
+        fadeTop.backgroundTintList = grey
         scroll.maxHeight = maxTextHeight(context, content.findViewById(R.id.moreSheetHeader))
         fun updateFade() {
             fade.isVisible = scroll.canScrollVertically(1)
@@ -83,6 +98,7 @@ object MoreTextSheet {
         scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scroll.post { updateFade() } }
 
         dialog.setContentView(content)
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.backgroundTintList = grey
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         chevron?.rotation = 180f
@@ -92,8 +108,7 @@ object MoreTextSheet {
         }
         onShown?.invoke()
         dialog.show()
-        // The phone's buttons stay on black, as on his screenshots.
-        SheetChrome.flushToBottom(dialog, Color.BLACK)
+        SheetChrome.flushToBottom(dialog, look.phoneButtons)
         return sheet
     }
 
@@ -108,7 +123,7 @@ object MoreTextSheet {
         place.isVisible = person.place.isNotBlank()
         content.findViewById<View>(R.id.locationIcon).isVisible = place.isVisible
         val time = content.findViewById<TextView>(R.id.postTime)
-        time.text = person.time.uppercase(Locale.ENGLISH)
+        time.text = person.time
         time.isVisible = person.time.isNotBlank()
         content.findViewById<View>(R.id.timeIcon).isVisible = time.isVisible
         content.findViewById<View>(R.id.locationTimeLayout).isVisible = place.isVisible || time.isVisible

@@ -2662,7 +2662,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     given(creator.city) ?: me?.city?.takeIf { isMine },
                     given(creator.country) ?: me?.country?.takeIf { isMine }
                 ),
-                time = TimeUtils.getRelativeTime(reel.createdAt),
+                time = TimeUtils.getRelativeTime(reel.createdAt).uppercase(java.util.Locale.ENGLISH),
                 onOpenProfile = { if (isAdded) openUserProfile(reel.creatorId.toString()) },
                 onFollow = { if (isAdded) followSelected(reel.creatorId, position, 2) }
             ),

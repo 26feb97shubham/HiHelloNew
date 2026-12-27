@@ -664,6 +664,7 @@ class PlayStatusActivity : AppCompatActivity() {
             ),
             fullText,
             canFollow = canFollow[user.user_id] == true,
+            look = com.app.hihlo.utils.MoreTextSheet.Look.STORY,
             chevron = binding.moreLessText,
             onShown = { pauseStory() },
             onClosed = {

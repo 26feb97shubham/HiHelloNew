@@ -184,7 +184,6 @@
                 android:paddingStart="@dimen/_12sdp"
                 android:paddingTop="5.4dp"
                 android:paddingEnd="10dp"
-                android:paddingBottom="11.5dp"
                 android:textColor="@color/white"
                 android:textSize="16sp" />
         </com.app.hihlo.utils.MaxHeightScrollView>

@@ -468,6 +468,9 @@ class SavedFragment : Fragment() {
     /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
     private val savedList get() = !repostsPage && !profilePosts
 
+    /** Repost / Saved tab of an opened profile item; the Settings pages keep their own look. */
+    private val profileListLook get() = profileFeed != null && !profilePosts
+
     /** My reposts (Settings > Reposts or the own profile Reposts tab): GET my-reposts. */
     private val myReposts get() = repostsPage && !otherReposts
 
@@ -894,9 +897,9 @@ class SavedFragment : Fragment() {
                 // Opened profile item: the first card starts under the tab pills, the last one
                 // ends above the chips; in between the cards pass behind both.
                 val inFeed = profileFeed != null
-                // Reposts start a little lower (measured on Ajay's screenshot, 2026-12-27).
+                // Repost and Saved start a little lower (measured on Ajay's screenshots, 2026-12-27).
                 val top = if (!inFeed) 0 else com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) +
-                    if (repostsPage) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else 0
+                    if (profileListLook) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else 0
                 setPadding(
                     side, top,
                     side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) + phoneButtonsHeight
@@ -924,7 +927,7 @@ class SavedFragment : Fragment() {
             adapter.savedMode = !profilePosts
             adapter.repostsMode = repostsPage
             adapter.repostIconIsMark = otherReposts
-            adapter.profileRepostLook = repostsPage && profileFeed != null
+            adapter.profileListLook = profileListLook
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
@@ -1658,8 +1661,8 @@ class SavedFragment : Fragment() {
         val owner = user_id ?: creator_id
         // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
         val mine = owner != null && owner == me()?.userId
-        // An opened profile's Repost tab does show it: 0 = not following, null = not told.
-        if (repostsPage && profileFeed != null) {
+        // An opened profile's Repost and Saved tabs do show it: 0 = not following, null = not told.
+        if (profileListLook) {
             return toFeedPost(owner, if (mine) 1 else is_follow, liveStatus = creator_live_status.orEmpty())
         }
         return toFeedPost(owner, if (mine || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0, liveStatus = "")

@@ -216,7 +216,7 @@ class PostsAdapter(
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
-        private const val TYPE_REPOST_CLIP = 2
+        private const val TYPE_CLIP_CARD = 2
     }
 
     init {
@@ -267,7 +267,7 @@ class PostsAdapter(
 
     override fun getItemViewType(position: Int): Int =
         if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING
-        else if (postsList.getOrNull(position)?.let(::isRepostClip) == true) TYPE_REPOST_CLIP
+        else if (postsList.getOrNull(position)?.let(::isClipCard) == true) TYPE_CLIP_CARD
         else TYPE_POST
 
     override fun getItemId(position: Int): Long {
@@ -329,15 +329,16 @@ class PostsAdapter(
     var repostIconIsMark = false
 
     /**
-     * Repost tab of an opened profile item (Ajay 2026-12-27, 2 screenshots), set together with
-     * [repostsMode]: "Repost" with its icon in place of city / country and time, white icons, no
-     * extra repost icon in the header, a label on every kind of card, Follow where I don't
-     * follow yet, and a Clip shown as the clip itself ([RepostClipCard]).
+     * Repost and Saved tabs of an opened profile item (Ajay 2026-12-27, 2 screenshots each), set
+     * together with [savedMode] (and [repostsMode] on the Repost tab): "Repost" / "Saved" with
+     * its icon in place of city / country and time, white icons, no extra icon in the header (an
+     * unsave is in the menu), a label on every kind of card, Follow where I don't follow yet, and
+     * a Clip shown as the clip itself ([ClipCard]).
      */
-    var profileRepostLook = false
+    var profileListLook = false
 
-    private fun isRepostClip(post: Post) =
-        profileRepostLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+    private fun isClipCard(post: Post) =
+        profileListLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -511,7 +512,7 @@ class PostsAdapter(
             val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
             val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
             // A wide clip under the clip's own buttons: whole video in a card they fit in.
-            val shown = if (profileRepostLook) maxOf(hw, RepostClipCard.MIN_HEIGHT_RATIO) else hw
+            val shown = if (profileListLook) maxOf(hw, ClipCard.MIN_HEIGHT_RATIO) else hw
             return kotlin.math.round(width * shown).toInt()
         }
         val code = post.post_height_size
@@ -554,7 +555,7 @@ class PostsAdapter(
             val binding = AdapterNewUserPostBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            PostViewHolder(binding, isRepostClip = viewType == TYPE_REPOST_CLIP)
+            PostViewHolder(binding, isClipCard = viewType == TYPE_CLIP_CARD)
         }
     }
     /**
@@ -677,11 +678,11 @@ class PostsAdapter(
         }
     }
 
-    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding, isRepostClip: Boolean = false) :
+    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding, isClipCard: Boolean = false) :
         RecyclerView.ViewHolder(binding.root) {
 
-        /** Set when this holder shows a reposted Clip as the clip itself. */
-        private val clipCard = if (!isRepostClip) null else RepostClipCard(binding) {
+        /** Set when this holder shows a reposted / saved Clip as the clip itself. */
+        private val clipCard = if (!isClipCard) null else ClipCard(binding) {
             getPost()?.let { actionListener?.onPostAction(it, PostClickAction.SHARE, bindingAdapterPosition, binding.root) }
         }
 
@@ -1608,7 +1609,7 @@ class PostsAdapter(
             }
             binding.repostCount.setTextColor(tint)
             // Reposts page: reposted = blue arrows (no check) + blue count (Ajay screenshot).
-            if (repostsMode && !profileRepostLook) {
+            if (repostsMode && !profileListLook) {
                 if (reposted) {
                     if (drawIcon) {
                         binding.repostImage.setImageResource(R.drawable.ic_clip_repost)
@@ -1626,8 +1627,8 @@ class PostsAdapter(
             val ctx = binding.root.context
             val res = ctx.resources
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
-            if (profileRepostLook) {
-                applyProfileRepostLook(post)
+            if (profileListLook) {
+                applyProfileListLook(post)
                 return
             }
             binding.followButtonLayout.isVisible = false
@@ -1658,26 +1659,34 @@ class PostsAdapter(
             showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
         }
 
-        /** Header and label of a card on an opened profile's Repost tab (see [profileRepostLook]). */
-        private fun applyProfileRepostLook(post: Post) {
+        /** Header and label of a card on an opened profile's Repost / Saved tab (see [profileListLook]). */
+        private fun applyProfileListLook(post: Post) {
             // Not told whether I follow them: no Follow button rather than a wrong one.
             if (post.is_follow == null) binding.followButtonLayout.isVisible = false
             binding.savedBookmark.isVisible = false
             binding.timeIcon.visibility = View.GONE
             binding.postTime.visibility = View.GONE
-            val size = (11.5f * binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)).toInt()
+            // Repost tab: arrows with a check; Saved tab: bookmark.
+            val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
+            val iconWidth = ((if (repostsMode) 11.5f else 8f) * sdp).toInt()
+            val iconHeight = ((if (repostsMode) 11.5f else 10.7f) * sdp).toInt()
+            val iconStart = if (repostsMode) 0 else sdp.toInt()
             binding.locationIcon.apply {
                 visibility = View.VISIBLE
-                setImageResource(R.drawable.ic_repost_checked)
+                setImageResource(if (repostsMode) R.drawable.ic_repost_checked else R.drawable.ic_saved_outline)
                 imageTintList = null
-                if (layoutParams.width != size) {
-                    layoutParams = layoutParams.apply { width = size; height = size }
+                val lp = layoutParams as ViewGroup.MarginLayoutParams
+                if (lp.width != iconWidth || lp.height != iconHeight || lp.marginStart != iconStart) {
+                    lp.width = iconWidth
+                    lp.height = iconHeight
+                    lp.marginStart = iconStart
+                    layoutParams = lp
                 }
             }
             binding.userLocation.visibility = View.VISIBLE
-            binding.userLocation.text = "Repost"
+            binding.userLocation.text = if (repostsMode) "Repost" else "Saved"
             (binding.userLocation.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-                val gap = binding.root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._1sdp)
+                val gap = ((if (repostsMode) 1f else 2.4f) * sdp).toInt()
                 if (lp.marginStart != gap) { lp.marginStart = gap; binding.userLocation.layoutParams = lp }
             }
             showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
@@ -1744,7 +1753,7 @@ class PostsAdapter(
             }
         }
 
-        /** "Thoughts" in the same pill as "Clip" / "Post" (see [profileRepostLook]). */
+        /** "Thoughts" in the same pill as "Clip" / "Post" (see [profileListLook]). */
         private fun showThoughtsPill() {
             val pill = binding.savedThoughtLabel
             fun sdp(id: Int) = pill.resources.getDimensionPixelSize(id)
@@ -1805,7 +1814,7 @@ class PostsAdapter(
             binding.thoughtCloud.visibility = if (savedMode) View.GONE else View.VISIBLE
             binding.savedThoughtLabel.visibility = if (savedMode) View.VISIBLE else View.GONE
             if (savedMode) applySavedThoughtBox()
-            if (profileRepostLook) showThoughtsPill()
+            if (profileListLook) showThoughtsPill()
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
             val spannable = SpannableStringBuilder(text)

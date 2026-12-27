@@ -19,13 +19,13 @@ import kotlin.math.roundToInt
 /**
  * One row of rounded pills over the content of an opened profile item (Ajay 2026-12-26
  * screenshots): the tabs Post / Clips / Repost / Saved on top and the chips All / Posts / Clips /
- * Thoughts at the bottom. The tabs always fill the row exactly, with the same space inside each
- * one, on every screen width; the chips are smaller and stand together in the middle. The selected
+ * Thoughts at the bottom. The tabs always fill the row exactly, all open ones equally wide, on
+ * every screen width; the chips are smaller and stand together in the middle. The selected
  * pill is solid grey (Ajay 2026-12-27, was blue); the grey moves with the swipe
  * ([setSelected]) and a pill can fold into a circle with only its icon ([setOpen]).
  *
  * Sizes measured on his 738px-wide shot of 2026-12-27 (1sdp = 2.46px): tabs 25.6sdp high, 7.5sdp
- * apart; chips 20.7sdp high, 7.1sdp apart.
+ * apart (four tabs 4.6sdp); chips 20.7sdp high, 7.1sdp apart.
  */
 class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : ViewGroup(context, attrs) {
 
@@ -47,9 +47,6 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     private var inset = 0f
     private val pills = ArrayList<Pill>()
 
-    /** Every pill as wide as the others (three tabs), else the same space inside each one. */
-    var equalWidths = false
-
     var onPillClick: ((Int) -> Unit)? = null
 
     /** [small] = the chips at the bottom. */
@@ -61,6 +58,8 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             pillHeight = (28.7f * sdp).roundToInt()
             inset = 4f * sdp
         }
+        // Four tabs stand closer (his Saved screenshots, 2026-12-27).
+        else if (items.size > 3) gap = (4.6f * sdp).roundToInt()
         removeAllViews()
         pills.clear()
         items.forEachIndexed { i, item ->
@@ -127,9 +126,11 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             val used = pills.indices.sumOf { (pillHeight * (1f - open[it]) + pills[it].contentWidth(scale) * open[it]).toDouble() }
             return if (openSum <= 0f) 0f else (room - used.toFloat()) / (2f * openSum)
         }
-        val equal = room / pills.size
+        // Tabs: every open one is as wide as the others (Ajay's screenshots). Chips: the same
+        // space inside each one.
+        val equal = (room - pillHeight * (pills.size - openSum)) / openSum.coerceAtLeast(1f)
         fun padFor(): Float =
-            if (equalWidths) (equal - pills.maxOf { it.contentWidth(scale) }) / 2f else evenPad()
+            if (!small) (equal - pills.maxOf { it.contentWidth(scale) }) / 2f else evenPad()
         var pad = padFor()
         while (pad < minPad && scale > 0.6f) {
             scale -= 0.04f
@@ -139,7 +140,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         pills.forEachIndexed { i, pill ->
             pill.scale = scale
             val full = pill.contentWidth(scale) + 2f * pad
-            pill.exactWidth = if (equalWidths) equal else pillHeight + (full - pillHeight) * open[i]
+            pill.exactWidth = pillHeight + ((if (small) full else equal) - pillHeight) * open[i]
             pill.measure(
                 MeasureSpec.makeMeasureSpec(pill.exactWidth.roundToInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(pillHeight, MeasureSpec.EXACTLY)

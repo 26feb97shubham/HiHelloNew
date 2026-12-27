@@ -194,7 +194,9 @@ object SavedStore {
                 repostsCount = reel.repostsCount,
                 isReposted = reel.isReposted,
                 isSaved = reel.isSaved,
-                savedKind = KIND_CLIP
+                savedKind = KIND_CLIP,
+                is_follow = reel.isFollowing,
+                creator_live_status = c.user_live_status
             )
     }
 
@@ -271,6 +273,9 @@ object SavedStore {
             isReposted = isReposted,
             savedKind = savedKind,
             isSaved = isSaved,
+            is_follow = is_follow,
+            creator_live_status = c?.user_live_status,
+            creator_verified = c?.is_creator,
             media = media.orEmpty().map {
                 Media(
                     id = it.id, post_id = it.post_id, media_type = it.media_type,

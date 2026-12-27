@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -19,6 +20,7 @@ import com.app.hihlo.ui.profile.saved.SavedFragment
 import com.app.hihlo.ui.reels.fragment.ReelsFragment
 import com.app.hihlo.utils.keepBelowStatusBar
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * A Post, Clip, Repost or Saved item opened from a profile's grid (Ajay 2026-12-26): Back and the
@@ -78,11 +80,13 @@ class ProfileFeedFragment : Fragment() {
                 PillBar.Item(R.drawable.ic_feed_photo, "Post", 15.4f, iconGap = 3f),
                 PillBar.Item(R.drawable.ic_feed_clips, "Clips", 14.8f, iconGap = 3f),
                 PillBar.Item(R.drawable.ic_profile_tab_repost, "Repost", 15f),
-                PillBar.Item(R.drawable.ic_saved_bookmark_filled, "Saved", 12f, iconGap = 1.6f).takeIf { feed.isMine }
+                PillBar.Item(R.drawable.ic_saved_outline, "Saved", 13.7f, iconWidth = 0.75f, iconGap = 4f).takeIf { feed.isMine }
             )
         )
-        // Someone else's profile: three tabs of the same width (Ajay 2026-12-26 screenshots).
-        binding.feedTabs.equalWidths = !feed.isMine
+        // Four tabs start a little closer to Back (Ajay's Saved screenshots, 2026-12-27).
+        if (feed.isMine) binding.feedTabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = (42.6f * resources.getDimension(com.intuit.sdp.R.dimen._1sdp)).roundToInt()
+        }
         binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()

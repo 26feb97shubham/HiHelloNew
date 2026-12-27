@@ -17,7 +17,7 @@ import com.app.hihlo.utils.uiDensity
 import kotlin.math.roundToInt
 
 /**
- * Repost tab of an opened profile item (Ajay 2026-12-27, 2 screenshots): a reposted Clip is the
+ * Repost and Saved tabs of an opened profile item (Ajay 2026-12-27): a Clip in them is the
  * clip itself, not a post card. The video fills the card and everything else lies over it where
  * the Clips tab has it (item_reel, adapter_reels_side_options): label and share on top, rail on
  * the right, photo / name / Follow / menu at the bottom, progress line on the bottom edge.
@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * It rearranges the feed card's own views once, so [PostsAdapter] binds and handles them as in
  * every other card. Such a card has its own view type and is never reused for a post.
  */
-internal class RepostClipCard(private val binding: AdapterNewUserPostBinding, onShare: () -> Unit) {
+internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare: () -> Unit) {
 
     private val context = binding.root.context
     private val sdp = context.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
@@ -148,7 +148,7 @@ internal class RepostClipCard(private val binding: AdapterNewUserPostBinding, on
         }
         change(binding.nameLayout) { marginStart = px(5f) }
         margins(binding.verifiedNameTick) { marginStart = px(5f) }
-        margins(binding.locationTimeLayout) { topMargin = px(2f) }
+        margins(binding.locationTimeLayout) { topMargin = px(3f) }
         change(binding.sideOptions) { marginEnd = px(14f) }
         binding.sideOptions.setImageResource(R.drawable.ic_three_lines_filter)
         shadow(binding.userName)

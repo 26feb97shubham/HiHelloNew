@@ -2018,7 +2018,7 @@ class ReelAdapter(
         currentViewHolder?.sideOptionAdapter?.update(updatedLikeStatus, reels[position].likesCount)
     }
     fun updateComment(position: Int){
-        reels[position].commentsCount++
+        (reels.getOrNull(position) ?: return).commentsCount++
         currentViewHolder?.sideOptionAdapter?.updateCommentCount()
     }
 
@@ -2028,7 +2028,7 @@ class ReelAdapter(
     }
 
     fun updateCommentCount(position: Int, count: Int){
-        reels[position].commentsCount = count
+        (reels.getOrNull(position) ?: return).commentsCount = count
         currentViewHolder?.sideOptionAdapter?.updateCommentCountDeleted(count)
     }
 
@@ -2140,6 +2140,24 @@ class ReelAdapter(
                 applyTo(vh)
             }
         }
+    }
+
+    /**
+     * The small clip above the comments follows the sheet by scale only (Ajay 2026-12-27, laggy
+     * comments): a new card size laid the whole clip and its video out again on every frame.
+     */
+    fun setVideoCardScale(scale: Float) {
+        fun apply(vh: ReelViewHolder) {
+            val card = vh.binding.cardReelContainer
+            if (card.scaleX == scale && card.scaleY == scale) return
+            card.pivotX = card.width / 2f
+            card.pivotY = 0f
+            card.scaleX = scale
+            card.scaleY = scale
+        }
+        currentViewHolder?.let { apply(it) }
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) (rv.getChildViewHolder(rv.getChildAt(i)) as? ReelViewHolder)?.let { apply(it) }
     }
 
     var areControlsVisible: Boolean = true

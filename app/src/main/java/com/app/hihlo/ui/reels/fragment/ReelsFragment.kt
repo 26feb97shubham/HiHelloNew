@@ -128,6 +128,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private var userId = ""
     var isCommentPosted = false
     private var isCommentsSheetOpen = false
+    /** The clip shrinking for / growing back from the comments; only one runs at a time. */
+    private var cardAnimator: ValueAnimator? = null
+    private var isCardRestoring = false
     lateinit var commentsBottomSheetFragment: CommentReelBottomSheet
     private var selectedMediaType: String = "I"
     private var selectedBottomSheetType = ""
@@ -405,7 +408,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                             RTVariable.COMMENT_COUNT
                         )
                         updateCommentBar(binding.viewPager.currentItem)
-                    } else if (!isChosenFeed) { // a chosen feed is not in these pages
+                    } else if (!isChosenFeed && !isCommentsSheetOpen) {
+                        // A chosen feed is not in these pages. Not while the comments are open
+                        // (Ajay 2026-12-27): a clips list every second made typing stutter.
                         Log.e("RRRRR", "RRRRR>>>" + RTVariable.REELS_CURRENT_PAGE)
                         getReels(RTVariable.REELS_CURRENT_PAGE, 6)
                     }
@@ -911,9 +916,15 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            // The keyboard here always belongs to the comment sheet on top. This page used to
+            // follow it too: its bar grew by the keyboard on every frame and the clips could be
+            // bound again, all unseen behind the sheet (Ajay 2026-12-27, laggy comments).
+            // restoreReelVideo asks for the insets again when the sheet has closed.
+            if (_binding == null || isCommentsSheetOpen || insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                return@setOnApplyWindowInsetsListener insets
+            }
             val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val effectiveNav = if (navBarHeight > 0) navBarHeight else getSystemNavigationBarHeight()
 
             binding.backButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -926,27 +937,13 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     else (44f * resources.displayMetrics.uiDensity).toInt()
             }
 
-            updateBottomCommentBarPadding(imeHeight)
+            updateBottomCommentBarPadding()
 
             // Under the profile tabs the clip starts below the status bar: only the usual small
             // gap on top (0 would mean "height unknown" to the adapter).
             adapter.setSystemInsets(if (profileFeed != null) 1 else statusBarHeight, effectiveNav)
             insets
         }
-
-        ViewCompat.setWindowInsetsAnimationCallback(
-            binding.root,
-            object : androidx.core.view.WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
-                override fun onProgress(
-                    insets: WindowInsetsCompat,
-                    runningAnimations: MutableList<androidx.core.view.WindowInsetsAnimationCompat>
-                ): WindowInsetsCompat {
-                    val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-                    updateBottomCommentBarPadding(imeHeight)
-                    return insets
-                }
-            }
-        )
 
         exoPlayer.addListener(object : Player.Listener {
             private fun getActiveHolder(): ReelAdapter.ReelViewHolder? {
@@ -2209,16 +2206,15 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
                             .show()
                     }
-                    ProcessDialog.dismissDialog(true)
                 }
 
                 Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
+                    // No full-screen spinner (Ajay 2026-12-27): its window took the keyboard away
+                    // from the comment box and gave it back, on every comment. Same as on posts.
                 }
 
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
                 }
             }
         }
@@ -2243,16 +2239,15 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
                             .show()
                     }
-                    ProcessDialog.dismissDialog(true)
                 }
 
                 Status.LOADING -> {
-                    ProcessDialog.showDialog(requireContext(), true)
+                    // No full-screen spinner (Ajay 2026-12-27): its window took the keyboard away
+                    // from the comment box and gave it back, on every comment. Same as on posts.
                 }
 
                 Status.ERROR -> {
                     Log.e("TAG", "Login Failed: ${it.message}")
-                    ProcessDialog.dismissDialog(true)
                 }
             }
         }
@@ -2489,6 +2484,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     }
 
     private fun moveReelVideoUp(isMoreMode: Boolean = false, instant: Boolean = false) {
+        // Opened again while the clip was still growing back: finish that first.
+        cardAnimator?.takeIf { it.isStarted }?.end()
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val density = displayMetrics.uiDensity
@@ -2531,6 +2528,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             duration = 240
             interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
             addUpdateListener { anim ->
+                if (_binding == null) return@addUpdateListener
                 val p = anim.animatedValue as Float
                 val curTop = (topMargin * p).toInt()
                 val curBottom = (bottomMargin * p).toInt()
@@ -2539,15 +2537,33 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius * p)
             }
         }
+        cardAnimator = animator
         animator.start()
         if (instant) animator.end()
     }
 
+    /** The clip above the comments follows the sheet's top edge; [sheetHeightPx] = what shows. */
+    private fun fitReelAboveSheet(sheetHeightPx: Float) {
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        val screenWidth = resources.displayMetrics.widthPixels.toFloat()
+        val vpHeight = binding.viewPager.height.takeIf { it > 0 } ?: return
+        val (top, restBottom, restSide) = calculateReelCardMargins(screenHeight * 0.65f)
+        val (_, bottom, side) = calculateReelCardMargins(sheetHeightPx)
+        val restHeight = (vpHeight - top - restBottom).toFloat()
+        val restWidth = screenWidth - 2 * restSide
+        if (restHeight <= 0f || restWidth <= 0f) return
+        val scale = minOf((vpHeight - top - bottom) / restHeight, (screenWidth - 2 * side) / restWidth)
+        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardScale(scale.coerceIn(0.05f, 3f))
+    }
+
     private fun restoreReelVideo(instant: Boolean = false) {
         if (_binding == null) return
+        // Closing the sheet asks for this from more than one place: once is enough.
+        if (isCardRestoring && !instant) return
+        cardAnimator?.cancel()
+        cardAnimator = null
         val displayMetrics = resources.displayMetrics
         val screenHeight = displayMetrics.heightPixels.toFloat()
-        val density = displayMetrics.uiDensity
 
         val isMore = commentsBottomSheetFragment.arguments?.getBoolean("is_more_mode", false) ?: false
         if (isMore || instant) {
@@ -2556,6 +2572,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             // margins of a 35% sheet, so the clip did a zoom-out. Now: no animation at all,
             // the video just stays exactly as it is.
             isCommentsSheetOpen = false
+            (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardScale(1f)
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
             (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
             setClipControlsVisible(true, animate = false)
@@ -2565,9 +2582,12 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             binding.viewPager.scaleX = 1f
             binding.viewPager.scaleY = 1f
             binding.viewPager.translationY = 0f
+            ViewCompat.requestApplyInsets(binding.root)
             return
         }
 
+        // Already back at full size.
+        if (!isCommentsSheetOpen) return
         setClipControlsVisible(true, animate = true)
         val effectiveSheetHeight = if (isMore) screenHeight * 0.35f else screenHeight * 0.65f
         val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(effectiveSheetHeight)
@@ -2577,11 +2597,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             resources.displayMetrics
         ) * UiScale.factor())
 
+        val fromScale = (binding.viewPager.adapter as? ReelAdapter)?.currentViewHolder?.cardReelContainer?.scaleX ?: 1f
         val animator = ValueAnimator.ofFloat(1f, 0f).apply {
             duration = 240
             interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
             addUpdateListener { anim ->
+                if (_binding == null) return@addUpdateListener
                 val p = anim.animatedValue as Float
+                (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardScale(1f + (fromScale - 1f) * p)
                 val curTop = (topMargin * p).toInt()
                 val curBottom = (bottomMargin * p).toInt()
                 val curHoriz = (horizMargin * p).toInt()
@@ -2590,7 +2613,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
+                    isCardRestoring = false
+                    if (_binding == null) return
                     isCommentsSheetOpen = false
+                    (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardScale(1f)
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(0, 0, 0, 0)
                     (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(0f)
                     setClipControlsVisible(true, animate = false)
@@ -2600,15 +2626,20 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     binding.viewPager.scaleX = 1f
                     binding.viewPager.scaleY = 1f
                     binding.viewPager.translationY = 0f
+                    ViewCompat.requestApplyInsets(binding.root)
                 }
             })
         }
+        cardAnimator = animator
+        isCardRestoring = true
         animator.start()
     }
 
     private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false, focusInput: Boolean = false) {
         val ctx = context ?: return
         if (!isAdded) return
+        // Tapped twice: the sheet that is already there stays the one that gets the comments.
+        if (childFragmentManager.findFragmentByTag("RoundedBottomSheet")?.isAdded == true) return
 
         val currentReel = currentReelsList.getOrNull(commentOnReelPosition)
             ?: currentReelsList.getOrNull(binding.viewPager.currentItem)
@@ -2706,25 +2737,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             // its place and size, so the measured sheet height no longer resizes the reel.
             onHeightMeasuredCallback = { _ -> }
             var isSheetSettled = false
-            onSlideCallback = { slideOffset, sheetTop, sheetHeight ->
-                if (isAdded && context != null) {
-                    isCommentsSheetOpen = true
-                    setOnlyCurrentReelVisible(true)
-                    val standardRadius = (TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP,
-                        22f,
-                        resources.displayMetrics
-                    ) * UiScale.factor())
+            onSlideCallback = { _, _, sheetHeight ->
+                // Runs on every frame of a drag and of the keyboard: the clip only gets a new
+                // scale here, all the rest was set once when the sheet opened.
+                if (isAdded && _binding != null && !isCardRestoring) {
+                    if (isMoreMode) setOnlyCurrentReelVisible(true)
+                    else if (sheetHeight > 0f) fitReelAboveSheet(sheetHeight)
 
-                    if (sheetHeight > 0f && !isMoreMode) {
-                        val (topMargin, bottomMargin, horizMargin) = calculateReelCardMargins(sheetHeight)
-                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCardMargins(topMargin, bottomMargin, horizMargin, horizMargin)
-                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoCornerRadius(standardRadius)
-                        setClipControlsVisible(false, animate = true)
-                        (binding.viewPager.adapter as? ReelAdapter)?.setVideoResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)
-                    }
-
-                    if (::exoPlayer.isInitialized && !exoPlayer.isPlaying) {
+                    if (::exoPlayer.isInitialized && !exoPlayer.playWhenReady) {
                         val isMuted = UserDataManager.isReelMute(requireContext())
                         exoPlayer.volume = if (isMuted) 0f else 1f
                         exoPlayer.playWhenReady = true
@@ -2733,7 +2753,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
             }
             onStateChangedCallback = { state ->
-                when (state) {
+                if (_binding != null) when (state) {
                     BottomSheetBehavior.STATE_HALF_EXPANDED,
                     BottomSheetBehavior.STATE_COLLAPSED -> {
                         isSheetSettled = true
@@ -2797,10 +2817,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
         try {
             val fm = childFragmentManager
-            val existing = fm.findFragmentByTag("RoundedBottomSheet")
-            if (existing != null && existing.isAdded) {
-                return
-            }
             commentsBottomSheetFragment.show(
                 fm,
                 "RoundedBottomSheet"
@@ -2907,6 +2923,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onDestroyView() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onDestroyView")
+        cardAnimator?.cancel()
+        cardAnimator = null
         clipLoader?.cancel()
         clipLoader = null
         clipFeed = ClipFeedType.ALL
@@ -3060,15 +3078,14 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         return (48f * resources.displayMetrics.uiDensity).toInt()
     }
 
-    private fun updateBottomCommentBarPadding(imeHeight: Int = 0) {
+    private fun updateBottomCommentBarPadding() {
         val baseVerticalPadding = (6f * resources.displayMetrics.uiDensity).toInt()
         val horizontalPadding = (14f * resources.displayMetrics.uiDensity).toInt()
-        val extraBottom = if (imeHeight > 0) imeHeight else 0
         binding.bottomCommentBar.setPadding(
             horizontalPadding,
             baseVerticalPadding,
             horizontalPadding,
-            baseVerticalPadding + extraBottom
+            baseVerticalPadding
         )
     }
 

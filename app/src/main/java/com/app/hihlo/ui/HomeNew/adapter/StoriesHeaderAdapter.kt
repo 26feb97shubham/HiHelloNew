@@ -38,6 +38,15 @@ class StoriesHeaderAdapter(
         }
     }
 
+    /** The stories list itself, also shown by StoriesPanel over the feed: both stay the same. */
+    fun storiesAdapter(): StatusAdapter = statusAdapter ?: StatusAdapter(
+        RTVariable.statusListGlobal.toMutableList(),
+        onStoryClick
+    ).also {
+        it.setUploadState(uploadState)
+        statusAdapter = it
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StoriesHeaderViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.layout_home_stories_header, parent, false)
@@ -55,14 +64,7 @@ class StoriesHeaderAdapter(
 
         fun bind() {
             rvStoriesRef = rvStories
-            if (statusAdapter == null) {
-                statusAdapter = StatusAdapter(
-                    RTVariable.statusListGlobal.toMutableList(),
-                    onStoryClick
-                )
-                statusAdapter?.setUploadState(uploadState)
-            }
-            rvStories.adapter = statusAdapter
+            rvStories.adapter = storiesAdapter()
             rvStories.itemAnimator = null
         }
     }

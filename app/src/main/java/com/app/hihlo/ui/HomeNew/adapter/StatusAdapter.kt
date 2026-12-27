@@ -165,15 +165,15 @@ class StatusAdapter(
         b.tvUploadLabel.text = label
         b.ivUploadIcon.isVisible = false
         b.uploadPillRing.isVisible = true
-        if (!ringStyled) {
+        // Own story can be on screen twice (feed row and StoriesPanel): style each ring once.
+        if (b.uploadPillRing.tag != RING_STROKE_DP) {
             b.uploadPillRing.setStrokeWidthDp(RING_STROKE_DP)
-            ringStyled = true
+            b.uploadPillRing.tag = RING_STROKE_DP
         }
         b.uploadPillRing.glowing = glowing
         b.uploadPillRing.setProgress(percent)
     }
 
-    private var ringStyled = false
     private var cachedIdleWidth = 0
     private var cachedIdleHeight = ViewGroup.LayoutParams.WRAP_CONTENT
 

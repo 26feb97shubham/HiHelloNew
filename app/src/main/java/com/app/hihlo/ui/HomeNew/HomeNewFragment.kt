@@ -14,12 +14,14 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
@@ -161,6 +163,8 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         context?.let { ctx ->
             binding.progressBar.indeterminateDrawable = ctx.createPinkProgressDrawable()
         }
+        statusButton = StatusButton.NOT_NEEDED
+        isStoriesPanelOpen = false
         setupRecyclerView()
         setupFeedChooser()
         binding.swipeRefresh.finishRefresh()
@@ -221,6 +225,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             binding.appBar.setExpanded(true, true)
             binding.appBar.animate().translationY(0f).setDuration(150).start()
             binding.clHeader.animate().translationY(0f).setDuration(150).start()
+            binding.rvPost.post { updateStatusButton() }
             (binding.rvPost.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
             binding.rvPost.scrollToPosition(0)
             binding.rvPost.post {
@@ -302,6 +307,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     private var scrollListener: ScrollDirectionListener? = null
     private var isHeaderHidden = false
+    private val HEADER_ANIM_MS = 180L
 
     private fun getSystemStatusBarHeight(): Int {
         val insets = _binding?.let { ViewCompat.getRootWindowInsets(it.root) }
@@ -324,6 +330,16 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val topPadding =
             if (statusBarHeight > 0) statusBarHeight + (4f * density).toInt() else (36f * density).toInt()
         b.clHeader.setPadding(0, topPadding, 0, (6f * density).toInt())
+
+        (b.ivStatus.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            // 17sdp under the Settings circle.
+            val top = topPadding + resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._31sdp) +
+                resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._17sdp)
+            if (lp.topMargin != top) {
+                lp.topMargin = top
+                b.ivStatus.layoutParams = lp
+            }
+        }
 
         b.clHeader.post { padFeedUnderHeader() }
         // The header's height can change after this (insets, logo load): keep the list's top
@@ -348,6 +364,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         // Keep the bottom padding (room for the glass bottom nav, padFeedForBottomBar).
         val bottom = maxOf(rv.paddingBottom, (24f * density).toInt())
         if (rv.paddingTop != headerH || rv.paddingBottom != bottom) rv.setPadding(0, headerH, 0, bottom)
+        safeBinding.storiesPanel.setHeaderHeight(headerH)
         safeBinding.swipeRefresh.setHeaderInsetStartPx(headerH)
         safeBinding.swipeRefresh.setHeaderHeightPx((68 * density).toInt())
         safeBinding.swipeRefresh.setHeaderMaxDragRate(2.6f)
@@ -374,8 +391,104 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         b.appBar.animate().cancel()
         b.appBar.animate()
             .translationY(if (hide) -b.appBar.height.toFloat() else 0f)
-            .setDuration(180)
+            .setDuration(HEADER_ANIM_MS)
             .start()
+    }
+
+    private enum class StatusButton { SHOWN, WITH_HEADER_OFF, NOT_NEEDED }
+
+    private var statusButton = StatusButton.NOT_NEEDED
+    private var isStoriesPanelOpen = false
+
+    /**
+     * Status button under Settings (Ajay 2026-12-27): slides in and out with the header icons, but
+     * only while the stories row of the feed is off screen and not already open in the panel.
+     */
+    private fun updateStatusButton() {
+        val b = _binding ?: return
+        val headerH = b.appBar.height
+        val list = b.rvPost.layoutManager as? LinearLayoutManager ?: return
+        if (headerH <= 0 || b.rvPost.childCount == 0) return
+
+        if (isStoriesPanelOpen) {
+            if (isHeaderHidden) closeStoriesPanel()
+            else if (!b.rvPost.canScrollVertically(-1)) handOverStoriesPanel()
+        }
+
+        val row = list.findViewByPosition(0)
+        val rowOffScreen = row == null || row.bottom <= headerH
+        val next = when {
+            isHeaderHidden -> StatusButton.WITH_HEADER_OFF
+            rowOffScreen && !isStoriesPanelOpen -> StatusButton.SHOWN
+            else -> StatusButton.NOT_NEEDED
+        }
+        if (next == statusButton) return
+        val before = statusButton
+        statusButton = next
+
+        val button = b.ivStatus
+        val away = -button.bottom.toFloat()
+        button.animate().cancel()
+        when (next) {
+            StatusButton.SHOWN -> {
+                if (before == StatusButton.WITH_HEADER_OFF) button.alpha = 1f
+                button.isVisible = true
+                button.animate().translationY(0f).alpha(1f).setDuration(HEADER_ANIM_MS).start()
+            }
+            StatusButton.WITH_HEADER_OFF ->
+                button.animate().translationY(away).setDuration(HEADER_ANIM_MS)
+                    .withEndAction { button.isInvisible = true }.start()
+            StatusButton.NOT_NEEDED ->
+                if (before == StatusButton.WITH_HEADER_OFF) {
+                    button.isInvisible = true
+                    button.alpha = 0f
+                    button.translationY = 0f
+                } else {
+                    button.animate().alpha(0f).setDuration(120)
+                        .withEndAction { button.isInvisible = true }.start()
+                }
+        }
+    }
+
+    /** Opens the stories row right here, over the feed; the feed does not move. */
+    private fun openStoriesPanel() {
+        val b = _binding ?: return
+        if (isStoriesPanelOpen) return
+        isStoriesPanelOpen = true
+        val panel = b.storiesPanel
+        if (panel.rvStories.adapter == null) {
+            panel.feed = b.rvPost
+            panel.rvStories.itemAnimator = null
+            panel.rvStories.adapter = storiesHeaderAdapter.storiesAdapter()
+        }
+        panel.animate().cancel()
+        panel.translationY = -(panel.coveredHeight - b.appBar.height).toFloat()
+        panel.alpha = 0f
+        panel.isVisible = true
+        panel.animate().translationY(0f).alpha(1f).setDuration(200).start()
+        updateStatusButton()
+        updateActiveVideo()
+    }
+
+    /** The feed scrolls down: the row leaves together with the header. */
+    private fun closeStoriesPanel() {
+        val panel = _binding?.storiesPanel ?: return
+        isStoriesPanelOpen = false
+        panel.animate().cancel()
+        panel.animate().translationY(-panel.height.toFloat()).alpha(1f).setDuration(HEADER_ANIM_MS)
+            .withEndAction { panel.isInvisible = true }.start()
+    }
+
+    /** Feed is at its top: its own row sits exactly under the panel now, so the panel just goes. */
+    private fun handOverStoriesPanel() {
+        val b = _binding ?: return
+        isStoriesPanelOpen = false
+        val panel = b.storiesPanel
+        b.rvPost.findViewById<RecyclerView>(R.id.rv_stories)?.let { panel.copyPositionTo(it) }
+        // Two frames later the row has drawn itself at the same sideways position.
+        panel.postOnAnimation {
+            panel.postOnAnimation { if (!isStoriesPanelOpen) panel.isInvisible = true }
+        }
     }
 
     /** The glass bottom bar floats over the feed, so the list's last post can scroll above it. */
@@ -400,6 +513,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
                 updateActiveVideo()
                 updateHeaderOnScroll(recyclerView, dy)
+                updateStatusButton()
 
                 val firstVisible = layoutManager.findFirstVisibleItemPosition()
 
@@ -459,7 +573,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val rvRect = android.graphics.Rect()
         if (!rv.getGlobalVisibleRect(rvRect)) return
         // The transparent header covers the top of the list: media under it isn't "seen".
-        rvRect.top += rv.paddingTop
+        rvRect.top += if (isStoriesPanelOpen) maxOf(rv.paddingTop, binding.storiesPanel.coveredHeight) else rv.paddingTop
 
         // How much of a post's MEDIA (not the whole card with header and caption) is on screen.
         val mediaRect = android.graphics.Rect()
@@ -1226,6 +1340,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 findNavController().navigate(R.id.action_homeNewFragment_to_profileSettingFragment)
             }
         }
+        binding.ivStatus.setOnClickListener { openStoriesPanel() }
         binding.ivNotification.setOnClickListener {
             binding.notificationDot.isVisible = false
             findNavController().navigate(R.id.action_homeNewFragment_to_notificationFragment)
@@ -2075,6 +2190,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             binding.appBar.animate().cancel()
             binding.appBar.translationY = 0f
         }
+        binding.rvPost.post { updateStatusButton() }
         // Back on Home after going elsewhere: the feed filter was reset to All (Ajay 2026-12-10).
         if (::postAdapter.isInitialized && postAdapter.feedType != viewModel.feedType) {
             applyFeedType(viewModel.feedType)

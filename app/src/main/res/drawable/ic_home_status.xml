@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home "status" shortcut under Settings: ring of 8 dashes (Ajay screenshot 2026-12-27). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.25" android:strokeLineCap="round" android:pathData="M13.69,3.16A9,9 0,0 1,17.05,4.55M19.45,6.95A9,9 0,0 1,20.84,10.31M20.84,13.69A9,9 0,0 1,19.45,17.05M17.05,19.45A9,9 0,0 1,13.69,20.84M10.31,20.84A9,9 0,0 1,6.95,19.45M4.55,17.05A9,9 0,0 1,3.16,13.69M3.16,10.31A9,9 0,0 1,4.55,6.95M6.95,4.55A9,9 0,0 1,10.31,3.16" />
+</vector>

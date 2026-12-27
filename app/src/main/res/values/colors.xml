@@ -92,4 +92,6 @@
     <color name="settings_logout_red">#EA3C3E</color>
     <!-- City, country under the name in the chat header. -->
     <color name="chat_header_place">#DCDCDC</color>
+    <!-- Chats tab: unread count, its time and the chip badges -->
+    <color name="chats_green">#21C063</color>
 </resources>

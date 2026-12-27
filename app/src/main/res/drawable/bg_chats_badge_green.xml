@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Green count badge on the Chats tab: chips and unread rows (Ajay screenshots 2026-12-27). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/chats_green" />
+    <corners android:radius="@dimen/_50sdp" />
+</shape>

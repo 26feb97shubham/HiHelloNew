@@ -27,7 +27,7 @@ object ChatListRules {
             !chat.readStatus.equals("read", ignoreCase = true)
     }
 
-    /** Number for the blue badge; null = unread but the server did not send a count (badge shows a dot). */
+    /** Number for the green badge; null = unread but the server did not send a count (badge shows a dot). */
     fun unreadCount(chat: RecentChat, myId: Int?): Int? =
         if (!isUnread(chat, myId)) 0 else chat.unreadCount
 
@@ -75,18 +75,18 @@ object ChatListRules {
         return null
     }
 
-    /** "4:15 PM" today, "Yesterday", "08 Dec" this year, "08 Dec 2025" before. */
+    /** "4:15 pm" today, "Yesterday", "8 Dec" this year, "8 Dec 2025" before. */
     fun time(raw: String?): String {
         val d = parse(raw) ?: return ""
         val day = Calendar.getInstance().apply { time = d }
         val now = Calendar.getInstance()
         fun same(a: Calendar, b: Calendar) =
             a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-        if (same(day, now)) return SimpleDateFormat("h:mm a", Locale.US).format(d)
+        if (same(day, now)) return SimpleDateFormat("h:mm a", Locale.US).format(d).lowercase(Locale.US)
         now.add(Calendar.DAY_OF_YEAR, -1)
         if (same(day, now)) return "Yesterday"
         val sameYear = day.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
-        return SimpleDateFormat(if (sameYear) "dd MMM" else "dd MMM yyyy", Locale.US).format(d)
+        return SimpleDateFormat(if (sameYear) "d MMM" else "d MMM yyyy", Locale.US).format(d)
     }
 }
 

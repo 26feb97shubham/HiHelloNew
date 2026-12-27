@@ -89,12 +89,15 @@ class ReelAdapter(
     /**
      * Black strip under the video (px). When the clip has the "Add comment..." bar under it,
      * the progress line sits in this strip, just below the video, not over it (Instagram).
+     * In the profile tabs too, with more black above the video ([videoTopGapPx]).
      */
     private var videoBottomGapPx = 0
+    private var videoTopGapPx = 0
 
-    fun setVideoBottomGap(px: Int) {
-        if (videoBottomGapPx == px) return
-        videoBottomGapPx = px
+    fun setVideoGaps(top: Int, bottom: Int) {
+        if (videoTopGapPx == top && videoBottomGapPx == bottom) return
+        videoTopGapPx = top
+        videoBottomGapPx = bottom
         setVideoCardMargins(0, 0, 0, 0)
     }
 
@@ -437,8 +440,8 @@ class ReelAdapter(
             }
 
             val lp = cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            if (lp != null && (lp.topMargin != 0 || lp.bottomMargin != videoBottomGapPx || lp.leftMargin != 0 || lp.rightMargin != 0)) {
-                lp.topMargin = 0
+            if (lp != null && (lp.topMargin != videoTopGapPx || lp.bottomMargin != videoBottomGapPx || lp.leftMargin != 0 || lp.rightMargin != 0)) {
+                lp.topMargin = videoTopGapPx
                 lp.bottomMargin = videoBottomGapPx
                 lp.leftMargin = 0
                 lp.rightMargin = 0
@@ -2111,8 +2114,9 @@ class ReelAdapter(
         }
     }
 
-    fun setVideoCardMargins(top: Int, bottomRequested: Int, left: Int, right: Int) {
-        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoCardMargins t=$top b=$bottomRequested l=$left r=$right")
+    fun setVideoCardMargins(topRequested: Int, bottomRequested: Int, left: Int, right: Int) {
+        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoCardMargins t=$topRequested b=$bottomRequested l=$left r=$right")
+        val top = topRequested.coerceAtLeast(videoTopGapPx)
         val bottom = bottomRequested.coerceAtLeast(videoBottomGapPx)
         val applyTo = { vh: ReelViewHolder ->
             val lp = vh.binding.cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams

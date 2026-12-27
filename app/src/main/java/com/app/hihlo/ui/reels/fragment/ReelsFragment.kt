@@ -2965,7 +2965,11 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun setProfileCommentBarUI() {
         if (!isCommentBarMode()) {
             binding.bottomCommentBar.isVisible = false
-            adapter.setVideoBottomGap(0)
+            // Profile tabs (Ajay 2026-12-27): the video is a clean box between the black strip with
+            // the pills and the black at the bottom, its progress line just under it. Everything
+            // over the video keeps its place.
+            val gap = if (profileFeed == null) 0 else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+            adapter.setVideoGaps(gap, gap)
             return
         }
 
@@ -2973,7 +2977,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         binding.bottomCommentBar.isVisible = true
         // Instagram: the progress line sits in a thin strip just under the video, above the
         // comment bar, instead of on top of the video (and its bottom gradient).
-        adapter.setVideoBottomGap((4f * resources.displayMetrics.uiDensity).toInt())
+        adapter.setVideoGaps(0, (4f * resources.displayMetrics.uiDensity).toInt())
 
         // Someone else's clip: tap "Add comment..." -> comments sheet opens with the keyboard up.
         binding.addCommentPill.setOnClickListener { openCommentsFromBar(focusInput = true) }

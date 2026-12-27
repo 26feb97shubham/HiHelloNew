@@ -22,15 +22,20 @@ import com.app.hihlo.utils.sizeToNameFont
 import com.bumptech.glide.Glide
 
 /**
- * Search results. Same row as the Followers / Following page (Ajay 2026-12-26): adapter_followers.xml
- * with its Follow / Following pill.
+ * Search results. Same row as the Followers / Following page (Ajay 2026-12-26 and 2026-12-27, no
+ * city / country): adapter_followers.xml with its Follow / Following pill.
  */
 class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>, val getSelectedChat: (Int, Int, View) -> Unit): RecyclerView.Adapter<SearchAdapter.ViewHolder>() {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-        return ViewHolder(AdapterFollowersBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        val binding = AdapterFollowersBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // Rows a little closer than on the Followers page (Ajay screenshot 2026-12-27).
+        binding.userDetailsLayout.layoutParams = binding.userDetailsLayout.layoutParams.apply {
+            height = parent.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._55sdp)
+        }
+        return ViewHolder(binding)
     }
 
     override fun onBindViewHolder(

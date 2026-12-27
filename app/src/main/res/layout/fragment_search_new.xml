@@ -148,7 +148,7 @@
                             android:layout_height="wrap_content"
                             android:nestedScrollingEnabled="false"
                             android:orientation="vertical"
-                            android:paddingTop="@dimen/_7sdp"
+                            android:paddingTop="@dimen/_9sdp"
                             android:visibility="gone"
                             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                             tools:ignore="MissingConstraints"

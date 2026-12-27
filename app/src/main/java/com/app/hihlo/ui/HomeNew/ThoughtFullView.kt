@@ -252,7 +252,10 @@ object ThoughtFullView {
             if (src.location != null) {
                 place.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(Color.parseColor("#CCCCCC")) },
                     LinearLayout.LayoutParams(icon, icon))
-                place.addView(mirrorText(ctx, src.location, R.font.app_font_regular),
+                place.addView(mirrorText(ctx, src.location, R.font.app_font_regular).apply {
+                    // The feed row may have cut the place to keep its time; this view is wider.
+                    (src.location.parent as? com.app.hihlo.utils.PlaceTimeRow)?.let { text = it.fullPlace }
+                },
                     LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(2.4f) })
             }
             if (src.time != null) {

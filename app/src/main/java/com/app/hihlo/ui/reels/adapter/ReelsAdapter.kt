@@ -466,6 +466,7 @@ class ReelAdapter(
                 moreLessText.setOnClickListener(openMoreAction)
                 lessText.setOnClickListener(openMoreAction)
                 captionCollapsed.setOnClickListener(openMoreAction)
+                captionContainer.setOnClickListener(openMoreAction)
 
                 val hasNewlines = fullText.contains("\n")
                 if (hasNewlines) {
@@ -484,6 +485,7 @@ class ReelAdapter(
                 captionCollapsed.text = ""
                 captionExpanded.text = ""
                 captionCollapsed.setOnClickListener(null)
+                captionContainer.setOnClickListener(null)
                 moreLessText.setOnClickListener(null)
                 lessText.setOnClickListener(null)
                 moreLessText.visibility = View.GONE

@@ -2,70 +2,144 @@ package com.app.hihlo.utils
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import com.app.hihlo.R
+import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import kotlin.math.roundToInt
 
 /**
  * The app-wide "more" (Ajay, 2026-12-08): every place that shortens text shows the story
- * caption chevron (ic_story_caption_chevron); on stories a tap opens this bottom sheet with
- * the full text.
+ * caption chevron (ic_story_caption_chevron). On clips and stories a tap opens this bottom sheet
+ * with who posted it and the full caption.
  */
 object MoreTextSheet {
 
-    private const val SHEET_COLOR = 0xFF1E1E20.toInt()
     private const val HASHTAG_COLOR = 0xFF8AB4F8.toInt()
     private val HASHTAG = Regex("#[\\p{L}\\p{M}\\p{N}_]+")
 
+    /** Who posted it, for the header. Blank [place] or [time] = not shown. */
+    class Person(
+        val name: String,
+        val photo: String?,
+        val verified: Boolean,
+        val place: String,
+        val time: String,
+        val onOpenProfile: (() -> Unit)? = null,
+        val onFollow: () -> Unit = {}
+    )
+
+    /** The sheet's grey and the strip behind the phone's buttons, from his Clips and Story shots. */
+    enum class Look(val sheet: Int, val phoneButtons: Int, val textBottomDp: Float) {
+        CLIP(0xFF222328.toInt(), Color.BLACK, 11.5f),
+        STORY(0xFF1E1E20.toInt(), 0xFF1E1E20.toInt(), 8.7f)
+    }
+
+    class Sheet internal constructor(private val dialog: BottomSheetDialog, private val followPill: View) {
+        val isShowing get() = dialog.isShowing
+        fun dismiss() = dialog.dismiss()
+        fun showFollow(show: Boolean) { followPill.isVisible = show }
+    }
+
     /**
-     * Opens the full [text] in a box exactly as tall as the text (Ajay, 2026-12-27): one line =
-     * small box, at most 3/4 of the screen, then the text scrolls inside it.
+     * Opens the full [text] under its [person] (Ajay, 2026-12-27) in a sheet exactly as tall as
+     * the text: one line = small sheet, at most 3/4 of the screen, then the text scrolls inside.
+     * [canFollow]: show the Follow pill; it goes away when tapped, like the one on the clip.
      * [onShown] / [onClosed] let a caller pause and resume (stories).
      */
     fun show(
         context: Context,
-        title: String,
+        person: Person,
         text: CharSequence,
+        canFollow: Boolean = false,
+        look: Look = Look.CLIP,
         chevron: View? = null,
         onShown: (() -> Unit)? = null,
         onClosed: (() -> Unit)? = null
-    ): BottomSheetDialog? {
+    ): Sheet? {
         if (context is Activity && (context.isFinishing || context.isDestroyed)) return null
-        val sheet = BottomSheetDialog(context, R.style.CaptionSheetDialogTheme)
+        val dialog = BottomSheetDialog(context, R.style.CaptionSheetDialogTheme)
         val content = LayoutInflater.from(context).inflate(R.layout.sheet_more_text, null)
-        content.findViewById<TextView>(R.id.tvMoreSheetTitle).text = title
-        content.findViewById<TextView>(R.id.tvMoreSheetText).text = withHashtags(text)
+        val sheet = Sheet(dialog, content.findViewById(R.id.captionSheetFollow))
+        bindPerson(content, person, sheet)
+        sheet.showFollow(canFollow)
+        content.findViewById<TextView>(R.id.tvMoreSheetText).apply {
+            this.text = withHashtags(text)
+            updatePadding(bottom = (look.textBottomDp * resources.displayMetrics.density).roundToInt())
+        }
 
         val scroll = content.findViewById<MaxHeightScrollView>(R.id.moreSheetScroll)
         val fade = content.findViewById<View>(R.id.moreSheetFade)
+        val fadeTop = content.findViewById<View>(R.id.moreSheetFadeTop)
+        val grey = ColorStateList.valueOf(look.sheet)
+        fade.backgroundTintList = grey
+        fadeTop.backgroundTintList = grey
         scroll.maxHeight = maxTextHeight(context, content.findViewById(R.id.moreSheetHeader))
-        fun updateFade() { fade.isVisible = scroll.canScrollVertically(1) }
+        fun updateFade() {
+            fade.isVisible = scroll.canScrollVertically(1)
+            fadeTop.isVisible = scroll.canScrollVertically(-1)
+        }
         scroll.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> updateFade() })
         scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scroll.post { updateFade() } }
 
-        sheet.setContentView(content)
-        sheet.behavior.skipCollapsed = true
-        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.setContentView(content)
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.backgroundTintList = grey
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         chevron?.rotation = 180f
-        sheet.setOnDismissListener {
+        dialog.setOnDismissListener {
             chevron?.rotation = 0f
             onClosed?.invoke()
         }
         onShown?.invoke()
-        sheet.show()
-        SheetChrome.flushToBottom(sheet, SHEET_COLOR)
+        dialog.show()
+        SheetChrome.flushToBottom(dialog, look.phoneButtons)
         return sheet
+    }
+
+    private fun bindPerson(content: View, person: Person, sheet: Sheet) {
+        val photo = content.findViewById<ImageView>(R.id.captionSheetPhoto)
+        Glide.with(content.context).load(person.photo)
+            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(photo)
+        content.findViewById<TextView>(R.id.captionSheetName).text = person.name
+        content.findViewById<View>(R.id.captionSheetTick).isVisible = person.verified
+        val place = content.findViewById<TextView>(R.id.userLocation)
+        place.text = person.place
+        place.isVisible = person.place.isNotBlank()
+        content.findViewById<View>(R.id.locationIcon).isVisible = place.isVisible
+        val time = content.findViewById<TextView>(R.id.postTime)
+        time.text = person.time
+        time.isVisible = person.time.isNotBlank()
+        content.findViewById<View>(R.id.timeIcon).isVisible = time.isVisible
+        content.findViewById<View>(R.id.locationTimeLayout).isVisible = place.isVisible || time.isVisible
+
+        content.findViewById<View>(R.id.captionSheetFollow).setOnClickListener {
+            sheet.showFollow(false)
+            person.onFollow()
+        }
+        person.onOpenProfile?.let { open ->
+            val tap = View.OnClickListener {
+                sheet.dismiss()
+                open()
+            }
+            photo.setOnClickListener(tap)
+            content.findViewById<View>(R.id.captionSheetWho).setOnClickListener(tap)
+        }
     }
 
     /** What is left for the text when the whole box, phone buttons included, is 3/4 of the screen. */
@@ -88,23 +162,6 @@ object MoreTextSheet {
             out.setSpan(ForegroundColorSpan(HASHTAG_COLOR), it.range.first, it.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         return out
-    }
-
-    /**
-     * Shows [chevron] only while [textView] is cut (ellipsized at its maxLines), and makes it
-     * open the full text. Call after setting the text.
-     */
-    fun bindChevron(textView: TextView, chevron: View, title: String, fullText: CharSequence?) {
-        chevron.isVisible = false
-        if (fullText.isNullOrBlank()) return
-        textView.ellipsize = TextUtils.TruncateAt.END
-        textView.post {
-            val layout = textView.layout ?: return@post
-            val last = layout.lineCount - 1
-            val cut = last >= 0 && (layout.getEllipsisCount(last) > 0 || layout.lineCount > textView.maxLines)
-            chevron.isVisible = cut
-        }
-        chevron.setOnClickListener { show(textView.context, title, fullText, chevron) }
     }
 
     /**

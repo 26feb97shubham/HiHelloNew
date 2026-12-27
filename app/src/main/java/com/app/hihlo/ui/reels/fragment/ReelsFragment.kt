@@ -88,6 +88,9 @@ import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.ui.trim_video.TrimVideoActivity
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
+import com.app.hihlo.utils.MoreTextSheet
+import com.app.hihlo.utils.PlaceName
+import com.app.hihlo.utils.TimeUtils
 import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UnfollowUserDialog
@@ -886,8 +889,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     if (!isAdded || context == null) return@ReelAdapter
                     this.reelId = reelId.toString()
                     this.commentOnReelPosition = reelPosition
-                    val emptyPayload = Payload(comments = emptyList())
-                    openCommentsBottomSheet(emptyPayload, isMoreMode = true)
+                    openCaptionSheet(reelPosition)
                 }
 
                 2 -> {
@@ -2635,6 +2637,41 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         animator.start()
     }
 
+    private var captionSheet: MoreTextSheet.Sheet? = null
+
+    /**
+     * Whole caption of the clip over the playing video (Ajay 2026-12-27): photo, name, place,
+     * time and Follow, a line, then the text.
+     */
+    private fun openCaptionSheet(position: Int) {
+        val ctx = context ?: return
+        if (captionSheet?.isShowing == true) return
+        val reel = currentReelsList.getOrNull(position) ?: adapter.getReel(position) ?: return
+        val me = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload
+        val isMine = reel.creatorId == me?.userId
+        fun given(value: String?) = value?.takeIf { it.isNotBlank() && it != "null" }
+        val creator = reel.creator
+        captionSheet = MoreTextSheet.show(
+            ctx,
+            MoreTextSheet.Person(
+                name = creator.name.ifEmpty { creator.username },
+                photo = creator.profileImage,
+                // The Clip screen always shows the tick next to the creator's name.
+                verified = true,
+                place = PlaceName.cityCountry(
+                    given(creator.city) ?: me?.city?.takeIf { isMine },
+                    given(creator.country) ?: me?.country?.takeIf { isMine }
+                ),
+                time = TimeUtils.getRelativeTime(reel.createdAt).uppercase(java.util.Locale.ENGLISH),
+                onOpenProfile = { if (isAdded) openUserProfile(reel.creatorId.toString()) },
+                onFollow = { if (isAdded) followSelected(reel.creatorId, position, 2) }
+            ),
+            reel.caption.orEmpty(),
+            canFollow = !isMine && reel.isFollowing != 1,
+            onClosed = { captionSheet = null }
+        )
+    }
+
     private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false, focusInput: Boolean = false) {
         val ctx = context ?: return
         if (!isAdded) return
@@ -2923,6 +2960,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onDestroyView() {
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onDestroyView")
+        captionSheet?.dismiss()
         cardAnimator?.cancel()
         cardAnimator = null
         clipLoader?.cancel()

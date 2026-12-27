@@ -300,7 +300,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_5sdp"
-                android:layout_marginEnd="@dimen/_5sdp"
+                android:layout_marginEnd="@dimen/_4sdp"
                 app:layout_goneMarginEnd="@dimen/_34sdp"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toStartOf="@+id/followButtonLayout"
@@ -331,7 +331,7 @@
                     app:layout_constraintStart_toEndOf="@+id/userName"
                     app:layout_constraintTop_toTopOf="@+id/userName" />
 
-                <LinearLayout
+                <com.app.hihlo.utils.PlaceTimeRow
                     android:id="@+id/locationTimeLayout"
                     android:clipChildren="false"
                     android:clipToPadding="false"
@@ -348,6 +348,7 @@
                         android:id="@+id/locationIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
+                        android:layout_marginStart="-1.6dp"
                         android:src="@drawable/ic_location_pin"
                         app:tint="@color/white"
                         app:softShadowPeak="0.25" />
@@ -356,7 +357,7 @@
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2.4dp"
+                        android:layout_marginStart="0.4dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
@@ -369,7 +370,7 @@
                         android:id="@+id/timeIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
-                        android:layout_marginStart="3.5dp"
+                        android:layout_marginStart="3dp"
                         android:src="@drawable/ic_watch_time"
                         app:tint="@color/white"
                         app:softShadowPeak="0.25" />
@@ -378,7 +379,7 @@
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2.4dp"
+                        android:layout_marginStart="2dp"
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
@@ -386,7 +387,7 @@
                         android:textSize="@dimen/post_header_sub_text"
                         tools:text="19 hr"
                         app:softShadowPeak="0.27" />
-                </LinearLayout>
+                </com.app.hihlo.utils.PlaceTimeRow>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

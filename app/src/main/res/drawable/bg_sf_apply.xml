@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Search Filters sheet: grey Apply Filters pill (Ajay 2026-12-27). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#B90A66" />
-    <corners android:radius="@dimen/_21sdp" />
+    <gradient android:angle="270" android:startColor="#4A4E59" android:endColor="#292C33" />
+    <corners android:radius="@dimen/_30sdp" />
 </shape>

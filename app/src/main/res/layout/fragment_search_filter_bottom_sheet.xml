@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Search tab Filters sheet, measured to Ajay's "Filter screen" screenshot (2026-12-14):
-    dark #121212 sheet, header (back arrow, centred "Filters", pink Reset pill), then cards:
-    Search creator by (All / Male / Female / Other chips; Other replaced Popular 2026-12-14), Nearby, City, Category,
-    Only verified profiles, Only online; magenta "Apply Filters" pill fixed at the bottom.
-    Sizes: 1sdp = 2.43px in the 738px-wide screenshot; text sp at 2.02px per sp.
-    Ajay 2026-12-14 (PR 148): every button/pill ~5% taller (chips 22, Reset 15/17, ON/OFF 14,
-    Apply 43sdp); City + Category boxes 10% taller (24sdp). The sheet opens fully expanded and
-    draws under the phone nav bar (navBarSpacer = nav inset), see SearchFilterBottomSheetFragment.
+    Search tab Filters sheet, measured to Ajay's screenshot of 2026-12-27 (replaces the pink look of
+    2026-12-14): dark #121212 sheet, header (back arrow, centred "Filters", grey Reset pill), then cards:
+    Search creator by (All / Male / Female / Other), Nearby, City, Category, Only verified profiles,
+    Only online; grey gradient "Apply Filters" pill fixed at the bottom.
+    The sheet opens fully expanded and draws under the phone nav bar (navBarSpacer = nav inset),
+    see SearchFilterBottomSheetFragment.
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -19,12 +17,12 @@
         android:backgroundTint="#121212"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/_11sdp"
-        android:paddingTop="@dimen/_18sdp">
+        android:paddingTop="@dimen/_11sdp">
 
         <!-- Header (never scrolls) -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_17sdp">
+            android:layout_height="@dimen/_21sdp">
 
             <ImageView
                 android:id="@+id/ivBack"
@@ -44,7 +42,7 @@
                 android:includeFontPadding="false"
                 android:text="Filters"
                 android:textColor="@color/white"
-                android:textSize="17sp" />
+                android:textSize="17.5sp" />
 
             <LinearLayout
                 android:id="@+id/llResetAll"
@@ -54,23 +52,23 @@
                 android:background="@drawable/bg_sf_reset_pill"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingStart="@dimen/_5sdp"
-                android:paddingEnd="@dimen/_7sdp">
+                android:paddingStart="@dimen/_7sdp"
+                android:paddingEnd="@dimen/_6sdp">
 
                 <ImageView
-                    android:layout_width="@dimen/_8sdp"
-                    android:layout_height="@dimen/_8sdp"
+                    android:layout_width="@dimen/_9sdp"
+                    android:layout_height="@dimen/_9sdp"
                     android:src="@drawable/ic_sf_reset" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_2sdp"
-                    android:fontFamily="@font/app_font_bold"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:fontFamily="@font/app_font_semibold"
                     android:includeFontPadding="false"
                     android:text="Reset"
-                    android:textColor="#F9539B"
-                    android:textSize="10sp" />
+                    android:textColor="@color/white"
+                    android:textSize="11sp" />
             </LinearLayout>
         </FrameLayout>
 
@@ -78,7 +76,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="@dimen/_7sdp"
+            android:layout_marginTop="@dimen/_5sdp"
             android:overScrollMode="never"
             android:scrollbars="none">
 
@@ -94,18 +92,18 @@
                     android:background="@drawable/bg_sf_card"
                     android:orientation="vertical"
                     android:paddingHorizontal="@dimen/_4sdp"
-                    android:paddingTop="@dimen/_9sdp"
-                    android:paddingBottom="@dimen/_7sdp">
+                    android:paddingTop="@dimen/_8sdp"
+                    android:paddingBottom="@dimen/_6sdp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_12sdp"
+                        android:layout_height="@dimen/_16sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_16sdp"
-                            android:layout_height="@dimen/_11sdp"
+                            android:layout_width="@dimen/_17sdp"
+                            android:layout_height="@dimen/_12sdp"
                             android:src="@drawable/ic_sf_people"
                             app:tint="@color/white" />
 
@@ -118,14 +116,14 @@
                             android:includeFontPadding="false"
                             android:text="Search creator by"
                             android:textColor="@color/white"
-                            android:textSize="12.5sp" />
+                            android:textSize="13.5sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/llGender"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_22sdp"
-                        android:layout_marginTop="@dimen/_12sdp"
+                        android:layout_height="@dimen/_29sdp"
+                        android:layout_marginTop="@dimen/_9sdp"
                         android:orientation="horizontal">
 
                     <LinearLayout
@@ -141,8 +139,8 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_10sdp"
-                            android:layout_height="@dimen/_7sdp"
+                            android:layout_width="@dimen/_11sdp"
+                            android:layout_height="@dimen/_8sdp"
                             android:src="@drawable/ic_sf_people"
                             app:tint="@color/white" />
 
@@ -155,7 +153,7 @@
                             android:singleLine="true"
                             android:text="All"
                             android:textColor="@color/white"
-                            android:textSize="11sp" />
+                            android:textSize="12.3sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -171,8 +169,8 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_10sdp"
-                            android:layout_height="@dimen/_10sdp"
+                            android:layout_width="@dimen/_11sdp"
+                            android:layout_height="@dimen/_11sdp"
                             android:src="@drawable/ic_sf_male"
                             app:tint="@color/white" />
 
@@ -185,7 +183,7 @@
                             android:singleLine="true"
                             android:text="Male"
                             android:textColor="@color/white"
-                            android:textSize="11sp" />
+                            android:textSize="12.3sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -201,8 +199,8 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_9sdp"
-                            android:layout_height="@dimen/_9sdp"
+                            android:layout_width="@dimen/_10sdp"
+                            android:layout_height="@dimen/_10sdp"
                             android:src="@drawable/ic_sf_female"
                             app:tint="@color/white" />
 
@@ -215,7 +213,7 @@
                             android:singleLine="true"
                             android:text="Female"
                             android:textColor="@color/white"
-                            android:textSize="11sp" />
+                            android:textSize="12.3sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -230,8 +228,8 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_9sdp"
-                            android:layout_height="@dimen/_9sdp"
+                            android:layout_width="@dimen/_10sdp"
+                            android:layout_height="@dimen/_10sdp"
                             android:src="@drawable/ic_sf_other"
                             app:tint="@color/white" />
 
@@ -244,7 +242,7 @@
                             android:singleLine="true"
                             android:text="Other"
                             android:textColor="@color/white"
-                            android:textSize="11sp" />
+                            android:textSize="12.3sp" />
                     </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -253,8 +251,8 @@
                 <LinearLayout
                     android:id="@+id/clNearby"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_39sdp"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_height="@dimen/_41sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:background="@drawable/bg_sf_card"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -262,16 +260,16 @@
                     android:paddingEnd="@dimen/_7sdp">
 
                     <FrameLayout
-                        android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_23sdp"
+                        android:layout_width="@dimen/_25sdp"
+                        android:layout_height="@dimen/_25sdp"
                         android:background="@drawable/bg_sf_pin_tile">
 
                         <ImageView
-                            android:layout_width="@dimen/_15sdp"
-                            android:layout_height="@dimen/_15sdp"
+                            android:layout_width="@dimen/_17sdp"
+                            android:layout_height="@dimen/_17sdp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_location_pin"
-                            app:tint="#EC2A8C" />
+                            app:tint="@color/white" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -288,7 +286,7 @@
                             android:includeFontPadding="false"
                             android:text="Nearby"
                             android:textColor="@color/white"
-                            android:textSize="12.5sp" />
+                            android:textSize="13.2sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -300,54 +298,54 @@
                             android:singleLine="true"
                             android:text="Find people near your location"
                             android:textColor="#A8A7AD"
-                            android:textSize="9sp" />
+                            android:textSize="9.5sp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvNearbyState"
-                        android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_14sdp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_17sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="OFF"
                         android:textColor="#8A898E"
-                        android:textSize="8.5sp" />
+                        android:textSize="9.5sp" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/switchNearby"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_8sdp"
+                        android:layout_marginStart="@dimen/_6sdp"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
-                        android:thumb="@drawable/sf_switch_thumb"
-                        app:switchMinWidth="@dimen/_24sdp"
-                        app:track="@drawable/sf_switch_track" />
+                        android:thumb="@drawable/sf_filter_switch_thumb"
+                        app:switchMinWidth="@dimen/_33sdp"
+                        app:track="@drawable/sf_filter_switch_track" />
                 </LinearLayout>
 
                 <!-- City -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:background="@drawable/bg_sf_card"
                     android:orientation="vertical"
                     android:paddingStart="@dimen/_4sdp"
-                    android:paddingTop="@dimen/_9sdp"
+                    android:paddingTop="@dimen/_6sdp"
                     android:paddingEnd="@dimen/_7sdp"
                     android:paddingBottom="@dimen/_7sdp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_15sdp"
+                        android:layout_height="@dimen/_19sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_14sdp"
-                            android:layout_height="@dimen/_14sdp"
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
                             android:src="@drawable/ic_sf_building"
                             app:tint="@color/white" />
 
@@ -355,47 +353,46 @@
                             android:id="@+id/tvLocation"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_6sdp"
+                            android:layout_marginStart="@dimen/_7sdp"
                             android:layout_weight="1"
                             android:fontFamily="@font/app_font_semibold"
                             android:includeFontPadding="false"
                             android:text="City"
                             android:textColor="@color/white"
-                            android:textSize="12.5sp" />
+                            android:textSize="13.5sp" />
 
                         <LinearLayout
                             android:id="@+id/tvResetLocation"
                             android:layout_width="wrap_content"
-                            android:layout_height="@dimen/_15sdp"
-                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:layout_height="@dimen/_19sdp"
                             android:background="@drawable/bg_sf_reset_pill"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="@dimen/_4sdp"
+                            android:paddingStart="@dimen/_7sdp"
                             android:paddingEnd="@dimen/_6sdp">
 
                             <ImageView
-                                android:layout_width="@dimen/_8sdp"
-                                android:layout_height="@dimen/_8sdp"
+                                android:layout_width="@dimen/_9sdp"
+                                android:layout_height="@dimen/_9sdp"
                                 android:src="@drawable/ic_sf_reset" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_2sdp"
-                                android:fontFamily="@font/app_font_bold"
+                                android:layout_marginStart="@dimen/_3sdp"
+                                android:fontFamily="@font/app_font_semibold"
                                 android:includeFontPadding="false"
                                 android:text="Reset"
-                                android:textColor="#F9539B"
-                                android:textSize="9.5sp" />
+                                android:textColor="@color/white"
+                                android:textSize="10.8sp" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/clLocationInput"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_24sdp"
-                        android:layout_marginTop="@dimen/_6sdp"
+                        android:layout_height="@dimen/_33sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
                         android:layout_marginStart="@dimen/_3sdp"
                         android:background="@drawable/bg_sf_dropdown"
                         android:gravity="center_vertical"
@@ -416,7 +413,7 @@
                             android:singleLine="true"
                             android:textColor="@color/white"
                             android:textColorHint="#A8A7AD"
-                            android:textSize="10.5sp" />
+                            android:textSize="12.3sp" />
 
                         <ImageView
                             android:id="@+id/ivClearLocation"
@@ -428,8 +425,8 @@
                             app:tint="#A8A7AD" />
 
                         <ImageView
-                            android:layout_width="@dimen/_14sdp"
-                            android:layout_height="@dimen/_14sdp"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
                             android:src="@drawable/ic_picker_chevron_down"
                             app:tint="@color/white" />
                     </LinearLayout>
@@ -439,23 +436,23 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:background="@drawable/bg_sf_card"
                     android:orientation="vertical"
                     android:paddingStart="@dimen/_4sdp"
-                    android:paddingTop="@dimen/_9sdp"
+                    android:paddingTop="@dimen/_6sdp"
                     android:paddingEnd="@dimen/_7sdp"
                     android:paddingBottom="@dimen/_7sdp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_15sdp"
+                        android:layout_height="@dimen/_19sdp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="@dimen/_13sdp"
-                            android:layout_height="@dimen/_13sdp"
+                            android:layout_width="@dimen/_14sdp"
+                            android:layout_height="@dimen/_14sdp"
                             android:layout_marginEnd="@dimen/_1sdp"
                             android:src="@drawable/ic_sf_grid"
                             app:tint="@color/white" />
@@ -464,47 +461,46 @@
                             android:id="@+id/tvCategory"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_6sdp"
+                            android:layout_marginStart="@dimen/_7sdp"
                             android:layout_weight="1"
                             android:fontFamily="@font/app_font_semibold"
                             android:includeFontPadding="false"
                             android:text="Category"
                             android:textColor="@color/white"
-                            android:textSize="12.5sp" />
+                            android:textSize="13.5sp" />
 
                         <LinearLayout
                             android:id="@+id/tvResetCategory"
                             android:layout_width="wrap_content"
-                            android:layout_height="@dimen/_15sdp"
-                            android:layout_marginEnd="@dimen/_4sdp"
+                            android:layout_height="@dimen/_19sdp"
                             android:background="@drawable/bg_sf_reset_pill"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="@dimen/_4sdp"
+                            android:paddingStart="@dimen/_7sdp"
                             android:paddingEnd="@dimen/_6sdp">
 
                             <ImageView
-                                android:layout_width="@dimen/_8sdp"
-                                android:layout_height="@dimen/_8sdp"
+                                android:layout_width="@dimen/_9sdp"
+                                android:layout_height="@dimen/_9sdp"
                                 android:src="@drawable/ic_sf_reset" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_2sdp"
-                                android:fontFamily="@font/app_font_bold"
+                                android:layout_marginStart="@dimen/_3sdp"
+                                android:fontFamily="@font/app_font_semibold"
                                 android:includeFontPadding="false"
                                 android:text="Reset"
-                                android:textColor="#F9539B"
-                                android:textSize="9.5sp" />
+                                android:textColor="@color/white"
+                                android:textSize="10.8sp" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/clCategoryInput"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_24sdp"
-                        android:layout_marginTop="@dimen/_6sdp"
+                        android:layout_height="@dimen/_33sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
                         android:layout_marginStart="@dimen/_3sdp"
                         android:background="@drawable/bg_sf_dropdown"
                         android:gravity="center_vertical"
@@ -525,11 +521,11 @@
                             android:singleLine="true"
                             android:textColor="@color/white"
                             android:textColorHint="#A8A7AD"
-                            android:textSize="10.5sp" />
+                            android:textSize="12.3sp" />
 
                         <ImageView
-                            android:layout_width="@dimen/_14sdp"
-                            android:layout_height="@dimen/_14sdp"
+                            android:layout_width="@dimen/_16sdp"
+                            android:layout_height="@dimen/_16sdp"
                             android:src="@drawable/ic_picker_chevron_down"
                             app:tint="@color/white" />
                     </LinearLayout>
@@ -539,8 +535,8 @@
                 <LinearLayout
                     android:id="@+id/clVerified"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_height="@dimen/_35sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:background="@drawable/bg_sf_card"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -555,37 +551,37 @@
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_4sdp"
+                        android:layout_marginStart="@dimen/_5sdp"
                         android:layout_weight="1"
                         android:fontFamily="@font/app_font_semibold"
                         android:includeFontPadding="false"
                         android:singleLine="true"
                         android:text="Only verified profiles"
                         android:textColor="@color/white"
-                        android:textSize="12.5sp" />
+                        android:textSize="13.5sp" />
 
                     <TextView
                         android:id="@+id/tvVerifiedState"
-                        android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_14sdp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_17sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="OFF"
                         android:textColor="#8A898E"
-                        android:textSize="8.5sp" />
+                        android:textSize="9.5sp" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/switchVerified"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_8sdp"
+                        android:layout_marginStart="@dimen/_6sdp"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
-                        android:thumb="@drawable/sf_switch_thumb"
-                        app:switchMinWidth="@dimen/_24sdp"
-                        app:track="@drawable/sf_switch_track" />
+                        android:thumb="@drawable/sf_filter_switch_thumb"
+                        app:switchMinWidth="@dimen/_33sdp"
+                        app:track="@drawable/sf_filter_switch_track" />
                 </LinearLayout>
 
 
@@ -593,8 +589,8 @@
                 <LinearLayout
                     android:id="@+id/clOnline"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_height="@dimen/_35sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
                     android:background="@drawable/bg_sf_card"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -603,8 +599,8 @@
 
                     <ImageView
                         android:id="@+id/ivOnlineBadge"
-                        android:layout_width="@dimen/_18sdp"
-                        android:layout_height="@dimen/_18sdp"
+                        android:layout_width="@dimen/_19sdp"
+                        android:layout_height="@dimen/_19sdp"
                         android:padding="@dimen/_3sdp"
                         android:src="@drawable/ic_online_badge"
                         app:tint="#34C759" />
@@ -618,30 +614,30 @@
                         android:singleLine="true"
                         android:text="Only online"
                         android:textColor="@color/white"
-                        android:textSize="12.5sp" />
+                        android:textSize="13.5sp" />
 
                     <TextView
                         android:id="@+id/tvOnlineState"
-                        android:layout_width="@dimen/_23sdp"
-                        android:layout_height="@dimen/_14sdp"
+                        android:layout_width="@dimen/_28sdp"
+                        android:layout_height="@dimen/_17sdp"
                         android:background="@drawable/bg_sf_state_off"
                         android:fontFamily="@font/app_font_bold"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="OFF"
                         android:textColor="#8A898E"
-                        android:textSize="8.5sp" />
+                        android:textSize="9.5sp" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/switchOnline"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_8sdp"
+                        android:layout_marginStart="@dimen/_6sdp"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
-                        android:thumb="@drawable/sf_switch_thumb"
-                        app:switchMinWidth="@dimen/_24sdp"
-                        app:track="@drawable/sf_switch_track" />
+                        android:thumb="@drawable/sf_filter_switch_thumb"
+                        app:switchMinWidth="@dimen/_33sdp"
+                        app:track="@drawable/sf_filter_switch_track" />
                 </LinearLayout>
 
             </LinearLayout>
@@ -651,17 +647,17 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnApply"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_43sdp"
+            android:layout_height="@dimen/_42sdp"
             android:layout_marginHorizontal="@dimen/_4sdp"
-            android:layout_marginTop="@dimen/_23sdp"
-            android:layout_marginBottom="@dimen/_14sdp"
+            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginBottom="@dimen/_5sdp"
             android:background="@drawable/bg_sf_apply"
             android:fontFamily="@font/app_font_bold"
             android:stateListAnimator="@null"
             android:text="Apply Filters"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:textSize="15.7sp" />
 
         <View
             android:id="@+id/navBarSpacer"

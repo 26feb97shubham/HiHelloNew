@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Search Filters sheet: grey Reset pills (Ajay 2026-12-27). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#2F0D25" />
-    <stroke android:width="1dp" android:color="#C2276F" />
-    <corners android:radius="@dimen/_10sdp" />
+    <gradient android:angle="270" android:startColor="#4A4E59" android:endColor="#292C33" />
+    <corners android:radius="@dimen/_20sdp" />
 </shape>

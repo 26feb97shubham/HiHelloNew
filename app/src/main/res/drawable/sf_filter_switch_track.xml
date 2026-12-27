@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search Filters sheet switch: green when on, dark grey when off (bigger than sf_switch_track). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#34C85A" />
+            <corners android:radius="@dimen/_10sdp" />
+            <size android:width="@dimen/_33sdp" android:height="@dimen/_16sdp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#3B3A40" />
+            <corners android:radius="@dimen/_10sdp" />
+            <size android:width="@dimen/_33sdp" android:height="@dimen/_16sdp" />
+        </shape>
+    </item>
+</selector>

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Search creator by chips: selected = filled magenta, else pink outline. -->
+<!-- Search creator by chips: selected = grey gradient, else near black with a thin grey edge. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="#BA116C" />
-            <corners android:radius="@dimen/_11sdp" />
+            <gradient android:angle="270" android:startColor="#4A4E59" android:endColor="#292C33" />
+            <corners android:radius="@dimen/_20sdp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@android:color/transparent" />
-            <stroke android:width="1dp" android:color="#B51A69" />
-            <corners android:radius="@dimen/_11sdp" />
+            <solid android:color="#09090B" />
+            <stroke android:width="1dp" android:color="#4C4B50" />
+            <corners android:radius="@dimen/_20sdp" />
         </shape>
     </item>
 </selector>

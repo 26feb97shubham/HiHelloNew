@@ -392,7 +392,15 @@ class AdapterUserPostList(
                         // App-wide "more" (Ajay, 2026-12-08): story chevron, full caption in a no-dim sheet.
                         moreLessText.setOnClickListener {
                             com.app.hihlo.utils.MoreTextSheet.show(
-                                root.context, "Caption", fullText.orEmpty(), moreLessText
+                                root.context,
+                                com.app.hihlo.utils.MoreTextSheet.Person(
+                                    name = userName.text.toString(),
+                                    photo = profilePosts.data[position].creator_profile_image,
+                                    verified = false,
+                                    place = if (userLocation.isVisible) locationTimeLayout.fullPlace.toString() else "",
+                                    time = profileTimeStr
+                                ),
+                                fullText.orEmpty(), chevron = moreLessText
                             )
                         }
                     } else {

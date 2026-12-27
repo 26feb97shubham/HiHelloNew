@@ -97,4 +97,6 @@
     <!-- Wallet / Transaction History arrows: coins in, coins out. -->
     <color name="coins_in">#2FBB6A</color>
     <color name="coins_out">#F0868D</color>
+    <!-- Place and time in the header of the caption sheet. -->
+    <color name="caption_sheet_sub">#CDCED2</color>
 </resources>

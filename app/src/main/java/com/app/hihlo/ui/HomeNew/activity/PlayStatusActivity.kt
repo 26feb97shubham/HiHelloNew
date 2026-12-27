@@ -644,13 +644,81 @@ class PlayStatusActivity : AppCompatActivity() {
         }
     }
 
-    /** Full story caption in the Caption box (as tall as its text, at most 3/4 screen), story paused. */
+    private var captionSheet: com.app.hihlo.utils.MoreTextSheet.Sheet? = null
+
+    /** The same sheet as on Clips: who posted it, Follow and the full caption; story paused. */
     private fun showCaptionSheet(fullText: String) {
-        com.app.hihlo.utils.MoreTextSheet.show(
-            this, "Caption", fullText, binding.moreLessText,
+        if (userStoryList.isEmpty() || captionSheet?.isShowing == true) return
+        val user = getCurrentUser()
+        val person = user.userDetail
+        captionSheet = com.app.hihlo.utils.MoreTextSheet.show(
+            this,
+            com.app.hihlo.utils.MoreTextSheet.Person(
+                name = binding.tvUserName.text.toString(),
+                photo = person.profile_image,
+                verified = binding.ivVerifiedNameTick.isVisible,
+                place = if (binding.llUserLocation.isVisible) binding.tvUserLocation.text.toString() else "",
+                time = binding.tvStatusTime.text.toString(),
+                onOpenProfile = { getClick(0) },
+                onFollow = { followOwner(user.user_id) }
+            ),
+            fullText,
+            canFollow = canFollow[user.user_id] == true,
+            chevron = binding.moreLessText,
             onShown = { pauseStory() },
-            onClosed = { resumeStory() }
+            onClosed = {
+                captionSheet = null
+                resumeStory()
+            }
         )
+    }
+
+    /** Story owners asked about so far: true = show Follow. Stories come without it. */
+    private val canFollow = HashMap<Int, Boolean>()
+    private val followAsked = HashSet<Int>()
+
+    /** Asked while the story plays, so the pill is there when its caption opens. */
+    private fun loadFollowState(userId: Int) {
+        if (!followAsked.add(userId)) return
+        lifecycleScope.launch {
+            try {
+                val owner = RetrofitBuilder.apiService
+                    .getOtherUserProfile(authToken(), userId.toString(), page = "1", limit = "1").payload.userDetails
+                canFollow[userId] = owner.is_following != 1 &&
+                    !com.app.hihlo.utils.PrivateAccount.isRequested(owner.follow_status)
+                if (userStoryList.getOrNull(currentUserIndex)?.user_id == userId) captionSheet?.showFollow(canFollow[userId] == true)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                followAsked.remove(userId) // asked again with the next story
+            }
+        }
+    }
+
+    private fun followOwner(userId: Int) {
+        canFollow[userId] = false
+        lifecycleScope.launch {
+            val answer = try {
+                RetrofitBuilder.apiService.followUser(
+                    authToken(), com.app.hihlo.model.follow.request.FollowRequest(following_id = userId.toString())
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (com.app.hihlo.utils.PrivateAccount.isRequested(answer)) {
+                com.app.hihlo.utils.PrivateAccount.toastRequestSent(this@PlayStatusActivity)
+            } else if (answer?.status != 1) {
+                canFollow[userId] = true
+                if (userStoryList.getOrNull(currentUserIndex)?.user_id == userId) captionSheet?.showFollow(true)
+                Toast.makeText(
+                    this@PlayStatusActivity,
+                    answer?.message?.takeIf { it.isNotBlank() } ?: "Couldn't follow. Please try again.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     /** "More" sheet, same options as Instagram's own-story menu (icons + dividers). */
@@ -1357,6 +1425,7 @@ class PlayStatusActivity : AppCompatActivity() {
             return
         }
         updateCaptionChevron()
+        if (!isOwnStoryShown) loadFollowState(getCurrentUser().user_id)
         binding.captionContainer.setOnClickListener { showCaptionSheet(caption) }
     }
 
@@ -2100,6 +2169,7 @@ class PlayStatusActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        captionSheet?.dismiss()
         super.onDestroy()
         releasePlayer()
         handler.removeCallbacksAndMessages(null)

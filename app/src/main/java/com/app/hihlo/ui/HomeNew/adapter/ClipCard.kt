@@ -44,6 +44,7 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
         val comment = binding.commentImage.also { detach(it) }
         val repost = binding.repostImage.also { detach(it) }
         val gift = binding.giftImage.also { detach(it) }
+        gift.setPadding(0, 0, 0, 0)
         binding.commentImage.setImageResource(R.drawable.ic_clip_comment)
         val icon = (RAIL_ICON_DP * context.resources.displayMetrics.uiDensity).toInt()
         binding.likeImage.layoutParams = FrameLayout.LayoutParams(icon, icon, Gravity.CENTER)
@@ -149,7 +150,7 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
         margins(binding.verifiedNameTick) { marginStart = px(5f) }
         margins(binding.locationTimeLayout) { topMargin = px(3f) }
         change(binding.sideOptions) { marginEnd = px(14f) }
-        binding.sideOptions.setImageResource(R.drawable.ic_three_lines_filter)
+        binding.sideOptions.setImageResource(R.drawable.ic_feed_hamburger)
         // Room for the soft shadow around the texts and icons.
         listOf(binding.userDetailsLayout, binding.nameLayout, binding.locationTimeLayout, binding.captionContainer)
             .forEach {

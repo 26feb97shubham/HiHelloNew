@@ -630,7 +630,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Gift"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_clip_gift" />
+                    android:src="@drawable/ic_gift_box" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCommentSend"

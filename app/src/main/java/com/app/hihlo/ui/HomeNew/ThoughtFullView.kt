@@ -319,6 +319,7 @@ object ThoughtFullView {
         val repost = icon(ctx, sdp(com.intuit.sdp.R.dimen._19sdp))
         val reposts = count(ctx)
         val gift = icon(ctx, sdp(com.intuit.sdp.R.dimen._24sdp))
+        sdp(com.intuit.sdp.R.dimen._1sdp).let { gift.first.setPadding(it, it, it, it) }
         val gap = sdp(com.intuit.sdp.R.dimen._11sdp)
         val small = sdp(com.intuit.sdp.R.dimen._3sdp)
         actions.addView(like.first, like.second)

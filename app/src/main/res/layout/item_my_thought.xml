@@ -187,7 +187,8 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Gift"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_clip_gift" />
+                android:padding="@dimen/_1sdp"
+                android:src="@drawable/ic_gift_box" />
         </LinearLayout>
     </LinearLayout>
 

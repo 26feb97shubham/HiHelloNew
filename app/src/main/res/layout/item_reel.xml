@@ -491,7 +491,7 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
+        <!-- Three-line options icon, same as on posts. Declared after userDetailsLayout (which now runs
              to the screen edge so the caption "more" box sits under this icon) so it stays
              on top and keeps its taps. Centred on the Follow row: 45dp avatar, 24dp icon. -->
         <com.app.hihlo.utils.shadow.SoftShadowImageView
@@ -503,7 +503,7 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_three_lines_filter"
+            android:src="@drawable/ic_feed_hamburger"
             app:layout_constraintTop_toTopOf="@+id/userDetailsLayout"
             app:layout_constraintEnd_toEndOf="@id/sideOptionsRecycler"
             app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />

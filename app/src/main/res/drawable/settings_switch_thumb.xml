@@ -9,7 +9,7 @@
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="@android:color/white" />
+            <solid android:color="@android:color/black" />
             <stroke android:width="@dimen/_2sdp" android:color="#CC0000" />
             <size android:width="@dimen/_13sdp" android:height="@dimen/_13sdp" />
         </shape>

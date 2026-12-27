@@ -461,6 +461,8 @@ class ProfileSettingFragment : Fragment() {
             }
 
 
+            // The whole button switches, not only the small switch in it (Ajay 2026-12-27).
+            cardOnline.setOnClickListener { onlineStatusToggle.toggle() }
             onlineStatusToggle.setOnCheckedChangeListener { _, isChecked ->
                 val token = "Bearer "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken.toString()
 

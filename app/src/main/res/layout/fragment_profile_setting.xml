@@ -277,6 +277,7 @@
                                 app:cardBackgroundColor="@color/settings_pill_bg"
                                 app:cardCornerRadius="@dimen/_7sdp"
                                 app:cardElevation="0dp"
+                                app:rippleColor="#1FFFFFFF"
                                 app:strokeWidth="0dp">
 
                                 <LinearLayout

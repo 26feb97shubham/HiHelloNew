@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.View
-import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.AppCompatTextView
 import com.app.hihlo.R
@@ -163,20 +162,6 @@ class SoftShadowTextView @JvmOverloads constructor(
     private companion object {
         /** Letters cover only part of the blur, so the paint is darker than what shows. */
         const val TEXT_FILL = 2.2f
-    }
-}
-
-/** Outlined pill around other views (feed name on the Clips tab). */
-class SoftShadowPill @JvmOverloads constructor(
-    context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
-) : LinearLayout(context, attrs, defStyleAttr), SoftShadowView {
-
-    private val outline = OutlineShadow(this)
-    override val shadowFade = ShadowFade { invalidate() }
-
-    override fun draw(canvas: Canvas) {
-        outline.draw(canvas, shadowFade.strength)
-        super.draw(canvas)
     }
 }
 

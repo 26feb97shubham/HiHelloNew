@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Clips tab feed pill: name of the chosen feed + chevron. Used on the page and, bright over
-     the dimmed clip, in the open menu (FeedChooser), so both are exactly the same. -->
-<com.app.hihlo.utils.shadow.SoftShadowPill xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Clips tab feed title: "Clips" or the name of the chosen feed + chevron, plain text without an
+     outline (Ajay 2026-12-27). Used on the page and, bright over the dimmed clip, in the open menu
+     (FeedChooser), so both are exactly the same. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clipFeedPill"
     android:layout_width="wrap_content"
     android:layout_height="@dimen/_21sdp"
-    android:background="@drawable/bg_clip_feed_pill"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:clickable="true"
@@ -13,23 +13,24 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="@dimen/_9sdp"
-    android:paddingEnd="@dimen/_5sdp">
+    android:paddingEnd="@dimen/_6sdp">
 
     <com.app.hihlo.utils.shadow.SoftShadowTextView
         android:id="@+id/clipFeedName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/app_font_bold"
+        android:fontFamily="@font/app_font_follow"
         android:includeFontPadding="false"
+        android:letterSpacing="-0.045"
         android:maxLines="1"
-        android:text="All"
+        android:text="Clips"
         android:textColor="@color/white" />
 
     <com.app.hihlo.utils.shadow.SoftShadowImageView
         android:id="@+id/clipFeedChevron"
-        android:layout_width="@dimen/_10sdp"
-        android:layout_height="@dimen/_10sdp"
+        android:layout_width="@dimen/_13sdp"
+        android:layout_height="@dimen/_13sdp"
         android:layout_marginStart="@dimen/_2sdp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_picker_chevron_down" />
-</com.app.hihlo.utils.shadow.SoftShadowPill>
+        android:src="@drawable/ic_clip_feed_chevron" />
+</LinearLayout>

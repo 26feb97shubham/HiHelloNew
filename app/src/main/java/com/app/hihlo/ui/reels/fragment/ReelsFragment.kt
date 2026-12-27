@@ -515,7 +515,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     private fun setupClipFeedPill() {
         val pill = binding.clipFeedPill
-        FeedChooser.bindPill(pill, clipFeed.title)
+        FeedChooser.bindPill(pill, clipFeed.pageTitle)
         pill.isVisible = true
         binding.clipFeedLoading.indeterminateDrawable = requireContext().createPinkProgressDrawable()
         pill.setOnClickListener {
@@ -527,7 +527,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 title = "Choose Clip Feed",
                 options = ClipFeedType.entries,
                 current = clipFeed,
-                pillName = clipFeed.title,
+                pillName = clipFeed.pageTitle,
                 onPick = { applyClipFeed(it) },
                 onClosed = {
                     clipFeedMenu = null
@@ -543,7 +543,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         clipLoader?.cancel()
         clipLoader = null
         clipFeed = type
-        FeedChooser.bindPill(binding.clipFeedPill, type.title)
+        FeedChooser.bindPill(binding.clipFeedPill, type.pageTitle)
         if (type == ClipFeedType.ALL) {
             chosenClips.clear()
             updateClipFeedState()

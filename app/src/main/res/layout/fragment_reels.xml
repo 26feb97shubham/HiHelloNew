@@ -119,7 +119,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Clips tab: chosen feed (All / Following / ...), in one row with the clip's share icon;
+        <!-- Clips tab: chosen feed (Clips / Following / ...), in one row with the clip's share icon;
              opens "Choose Clip Feed" (Ajay 2026-12-26). Top margin follows the status bar. -->
         <include
             android:id="@+id/clipFeedPill"

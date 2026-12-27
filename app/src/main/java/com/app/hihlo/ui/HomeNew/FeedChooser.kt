@@ -58,7 +58,7 @@ enum class FeedType(
     }
 }
 
-/** Clips tab "Choose Clip Feed" menu (Ajay 2026-12-26), opened from the All pill. */
+/** Clips tab "Choose Clip Feed" menu (Ajay 2026-12-26), opened from the title on top. */
 enum class ClipFeedType(
     override val title: String,
     override val subtitle: String,
@@ -72,6 +72,9 @@ enum class ClipFeedType(
     REPOSTS("Reposts", "Clips people reposted", R.drawable.ic_feed_reposts, 14f, "No reposted clips yet"),
     LIKED("Liked", "Clips you have liked", R.drawable.ic_feed_liked, 14f, "You haven't liked any clips yet"),
     SAVED("Saved", "Clips you have saved", R.drawable.ic_feed_saved, 14f, "You haven't saved any clips yet");
+
+    /** Name on top of the Clips page: "Clips", or the feed that was chosen. */
+    val pageTitle: String get() = if (this == ALL) "Clips" else title
 
     /** Is [clip] of the Clips list part of this feed? (Saved has its own list.) */
     fun matches(clip: Reel): Boolean = when (this) {
@@ -92,10 +95,10 @@ object FeedChooser {
     private fun TextView.menuTextSize(sp: Float) =
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * UiScale.factor(resources))
 
-    /** Name on the Clips pill (layout view_clip_feed_pill). */
+    /** Feed name on top of the Clips page (layout view_clip_feed_pill). */
     fun bindPill(pill: View, name: String) {
         pill.findViewById<TextView>(R.id.clipFeedName).apply {
-            menuTextSize(14.95f)
+            menuTextSize(18.9f)
             text = name
         }
         pill.contentDescription = "Choose clip feed, $name"

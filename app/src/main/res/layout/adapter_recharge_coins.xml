@@ -6,105 +6,87 @@
 
     </data>
 
-    <!-- Coin pack tile (Ajay Wallet reference 2026-12-14). The POPULAR badge sits on the top edge.
-         Coin, count and "coins" sit just above the price strip; the coin grows with the pack size. -->
+    <!-- Coin pack tile (Ajay screenshots 2026-12-27): coin, count, price. The Popular tag sits on the
+         top edge; the space above every tile is the same, so the rows stay in line. -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_3sdp"
-        android:clipChildren="false"
-        android:clipToPadding="false">
+        android:layout_marginHorizontal="@dimen/_4sdp">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <FrameLayout
             android:id="@+id/tileCard"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_70sdp"
-            android:layout_marginTop="@dimen/_3sdp"
-            android:layout_marginBottom="@dimen/_2sdp"
-            android:background="@drawable/bg_wallet_tile">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_8sdp"
+            android:background="@drawable/bg_wallet_tile"
+            android:minHeight="@dimen/_67sdp">
 
             <LinearLayout
-                android:id="@+id/coinNumberLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/_2sdp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="@dimen/_4sdp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:gravity="center_horizontal"
-                android:orientation="vertical"
-                app:layout_constraintBottom_toTopOf="@id/additionalAmountTag"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent">
+                android:orientation="vertical">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivCoinIcon"
-                    android:layout_width="@dimen/_18sdp"
-                    android:layout_height="@dimen/_18sdp"
+                    android:layout_width="@dimen/_23sdp"
+                    android:layout_height="@dimen/_23sdp"
                     android:src="@drawable/star_amount" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/coinNumber"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_3sdp"
+                    android:layout_marginTop="@dimen/_1sdp"
                     android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="100"
                     android:textColor="@color/white"
-                    android:textSize="14.5sp" />
+                    android:textSize="15.5sp" />
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/tvCoinsLabel"
+                    android:id="@+id/tilePrice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/app_font_regular"
                     android:includeFontPadding="false"
-                    android:text="coins"
-                    android:textColor="#8E8D93"
-                    android:textSize="8sp" />
+                    android:maxLines="1"
+                    android:text="&#x20B9;100"
+                    android:textColor="#A7A8AC"
+                    android:textSize="12.2sp" />
             </LinearLayout>
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/additionalAmountTag"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_14sdp"
-                android:background="@drawable/bg_wallet_tile_price"
-                android:fontFamily="@font/app_font_bold"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="&#x20B9;100"
-                android:textColor="#A6D8FB"
-                android:textSize="10sp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivSelectedCheck"
-                android:layout_width="@dimen/_9sdp"
-                android:layout_height="@dimen/_9sdp"
-                android:layout_marginTop="@dimen/_5sdp"
+                android:layout_width="@dimen/_12sdp"
+                android:layout_height="@dimen/_12sdp"
+                android:layout_gravity="top|end"
                 android:layout_marginEnd="@dimen/_6sdp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:src="@drawable/ic_wallet_tile_check"
-                android:visibility="gone"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:visibility="gone" />
+        </FrameLayout>
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/popularTag"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/_8sdp"
+            android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
             android:background="@drawable/bg_wallet_popular"
             android:elevation="1dp"
-            android:fontFamily="@font/app_font_bold"
+            android:fontFamily="@font/app_font_medium"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:paddingHorizontal="@dimen/_4sdp"
-            android:text="POPULAR"
+            android:maxLines="1"
+            android:minHeight="@dimen/_15sdp"
+            android:paddingHorizontal="@dimen/_8sdp"
+            android:text="Popular"
             android:textColor="@color/white"
-            android:textSize="7sp"
+            android:textSize="10.6sp"
             android:visibility="gone" />
     </FrameLayout>
 </layout>

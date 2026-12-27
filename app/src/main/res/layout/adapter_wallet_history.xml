@@ -6,43 +6,47 @@
 
     </data>
 
-    <!-- Wallet history row (Ajay Wallet reference 2026-12-14): dark rounded card, DP with
-         received/sent badge, name, "Received - time" line, coin + amount on the right. -->
+    <!-- Wallet history row (Ajay screenshot 2026-12-27): plain on black, DP with a small in / out badge,
+         name, "Sent - time, date", coin and amount. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/userDetailsLayout"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_40sdp"
-        android:layout_marginHorizontal="@dimen/_11sdp"
-        android:layout_marginBottom="@dimen/_5sdp"
-        android:background="@drawable/bg_wallet_history_item">
+        android:layout_height="@dimen/_48sdp">
 
-        <com.google.android.material.card.MaterialCardView
+        <FrameLayout
             android:id="@+id/userImageCardView"
-            android:layout_width="@dimen/_25sdp"
-            android:layout_height="@dimen/_25sdp"
-            android:layout_marginStart="@dimen/_9sdp"
-            app:cardBackgroundColor="#19181D"
-            app:cardCornerRadius="@dimen/_25sdp"
-            app:cardElevation="0dp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
+            android:layout_marginStart="@dimen/_13sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:strokeWidth="0dp">
+            app:layout_constraintTop_toTopOf="parent">
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/userImage"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:src="@drawable/profile_placeholder" />
-        </com.google.android.material.card.MaterialCardView>
+                app:cardBackgroundColor="#27282D"
+                app:cardCornerRadius="@dimen/_37sdp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/userImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/profile_placeholder" />
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/transactionStatusIcon"
-            android:layout_width="@dimen/_8sdp"
-            android:layout_height="@dimen/_8sdp"
+            android:layout_width="@dimen/_13sdp"
+            android:layout_height="@dimen/_13sdp"
             android:elevation="2dp"
-            android:src="@drawable/ic_wallet_badge_credit"
+            android:src="@drawable/ic_coins_badge_in"
+            android:translationX="2.6dp"
+            android:translationY="2.6dp"
             app:layout_constraintBottom_toBottomOf="@id/userImageCardView"
             app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
 
@@ -50,11 +54,11 @@
             android:id="@+id/nameLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_8sdp"
             android:layout_marginEnd="@dimen/_6sdp"
+            android:layout_marginStart="@dimen/_10sdp"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/transactionStatusLayout"
+            app:layout_constraintEnd_toStartOf="@id/amountLayout"
             app:layout_constraintStart_toEndOf="@id/userImageCardView"
             app:layout_constraintTop_toTopOf="parent">
 
@@ -66,29 +70,29 @@
                 android:fontFamily="@font/app_font_medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Label"
+                android:text="Name"
                 android:textColor="@color/white"
-                android:textSize="13sp" />
+                android:textSize="15.6sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_4sdp"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Label"
-                android:textColor="#7B7A80"
-                android:textSize="10sp" />
+                android:text="Gift received"
+                android:textColor="#A1A1A5"
+                android:textSize="12.7sp" />
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/transactionStatusLayout"
+            android:id="@+id/amountLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/_11sdp"
+            android:layout_marginEnd="@dimen/_13sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -96,9 +100,8 @@
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/minusPlusIcon"
-                android:layout_width="@dimen/_13sdp"
-                android:layout_height="@dimen/_13sdp"
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
                 android:src="@drawable/star_amount" />
 
             <androidx.appcompat.widget.AppCompatTextView
@@ -106,13 +109,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_4sdp"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="@font/app_font_medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="+1"
-                android:textColor="#52C069"
-                android:textSize="14sp" />
+                android:text="+5"
+                android:textColor="#30BD6C"
+                android:textSize="16.2sp" />
         </LinearLayout>
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

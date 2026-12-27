@@ -1,16 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Coin pack tile (selected): blue to pink gradient border, purple tinted fill. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:angle="0" android:startColor="#07B5FC" android:endColor="#DE2CC0" android:type="linear" />
-            <corners android:radius="@dimen/_6sdp" />
-        </shape>
-    </item>
-    <item android:bottom="1.6dp" android:left="1.6dp" android:right="1.6dp" android:top="1.6dp">
-        <shape android:shape="rectangle">
-            <solid android:color="#201825" />
-            <corners android:radius="@dimen/_5sdp" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Buy Coins sheet, chosen coin pack tile (Ajay screenshots 2026-12-27). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#4A4E59" android:endColor="#2B2E37" android:type="linear" />
+    <stroke android:width="1dp" android:color="#A8ABB6" />
+    <corners android:radius="@dimen/_14sdp" />
+</shape>

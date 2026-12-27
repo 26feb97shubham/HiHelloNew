@@ -7,12 +7,9 @@
 
     </data>
 
-    <!--
-        Buy Coins sheet, opened by the Wallet page "Buy Coins" button (Ajay screenshot 2026-12-19):
-        handle, coin + "Buy Coins" title, rate / GST note, 3-column coin pack grid (same tiles as
-        before), gradient "Buy N coins . Rs N" button. On a short phone only the grid scrolls; the
-        title and the Buy button always stay in view.
-    -->
+    <!-- Buy Coins sheet (Ajay screenshots 2026-12-27): handle, coin + title, 3-column coin packs,
+         then the price on the left and "Buy N coins" on the right. On a short phone only the packs
+         scroll; the title and the Buy row always stay in view. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,7 +17,7 @@
 
         <View
             android:id="@+id/handle"
-            android:layout_width="@dimen/_31sdp"
+            android:layout_width="@dimen/_32sdp"
             android:layout_height="@dimen/_2sdp"
             android:layout_marginTop="@dimen/_5sdp"
             android:background="@drawable/bg_buy_coins_handle"
@@ -30,10 +27,10 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivTitleCoin"
-            android:layout_width="@dimen/_18sdp"
-            android:layout_height="@dimen/_18sdp"
+            android:layout_width="@dimen/_20sdp"
+            android:layout_height="@dimen/_20sdp"
             android:layout_marginStart="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_5sdp"
             android:src="@drawable/star_amount"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/handle" />
@@ -43,42 +40,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_5sdp"
-            android:fontFamily="@font/app_font_bold"
+            android:fontFamily="@font/app_font_semibold"
             android:includeFontPadding="false"
+            android:maxLines="1"
             android:text="Buy Coins"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="17.5sp"
             app:layout_constraintBottom_toBottomOf="@id/ivTitleCoin"
             app:layout_constraintStart_toEndOf="@id/ivTitleCoin"
             app:layout_constraintTop_toTopOf="@id/ivTitleCoin" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvNote"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_8sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:includeFontPadding="false"
-            android:text="1 coin = &#x20B9;1  &#xB7;  Final amount includes 18% GST"
-            android:textColor="#B4B4B6"
-            android:textSize="9.5sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/ivTitleCoin" />
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/gridScroll"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_5sdp"
             android:overScrollMode="never"
             android:scrollbars="none"
             app:layout_constrainedHeight="true"
             app:layout_constraintBottom_toTopOf="@id/btnBuy"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvNote"
+            app:layout_constraintTop_toBottomOf="@id/ivTitleCoin"
             app:layout_constraintVertical_bias="0"
             app:layout_constraintVertical_chainStyle="packed">
 
@@ -86,35 +69,80 @@
                 android:id="@+id/rvPacks"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_7sdp"
-                android:clipChildren="false"
-                android:clipToPadding="false"
+                android:layout_marginHorizontal="@dimen/_9sdp"
                 android:nestedScrollingEnabled="false"
-                android:orientation="vertical"
-                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                app:spanCount="3"
                 tools:itemCount="12"
-                tools:listitem="@layout/adapter_recharge_coins" />
+                tools:listitem="@layout/adapter_recharge_coins"
+                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                app:spanCount="3" />
         </androidx.core.widget.NestedScrollView>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:layout_marginStart="@dimen/_15sdp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="@id/btnBuy"
+            app:layout_constraintEnd_toStartOf="@id/btnBuy"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/btnBuy">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvPrice"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_20sdp"
+                android:fontFamily="@font/app_font_semibold"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="&#x20B9;25"
+                android:textColor="@color/white"
+                android:textSize="18.5sp"
+                app:autoSizeMaxTextSize="18.5sp"
+                app:autoSizeMinTextSize="9sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_14sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Includes 18% GST"
+                android:textColor="#A9A8AD"
+                android:textSize="11.9sp"
+                app:autoSizeMaxTextSize="11.9sp"
+                app:autoSizeMinTextSize="7sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
+        </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnBuy"
             android:layout_width="0dp"
-            android:layout_height="@dimen/_29sdp"
-            android:layout_marginHorizontal="@dimen/_11sdp"
-            android:layout_marginTop="@dimen/_7sdp"
-            android:layout_marginBottom="@dimen/_20sdp"
-            android:background="@drawable/bg_wallet_buy_button"
+            android:layout_height="@dimen/_36sdp"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:layout_marginEnd="@dimen/_13sdp"
+            android:layout_marginTop="@dimen/_11sdp"
+            android:background="@drawable/bg_coins_grey_pill"
             android:fontFamily="@font/app_font_semibold"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Buy 25 coins  &#xB7;  &#x20B9;25"
+            android:paddingHorizontal="@dimen/_8sdp"
+            android:text="Buy 25 coins"
             android:textColor="@color/white"
-            android:textSize="13sp"
+            android:textSize="15.1sp"
+            app:autoSizeMaxTextSize="15.1sp"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeStepGranularity="0.5sp"
+            app:autoSizeTextType="uniform"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/gridScroll" />
+            app:layout_constraintTop_toBottomOf="@id/gridScroll"
+            app:layout_constraintWidth_percent="0.517" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

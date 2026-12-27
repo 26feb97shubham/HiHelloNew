@@ -13,8 +13,8 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Coin pack tiles (Wallet, Ajay reference 2026-12-14): coin, "1,000", "coins", price strip.
- * The selected tile gets a blue-to-pink border, a pink check and a gradient price strip.
+ * Coin pack tiles (Ajay screenshots 2026-12-27): coin, "1,000", "₹1,000".
+ * The selected tile is a lighter grey gradient with a light edge and a white check.
  * A tap selects the tile and reports it through [getSelectedCoins].
  */
 class AdapterRechargeCoins(
@@ -44,21 +44,8 @@ class AdapterRechargeCoins(
         holder.binding.apply {
             coinNumber.text = formatCount(item.coins)
 
-            // Bigger packs get a bigger coin (reference: 25-100 small ... 15,000+ largest).
-            val coinSizeRes = when {
-                item.coins <= 100 -> com.intuit.sdp.R.dimen._18sdp
-                item.coins <= 1000 -> com.intuit.sdp.R.dimen._20sdp
-                item.coins <= 10000 -> com.intuit.sdp.R.dimen._22sdp
-                else -> com.intuit.sdp.R.dimen._24sdp
-            }
-            val coinSize = root.resources.getDimensionPixelSize(coinSizeRes)
-            ivCoinIcon.layoutParams = ivCoinIcon.layoutParams.apply {
-                width = coinSize
-                height = coinSize
-            }
-
             // 1 Rupee per coin
-            additionalAmountTag.text = "₹" + formatCount(item.coins)
+            tilePrice.text = "₹" + formatCount(item.coins)
 
             popularTag.isVisible = item.is_most_popular == 1
 
@@ -66,10 +53,7 @@ class AdapterRechargeCoins(
             tileCard.setBackgroundResource(
                 if (selected) R.drawable.bg_wallet_tile_selected else R.drawable.bg_wallet_tile
             )
-            additionalAmountTag.setBackgroundResource(
-                if (selected) R.drawable.bg_wallet_tile_price_selected else R.drawable.bg_wallet_tile_price
-            )
-            additionalAmountTag.setTextColor(if (selected) Color.WHITE else PRICE_BLUE)
+            tilePrice.setTextColor(if (selected) PRICE_SELECTED else PRICE)
             ivSelectedCheck.isVisible = selected
 
             root.setOnClickListener {
@@ -88,7 +72,8 @@ class AdapterRechargeCoins(
     override fun getItemCount(): Int = payload.size
 
     companion object {
-        private val PRICE_BLUE = Color.parseColor("#A6D8FB")
+        private val PRICE = Color.parseColor("#A7A8AC")
+        private val PRICE_SELECTED = Color.parseColor("#D9DBE1")
 
         /** 1000 -> "1,000", 50000 -> "50,000". */
         fun formatCount(value: Int?): String =

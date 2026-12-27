@@ -4,16 +4,16 @@
          Selected look set in code; the row is stretched to the card edges in code. -->
     <style name="TxnChip">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">@dimen/_29sdp</item>
-        <item name="android:layout_marginEnd">@dimen/_4sdp</item>
-        <item name="android:paddingStart">@dimen/_10sdp</item>
-        <item name="android:paddingEnd">@dimen/_10sdp</item>
+        <item name="android:layout_height">@dimen/_26sdp</item>
+        <item name="android:layout_marginEnd">@dimen/_5sdp</item>
+        <item name="android:paddingStart">@dimen/_7sdp</item>
+        <item name="android:paddingEnd">@dimen/_7sdp</item>
         <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/bg_txn_chip</item>
+        <item name="android:background">@drawable/bg_coins_chip</item>
         <item name="android:fontFamily">@font/app_font_medium</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">12.6sp</item>
         <item name="android:maxLines">1</item>
     </style>
 

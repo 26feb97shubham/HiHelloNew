@@ -34,7 +34,10 @@ import com.app.hihlo.ui.profile.fragment.BuyCoinsHost
 import com.app.hihlo.ui.profile.fragment.CoinPayment
 import com.app.hihlo.ui.profile.adapter.TxnInfo
 import com.app.hihlo.ui.profile.adapter.TxnKind
+import com.app.hihlo.utils.WalletHistoryPages
 import com.app.hihlo.utils.padForSystemBars
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
@@ -58,7 +61,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         /** Open the Buy Coins sheet right away (e.g. the "+" next to the balance in the gift sheet). */
         const val EXTRA_OPEN_BUY_COINS = "open_buy_coins"
         /** Wallet page shows the latest few rows; "See all" opens the full Transaction History. */
-        private const val WALLET_HISTORY_ROWS = 5
+        private const val WALLET_HISTORY_ROWS = 20
     }
 
 
@@ -102,9 +105,15 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
-        binding.headerLayout.marginBelowStatusBar(binding.headerLayout.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
-        // Buy Coins button stays above the phone's nav buttons on every phone.
-        binding.buyBar.padForSystemBars(top = false, bottom = true)
+        binding.headerLayout.marginBelowStatusBar(
+            binding.headerLayout.statusReserve(
+                xmlTopPx = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp),
+                gapPx = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+            )
+        )
+        // The last row can scroll up above the phone's nav buttons on every phone.
+        binding.walletScroll.padForSystemBars(top = false)
+        binding.navFade.padForSystemBars(top = false)
 //        binding = ActivityRechargeCoinsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         loginResponse = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload ?: LoginPayload()
@@ -144,8 +153,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
         binding.backButton.setOnClickListener {
             onBackPressed()
         }
-        // Ajay 2026-12-19: the Wallet page shows only the wallet; the bottom "Buy Coins" button
-        // opens the coin pack sheet, where the payment starts.
+        // "Buy Coins" opens the coin pack sheet, where the payment starts.
         binding.btnBuyCoins.setOnClickListener { openBuyCoins() }
         // History button and "See all" open the full Transaction History page.
         val openHistory = View.OnClickListener {
@@ -175,7 +183,10 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
             ?.showPackages(list)
     }
 
-    /** Received / Spent this month cards, worked out from wallet-history on the phone. */
+    /**
+     * Received / Spent this month cards, worked out from wallet-history on the phone. Bought coins
+     * are not counted as received (Ajay screenshot 2026-12-27).
+     */
     private fun showMonthTotals(history: List<WalletHistoryResponse.Payload.History>) {
         val now = Calendar.getInstance()
         var received = 0L
@@ -186,15 +197,33 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
             if (c.get(Calendar.YEAR) != now.get(Calendar.YEAR) || c.get(Calendar.MONTH) != now.get(Calendar.MONTH)) continue
             val coins = kotlin.math.abs((h.coins ?: 0).toLong())
             when (TxnInfo.kind(h)) {
-                TxnKind.RECEIVED, TxnKind.PURCHASED ->
-                    if (h.transaction_source?.uppercase(Locale.US)?.contains("REFUND") != true) received += coins
+                TxnKind.RECEIVED -> if (!TxnInfo.isRefund(h)) received += coins
                 TxnKind.SENT -> spent += coins
-                TxnKind.WITHDRAWAL -> Unit
+                TxnKind.PURCHASED, TxnKind.WITHDRAWAL -> Unit
             }
         }
         val fmt = NumberFormat.getIntegerInstance(Locale.US)
         binding.tvReceivedCoins.text = fmt.format(received)
         binding.tvSpentCoins.text = fmt.format(spent)
+    }
+
+    private var pagesJob: Job? = null
+
+    /**
+     * Numbers worked out from wallet-history. With more than one page they wait for all pages (the
+     * old numbers stay until then), so they change once and not page by page.
+     */
+    private fun showHistoryNumbers(first: WalletHistoryResponse.Payload?) {
+        fun show(rows: List<WalletHistoryResponse.Payload.History>) {
+            showMonthTotals(rows)
+            binding.tvEarningCoins.text =
+                AdapterRechargeCoins.formatCount(TxnInfo.earningBalance(rows, first?.totalCoins ?: 0))
+        }
+        pagesJob?.cancel()
+        if (!WalletHistoryPages.hasMore(first)) return show(first?.history.orEmpty())
+        pagesJob = lifecycleScope.launch {
+            show(WalletHistoryPages.all("Bearer " + loginResponse?.authToken, first))
+        }
     }
 
     fun startPayment(activity: Activity) {
@@ -253,9 +282,9 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
                     if (it.data?.status==1){
                         if (it.data.code == 200){
                             currentCoins = it.data.payload?.totalCoins
-                            binding.coinNumber.text=it.data.payload?.totalCoins.toString()
+                            binding.coinNumber.text = AdapterRechargeCoins.formatCount(it.data.payload?.totalCoins)
                             val fullHistory = it.data.payload?.history ?: listOf()
-                            showMonthTotals(fullHistory)
+                            showHistoryNumbers(it.data.payload)
                             val walletHistory = fullHistory.take(WALLET_HISTORY_ROWS)
                             com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, walletHistory) {
                                 binding.rcvWalletPackage.adapter?.notifyDataSetChanged()

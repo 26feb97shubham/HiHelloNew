@@ -1,22 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
 
     </data>
 
-    <!-- Date group title in Transaction History ("Today", "12 Dec 2026"). -->
+    <!-- Date group title in Transaction History ("Today", "20 Dec 2026"). -->
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvDate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="@font/app_font_medium"
+        android:gravity="center_vertical"
         android:includeFontPadding="false"
-        android:paddingStart="@dimen/_12sdp"
-        android:paddingTop="@dimen/_12sdp"
-        android:paddingEnd="@dimen/_12sdp"
-        android:paddingBottom="@dimen/_4sdp"
+        android:maxLines="1"
+        android:minHeight="@dimen/_24sdp"
+        android:paddingHorizontal="@dimen/_13sdp"
+        android:paddingTop="@dimen/_6sdp"
         android:text="Today"
-        android:textColor="#96959B"
-        android:textSize="11.5sp" />
+        android:textColor="#C6C7CB"
+        android:textSize="13.4sp" />
 </layout>

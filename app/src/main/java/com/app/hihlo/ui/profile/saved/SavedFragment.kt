@@ -12,6 +12,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -197,7 +199,7 @@ class SavedFragment : Fragment() {
         } else if (profileFeed != null) {
             binding.topBar.visibility = View.GONE
             (binding.pagerHost.layoutParams as ViewGroup.MarginLayoutParams).topMargin = 0
-            binding.root.padForSystemBars(top = false)
+            // No bottom padding: the cards run on behind the phone's own buttons.
         } else {
             binding.root.padForSystemBars()
         }
@@ -688,7 +690,33 @@ class SavedFragment : Fragment() {
 
     // ── Chips over an opened profile item (Ajay 2026-12-26) ──────────────────────────────
 
+    /** Height of the phone's own buttons / gesture handle (opened profile item only, else 0). */
+    private var phoneButtonsHeight = 0
+
+    /**
+     * The page reaches the bottom of the screen (Ajay 2026-12-27): the cards run on behind the
+     * phone's own buttons under a light shade; the chips and the end of the list stay above them.
+     */
+    private fun fitPhoneButtons() {
+        val height = androidx.core.view.ViewCompat.getRootWindowInsets(requireActivity().window.decorView)
+            ?.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: return
+        val more = height - phoneButtonsHeight
+        if (more == 0) return
+        phoneButtonsHeight = height
+        binding.feedShade.updateLayoutParams { this.height += more }
+        binding.feedChips.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += more }
+        pageLists.forEach { it?.updatePadding(bottom = it.paddingBottom + more) }
+        pageEmpty.forEach { it?.root?.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += more } }
+    }
+
     private fun setUpFeedChips() {
+        phoneButtonsHeight = 0   // fresh views
+        fitPhoneButtons()
+        // Checked again on a layout: the phone can switch between buttons and gestures.
+        binding.root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            v.post { if (isAdded && view != null) fitPhoneButtons() }
+        }
+        binding.feedShade.visibility = View.VISIBLE
         binding.feedChips.visibility = View.VISIBLE
         binding.feedChips.setItems(Tab.values().map {
             val photos = profilePosts && it == Tab.POSTS
@@ -868,13 +896,14 @@ class SavedFragment : Fragment() {
                 val inFeed = profileFeed != null
                 setPadding(
                     side, if (inFeed) com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) else 0,
-                    side, resources.getDimensionPixelSize(if (inFeed) com.intuit.sdp.R.dimen._43sdp else com.intuit.sdp.R.dimen._12sdp)
+                    side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) + phoneButtonsHeight
+                    else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp)
                 )
             }
             root.addView(list, FrameLayout.LayoutParams(-1, -1))
             val empty = LayoutEmptyStateBinding.inflate(LayoutInflater.from(ctx), root, false)
             root.addView(empty.root, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER).apply {
-                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp)
+                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp) + phoneButtonsHeight
             })
             return PageHolder(root, list, empty)
         }

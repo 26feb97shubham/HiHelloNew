@@ -28,7 +28,9 @@ import kotlin.math.abs
  * the Post tab All / Photos / Videos / Thoughts) change by a tap and stand still. In a post with several photos the swipe goes through them first.
  *
  * The pills lie over the page. The lists ([SavedFragment]) start under them and scroll away
- * behind them; the Clips player ([ReelsFragment]) keeps that strip black.
+ * behind them; the Clips player ([ReelsFragment]) keeps that strip black. The page reaches the
+ * bottom of the screen: the lists run on behind the phone's own buttons under a light shade
+ * (Ajay 2026-12-27), a clip still ends above the buttons.
  */
 class ProfileFeedFragment : Fragment() {
 
@@ -39,7 +41,7 @@ class ProfileFeedFragment : Fragment() {
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
 
-        /** Height of the strip with the pills: 6sdp + 27sdp + 4sdp under them. */
+        /** Height of the strip with the pills: 7sdp + 25.6sdp + about 4sdp under them. */
         fun headerHeight(res: android.content.res.Resources) =
             res.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)
 

@@ -20,11 +20,12 @@ import kotlin.math.roundToInt
  * One row of rounded pills over the content of an opened profile item (Ajay 2026-12-26
  * screenshots): the tabs Post / Clips / Repost / Saved on top and the chips All / Posts / Clips /
  * Thoughts at the bottom. The tabs always fill the row exactly, with the same space inside each
- * one, on every screen width; the chips are smaller and stand together in the middle. The selected pill is blue; the blue moves with the swipe
+ * one, on every screen width; the chips are smaller and stand together in the middle. The selected
+ * pill is solid grey (Ajay 2026-12-27, was blue); the grey moves with the swipe
  * ([setSelected]) and a pill can fold into a circle with only its icon ([setOpen]).
  *
- * Sizes measured on his 738px-wide shots (1sdp = 2.46px): tabs 27sdp high, 4sdp apart.
- * Chips (Ajay 2026-12-26, "smaller, with a light gap"): 19sdp high, 6sdp apart.
+ * Sizes measured on his 738px-wide shot of 2026-12-27 (1sdp = 2.46px): tabs 25.6sdp high, 7.5sdp
+ * apart; chips 20.7sdp high, 7.1sdp apart.
  */
 class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : ViewGroup(context, attrs) {
 
@@ -38,9 +39,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     )
 
     private val sdp = resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
-    private val pillHeight = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)
-    private var gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp)
-    private var textSize = 12.1f * sdp
+    private var pillHeight = (25.6f * sdp).roundToInt()
+    private var gap = (7.5f * sdp).roundToInt()
+    private var textSize = 11.2f * sdp
     private var small = false
     /** Above and below a chip: it looks smaller, but is as easy to hit as a tab. */
     private var inset = 0f
@@ -55,9 +56,10 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     fun setItems(items: List<Item>, small: Boolean = false) {
         this.small = small
         if (small) {
-            textSize = 8.7f * sdp
-            gap = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
-            inset = (pillHeight - 19f * sdp) / 2f
+            textSize = 9.35f * sdp
+            gap = (7.1f * sdp).roundToInt()
+            pillHeight = (28.7f * sdp).roundToInt()
+            inset = 4f * sdp
         }
         removeAllViews()
         pills.clear()
@@ -69,10 +71,10 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         }
     }
 
-    /** Which pill is blue: 1f = the second one, 1.5f = half way between the second and third. */
+    /** Which pill is selected: 1f = the second one, 1.5f = half way between the second and third. */
     fun setSelected(position: Float) {
         pills.forEachIndexed { i, pill ->
-            pill.blue = (1f - kotlin.math.abs(position - i)).coerceIn(0f, 1f)
+            pill.chosen = (1f - kotlin.math.abs(position - i)).coerceIn(0f, 1f)
             pill.isSelected = position.roundToInt() == i
         }
     }
@@ -133,7 +135,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             scale -= 0.04f
             pad = padFor()
         }
-        if (small) pad = pad.coerceAtMost(6.5f * sdp)
+        if (small) pad = pad.coerceAtMost(7.5f * sdp)
         pills.forEachIndexed { i, pill ->
             pill.scale = scale
             val full = pill.contentWidth(scale) + 2f * pad
@@ -171,7 +173,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         private val iconHeight = item.iconSize * sdp
         private val iconGap = item.iconGap * sdp
         private val dark = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val blueFill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val chosenFill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 0.4f * sdp
@@ -185,7 +187,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             }
         var scale = 1f
         var exactWidth = 0f
-        var blue = 0f
+        var chosen = 0f
             set(value) {
                 if (field == value) return
                 field = value
@@ -219,7 +221,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             dark.shader = LinearGradient(0f, 0f, 0f, h - 2f * inset, 0xB82F3038.toInt(), 0x99101117.toInt(), Shader.TileMode.CLAMP)
-            blueFill.shader = LinearGradient(0f, 0f, w.toFloat(), h - 2f * inset, 0xFF55AEFF.toInt(), 0xFF3F93FF.toInt(), Shader.TileMode.CLAMP)
+            chosenFill.shader = LinearGradient(0f, 0f, 0f, h - 2f * inset, 0xFF4A4E59.toInt(), 0xFF292C33.toInt(), Shader.TileMode.CLAMP)
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -230,9 +232,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             canvas.drawRoundRect(0f, 0f, w, h, r, r, dark)
             val half = edge.strokeWidth / 2f
             canvas.drawRoundRect(half, half, w - half, h - half, r - half, r - half, edge)
-            if (blue > 0f) {
-                blueFill.alpha = (255 * blue).roundToInt()
-                canvas.drawRoundRect(0f, 0f, w, h, r, r, blueFill)
+            if (chosen > 0f) {
+                chosenFill.alpha = (255 * chosen).roundToInt()
+                canvas.drawRoundRect(0f, 0f, w, h, r, r, chosenFill)
             }
 
             // Folded: the icon in the middle. Open: icon + label (+ count) in the middle.
@@ -256,7 +258,7 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             val n = count ?: return
             x += text.measureText(item.label)
             number.textSize = textSize * scale
-            number.color = ColorUtils.setAlphaComponent(Color.WHITE, ((205 + 50 * blue) * shown).roundToInt())
+            number.color = ColorUtils.setAlphaComponent(Color.WHITE, ((205 + 50 * chosen) * shown).roundToInt())
             canvas.drawText(" $n", x, baseline, number)
         }
     }

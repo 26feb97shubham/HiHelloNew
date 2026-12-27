@@ -650,7 +650,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         // gesture-navigation phones. There the strip height is 0, and in a ConstraintLayout a
         // height of 0 means MATCH_CONSTRAINT, so the 70% black strip (elevation 5sdp, above the
         // page) stretched over the WHOLE screen. A zero strip is now hidden instead.
-        val stripHeight = spacerHeight + barPart
+        // An opened profile item draws its own light shade there (Ajay 2026-12-27).
+        val stripHeight = if (lastDestinationId == R.id.profileFeedFragment) 0 else spacerHeight + barPart
         binding.navGlassStrip.isVisible = stripHeight > 0
         if (stripHeight > 0) {
             binding.navGlassStrip.updateLayoutParams<ViewGroup.LayoutParams> {
@@ -658,6 +659,9 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             }
         }
     }
+
+    /** Space kept free for the phone's own buttons on a page without tabs. */
+    fun phoneButtonsSpace(): Int = binding.navBarSpacer.layoutParams.height
 
     private fun getSystemNavBarHeight(): Int {
         val resourceId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
@@ -1045,6 +1049,8 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
             requestOverlayBar(
                 when (destination.id) {
                     R.id.homeNewFragment, R.id.chatListFragment, R.id.searchNewFragment -> true
+                    // The posts run on behind the phone's own buttons (Ajay 2026-12-27).
+                    R.id.profileFeedFragment -> true
                     R.id.profileFragment -> (arguments?.getString("isMyProfile") ?: "1") != "0"
                     else -> false
                 }

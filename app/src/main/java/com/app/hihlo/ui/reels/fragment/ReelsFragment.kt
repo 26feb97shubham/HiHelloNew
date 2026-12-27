@@ -452,7 +452,12 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         )
         // The strip behind the tab pills stays black: the clip starts under it and is never
         // drawn in it, also while swiping up and down.
-        binding.root.setPadding(0, com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources), 0, 0)
+        // The page reaches the screen bottom (Ajay 2026-12-27); the clip still ends above the
+        // phone's own buttons.
+        binding.root.setPadding(
+            0, com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources),
+            0, (activity as? com.app.hihlo.ui.home.activity.HomeActivity)?.phoneButtonsSpace() ?: 0
+        )
         (binding.root as ViewGroup).clipToPadding = true
         val icon = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.ic_saved_clip)?.mutate()
         val iconSize = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)

@@ -357,7 +357,7 @@ class ReelAdapter(
                     params.width = sizeInPx
                     params.height = sizeInPx
                     innerCard.layoutParams = params */
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         itemView.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         itemView.context.resources.getDrawable(R.drawable.gredient_circle_black, null)

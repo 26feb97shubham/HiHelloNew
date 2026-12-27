@@ -84,7 +84,7 @@ class AdapterComments(
             Log.e("TTTTT", "SSSSS>>> 1 $story")
             userImageCardView.background =
                 if (cUser?.isStoryUploaded == 1) {
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
@@ -346,7 +346,7 @@ class AdapterComments(
                     onProfileSelected(commentItem.user?.id ?: -1)
                 }else{
                     if(commentItem.user?.isStoryUploaded==1){
-                        if (story != null && story.is_seen == 0) {
+                        if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                             UserDataManager.postCommentPosition(root.context, position)
                             UserDataManager.setCommentToScroll(root.context, true)
                             UserDataManager.postCommentIsShow(root.context, true)

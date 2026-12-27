@@ -120,7 +120,7 @@ class AdapterChatList(
             if (user?.isStoryUploaded == 1) {
                 val story = storiesList.find { it.user_id == user?.id }
                 myStoryGradient.setBackgroundResource(
-                    if (story != null && story.is_seen == 0) R.drawable.gredient_circle else R.drawable.gredient_circle_black
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) R.drawable.gredient_circle else R.drawable.gredient_circle_black
                 )
             } else {
                 myStoryGradient.setBackgroundResource(R.drawable.gredient_circle_transparent)

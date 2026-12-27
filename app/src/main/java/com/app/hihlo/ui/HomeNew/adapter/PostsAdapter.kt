@@ -464,6 +464,9 @@ class PostsAdapter(
         }
     }
 
+    /** Stories were watched: rings of people without a new story turn grey. */
+    fun refreshStoryRings() = updateStories(storiesList.toList())
+
     fun clearList() {
         allPosts.clear()
         chosenPosts.clear()
@@ -1500,7 +1503,7 @@ class PostsAdapter(
                     if (post.creatorDetail?.isStoryUploaded == 1) {
                         val ring = if (savedMode && !savedFullSize) root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(root.context)
                         userImageCardView.setPadding(ring, ring, ring, ring)
-                        if (story != null && story.is_seen == 0) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
+                        if (com.app.hihlo.utils.StorySeen.isUnseen(story)) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                         else root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
                     } else {
                         if (savedMode && !savedFullSize) {
@@ -2137,7 +2140,7 @@ class PostsAdapter(
                 if (post.creatorDetail?.isStoryUploaded == 1) {
                     val ring = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(context)
                     binding.userImageCardView.setPadding(ring, ring, ring, ring)
-                    if (story != null && story.is_seen == 0) context.getDrawable(R.drawable.gredient_circle)
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) context.getDrawable(R.drawable.gredient_circle)
                     else context.getDrawable(R.drawable.gredient_circle_black)
                 } else {
                     val pad = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 0

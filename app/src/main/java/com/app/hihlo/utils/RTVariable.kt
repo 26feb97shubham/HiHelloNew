@@ -107,7 +107,11 @@ object RTVariable {
     var IS_STORY_UPDATED_FROM_PROFILE: Boolean = false
     var IS_MEDIA_UPLOADED: Boolean = false
 
+    /** Own story first, then not seen, then seen ones; watched stories count at once. */
     var statusListGlobal: List<StoryUser> = arrayListOf()
+        set(value) {
+            field = StorySeen.arrange(value)
+        }
     var IS_STATUS_DELETED: Boolean = false
     var IS_STATUS_PROFILE_CLICKED: Boolean = false
     var IS_STATUS_VIEWER_FINISHED: Boolean = false

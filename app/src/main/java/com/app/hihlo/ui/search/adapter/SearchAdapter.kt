@@ -62,7 +62,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             userImageCardView.setBackgroundResource(
                 when {
                     isMe || user.isStoryUploaded != 1 -> R.drawable.gredient_circle_transparent
-                    story != null && story.is_seen == 0 -> R.drawable.gredient_circle
+                    com.app.hihlo.utils.StorySeen.isUnseen(story) -> R.drawable.gredient_circle
                     else -> R.drawable.gredient_circle_black
                 }
             )

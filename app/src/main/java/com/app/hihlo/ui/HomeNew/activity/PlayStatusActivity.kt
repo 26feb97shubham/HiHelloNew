@@ -55,7 +55,7 @@ import com.app.hihlo.model.save_recent_chat.request.SaveRecentChatRequest
 import com.app.hihlo.model.story_delete.request.StoryDeleteRequest
 import com.app.hihlo.model.story_response.Story
 import com.app.hihlo.model.story_response.StoryUser
-import com.app.hihlo.model.story_seen.request.StorySeen
+import com.app.hihlo.utils.StorySeen
 import com.app.hihlo.network_call.RetrofitBuilder
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
@@ -188,7 +188,6 @@ class PlayStatusActivity : AppCompatActivity() {
         }
 
         RTVariable.IS_STORY_VIEW = true
-        RTVariable.IS_STATUS_VIEWER_ACTIVATED = true
         UserDataManager.postCommentIsShow(this@PlayStatusActivity, false)
 
         // Parse story list
@@ -864,12 +863,7 @@ class PlayStatusActivity : AppCompatActivity() {
         setupProgressBars()
         val story = getCurrentStory()
 
-        viewModel.hitSeenStoryDataApi(
-            "Bearer " + (Preferences.getCustomModelPreference<LoginResponse>(
-                this, LOGIN_DATA
-            )?.payload?.authToken ?: ""),
-            StorySeen(storyId = story.id.toString())
-        )
+        StorySeen.onWatched(story.id, authToken())
 
         updateUIForStory(story)
         prefetchUpcomingStories()
@@ -2198,6 +2192,8 @@ class PlayStatusActivity : AppCompatActivity() {
                     root.translationX = 0f
                     root.translationY = 0f
 
+                    // Now, not when the viewer opened: the screens reload the stories after they were watched.
+                    RTVariable.IS_STATUS_VIEWER_ACTIVATED = true
                     super@PlayStatusActivity.finish()
                     overridePendingTransition(0, 0)
                 }

@@ -106,7 +106,7 @@ class AdapterFollowers(
                             params.width = sizeInPx
                             params.height = sizeInPx
                             innerCard.layoutParams = params */
-                            if (story != null && story.is_seen == 0) {
+                            if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                                 root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                             } else {
                                 root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
@@ -141,7 +141,7 @@ class AdapterFollowers(
                             params.width = sizeInPx
                             params.height = sizeInPx
                             innerCard.layoutParams = params */
-                            if (story != null && story.is_seen == 0) {
+                            if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                                 root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                             } else {
                                 root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)

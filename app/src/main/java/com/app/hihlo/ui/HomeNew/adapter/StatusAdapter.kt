@@ -17,11 +17,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterStoriesRecyclerBinding
 import com.app.hihlo.model.story_response.StoryUser
 import com.app.hihlo.upload.BackgroundUploadManager
+import com.app.hihlo.utils.StorySeen
 import com.bumptech.glide.Glide
 
 class StatusAdapter(
@@ -243,6 +246,10 @@ class StatusAdapter(
             bindUploadState(holder)
             return
         }
+        if (position > 0 && payloads.isNotEmpty() && payloads.all { it == PAYLOAD_RING }) {
+            bindRing(holder, list[position])
+            return
+        }
         super.onBindViewHolder(holder, position, payloads)
     }
 
@@ -326,44 +333,7 @@ class StatusAdapter(
                 .error(R.drawable.profile_placeholder)
                 .into(holder.binding.otherStoryImageview)
 
-            // =====================================================
-            // STORY SEEN CHECK
-            // =====================================================
-
-            // TRUE = ALL STORIES SEEN
-            // FALSE = AT LEAST ONE STORY UNSEEN
-
-            val isAllStoriesSeen =
-                item.stories.all { story ->
-                    story.is_seen == 1
-                }
-
-            Log.e(
-                "IS_SEEN",
-                "User: ${item.userDetail.name} | ALL_SEEN = $isAllStoriesSeen"
-            )
-
-            // =====================================================
-            // BORDER SET
-            // =====================================================
-
-            holder.binding.otherStoryCardview.background =
-                if (isAllStoriesSeen) {
-
-                    // ALL STORIES SEEN -> GRAY BORDER
-                    holder.binding.root.resources.getDrawable(
-                        R.drawable.story_gray_border,
-                        null
-                    )
-
-                } else {
-
-                    // ANY STORY UNSEEN -> GRADIENT BORDER
-                    holder.binding.root.resources.getDrawable(
-                        R.drawable.story_gradient_border,
-                        null
-                    )
-                }
+            bindRing(holder, item)
         }
 
         // =========================================================
@@ -439,22 +409,70 @@ class StatusAdapter(
     // =============================================================
     // UPDATE STORIES
     // =============================================================
-    @SuppressLint("NotifyDataSetChanged")
+    /**
+     * Only what changed is redrawn. People whose stories are all seen slide to the back; the row
+     * itself keeps its sideways position.
+     */
     fun updateStories(storiesList: List<StoryUser>) {
-
-        Log.e(
-            "STATUS_ADAPTER",
-            "updateStories size = ${storiesList.size}"
-        )
-
+        val old = list.toList()
+        val new = storiesList.toList()
+        if (old == new) return
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = new.size
+            // Own story (first) and the others are drawn differently, so they never swap.
+            override fun areItemsTheSame(o: Int, n: Int) =
+                old[o].user_id == new[n].user_id && (o == 0) == (n == 0)
+            override fun areContentsTheSame(o: Int, n: Int) = old[o] == new[n]
+            override fun getChangePayload(o: Int, n: Int): Any? =
+                if (n > 0 && old[o].copy(stories = new[n].stories) == new[n]) PAYLOAD_RING else null
+        })
+        // Without this the row would follow the first visible person to the back.
+        val places = rows.mapNotNull { row ->
+            val manager = row.layoutManager as? LinearLayoutManager ?: return@mapNotNull null
+            val first = manager.findFirstVisibleItemPosition()
+            val view = manager.findViewByPosition(first) ?: return@mapNotNull null
+            Triple(manager, first, manager.getDecoratedLeft(view) - row.paddingLeft)
+        }
         list.clear()
-        list.addAll(storiesList)
+        list.addAll(new)
+        diff.dispatchUpdatesTo(this)
+        places.forEach { (manager, first, offset) ->
+            if (first < list.size) manager.scrollToPositionWithOffset(first, offset)
+        }
+    }
 
-        notifyDataSetChanged()
+    /** Rings of the stories watched meanwhile, without moving anyone. */
+    fun showWatched() {
+        for (i in 1 until list.size) {
+            val now = StorySeen.withWatched(list[i])
+            if (now == list[i]) continue
+            list[i] = now
+            notifyItemChanged(i, PAYLOAD_RING)
+        }
+    }
+
+    /** Grey ring once every story of this person is seen, coloured while one is left. */
+    private fun bindRing(holder: ViewHolder, item: StoryUser) {
+        holder.binding.otherStoryCardview.setBackgroundResource(
+            if (StorySeen.allSeen(item)) R.drawable.story_gray_border else R.drawable.story_gradient_border
+        )
+    }
+
+    /** Lists that show this adapter: the row in the feed and the panel over it. */
+    private val rows = ArrayList<RecyclerView>()
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        rows.add(recyclerView)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        rows.remove(recyclerView)
     }
 
     companion object {
         private const val PAYLOAD_UPLOAD_PROGRESS = "upload_progress"
+        private const val PAYLOAD_RING = "ring"
 
         /** Idle "Upload" text size, same as android:textSize in the layout. */
         private const val PILL_TEXT_SP = 14f

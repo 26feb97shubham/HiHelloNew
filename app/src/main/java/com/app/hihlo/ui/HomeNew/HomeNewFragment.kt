@@ -458,7 +458,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         val panel = b.storiesPanel
         if (panel.rvStories.adapter == null) {
             panel.feed = b.rvPost
-            panel.rvStories.itemAnimator = null
+            panel.rvStories.itemAnimator = storiesHeaderAdapter.rowAnimator()
             panel.rvStories.adapter = storiesHeaderAdapter.storiesAdapter()
         }
         panel.animate().cancel()
@@ -1139,6 +1139,16 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    /**
+     * The stories row as it is now. While the story viewer is open over Home only the rings
+     * change; back on Home ([onResume]) the seen ones slide to the back.
+     */
+    private fun showStories() {
+        if (_binding == null || !::storiesHeaderAdapter.isInitialized) return
+        if (isResumed) storiesHeaderAdapter.updateStories(RTVariable.statusListGlobal)
+        else storiesHeaderAdapter.showWatched()
+    }
+
     private fun getRefreshMainStory(gender_id: Int) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -1152,11 +1162,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 if (response.status == 1 && response.code == 200) {
                     statusListGlobal = response.payload
                     RTVariable.statusListGlobal = statusListGlobal
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        delay(1000)
-                        if (!isAdded || _binding == null) return@launch
-                        storiesHeaderAdapter.updateStories(statusListGlobal)
-                    }
+                    showStories()
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -2119,6 +2125,11 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             }
         }
 
+        com.app.hihlo.utils.StorySeen.changes.observe(viewLifecycleOwner) {
+            showStories()
+            postAdapter.refreshStoryRings()
+        }
+
         viewModel5.getStatusLiveData().observe(viewLifecycleOwner) {
             when (it.status) {
                 Status.SUCCESS -> {
@@ -2127,11 +2138,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                         if (it.data.code == 200) {
                             statusListGlobal = it.data.payload
                             RTVariable.statusListGlobal = statusListGlobal
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                delay(1000)
-                                if (!isAdded || _binding == null) return@launch
-                                storiesHeaderAdapter.updateStories(statusListGlobal)
-                            }
+                            showStories()
                         }
                     }
                 }
@@ -2178,6 +2185,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
 
     override fun onResume() {
         super.onResume()
+        showStories()
         // Back on Home from an upload screen: the feed video may play again.
         holdFeedVideoForUpload = false
         // Home shows the "Upload Done" card itself while it is on screen.
@@ -2540,7 +2548,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             val centerY = location[1] + imageView.height / 2
 
             val intent = Intent(requireContext(), PlayStatusActivity::class.java).apply {
-                putExtra("play_position", position)
+                // By person, not by place in the row: the order can have changed since.
+                val index = RTVariable.statusListGlobal.indexOfFirst { it.user_id == value.user_id }
+                putExtra("play_position", if (index >= 0) index else position)
                 putExtra("story_list", Gson().toJson(RTVariable.statusListGlobal))
                 putExtra("is_play_single", false)
                 putExtra("user_id", "")

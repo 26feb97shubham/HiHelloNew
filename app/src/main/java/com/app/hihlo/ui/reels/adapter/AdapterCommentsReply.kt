@@ -77,7 +77,7 @@ class AdapterCommentsReply(
             val story = if (replyUserId != null) stories?.find { story -> story.user_id == replyUserId } else null
             userImageCardView.background =
                 if(replyUser?.isStoryUploaded==1){
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
@@ -242,7 +242,7 @@ class AdapterCommentsReply(
                     onReplyProfileSelected(replies?.get(position)?.user?.id ?: -1)
                 }else{
                     if(replies?.get(position)?.user?.isStoryUploaded==1){
-                        if (story != null && story.is_seen == 0) {
+                        if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                             UserDataManager.postCommentPosition(root.context, position)
                             UserDataManager.setCommentToScroll(root.context, true)
                             UserDataManager.postCommentIsShow(root.context, true)

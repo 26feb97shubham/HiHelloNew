@@ -47,12 +47,15 @@ class ProfileFeedFragment : Fragment() {
         fun headerHeight(res: android.content.res.Resources) =
             res.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)
 
+        /** My own page on [tab], from its top (Settings > Saved / Reposts, Ajay 2026-12-27). */
+        fun myArgs(myUserId: String, tab: Int) = args(myUserId, "1", tab, null, false)
+
         /** [startId] = the tapped item; [startClip] = it is a clip (Reposts and Saved mix both kinds). */
-        fun args(userId: String, isMyProfile: String, tab: Int, startId: Int, startClip: Boolean) = Bundle().apply {
+        fun args(userId: String, isMyProfile: String, tab: Int, startId: Int?, startClip: Boolean) = Bundle().apply {
             putString(ARG_USER_ID, userId)
             putString(ARG_IS_MY_PROFILE, isMyProfile)
             putInt(ARG_TAB, tab)
-            putInt(ARG_START_ID, startId)
+            if (startId != null) putInt(ARG_START_ID, startId)
             putBoolean(ARG_START_CLIP, startClip)
         }
     }
@@ -149,7 +152,7 @@ class ProfileFeedFragment : Fragment() {
     private fun listArgs(tab: Int): Bundle {
         val a = requireArguments()
         // Only the tapped item is a start place; the other tabs start at their top.
-        val startId = if (a.getInt(ARG_TAB) == tab) a.getInt(ARG_START_ID) else null
+        val startId = if (a.getInt(ARG_TAB) == tab && a.containsKey(ARG_START_ID)) a.getInt(ARG_START_ID) else null
         val mode = when {
             tab == TAB_POSTS -> SavedFragment.MODE_PROFILE_POSTS
             tab == TAB_REPOSTS && feed.isMine -> SavedFragment.MODE_REPOSTS

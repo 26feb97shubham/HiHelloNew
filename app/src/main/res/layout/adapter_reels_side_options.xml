@@ -37,7 +37,7 @@
                 android:focusable="false"
                 android:visibility="gone" />
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/image"
                 android:layout_width="@dimen/_22sdp"
                 android:layout_height="@dimen/_22sdp"
@@ -47,16 +47,12 @@
 
         </FrameLayout>
 
-        <androidx.appcompat.widget.AppCompatTextView
+        <com.app.hihlo.utils.shadow.SoftShadowTextView
             android:id="@+id/count"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_4sdp"
             android:gravity="center_horizontal"
-            android:shadowColor="#80000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="3"
             android:text="0"
             android:textColor="@color/white"
             app:layout_constraintEnd_toEndOf="parent"

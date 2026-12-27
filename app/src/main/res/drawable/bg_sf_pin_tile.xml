@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Search Filters sheet: grey circle behind the Nearby pin. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="#34152A" />
+    <gradient android:angle="270" android:startColor="#4A4E59" android:endColor="#292C33" />
 </shape>

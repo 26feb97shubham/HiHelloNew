@@ -359,7 +359,8 @@
                         app:constraint_referenced_ids="username,profileDetailsRecycler,socialLinksContainerLayout,bioEditText,bioMoreChevron" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Header buttons on the cover: back, wallet (coin / +), settings -->
+                <!-- Header buttons on the cover: back, settings. No coin / buy button (Ajay 2026-12-27);
+                     the wallet is in Settings. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/headerLayout"
                     android:layout_width="match_parent"
@@ -394,46 +395,18 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
-                    <LinearLayout
-                        android:id="@+id/walletButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/_28sdp"
-                        android:layout_marginEnd="@dimen/_6sdp"
-                        android:background="@drawable/bg_profile_header_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_4sdp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/sideOptions"
-                        app:layout_constraintTop_toTopOf="parent">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:layout_marginEnd="@dimen/_5sdp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/coin_icon" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_19sdp"
-                            android:layout_height="@dimen/_19sdp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/profile_add_media_icon" />
-                    </LinearLayout>
-
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Change cover (own profile only) -->
+                <!-- Change cover (own profile only): same glass circle as Settings (Ajay 2026-12-27) -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/coverCameraButton"
                     android:layout_width="@dimen/_28sdp"
                     android:layout_height="@dimen/_28sdp"
                     android:layout_marginEnd="@dimen/_8sdp"
                     android:layout_marginBottom="@dimen/_8sdp"
-                    android:background="@drawable/bg_profile_cover_camera"
+                    android:background="@drawable/bg_profile_glass_circle"
                     android:padding="@dimen/_6sdp"
-                    android:src="@drawable/ic_cover_camera"
-                    app:tint="@color/white"
+                    android:src="@drawable/ic_profile_cover_camera"
                     app:layout_constraintBottom_toBottomOf="@id/coverPhoto"
                     app:layout_constraintEnd_toEndOf="@id/coverPhoto" />
 

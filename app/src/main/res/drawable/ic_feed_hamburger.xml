@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home feed / opened-post options icon (Ajay 2026-12-11): traced from Ajay's PNG.
      Three white rounded bars, each shorter than the one above, centered (funnel shape).
-     Coordinates match the 1024x1024 source. Clip screen still uses ic_three_lines_filter. -->
+     Coordinates match the 1024x1024 source. Clips use it too (2026-12-27). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

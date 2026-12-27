@@ -19,7 +19,7 @@ import com.app.hihlo.R
  * is fixed to the screen and the gaps give way instead:
  *
  *  Like Instagram, the card ALWAYS starts right under the status bar: only a
- *  MIN_TOP_GAP_DP strip for the progress line sits between them (Ajay, 2026-12-09:
+ *  TOP_GAP_DP strip for the progress line sits between them (Ajay, 2026-12-09:
  *  "story bahut niche dikh raha hai"). Any extra height on tall phones goes UNDER the
  *  card (caption, reply row), never above it. Before, the card was pushed down to
  *  sit just above the caption / navigation bar on many phones, which left a big black
@@ -33,8 +33,8 @@ import com.app.hihlo.R
  *  narrower, as it cannot be full width and on screen at the same time.
  */
 object StoryCardLayout {
-    /** Room under the card for the one-line caption (reference: ~48dp). */
-    const val CAPTION_AREA_DP = 48
+    /** Room under the card for the one-line caption strip (23sdp + 2sdp gap, and a little air). */
+    const val CAPTION_AREA_DP = 36
 
     /** Slight curve on all 4 corners (Ajay, 2026-12-08, replaces "no curve"). Viewer and editor. */
     const val RADIUS_DP = 12
@@ -47,6 +47,12 @@ object StoryCardLayout {
      * progress line never sits on the story any more (Ajay, 2026-12-08).
      */
     private const val MIN_TOP_GAP_DP = 10
+
+    /**
+     * Usual gap status bar -> card: line and card sit 1% of the screen lower than with the
+     * smallest gap (Ajay, 2026-12-27). Phones without that room keep what fits.
+     */
+    private const val TOP_GAP_DP = 19
 
     data class Frame(
         val width: Int,
@@ -79,7 +85,7 @@ object StoryCardLayout {
         val captionInside: Boolean
         when {
             h + minGap + captionArea <= avail -> {
-                top = statusTop + minGap
+                top = statusTop + minOf(dp(TOP_GAP_DP), avail - h - captionArea)
                 captionInside = false
             }
             h + minGap <= avail -> {

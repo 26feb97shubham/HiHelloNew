@@ -14,7 +14,7 @@ import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.model.search_user_list.response.SearchUserListResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
-import com.app.hihlo.utils.PlaceName
+import com.app.hihlo.utils.atUsername
 import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.showFollowListPill
@@ -22,15 +22,20 @@ import com.app.hihlo.utils.sizeToNameFont
 import com.bumptech.glide.Glide
 
 /**
- * Search results. Same row as the Followers / Following page (Ajay 2026-12-26): adapter_followers.xml
- * with its Follow / Following pill.
+ * Search results. Same row as the Followers / Following page (Ajay 2026-12-26 and 2026-12-27, no
+ * city / country): adapter_followers.xml with its Follow / Following pill.
  */
 class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>, val getSelectedChat: (Int, Int, View) -> Unit): RecyclerView.Adapter<SearchAdapter.ViewHolder>() {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-        return ViewHolder(AdapterFollowersBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        val binding = AdapterFollowersBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // Rows a little closer than on the Followers page (Ajay screenshot 2026-12-27).
+        binding.userDetailsLayout.layoutParams = binding.userDetailsLayout.layoutParams.apply {
+            height = parent.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._55sdp)
+        }
+        return ViewHolder(binding)
     }
 
     override fun onBindViewHolder(
@@ -49,10 +54,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             name.text = user.name
             verifiedNameTick.sizeToNameFont(name)
             verifiedNameTick.isVisible = user.is_creator || user.role.equals("Creator", ignoreCase = true)
-            userName.text = user.username
-            val place = PlaceName.cityCountry(user.city, user.country)
-            userLocation.text = place
-            locationRow.isVisible = place.isNotEmpty()
+            userName.text = atUsername(user.username)
             Glide.with(root.context).load(user.profile_image)
                 .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
 
@@ -60,7 +62,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             userImageCardView.setBackgroundResource(
                 when {
                     isMe || user.isStoryUploaded != 1 -> R.drawable.gredient_circle_transparent
-                    story != null && story.is_seen == 0 -> R.drawable.gredient_circle
+                    com.app.hihlo.utils.StorySeen.isUnseen(story) -> R.drawable.gredient_circle
                     else -> R.drawable.gredient_circle_black
                 }
             )

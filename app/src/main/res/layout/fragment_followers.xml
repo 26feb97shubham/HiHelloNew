@@ -13,21 +13,20 @@
         android:background="@color/screen_background_black"
         tools:context=".ui.profile.fragment.EditProfileFragment">
 
-        <!-- Header: back arrow + profile name + blue tick (Ajay screenshot 2026-12-14).
-             Header sits 4sdp higher; tabs keep their old position. -->
+        <!-- Header: back arrow + profile name + blue tick (Ajay screenshots 2026-12-27). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/headerLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_23sdp"
+            android:layout_marginTop="@dimen/_15sdp"
             app:layout_constraintTop_toTopOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/backButton"
-                android:layout_width="@dimen/_18sdp"
-                android:layout_height="@dimen/_18sdp"
-                android:layout_marginStart="@dimen/_14sdp"
-                android:src="@drawable/ic_pv_back_arrow"
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="@dimen/_20sdp"
+                android:layout_marginStart="@dimen/_18sdp"
+                android:src="@drawable/ic_nf_back"
                 android:tint="@color/white"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -37,7 +36,7 @@
                 android:id="@+id/title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_11sdp"
+                android:layout_marginStart="@dimen/_18sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/app_font_bold"
                 android:includeFontPadding="false"
@@ -57,7 +56,7 @@
                 android:id="@+id/titleVerifiedTick"
                 android:layout_width="@dimen/_11sdp"
                 android:layout_height="@dimen/_11sdp"
-                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_marginStart="3dp"
                 android:layout_marginEnd="@dimen/_15sdp"
                 android:src="@drawable/ic_verified_badge"
                 android:visibility="gone"
@@ -68,81 +67,77 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Followers / Following tabs -->
+        <!-- Followers / Following tabs: two pills, the selected one grey with a gradient
+             (Ajay screenshots 2026-12-27). -->
         <LinearLayout
             android:id="@+id/tabsLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_31sdp"
-            android:layout_marginTop="@dimen/_16sdp"
-            android:clipChildren="false"
+            android:layout_height="@dimen/_28sdp"
+            android:layout_marginStart="@dimen/_12sdp"
+            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginEnd="@dimen/_12sdp"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@+id/headerLayout">
 
             <FrameLayout
                 android:id="@+id/tabFollowers"
-                android:clipChildren="false"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:background="@drawable/bg_follow_tab"
                 android:clickable="true"
                 android:focusable="true">
+
+                <View
+                    android:id="@+id/tabFollowersSelected"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/bg_follow_tab_selected" />
 
                 <TextView
                     android:id="@+id/tabFollowersText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="Followers"
-                    android:textColor="#A5A4A9"
+                    android:textColor="@color/white"
                     android:textSize="14sp" />
-
-                <View
-                    android:id="@+id/tabFollowersLine"
-                    android:layout_width="@dimen/_84sdp"
-                    android:layout_height="@dimen/_2sdp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:background="#B01161"
-                    android:visibility="invisible" />
             </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/tabFollowing"
-                android:clipChildren="false"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_4sdp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_follow_tab"
                 android:clickable="true"
                 android:focusable="true">
+
+                <View
+                    android:id="@+id/tabFollowingSelected"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/bg_follow_tab_selected" />
 
                 <TextView
                     android:id="@+id/tabFollowingText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:fontFamily="@font/app_font_semibold"
+                    android:fontFamily="@font/app_font_bold"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="Following"
-                    android:textColor="#A5A4A9"
+                    android:textColor="@color/white"
                     android:textSize="14sp" />
-
-                <View
-                    android:id="@+id/tabFollowingLine"
-                    android:layout_width="@dimen/_84sdp"
-                    android:layout_height="@dimen/_2sdp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:background="#B01161"
-                    android:visibility="invisible" />
             </FrameLayout>
         </LinearLayout>
-
-        <View
-            android:id="@+id/tabsDivider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#242424"
-            app:layout_constraintTop_toBottomOf="@+id/tabsLayout" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/noDataFoundPlaceholder"
@@ -156,7 +151,7 @@
             android:textSize="21sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tabsDivider" />
+            app:layout_constraintTop_toBottomOf="@+id/tabsLayout" />
 
         <!-- Followers / Following pages: swipe left/right or tap a tab (Ajay 2026-12-14).
              Each page = item_followers_page (own list, refresh, empty text). -->
@@ -166,7 +161,7 @@
             android:layout_height="0dp"
             android:background="@color/screen_background_black"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tabsDivider" />
+            app:layout_constraintTop_toBottomOf="@+id/tabsLayout" />
 
         <!-- Solid black behind the phone nav buttons (height = nav bar, set in FollowersFragment).
              The list runs to the bottom of the screen under it (Ajay 2026-12-14).

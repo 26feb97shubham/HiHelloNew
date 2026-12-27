@@ -50,6 +50,7 @@ class HiHloApplication : Application(), LifecycleObserver {
         super.onCreate()
         appContext = this
         com.app.hihlo.utils.UiScale.init(this)
+        com.app.hihlo.ui.repost.KnownPeople.init(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         AppLifecycleTracker.init(this)
         com.app.hihlo.utils.VideoRestart.init(this)

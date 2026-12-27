@@ -84,7 +84,7 @@ class AdapterComments(
             Log.e("TTTTT", "SSSSS>>> 1 $story")
             userImageCardView.background =
                 if (cUser?.isStoryUploaded == 1) {
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
@@ -153,11 +153,6 @@ class AdapterComments(
             commentReplyRecycler.isNestedScrollingEnabled = false
 
             // ----- Visibility of Delete / Reply Buttons (existing logic) -----
-            val user = Preferences.getCustomModelPreference<LoginResponse>(root.context, LOGIN_DATA)?.payload?.username
-            val commentOwner = commentItem.comment_owner
-            val commentUser = commentItem.user?.username
-            val commentOwnerUserName = commentItem.post_owner_username
-
 //            delete.isVisible = when {
 //                (commentOwner == 1 || user == commentUser) && user == commentOwnerUserName -> true
 //                else -> false
@@ -346,7 +341,7 @@ class AdapterComments(
                     onProfileSelected(commentItem.user?.id ?: -1)
                 }else{
                     if(commentItem.user?.isStoryUploaded==1){
-                        if (story != null && story.is_seen == 0) {
+                        if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                             UserDataManager.postCommentPosition(root.context, position)
                             UserDataManager.setCommentToScroll(root.context, true)
                             UserDataManager.postCommentIsShow(root.context, true)
@@ -396,15 +391,13 @@ class AdapterComments(
     fun removeItems(mode: Int, commentPosition: Int, replyPosition: Int = -1) {
         if (mode == 1) {
             // Remove a top-level comment
-            val removedId = comments.getOrNull(commentPosition)?.id
-            if (removedId != null) {
-                visibleReplyCounts.remove(removedId)
-            }
+            val removed = comments.getOrNull(commentPosition) ?: return
+            visibleReplyCounts.remove(removed.id)
             comments.removeAt(commentPosition)
             notifyItemRemoved(commentPosition)
         } else if (mode == 2 && replyPosition != -1) {
             // Remove a reply
-            val replies = comments[commentPosition].replies?.toMutableList() ?: mutableListOf()
+            val replies = (comments.getOrNull(commentPosition) ?: return).replies?.toMutableList() ?: mutableListOf()
             if (replyPosition < replies.size) {
                 replies.removeAt(replyPosition)
             }

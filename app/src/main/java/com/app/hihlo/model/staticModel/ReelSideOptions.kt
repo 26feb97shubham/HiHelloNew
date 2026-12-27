@@ -10,7 +10,7 @@ val reelSideOptionsList = listOf(
     R.drawable.ic_heart_outline_white,   // 0: Like
     R.drawable.ic_clip_comment,          // 1: Comment
     R.drawable.ic_clip_repost,           // 2: Repost (no API yet, shows 0)
-    R.drawable.ic_clip_gift,             // 3: Gift
+    R.drawable.ic_gift_box,             // 3: Gift
 )
 
 /** Rail row -> action code sent to ReelsFragment (codes stay 0 like, 1 comment, 2 gift). */

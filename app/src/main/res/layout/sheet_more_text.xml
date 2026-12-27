@@ -1,50 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "More" sheet (Ajay, 2026-12-08): full text behind every app "more" chevron (story caption,
-     profile bio, feed captions...). Shown with NO dim behind it (utils/MoreTextSheet). -->
+<!-- Caption box (Ajay 2026-12-27, story screenshots): as tall as its text, at most 3/4 of the
+     screen; a longer text scrolls under the title and its line. Colour, round top and shadow come
+     from CaptionSheetDialogTheme, the height limit from utils/MoreTextSheet. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_own_story_more_sheet"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/_9sdp"
-    android:paddingBottom="@dimen/_12sdp">
+    android:orientation="vertical">
 
-    <View
-        android:layout_width="@dimen/_28sdp"
-        android:layout_height="@dimen/_3sdp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="@dimen/_9sdp"
-        android:background="@drawable/bg_own_story_sheet_handle" />
-
-    <TextView
-        android:id="@+id/tvMoreSheetTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/_15sdp"
-        android:layout_marginEnd="@dimen/_15sdp"
-        android:layout_marginBottom="@dimen/_6sdp"
-        android:fontFamily="@font/app_font_bold"
-        android:text="Caption"
-        android:textColor="#FFFFFF"
-        android:textSize="15.5sp" />
-
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/moreSheetScroll"
+    <LinearLayout
+        android:id="@+id/moreSheetHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:overScrollMode="never"
-        android:scrollbars="none">
+        android:minHeight="@dimen/_35sdp"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/_5sdp">
 
-        <TextView
-            android:id="@+id/tvMoreSheetText"
+        <View
+            android:layout_width="@dimen/_30sdp"
+            android:layout_height="@dimen/_2sdp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_own_story_sheet_handle" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvMoreSheetTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginHorizontal="@dimen/_15sdp"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_marginBottom="@dimen/_7sdp"
+            android:ellipsize="end"
+            android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Caption"
+            android:textColor="@color/white"
+            android:textSize="16.5sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0.7dp"
+        android:background="#38383A" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.app.hihlo.utils.MaxHeightScrollView
+            android:id="@+id/moreSheetScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="@dimen/_15sdp"
-            android:paddingEnd="@dimen/_15sdp"
-            android:fontFamily="@font/app_font_regular"
-            android:lineSpacingExtra="3dp"
-            android:textColor="#FFFFFF"
-            android:textIsSelectable="false"
-            android:textSize="16sp" />
-    </androidx.core.widget.NestedScrollView>
+            android:clipToPadding="false"
+            android:fadeScrollbars="false"
+            android:overScrollMode="never"
+            android:paddingTop="@dimen/_6sdp"
+            android:paddingEnd="@dimen/_3sdp"
+            android:paddingBottom="@dimen/_8sdp"
+            android:scrollbarSize="@dimen/_3sdp"
+            android:scrollbarStyle="insideOverlay"
+            android:scrollbarThumbVertical="@drawable/bg_more_sheet_scrollbar"
+            android:scrollbars="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvMoreSheetText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:breakStrategy="simple"
+                android:fontFamily="@font/app_font_regular"
+                android:hyphenationFrequency="none"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="5.6sp"
+                android:paddingStart="@dimen/_15sdp"
+                android:paddingTop="@dimen/_9sdp"
+                android:paddingEnd="@dimen/_11sdp"
+                android:paddingBottom="@dimen/_7sdp"
+                android:textColor="@color/white"
+                android:textSize="16.2sp" />
+        </com.app.hihlo.utils.MaxHeightScrollView>
+
+        <!-- The last lines fade out while there is more text below. -->
+        <View
+            android:id="@+id/moreSheetFade"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_28sdp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_more_sheet_fade"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>

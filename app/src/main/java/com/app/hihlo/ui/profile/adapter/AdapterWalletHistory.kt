@@ -52,10 +52,10 @@ class AdapterWalletHistory(
             val resolvedProfileImage = if (isWithdrawal || isPurchase) null else other.image
 
             name.text = TxnInfo.name(root.context, item)
-            // Wallet reference (Ajay 2026-12-14): "Received  -  5:34 pm, 12 Dec 2026"
+            // "Sent · 4:06 pm, 27 Dec 2026" (Ajay 2026-12-27)
             val label = when {
-                isWithdrawal -> "Withdrawal"
-                isPurchase -> "Purchased"
+                isWithdrawal -> if (TxnInfo.withdrawMethod(item) == "UPI") "UPI" else "Bank"
+                isPurchase -> TxnInfo.action(item)
                 isCredit -> "Received"
                 else -> "Sent"
             }
@@ -64,12 +64,11 @@ class AdapterWalletHistory(
                 "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
                 "h:mm a, dd MMM yyyy"
             ).replace("AM", "am").replace("PM", "pm")
-            time.text = "$label  \u2022  $formattedTime"
+            time.text = "$label \u00B7 $formattedTime"
 
-            // Avatar: the person's DP; purchases = coin on the cyan-pink circle (same as
-            // Transaction History); withdrawals = withdraw icon; otherwise the placeholder.
+            // Avatar: the person's DP; purchases = coin, withdrawals = bank, both on a dark circle
+            // (same as Transaction History); otherwise the placeholder.
             Glide.with(root.context).clear(userImage)
-            userImage.background = null
             userImage.setPadding(0, 0, 0, 0)
             userImage.scaleType = ImageView.ScaleType.CENTER_CROP
             when {
@@ -79,31 +78,24 @@ class AdapterWalletHistory(
                     .error(R.drawable.profile_placeholder)
                     .into(userImage)
                 isPurchase -> {
-                    val pad = (userImage.resources.displayMetrics.density * 6).toInt()
-                    userImage.setBackgroundResource(R.drawable.bg_txn_purchase_avatar)
-                    userImage.scaleType = ImageView.ScaleType.FIT_CENTER
-                    userImage.setPadding(pad, pad, pad, pad)
-                    userImage.setImageResource(R.drawable.star_amount)
+                    showIcon(userImage, R.drawable.star_amount, com.intuit.sdp.R.dimen._5sdp)
                 }
-                isWithdrawal -> userImage.setImageResource(R.drawable.withdraw_icon)
+                isWithdrawal -> showIcon(userImage, R.drawable.ic_coins_bank, com.intuit.sdp.R.dimen._10sdp)
                 else -> userImage.setImageResource(R.drawable.profile_placeholder)
             }
 
-            // Small badge on the DP: green down arrow = coins in, red up arrow = coins out.
+            // Small badge on the DP: green down arrow = coins in, red up arrow = coins out, plus = bought.
             transactionStatusIcon.setImageResource(
                 when {
-                    isPurchase -> R.drawable.ic_wallet_badge_purchase
-                    isCredit -> R.drawable.ic_wallet_badge_credit
-                    else -> R.drawable.ic_wallet_badge_debit
+                    isPurchase -> R.drawable.ic_coins_badge_add
+                    isCredit -> R.drawable.ic_coins_badge_in
+                    else -> R.drawable.ic_coins_badge_out
                 }
             )
             // Coin + signed amount on the right ("+1" green, "-5" red).
-            minusPlusIcon.setImageResource(R.drawable.star_amount)
-            val coins = item.coins ?: 0
+            val coins = AdapterRechargeCoins.formatCount(item.coins)
             noOfCoins.text = if (isCredit) "+$coins" else "-$coins"
-            noOfCoins.setTextColor(
-                android.graphics.Color.parseColor(if (isCredit) "#52C069" else "#EE5D62")
-            )
+            noOfCoins.setTextColor(if (isCredit) AdapterTransactionHistory.GREEN else AdapterTransactionHistory.RED)
 
             // Target user ID for redirection: the other person.
             val targetUserId = if (isWithdrawal || isPurchase) null else other.id
@@ -128,6 +120,13 @@ class AdapterWalletHistory(
             nameLayout.setOnClickListener { clickListener() }
             root.setOnClickListener { clickListener() }
         }
+    }
+
+    private fun showIcon(view: ImageView, icon: Int, padding: Int) {
+        val pad = view.resources.getDimensionPixelSize(padding)
+        view.scaleType = ImageView.ScaleType.FIT_CENTER
+        view.setPadding(pad, pad, pad, pad)
+        view.setImageResource(icon)
     }
 
     override fun getItemCount() = history.size

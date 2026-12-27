@@ -89,12 +89,15 @@ class ReelAdapter(
     /**
      * Black strip under the video (px). When the clip has the "Add comment..." bar under it,
      * the progress line sits in this strip, just below the video, not over it (Instagram).
+     * In the profile tabs too, with more black above the video ([videoTopGapPx]).
      */
     private var videoBottomGapPx = 0
+    private var videoTopGapPx = 0
 
-    fun setVideoBottomGap(px: Int) {
-        if (videoBottomGapPx == px) return
-        videoBottomGapPx = px
+    fun setVideoGaps(top: Int, bottom: Int) {
+        if (videoTopGapPx == top && videoBottomGapPx == bottom) return
+        videoTopGapPx = top
+        videoBottomGapPx = bottom
         setVideoCardMargins(0, 0, 0, 0)
     }
 
@@ -354,7 +357,7 @@ class ReelAdapter(
                     params.width = sizeInPx
                     params.height = sizeInPx
                     innerCard.layoutParams = params */
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         itemView.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         itemView.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
@@ -437,8 +440,8 @@ class ReelAdapter(
             }
 
             val lp = cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            if (lp != null && (lp.topMargin != 0 || lp.bottomMargin != videoBottomGapPx || lp.leftMargin != 0 || lp.rightMargin != 0)) {
-                lp.topMargin = 0
+            if (lp != null && (lp.topMargin != videoTopGapPx || lp.bottomMargin != videoBottomGapPx || lp.leftMargin != 0 || lp.rightMargin != 0)) {
+                lp.topMargin = videoTopGapPx
                 lp.bottomMargin = videoBottomGapPx
                 lp.leftMargin = 0
                 lp.rightMargin = 0
@@ -2015,7 +2018,7 @@ class ReelAdapter(
         currentViewHolder?.sideOptionAdapter?.update(updatedLikeStatus, reels[position].likesCount)
     }
     fun updateComment(position: Int){
-        reels[position].commentsCount++
+        (reels.getOrNull(position) ?: return).commentsCount++
         currentViewHolder?.sideOptionAdapter?.updateCommentCount()
     }
 
@@ -2025,7 +2028,7 @@ class ReelAdapter(
     }
 
     fun updateCommentCount(position: Int, count: Int){
-        reels[position].commentsCount = count
+        (reels.getOrNull(position) ?: return).commentsCount = count
         currentViewHolder?.sideOptionAdapter?.updateCommentCountDeleted(count)
     }
 
@@ -2111,8 +2114,9 @@ class ReelAdapter(
         }
     }
 
-    fun setVideoCardMargins(top: Int, bottomRequested: Int, left: Int, right: Int) {
-        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoCardMargins t=$top b=$bottomRequested l=$left r=$right")
+    fun setVideoCardMargins(topRequested: Int, bottomRequested: Int, left: Int, right: Int) {
+        com.app.hihlo.utils.ClipSizeLog.d("adapter setVideoCardMargins t=$topRequested b=$bottomRequested l=$left r=$right")
+        val top = topRequested.coerceAtLeast(videoTopGapPx)
         val bottom = bottomRequested.coerceAtLeast(videoBottomGapPx)
         val applyTo = { vh: ReelViewHolder ->
             val lp = vh.binding.cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
@@ -2136,6 +2140,24 @@ class ReelAdapter(
                 applyTo(vh)
             }
         }
+    }
+
+    /**
+     * The small clip above the comments follows the sheet by scale only (Ajay 2026-12-27, laggy
+     * comments): a new card size laid the whole clip and its video out again on every frame.
+     */
+    fun setVideoCardScale(scale: Float) {
+        fun apply(vh: ReelViewHolder) {
+            val card = vh.binding.cardReelContainer
+            if (card.scaleX == scale && card.scaleY == scale) return
+            card.pivotX = card.width / 2f
+            card.pivotY = 0f
+            card.scaleX = scale
+            card.scaleY = scale
+        }
+        currentViewHolder?.let { apply(it) }
+        val rv = attachedRecyclerView ?: return
+        for (i in 0 until rv.childCount) (rv.getChildViewHolder(rv.getChildAt(i)) as? ReelViewHolder)?.let { apply(it) }
     }
 
     var areControlsVisible: Boolean = true

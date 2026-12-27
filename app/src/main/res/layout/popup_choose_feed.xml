@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Choose Feed" (Home, from the Hihlo logo) and "Choose Clip Feed" (Clips, from the All pill),
+<!-- "Choose Feed" (Home, from the Hihlo logo) and "Choose Clip Feed" (Clips, from the title on top),
      measured on Ajay's screenshots of 2026-12-26. Full screen so the page behind is dimmed; a tap
      outside the card closes it. Rows and the sizes that fall between two sdp steps come from
      FeedChooser. Inflated directly, not through a Binding. -->
@@ -9,7 +9,7 @@
     android:layout_height="match_parent"
     android:background="#8C000000">
 
-    <!-- Clips: the pill stays bright over the dimmed clip. -->
+    <!-- Clips: the title stays bright over the dimmed clip. -->
     <include
         android:id="@+id/feedMenuPill"
         layout="@layout/view_clip_feed_pill"

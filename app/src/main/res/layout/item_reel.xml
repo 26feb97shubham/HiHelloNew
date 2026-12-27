@@ -185,7 +185,7 @@
             app:layout_constraintBottom_toTopOf="@id/sideOptions"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatImageView
+        <com.app.hihlo.utils.shadow.SoftShadowImageView
             android:id="@+id/shareReel"
             android:layout_width="@dimen/_20sdp"
             android:layout_height="@dimen/_20sdp"
@@ -214,6 +214,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:clipChildren="false"
+            android:clipToPadding="false"
             android:paddingStart="@dimen/_8sdp"
             android:paddingTop="0dp"
             android:paddingEnd="@dimen/_8sdp"
@@ -275,6 +276,8 @@
                  screen edge (10dp padding + 42dp), about 13dp left of the three-line icon. -->
             <FrameLayout
                 android:id="@+id/followButtonLayout"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_6sdp"
@@ -284,15 +287,16 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/followButtonText"
                     style="@style/FollowPillText"
-                    android:shadowColor="#66000000"
-                    android:shadowRadius="3" />
+                    app:softShadowOutline="true" />
             </FrameLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/nameLayout"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_5sdp"
@@ -303,16 +307,12 @@
                 app:layout_constraintStart_toEndOf="@+id/userImageCardView"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/userName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:shadowColor="#000000"
-                    android:shadowDx="0"
-                    android:shadowDy="0"
-                    android:shadowRadius="4"
                     android:text="Isha_00"
                     android:textColor="@color/white"
                     app:layout_constraintStart_toStartOf="parent"
@@ -333,6 +333,8 @@
 
                 <LinearLayout
                     android:id="@+id/locationTimeLayout"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_2sdp"
@@ -342,14 +344,15 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/userName">
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/locationIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
                         android:src="@drawable/ic_location_pin"
-                        app:tint="#CCCCCC" />
+                        app:tint="@color/white"
+                        app:softShadowPeak="0.25" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -357,23 +360,21 @@
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
-                        android:shadowColor="#000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="4"
                         android:textColor="@color/white"
                         android:textSize="@dimen/post_header_sub_text"
-                        tools:text="Jaipur, India" />
+                        tools:text="Jaipur, India"
+                        app:softShadowPeak="0.27" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/timeIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
                         android:layout_marginStart="3.5dp"
                         android:src="@drawable/ic_watch_time"
-                        app:tint="#CCCCCC" />
+                        app:tint="@color/white"
+                        app:softShadowPeak="0.25" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -381,13 +382,10 @@
                         android:ellipsize="end"
                         android:fontFamily="@font/app_font_regular"
                         android:maxLines="1"
-                        android:shadowColor="#000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="4"
                         android:textColor="@color/white"
                         android:textSize="@dimen/post_header_sub_text"
-                        tools:text="19 hr" />
+                        tools:text="19 hr"
+                        app:softShadowPeak="0.27" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -401,6 +399,7 @@
                 android:layout_marginStart="@dimen/_6sdp"
                 android:layout_marginEnd="@dimen/_34sdp"
                 android:clipChildren="false"
+                android:clipToPadding="false"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -415,6 +414,8 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/captionContainer"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_6sdp"
@@ -426,7 +427,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/userImageCardView">
 
                 <!-- Collapsed version (single line with ellipsis) -->
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/captionCollapsed"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -438,11 +439,12 @@
                     android:visibility="visible"
                     app:layout_constraintEnd_toStartOf="@+id/moreLessText"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:softShadowPeak="0.27" />
 
                 <!-- Caption "more": outlined box + thin chevron, lined up under the
                      three-line icon (reel reference design). -->
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/moreLessText"
                     style="@style/CaptionMoreButton"
                     android:layout_width="@dimen/_18sdp"
@@ -454,7 +456,7 @@
                     app:layout_constraintTop_toTopOf="@id/captionCollapsed" />
 
                 <!-- Expanded version (multiline) -->
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/captionExpanded"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -465,7 +467,8 @@
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:softShadowPeak="0.27" />
 
                 <!-- "Less" button -->
                 <androidx.appcompat.widget.AppCompatTextView
@@ -488,10 +491,10 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Thin three-line options icon. Declared after userDetailsLayout (which now runs
+        <!-- Three-line options icon, same as on posts. Declared after userDetailsLayout (which now runs
              to the screen edge so the caption "more" box sits under this icon) so it stays
              on top and keeps its taps. Centred on the Follow row: 45dp avatar, 24dp icon. -->
-        <androidx.appcompat.widget.AppCompatImageView
+        <com.app.hihlo.utils.shadow.SoftShadowImageView
             android:id="@+id/sideOptions"
             android:layout_width="@dimen/_18sdp"
             android:layout_height="@dimen/_18sdp"
@@ -500,7 +503,7 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_three_lines_filter"
+            android:src="@drawable/ic_feed_hamburger"
             app:layout_constraintTop_toTopOf="@+id/userDetailsLayout"
             app:layout_constraintEnd_toEndOf="@id/sideOptionsRecycler"
             app:layout_constraintStart_toStartOf="@id/sideOptionsRecycler" />

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gift icon of posts and Clips, traced from Ajay's PNG (2026-12-27).
+     Coordinates match the 1024x1024 source: 68 line, round lid and box, one ribbon, two loops. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- lid -->
+    <path
+        android:pathData="M179,324H845A68,68 0,0 1,913 392V452.5A68,68 0,0 1,845 520.5H179A68,68 0,0 1,111 452.5V392A68,68 0,0 1,179 324Z"
+        android:strokeWidth="68"
+        android:strokeColor="#FFFFFFFF" />
+    <!-- box and ribbon -->
+    <path
+        android:pathData="M188,520.5V793A111,111 0,0 0,299 904H725A111,111 0,0 0,836 793V520.5M512,324V904"
+        android:strokeWidth="68"
+        android:strokeColor="#FFFFFFFF" />
+    <!-- bow -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M512,243C460,155 390,114 328,114C266,114 226,157 226,215C226,245 236,271 253,290H771C788,271 798,245 798,215C798,157 758,114 696,114C634,114 564,155 512,243ZM459,289C425,223 372,182 328,182C307,182 294,194 294,215C294,262 352,284 459,289ZM565,289C599,223 652,182 696,182C717,182 730,194 730,215C730,262 672,284 565,289Z" />
+</vector>

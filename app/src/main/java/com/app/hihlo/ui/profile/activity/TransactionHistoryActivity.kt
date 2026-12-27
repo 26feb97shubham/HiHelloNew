@@ -2,9 +2,14 @@ package com.app.hihlo.ui.profile.activity
 
 import com.app.hihlo.utils.statusReserve
 import com.app.hihlo.utils.keepBelowStatusBar
+import com.app.hihlo.utils.padForSystemBars
+import com.app.hihlo.utils.WalletHistoryPages
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.util.TypedValue
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
@@ -37,12 +42,17 @@ import com.razorpay.PaymentResultListener
 /**
  * Transaction History (Ajay reference 2026-12-14), opened from the Wallet screen's
  * History button and "See all". Uses the same wallet-history API as the Wallet screen:
- * Received / Sent / Total coins card, filter chips and rows grouped by day.
- * Ajay 2026-12-19: the third column shows the wallet balance ("Total coins", was Purchased) with
- * a plus icon; tapping it opens the same Buy Coins sheet as the Wallet page.
+ * Earning / Sent / Total coins card, filter chips and rows grouped by day.
+ * Ajay 2026-12-27: grey look; the "Add" pill at the top opens the same Buy Coins sheet as the
+ * Wallet page ("Received" is now called "Earning").
  */
 class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBinding>(),
     PaymentResultListener, BuyCoinsHost {
+
+    private companion object {
+        /** Same as tvCount in item_txn_summary.xml. */
+        const val COUNT_TEXT_SP = 21.8f
+    }
 
     private val viewModel: WalletHistoryViewModel by viewModels()
     private var history: List<WalletHistoryResponse.Payload.History> = emptyList()
@@ -62,20 +72,28 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Keep the header below the status bar (edge-to-edge). Shared helper: utils/SystemBarPadding.kt
-        binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)))
+        binding.pageLayout.keepBelowStatusBar(
+            binding.pageLayout.statusReserve(
+                xmlTopPx = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._35sdp),
+                gapPx = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._6sdp)
+            )
+        )
+        binding.navFade.padForSystemBars(top = false)
         val user = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload
         this.user = user
         myName = user?.name
         setUpPager()
         binding.backButton.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
-        binding.summaryReceived.ivIcon.setImageResource(R.drawable.ic_txn_summary_received)
-        binding.summaryReceived.tvLabel.text = "Received"
-        binding.summarySent.ivIcon.setImageResource(R.drawable.ic_txn_summary_sent)
+        binding.summaryReceived.ivIcon.setImageResource(R.drawable.ic_coins_arrow_down)
+        binding.summaryReceived.ivIcon.setColorFilter(getColor(R.color.coins_in))
+        binding.summaryReceived.tvLabel.text = "Earning"
+        binding.summarySent.ivIcon.setImageResource(R.drawable.ic_coins_arrow_up)
+        binding.summarySent.ivIcon.setColorFilter(getColor(R.color.coins_out))
         binding.summarySent.tvLabel.text = "Sent"
-        binding.summaryPurchased.ivIcon.setImageResource(R.drawable.ic_txn_summary_purchased)
-        binding.summaryPurchased.tvLabel.text = "Total coins"
-        binding.summaryPurchased.root.setOnClickListener { openBuyCoins() }
+        binding.summaryTotal.ivIcon.isVisible = false
+        binding.summaryTotal.tvLabel.text = "Total coins"
+        binding.btnAdd.setOnClickListener { openBuyCoins() }
 
         binding.chipAll.setOnClickListener { binding.txnPager.setCurrentItem(0, true) }
         binding.chipReceived.setOnClickListener { binding.txnPager.setCurrentItem(1, true) }
@@ -118,6 +136,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                 Status.SUCCESS -> {
                     if (it.data?.status == 1 && it.data.code == 200) {
                         history = it.data.payload?.history ?: emptyList()
+                        loadLaterPages(it.data.payload)
                         totalCoins = it.data.payload?.totalCoins ?: 0
                         // Withdrawal status values the server really sends (for the status pills).
                         history.filter { h -> TxnInfo.isWithdrawal(h) }.map { h -> h.status to h.withdrawal_type }
@@ -125,10 +144,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                             ?.let { s -> Log.d("TransactionHistory", "withdrawal status/type values: $s") }
                         showSummary()
                         render()
-                        // Rows that only carry the other person's id get their name + DP here.
-                        com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, history) {
-                            render()
-                        }
+                        prefetchPeople()
                     } else {
                         Toast.makeText(this, "${it.data?.message}", Toast.LENGTH_SHORT).show()
                     }
@@ -143,11 +159,41 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         }
     }
 
+    private var pagesJob: Job? = null
+
+    /** The totals and the list need every page, not only the first; read quietly in the background. */
+    private fun loadLaterPages(first: WalletHistoryResponse.Payload?) {
+        pagesJob?.cancel()
+        if (!WalletHistoryPages.hasMore(first)) return
+        pagesJob = lifecycleScope.launch {
+            history = WalletHistoryPages.all("Bearer " + user?.authToken, first)
+            showSummary()
+            render()
+            prefetchPeople()
+        }
+    }
+
+    /** Rows that only carry the other person's id get their name + DP here. */
+    private fun prefetchPeople() =
+        com.app.hihlo.utils.WalletCounterparty.prefetch(this, lifecycleScope, history) { render() }
+
     private fun showSummary() {
-        fun total(kind: TxnKind) = history.filter { TxnInfo.kind(it) == kind }.sumOf { it.coins ?: 0 }
-        binding.summaryReceived.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.RECEIVED))
-        binding.summarySent.tvCount.text = AdapterRechargeCoins.formatCount(total(TxnKind.SENT))
-        binding.summaryPurchased.tvCount.text = AdapterRechargeCoins.formatCount(totalCoins)
+        fun total(kind: TxnKind) = history.filter { TxnInfo.kind(it) == kind && !TxnInfo.isRefund(it) }.sumOf { it.coins ?: 0 }
+        showCount(binding.summaryReceived.tvCount, total(TxnKind.RECEIVED))
+        showCount(binding.summarySent.tvCount, total(TxnKind.SENT))
+        showCount(binding.summaryTotal.tvCount, totalCoins)
+    }
+
+    /** A long total gets smaller letters, so it always fits its third of the card on one line. */
+    private fun showCount(view: TextView, coins: Int) {
+        view.text = AdapterRechargeCoins.formatCount(coins)
+        fun dim(id: Int) = resources.getDimensionPixelSize(id)
+        val column = (resources.displayMetrics.widthPixels - 2 * dim(com.intuit.sdp.R.dimen._13sdp)) / 3
+        val room = column - dim(com.intuit.sdp.R.dimen._19sdp) - dim(com.intuit.sdp.R.dimen._12sdp)
+        val full = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, COUNT_TEXT_SP, resources.displayMetrics)
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, full)
+        val width = view.paint.measureText(view.text.toString())
+        if (width > room) view.setTextSize(TypedValue.COMPLEX_UNIT_PX, full * room / width)
     }
 
     private var totalCoins = 0
@@ -204,6 +250,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             override fun onBindViewHolder(holder: PageHolder, position: Int) {
                 val a = AdapterTransactionHistory(myName) { userId -> openProfile(userId) }
                 holder.page.rvTransactions.adapter = a
+                holder.page.rvTransactions.padForSystemBars(top = false)
                 pageAdapters[position] = a
                 pageEmpty[position] = holder.page.tvEmpty
                 renderPage(position)
@@ -238,19 +285,16 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             binding.chipWithdrawal to TxnKind.WITHDRAWAL,
             binding.chipPurchased to TxnKind.PURCHASED
         )
-        val medium = resources.getFont(R.font.app_font_medium)
-        val semibold = resources.getFont(R.font.app_font_semibold)
         chips.forEach { (chip, kind) ->
             val selected = kind == filter
-            chip.setBackgroundResource(if (selected) R.drawable.bg_txn_chip_selected else R.drawable.bg_txn_chip)
-            chip.typeface = if (selected) semibold else medium
+            chip.setBackgroundResource(if (selected) R.drawable.bg_coins_grey_pill else R.drawable.bg_coins_chip)
         }
     }
 
     /**
      * Ajay 2026-12-15: the chip row runs from the left card edge to the right card edge.
-     * Each chip gets a fixed width = its text (measured in the wider SemiBold, so selecting a
-     * chip never shifts the row) + side padding, and any spare width is shared out equally,
+     * Each chip gets a fixed width = its text + side padding ("All" at least [minWidth], as in
+     * Ajay's screenshot), and any spare width is shared out equally,
      * so the last chip ends exactly at the edge on every screen. If the chips are wider than
      * the screen they keep their natural width and the row stays scrollable as before.
      */
@@ -259,16 +303,15 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             binding.chipAll, binding.chipReceived, binding.chipSent,
             binding.chipWithdrawal, binding.chipPurchased
         )
-        val pad = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._10sdp)
-        val measurePaint = android.text.TextPaint(chips.first().paint).apply {
-            typeface = resources.getFont(R.font.app_font_semibold)
-        }
+        val pad = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._7sdp)
+        val minWidth = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._30sdp)
+        val measurePaint = chips.first().paint
         var laidOutFor = -1
         binding.chipScroll.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val available = v.width - v.paddingStart - v.paddingEnd
             if (available <= 0 || available == laidOutFor) return@addOnLayoutChangeListener
             laidOutFor = available
-            val natural = chips.map { kotlin.math.ceil(measurePaint.measureText(it.text.toString())).toInt() + 2 * pad }
+            val natural = chips.map { kotlin.math.ceil(measurePaint.measureText(it.text.toString())).toInt().coerceAtLeast(minWidth - 2 * pad) + 2 * pad }
             val gaps = chips.sumOf { (it.layoutParams as android.view.ViewGroup.MarginLayoutParams).marginEnd }
             val spare = (available - gaps - natural.sum()).coerceAtLeast(0)
             val each = spare / chips.size
@@ -287,7 +330,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         pageKinds.indices.forEach { renderPage(it) }
     }
 
-    /** Newest first, grouped by day; rows of one day form one rounded card. */
+    /** Newest first, grouped by day. */
     private fun renderPage(position: Int) {
         val adapter = pageAdapters[position] ?: return
         val kind = pageKinds[position]
@@ -298,9 +341,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         val items = mutableListOf<TxnItem>()
         rows.groupBy { TxnInfo.dayLabel(it.second) }.forEach { (label, group) ->
             items += TxnItem.Header(label)
-            group.forEachIndexed { i, (h, _) ->
-                items += TxnItem.Row(h, first = i == 0, last = i == group.lastIndex)
-            }
+            group.forEach { (h, _) -> items += TxnItem.Row(h) }
         }
         adapter.submit(items)
         pageEmpty[position]?.isVisible = items.isEmpty()

@@ -6,20 +6,18 @@
 
     </data>
 
-    <!-- One transaction row. Rows of the same date join into one rounded card
-         (background set in code: top / mid / bottom / single). -->
+    <!-- One Transaction History row (Ajay screenshots 2026-12-27): plain on black, same sizes as the
+         Wallet rows. Purchases show a coin and withdrawals a bank on a dark circle. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rowRoot"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_41sdp"
-        android:layout_marginHorizontal="@dimen/_11sdp"
-        android:background="@drawable/bg_txn_card">
+        android:layout_height="@dimen/_48sdp">
 
         <FrameLayout
             android:id="@+id/avatarFrame"
-            android:layout_width="@dimen/_25sdp"
-            android:layout_height="@dimen/_25sdp"
-            android:layout_marginStart="@dimen/_9sdp"
+            android:layout_width="@dimen/_37sdp"
+            android:layout_height="@dimen/_37sdp"
+            android:layout_marginStart="@dimen/_13sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -27,17 +25,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:cardBackgroundColor="#5A78FE"
-                app:cardCornerRadius="@dimen/_25sdp"
+                app:cardBackgroundColor="#27282D"
+                app:cardCornerRadius="@dimen/_37sdp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivPurchaseBg"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/bg_txn_purchase_avatar"
-                    android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivAvatar"
@@ -52,43 +43,46 @@
                     android:fontFamily="@font/app_font_bold"
                     android:gravity="center"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="A"
                     android:textColor="@color/white"
-                    android:textSize="13.7sp" />
+                    android:textSize="18sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivPurchaseCoin"
-                    android:layout_width="@dimen/_16sdp"
-                    android:layout_height="@dimen/_16sdp"
+                    android:layout_width="@dimen/_27sdp"
+                    android:layout_height="@dimen/_27sdp"
                     android:layout_gravity="center"
                     android:src="@drawable/star_amount"
                     android:visibility="gone" />
 
-                <!-- Withdrawal rows: white rupee sign on the teal circle. -->
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivRupee"
-                    android:layout_width="@dimen/_12sdp"
-                    android:layout_height="@dimen/_12sdp"
+                    android:id="@+id/ivBank"
+                    android:layout_width="@dimen/_16sdp"
+                    android:layout_height="@dimen/_16sdp"
                     android:layout_gravity="center"
-                    android:src="@drawable/ic_txn_rupee"
+                    android:src="@drawable/ic_coins_bank"
                     android:visibility="gone" />
             </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivBadge"
-            android:layout_width="@dimen/_8sdp"
-            android:layout_height="@dimen/_8sdp"
+            android:layout_width="@dimen/_13sdp"
+            android:layout_height="@dimen/_13sdp"
             android:elevation="2dp"
-            android:src="@drawable/ic_wallet_badge_credit"
+            android:src="@drawable/ic_coins_badge_in"
+            android:translationX="2.6dp"
+            android:translationY="2.6dp"
             app:layout_constraintBottom_toBottomOf="@id/avatarFrame"
             app:layout_constraintEnd_toEndOf="@id/avatarFrame" />
 
         <LinearLayout
+            android:id="@+id/nameLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_9sdp"
             android:layout_marginEnd="@dimen/_6sdp"
+            android:layout_marginStart="@dimen/_10sdp"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/amountLayout"
@@ -105,84 +99,49 @@
                 android:maxLines="1"
                 android:text="Name"
                 android:textColor="@color/white"
-                android:textSize="13.5sp" />
+                android:textSize="15.6sp" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_3sdp"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="Gift received"
-                android:textColor="#88878F"
-                android:textSize="9.45sp" />
+                android:textColor="#A1A1A5"
+                android:textSize="12.7sp" />
         </LinearLayout>
 
-        <!-- Amount (coin + number); withdrawal rows add a status pill under it. -->
         <LinearLayout
             android:id="@+id/amountLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/_12sdp"
-            android:gravity="end"
-            android:orientation="vertical"
+            android:layout_marginEnd="@dimen/_13sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_13sdp"
-                    android:layout_height="@dimen/_13sdp"
-                    android:src="@drawable/star_amount" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/tvAmount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_4sdp"
-                    android:fontFamily="@font/app_font_bold"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="+5"
-                    android:textColor="#52C069"
-                    android:textSize="14.8sp" />
-            </LinearLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_15sdp"
+                android:layout_height="@dimen/_15sdp"
+                android:src="@drawable/star_amount" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvStatus"
+                android:id="@+id/tvAmount"
                 android:layout_width="wrap_content"
-                android:layout_height="@dimen/_11sdp"
-                android:layout_marginTop="@dimen/_3sdp"
-                android:background="@drawable/bg_txn_status_pending"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_4sdp"
                 android:fontFamily="@font/app_font_medium"
-                android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingHorizontal="@dimen/_4sdp"
-                android:text="Pending"
-                android:textColor="#F5BE55"
-                android:textSize="8.2sp"
-                android:visibility="gone" />
+                android:text="+5"
+                android:textColor="#30BD6C"
+                android:textSize="16.2sp" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/divider"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginStart="@dimen/_42sdp"
-            android:layout_marginEnd="@dimen/_8sdp"
-            android:background="#2C2B31"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

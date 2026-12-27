@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -19,6 +20,7 @@ import com.app.hihlo.ui.profile.saved.SavedFragment
 import com.app.hihlo.ui.reels.fragment.ReelsFragment
 import com.app.hihlo.utils.keepBelowStatusBar
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * A Post, Clip, Repost or Saved item opened from a profile's grid (Ajay 2026-12-26): Back and the
@@ -28,7 +30,9 @@ import kotlin.math.abs
  * the Post tab All / Photos / Videos / Thoughts) change by a tap and stand still. In a post with several photos the swipe goes through them first.
  *
  * The pills lie over the page. The lists ([SavedFragment]) start under them and scroll away
- * behind them; the Clips player ([ReelsFragment]) keeps that strip black.
+ * behind them; the Clips player ([ReelsFragment]) keeps that strip black. The page reaches the
+ * bottom of the screen: the lists run on behind the phone's own buttons under a light shade
+ * (Ajay 2026-12-27), a clip still ends above the buttons.
  */
 class ProfileFeedFragment : Fragment() {
 
@@ -39,16 +43,19 @@ class ProfileFeedFragment : Fragment() {
         const val ARG_START_ID = "startId"
         const val ARG_START_CLIP = "startClip"
 
-        /** Height of the strip with the pills: 6sdp + 27sdp + 4sdp under them. */
+        /** Height of the strip with the pills: 7sdp + 25.6sdp + about 4sdp under them. */
         fun headerHeight(res: android.content.res.Resources) =
             res.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)
 
+        /** My own page on [tab], from its top (Settings > Saved / Reposts, Ajay 2026-12-27). */
+        fun myArgs(myUserId: String, tab: Int) = args(myUserId, "1", tab, null, false)
+
         /** [startId] = the tapped item; [startClip] = it is a clip (Reposts and Saved mix both kinds). */
-        fun args(userId: String, isMyProfile: String, tab: Int, startId: Int, startClip: Boolean) = Bundle().apply {
+        fun args(userId: String, isMyProfile: String, tab: Int, startId: Int?, startClip: Boolean) = Bundle().apply {
             putString(ARG_USER_ID, userId)
             putString(ARG_IS_MY_PROFILE, isMyProfile)
             putInt(ARG_TAB, tab)
-            putInt(ARG_START_ID, startId)
+            if (startId != null) putInt(ARG_START_ID, startId)
             putBoolean(ARG_START_CLIP, startClip)
         }
     }
@@ -76,11 +83,13 @@ class ProfileFeedFragment : Fragment() {
                 PillBar.Item(R.drawable.ic_feed_photo, "Post", 15.4f, iconGap = 3f),
                 PillBar.Item(R.drawable.ic_feed_clips, "Clips", 14.8f, iconGap = 3f),
                 PillBar.Item(R.drawable.ic_profile_tab_repost, "Repost", 15f),
-                PillBar.Item(R.drawable.ic_saved_bookmark_filled, "Saved", 12f, iconGap = 1.6f).takeIf { feed.isMine }
+                PillBar.Item(R.drawable.ic_saved_outline, "Saved", 13.7f, iconWidth = 0.75f, iconGap = 4f).takeIf { feed.isMine }
             )
         )
-        // Someone else's profile: three tabs of the same width (Ajay 2026-12-26 screenshots).
-        binding.feedTabs.equalWidths = !feed.isMine
+        // Four tabs start a little closer to Back (Ajay's Saved screenshots, 2026-12-27).
+        if (feed.isMine) binding.feedTabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = (42.6f * resources.getDimension(com.intuit.sdp.R.dimen._1sdp)).roundToInt()
+        }
         binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()
@@ -143,7 +152,7 @@ class ProfileFeedFragment : Fragment() {
     private fun listArgs(tab: Int): Bundle {
         val a = requireArguments()
         // Only the tapped item is a start place; the other tabs start at their top.
-        val startId = if (a.getInt(ARG_TAB) == tab) a.getInt(ARG_START_ID) else null
+        val startId = if (a.getInt(ARG_TAB) == tab && a.containsKey(ARG_START_ID)) a.getInt(ARG_START_ID) else null
         val mode = when {
             tab == TAB_POSTS -> SavedFragment.MODE_PROFILE_POSTS
             tab == TAB_REPOSTS && feed.isMine -> SavedFragment.MODE_REPOSTS

@@ -15,7 +15,8 @@
                 android:layout_marginTop="0dp"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:paddingBottom="@dimen/_40sdp"
+                android:paddingTop="@dimen/_3sdp"
+                android:paddingBottom="@dimen/_16sdp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/item_txn_row" />
 

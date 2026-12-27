@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Header of a reposted post or clip (Ajay screenshots 2026-12-26), the same on Home and on Clips:
-    two photos, the person who reposted in front (bottom left) and the original author behind it;
-    line 1 = who reposted + "Repost", line 2 = the original author, tick and the date of the
-    original post. No city / country. Measured on his 738px shots (1sdp = 2.46px).
+    two photos in the order of the names beside them (Ajay 2026-12-27): the person who reposted on
+    top (in front), the original author below; line 1 = who reposted, tick, "Repost", line 2 = the
+    original author, tick and the date of the original post. No city / country. Measured on his 738px shots (1sdp = 2.46px).
     Filled by ui/repost/RepostHeader.kt.
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -16,6 +16,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="horizontal">
 
         <!-- The photos take 34sdp; the online dot in front hangs a little below them, so no
@@ -24,12 +25,14 @@
             android:layout_width="@dimen/_40sdp"
             android:layout_height="@dimen/_34sdp"
             android:clipChildren="false">
+            android:clipToPadding="false">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/authorImage"
                 android:layout_width="@dimen/_24sdp"
                 android:layout_height="@dimen/_24sdp"
                 android:layout_marginStart="@dimen/_12sdp"
+                android:layout_marginTop="@dimen/_10sdp"
                 android:contentDescription="Original profile photo"
                 android:scaleType="centerCrop"
                 android:src="@drawable/profile_placeholder"
@@ -40,7 +43,7 @@
                 android:layout_width="@dimen/_12sdp"
                 android:layout_height="@dimen/_12sdp"
                 android:layout_marginStart="@dimen/_28sdp"
-                android:layout_marginTop="@dimen/_16sdp"
+                android:layout_marginTop="@dimen/_26sdp"
                 tools:src="@drawable/online_status_green" />
 
             <!-- 1sdp dark edge, so the front photo stands clear of the one behind it. -->
@@ -48,25 +51,25 @@
                 android:layout_width="@dimen/_26sdp"
                 android:layout_height="@dimen/_26sdp"
                 android:layout_marginStart="@dimen/_minus1sdp"
-                android:layout_marginTop="@dimen/_9sdp"
+                android:layout_marginTop="@dimen/_minus1sdp"
                 android:background="@drawable/bg_repost_photo_edge" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/reposterImage"
                 android:layout_width="@dimen/_24sdp"
                 android:layout_height="@dimen/_24sdp"
-                android:layout_marginTop="@dimen/_10sdp"
                 android:contentDescription="Profile photo of who reposted"
                 android:scaleType="centerCrop"
                 android:src="@drawable/profile_placeholder"
                 app:shapeAppearanceOverlay="@style/RepostPhoto" />
 
+            <!-- On the left: at the right it would lie on the face in the photo behind. -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/reposterStatus"
                 android:layout_width="@dimen/_12sdp"
                 android:layout_height="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_16sdp"
-                android:layout_marginTop="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_minus2sdp"
+                android:layout_marginTop="@dimen/_16sdp"
                 tools:src="@drawable/online_status_green" />
         </FrameLayout>
 
@@ -74,20 +77,26 @@
             android:layout_width="wrap_content"
             android:layout_height="@dimen/_34sdp"
             android:layout_marginStart="@dimen/_2sdp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="vertical">
 
+            <!-- The names are wrap_content on purpose: with 0dp + weight a TextView does not measure
+                 again on a new text, so a reused card cut the name to the width of the last one. -->
             <LinearLayout
                 android:id="@+id/reposterRow"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/_15sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/reposterName"
                     style="@style/RepostHeaderText"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="@font/app_font_bold"
@@ -95,33 +104,43 @@
                     tools:text="Shachish Singh" />
 
                 <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/reposterTick"
+                    android:layout_width="@dimen/_11sdp"
+                    android:layout_height="@dimen/_11sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:src="@drawable/ic_verified_badge" />
+
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:layout_width="@dimen/_12sdp"
                     android:layout_height="@dimen/_12sdp"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_repost_checked" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_1sdp"
                     android:fontFamily="@font/app_font_regular"
+                    app:softShadowPeak="0.27"
                     android:text="@string/clip_repost_label"
                     android:textSize="@dimen/post_header_sub_text" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/authorRow"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/_15sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/authorName"
                     style="@style/RepostHeaderText"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="@font/app_font_bold"
@@ -135,16 +154,17 @@
                     android:layout_marginStart="@dimen/_3sdp"
                     android:src="@drawable/ic_verified_badge" />
 
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/timeIcon"
                     android:layout_width="9.5dp"
                     android:layout_height="9.5dp"
                     android:layout_marginStart="@dimen/_6sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_watch_time"
-                    app:tint="#CCCCCC" />
+                    app:tint="#CCCCCC"
+                    app:softShadowPeak="0.25" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/time"
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
@@ -152,7 +172,8 @@
                     android:layout_marginStart="2.4dp"
                     android:fontFamily="@font/app_font_regular"
                     android:textSize="@dimen/post_header_sub_text"
-                    tools:text="1w" />
+                    tools:text="1w"
+                    app:softShadowPeak="0.27" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -4,4 +4,11 @@
         <!-- Size of the content against its normal size. -->
         <attr name="contentScale" format="float" />
     </declare-styleable>
+    <!-- Light grey shadow of white icons and texts over a clip or story (utils/shadow). -->
+    <declare-styleable name="SoftShadow">
+        <!-- Darkest point beside the letters or the icon, 0..1. -->
+        <attr name="softShadowPeak" format="float" />
+        <!-- The text is in an outlined round pill: the outline gets the shadow too. -->
+        <attr name="softShadowOutline" format="boolean" />
+    </declare-styleable>
 </resources>

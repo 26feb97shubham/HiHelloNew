@@ -2,6 +2,9 @@ package com.app.hihlo.ui.profile.adapter
 
 import android.graphics.Color
 import android.graphics.Paint
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -96,11 +99,11 @@ object TxnInfo {
         }
     }
 
-    /** "Bank transfer" (default) or "UPI transfer", from withdrawal_type. */
+    /** "Bank account" (default) or "UPI", from withdrawal_type. */
     fun withdrawMethod(h: History): String =
-        if (h.withdrawal_type?.uppercase(Locale.US)?.contains("UPI") == true) "UPI transfer" else "Bank transfer"
+        if (h.withdrawal_type?.uppercase(Locale.US)?.contains("UPI") == true) "UPI" else "Bank account"
 
-    /** "Gift received · Heart", "Recharge · ₹100", "Bank transfer", "Received". */
+    /** "Gift received", "₹100", "Bank account", "Received". */
     fun action(h: History): String {
         val source = h.transaction_source?.uppercase(Locale.US).orEmpty()
         val coins = h.coins ?: 0
@@ -109,7 +112,7 @@ object TxnInfo {
                 val paid = h.amount?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
                     ?.let { it.toDoubleOrNull()?.let { d -> AdapterRechargeCoins.formatCount(d.toInt()) } ?: it }
                     ?: AdapterRechargeCoins.formatCount(coins)
-                "Recharge · ₹$paid"
+                "₹$paid"
             }
             isWithdrawal(h) -> withdrawMethod(h)
             source == "GIFT" -> {
@@ -124,6 +127,24 @@ object TxnInfo {
             else -> "Sent"
         }
     }
+
+    /**
+     * Wallet "Earning balance": the server has no such number, so it is coins received from people
+     * (not bought, not refunds) minus withdrawals that did not fail, never above the wallet balance.
+     */
+    fun earningBalance(history: List<History>, totalCoins: Int): Int {
+        val sum = history.sumOf { h ->
+            val coins = kotlin.math.abs((h.coins ?: 0).toLong())
+            when (kind(h)) {
+                TxnKind.RECEIVED -> if (isRefund(h)) 0L else coins
+                TxnKind.WITHDRAWAL -> if (withdrawStatus(h) == WithdrawStatus.FAILED) 0L else -coins
+                else -> 0L
+            }
+        }
+        return sum.coerceIn(0L, totalCoins.coerceAtLeast(0).toLong()).toInt()
+    }
+
+    fun isRefund(h: History) = h.transaction_source?.uppercase(Locale.US)?.contains("REFUND") == true
 
     fun date(h: History): Date? = try {
         SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
@@ -153,10 +174,10 @@ object TxnInfo {
     private fun String?.nb(): String? = this?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", true) }
 }
 
-/** Header ("Today") or a row; [first]/[last] say where the row sits in its date card. */
+/** Header ("Today") or a row. */
 sealed class TxnItem {
     data class Header(val label: String) : TxnItem()
-    data class Row(val history: History, val first: Boolean, val last: Boolean) : TxnItem()
+    data class Row(val history: History) : TxnItem()
 }
 
 class AdapterTransactionHistory(
@@ -196,30 +217,14 @@ class AdapterTransactionHistory(
             val kind = TxnInfo.kind(h)
             val name = TxnInfo.name(root.context, h)
 
-            rowRoot.setBackgroundResource(
-                when {
-                    row.first && row.last -> R.drawable.bg_txn_card
-                    row.first -> R.drawable.bg_txn_group_top
-                    row.last -> R.drawable.bg_txn_group_bottom
-                    else -> R.drawable.bg_txn_group_mid
-                }
-            )
-            divider.isVisible = !row.last
-
-            // Avatar: photo, else coloured letter; purchases get the gradient coin circle,
-            // withdrawals a white rupee on teal.
+            // Avatar: photo, else coloured letter; purchases show a coin and withdrawals a bank,
+            // both on a dark circle.
             val card = avatarFrame.getChildAt(0) as MaterialCardView
             val image = TxnInfo.image(root.context, h)
             ivPurchaseCoin.isVisible = kind == TxnKind.PURCHASED
-            ivPurchaseBg.isVisible = kind == TxnKind.PURCHASED
-            ivRupee.isVisible = kind == TxnKind.WITHDRAWAL
-            if (kind == TxnKind.WITHDRAWAL) {
-                card.setCardBackgroundColor(TEAL)
-                Glide.with(root).clear(ivAvatar)
-                ivAvatar.setImageDrawable(null)
-                tvAvatarLetter.isVisible = false
-            } else if (kind == TxnKind.PURCHASED) {
-                card.setCardBackgroundColor(Color.TRANSPARENT)
+            ivBank.isVisible = kind == TxnKind.WITHDRAWAL
+            if (kind == TxnKind.WITHDRAWAL || kind == TxnKind.PURCHASED) {
+                card.setCardBackgroundColor(DARK_CIRCLE)
                 Glide.with(root).clear(ivAvatar)
                 ivAvatar.setImageDrawable(null)
                 tvAvatarLetter.isVisible = false
@@ -236,30 +241,23 @@ class AdapterTransactionHistory(
             }
 
             val status = if (kind == TxnKind.WITHDRAWAL) TxnInfo.withdrawStatus(h) else WithdrawStatus.UNKNOWN
-            ivBadge.isVisible = !(kind == TxnKind.WITHDRAWAL && status == WithdrawStatus.UNKNOWN)
             ivBadge.setImageResource(
                 when (kind) {
-                    TxnKind.RECEIVED -> R.drawable.ic_wallet_badge_credit
-                    TxnKind.SENT -> R.drawable.ic_wallet_badge_debit
-                    TxnKind.PURCHASED -> R.drawable.ic_wallet_badge_purchase
-                    TxnKind.WITHDRAWAL -> when (status) {
-                        WithdrawStatus.SUCCESS -> R.drawable.ic_txn_badge_success
-                        WithdrawStatus.FAILED -> R.drawable.ic_txn_badge_failed
-                        else -> R.drawable.ic_txn_badge_pending
-                    }
+                    TxnKind.RECEIVED -> R.drawable.ic_coins_badge_in
+                    TxnKind.PURCHASED -> R.drawable.ic_coins_badge_add
+                    TxnKind.SENT, TxnKind.WITHDRAWAL -> R.drawable.ic_coins_badge_out
                 }
             )
 
             tvName.text = name
-            tvSubtitle.text = TxnInfo.action(h) + "  •  " + TxnInfo.time(TxnInfo.date(h))
+            tvSubtitle.text = subtitle(h, status)
 
             val coins = AdapterRechargeCoins.formatCount(h.coins ?: 0)
             tvAmount.text = if (kind == TxnKind.SENT || kind == TxnKind.WITHDRAWAL) "-$coins" else "+$coins"
             tvAmount.setTextColor(
                 when (kind) {
-                    TxnKind.RECEIVED -> GREEN
+                    TxnKind.RECEIVED, TxnKind.PURCHASED -> GREEN
                     TxnKind.SENT, TxnKind.WITHDRAWAL -> if (status == WithdrawStatus.FAILED) STRUCK else RED
-                    TxnKind.PURCHASED -> BLUE
                 }
             )
             // Failed withdrawals were refunded, so the amount is struck through.
@@ -267,40 +265,31 @@ class AdapterTransactionHistory(
                 tvAmount.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             else tvAmount.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
 
-            tvStatus.isVisible = kind == TxnKind.WITHDRAWAL && status != WithdrawStatus.UNKNOWN
-            when (status) {
-                WithdrawStatus.PENDING -> {
-                    tvStatus.text = "Pending"
-                    tvStatus.setTextColor(AMBER)
-                    tvStatus.setBackgroundResource(R.drawable.bg_txn_status_pending)
-                }
-                WithdrawStatus.SUCCESS -> {
-                    tvStatus.text = "Successful"
-                    tvStatus.setTextColor(PILL_GREEN)
-                    tvStatus.setBackgroundResource(R.drawable.bg_txn_status_success)
-                }
-                WithdrawStatus.FAILED -> {
-                    tvStatus.text = "Failed · Refunded"
-                    tvStatus.setTextColor(PILL_RED)
-                    tvStatus.setBackgroundResource(R.drawable.bg_txn_status_failed)
-                }
-                WithdrawStatus.UNKNOWN -> Unit
-            }
-
             val target = TxnInfo.targetUserId(root.context, h)
             root.setOnClickListener(if (target != null) View.OnClickListener { onUserClick(target) } else null)
             root.isClickable = target != null
         }
     }
 
+    /** "Gift sent · 4:06 pm"; a withdrawal that is not through says so first ("Pending", "Failed, refunded"). */
+    private fun subtitle(h: History, status: WithdrawStatus): CharSequence {
+        val line = TxnInfo.action(h) + " \u00B7 " + TxnInfo.time(TxnInfo.date(h))
+        val (word, color) = when (status) {
+            WithdrawStatus.PENDING -> "Pending" to AMBER
+            WithdrawStatus.FAILED -> "Failed, refunded" to RED
+            else -> return line
+        }
+        return SpannableStringBuilder(word).apply {
+            setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append(" \u00B7 ").append(line)
+        }
+    }
+
     companion object {
-        val GREEN = Color.parseColor("#52C069")
-        val RED = Color.parseColor("#EE5D62")
-        val BLUE = Color.parseColor("#4DA8F1")
-        val TEAL = Color.parseColor("#1F96AA")
-        val AMBER = Color.parseColor("#F5BE55")
-        val PILL_GREEN = Color.parseColor("#52C470")
-        val PILL_RED = Color.parseColor("#EE4A4C")
+        val GREEN = Color.parseColor("#30BD6C")
+        val RED = Color.parseColor("#EF8990")
+        private val DARK_CIRCLE = Color.parseColor("#27282D")
+        private val AMBER = Color.parseColor("#F5BE55")
         val STRUCK = Color.parseColor("#86858B")
         private val LETTER_COLORS = intArrayOf(
             Color.parseColor("#FB8C44"), Color.parseColor("#5A78FE"), Color.parseColor("#A55BF6"),

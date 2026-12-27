@@ -3,6 +3,7 @@ package com.app.hihlo.ui.HomeNew.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.app.hihlo.model.story_response.StoryUser
@@ -38,6 +39,28 @@ class StoriesHeaderAdapter(
         }
     }
 
+    /** Rings only, everyone stays in place: used while the story viewer is open over Home. */
+    fun showWatched() {
+        statusAdapter?.showWatched()
+    }
+
+    /** The stories list itself, also shown by StoriesPanel over the feed: both stay the same. */
+    fun storiesAdapter(): StatusAdapter = statusAdapter ?: StatusAdapter(
+        RTVariable.statusListGlobal.toMutableList(),
+        onStoryClick
+    ).also {
+        it.setUploadState(uploadState)
+        statusAdapter = it
+    }
+
+    /** People slide to their new place; a changed ring or upload percent never blinks. */
+    fun rowAnimator() = DefaultItemAnimator().apply {
+        supportsChangeAnimations = false
+        moveDuration = 250
+        addDuration = 0
+        removeDuration = 0
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StoriesHeaderViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.layout_home_stories_header, parent, false)
@@ -55,15 +78,8 @@ class StoriesHeaderAdapter(
 
         fun bind() {
             rvStoriesRef = rvStories
-            if (statusAdapter == null) {
-                statusAdapter = StatusAdapter(
-                    RTVariable.statusListGlobal.toMutableList(),
-                    onStoryClick
-                )
-                statusAdapter?.setUploadState(uploadState)
-            }
-            rvStories.adapter = statusAdapter
-            rvStories.itemAnimator = null
+            rvStories.adapter = storiesAdapter()
+            rvStories.itemAnimator = rowAnimator()
         }
     }
 }

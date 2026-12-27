@@ -226,7 +226,7 @@ object FeedSources {
 }
 
 /** A profile / saved / repost list item as a Home feed card. */
-fun Data.toFeedPost(owner: Int?, isFollow: Int, liveStatus: String): Post = Post(
+fun Data.toFeedPost(owner: Int?, isFollow: Int?, liveStatus: String): Post = Post(
     asset_url = asset_url,
     asset_type = asset_type,
     playback_url = playback_url,
@@ -259,7 +259,7 @@ fun Data.toFeedPost(owner: Int?, isFollow: Int, liveStatus: String): Post = Post
         gender_id = 0,
         gender_name = "",
         interest_image = "",
-        is_creator = 0,
+        is_creator = creator_verified ?: 0,
         isStoryUploaded = is_story_uploaded,
         myStory = null,
         username = creator_username ?: ""

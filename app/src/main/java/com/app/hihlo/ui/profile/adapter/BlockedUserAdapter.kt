@@ -66,7 +66,7 @@ class BlockedUserAdapter(
             val story = storiesList?.find { story -> story.user_id == blockedUsers[position].blockedUserId.toInt() }
             userImageCardView.background =
                 if(blockedUsers[position].userDetails.isStoryUploaded==1){
-                    if (story != null && story.is_seen == 0) {
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) {
                         root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                     } else {
                         root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)

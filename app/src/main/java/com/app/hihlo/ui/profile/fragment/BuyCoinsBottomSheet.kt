@@ -1,9 +1,5 @@
 package com.app.hihlo.ui.profile.fragment
 
-import android.content.DialogInterface
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,11 +13,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 /**
- * Buy Coins sheet (Ajay 2026-12-19): the Wallet page's bottom "Buy Coins" button opens this.
- * Same coin pack tiles as before; a tile tap only selects it, the gradient "Buy N coins" button
- * starts the Razorpay payment. Payment, add-coins API and the pack list stay in the
- * [BuyCoinsHost] activity (Wallet page, Transaction History; it is the Razorpay
- * PaymentResultListener); this sheet only shows them. Opens fully (no half state); the page behind is dimmed and, on Android 12+, blurred.
+ * Buy Coins sheet, opened by "Buy Coins" on the Wallet page and "Add" on Transaction History.
+ * A tile tap only selects it; the "Buy N coins" button starts the Razorpay payment. Payment,
+ * add-coins API and the pack list stay in the [BuyCoinsHost] activity (it is the Razorpay
+ * PaymentResultListener); this sheet only shows them. Opens fully (no half state); the page
+ * behind is dimmed (Ajay 2026-12-27: no blur).
  */
 class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
 
@@ -31,7 +27,6 @@ class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetBuyCoinsBinding? = null
     private val binding get() = _binding!!
-    private var blurredView: View? = null
 
     private val host get() = activity as? BuyCoinsHost
 
@@ -68,7 +63,8 @@ class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
         host?.selectedCoins = pack.coins.toString()
         val count = AdapterRechargeCoins.formatCount(pack.coins)
         // 1 Rupee per coin
-        _binding?.btnBuy?.text = "Buy $count coins  \u00B7  \u20B9$count"
+        _binding?.tvPrice?.text = "\u20B9$count"
+        _binding?.btnBuy?.text = "Buy $count coins"
     }
 
     override fun onStart() {
@@ -77,31 +73,10 @@ class BuyCoinsBottomSheet : BottomSheetDialogFragment() {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
         }
-        setPageBlur(true)
-    }
-
-    override fun onDismiss(dialog: DialogInterface) {
-        setPageBlur(false)
-        super.onDismiss(dialog)
     }
 
     override fun onDestroyView() {
-        setPageBlur(false)
         super.onDestroyView()
         _binding = null
-    }
-
-    /** Blur the Wallet page behind the sheet, as in Ajay's screenshot (Android 12+ only). */
-    private fun setPageBlur(on: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        if (on) {
-            val page = activity?.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) ?: return
-            val radius = 10f * page.resources.displayMetrics.density
-            page.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
-            blurredView = page
-        } else {
-            blurredView?.setRenderEffect(null)
-            blurredView = null
-        }
     }
 }

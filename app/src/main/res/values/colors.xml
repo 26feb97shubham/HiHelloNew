@@ -94,4 +94,7 @@
     <color name="chat_header_place">#DCDCDC</color>
     <!-- Chats tab: unread count, its time and the chip badges -->
     <color name="chats_green">#21C063</color>
+    <!-- Wallet / Transaction History arrows: coins in, coins out. -->
+    <color name="coins_in">#2FBB6A</color>
+    <color name="coins_out">#F0868D</color>
 </resources>

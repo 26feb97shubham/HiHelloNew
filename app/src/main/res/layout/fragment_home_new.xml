@@ -32,6 +32,32 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
+        <!-- Stories row over the feed, opened by ivStatus (Ajay 2026-12-27). The same row as at
+             the top of the feed; closes when the feed scrolls down. -->
+        <com.app.hihlo.utils.StoriesPanel
+            android:id="@+id/storiesPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="invisible">
+
+            <include layout="@layout/layout_home_stories_header" />
+        </com.app.hihlo.utils.StoriesPanel>
+
+        <!-- Status button under Settings: comes and goes with the header icons, only while the
+             stories row is off screen (HomeNewFragment.updateStatusButton). Its top margin
+             follows the status bar, set in code. -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivStatus"
+            android:layout_width="@dimen/_31sdp"
+            android:layout_height="@dimen/_31sdp"
+            android:layout_marginStart="@dimen/_10sdp"
+            android:background="@drawable/bg_home_header_icon_glass"
+            android:contentDescription="Show stories"
+            android:padding="@dimen/_5sdp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_home_status"
+            android:visibility="invisible" />
+
         <!-- Header drawn OVER the feed (declared after it), so posts scroll under it. The list
              gets top padding = header height in code. Ajay 2026-12-11 (later): NO header
              background at all (transparent, the feed shows behind it); instead each header icon

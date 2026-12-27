@@ -31,6 +31,8 @@ import androidx.navigation.fragment.findNavController
 import com.app.hihlo.R
 import com.app.hihlo.databinding.FragmentProfileSettingBinding
 import com.app.hihlo.model.get_profile.UserDetailsX
+import com.app.hihlo.ui.profile.feed.ProfileFeedFragment
+import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.model.set_notification.SetNotificationRequest
 import com.app.hihlo.model.staticModel.audioCallCoinsList
@@ -194,14 +196,9 @@ class ProfileSettingFragment : Fragment() {
 
         // Thoughts opens the My Thoughts page (Ajay screenshot 2026-12-17), no longer the profile tab.
         drawerRow(b.rowThoughts, R.drawable.ic_thought_cloud, "Thoughts", first = true) { navigateTo(R.id.myThoughtsFragment) }
-        // Saved opens the Saved page (Ajay screenshots 2026-12-17); the profile Saved tab is unchanged.
-        drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { navigateTo(R.id.savedFragment) }
-        // Reposts opens the same page in Reposts mode (Ajay screenshots 2026-12-17); profile Reposts tab unchanged.
-        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") {
-            navigateTo(R.id.savedFragment, Bundle().apply {
-                putString("mode", com.app.hihlo.ui.profile.saved.SavedFragment.MODE_REPOSTS)
-            })
-        }
+        // Saved and Reposts open the same page as a tile of my profile, on that tab (Ajay 2026-12-27).
+        drawerRow(b.rowSaved, R.drawable.ic_feed_saved, "Saved") { openMyFeed(ProfileFeedViewModel.TAB_SAVED) }
+        drawerRow(b.rowReposts, R.drawable.ic_feed_reposts, "Reposts") { openMyFeed(ProfileFeedViewModel.TAB_REPOSTS) }
 
         drawerRow(b.rowWallet, R.drawable.ic_sd_wallet, "Wallet", first = true) { openWallet() }
         b.rowWallet.llValue.isVisible = true
@@ -352,6 +349,11 @@ class ProfileSettingFragment : Fragment() {
         return java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n.toLong())
     }
 
+    private fun openMyFeed(tab: Int) {
+        val me = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId
+        navigateTo(R.id.profileFeedFragment, ProfileFeedFragment.myArgs(me?.toString().orEmpty(), tab))
+    }
+
     private fun navigateTo(actionId: Int, bundle: Bundle? = null) {
         val homeActivity = activity as? HomeActivity
         if (homeActivity == null) {
@@ -459,6 +461,8 @@ class ProfileSettingFragment : Fragment() {
             }
 
 
+            // The whole button switches, not only the small switch in it (Ajay 2026-12-27).
+            cardOnline.setOnClickListener { onlineStatusToggle.toggle() }
             onlineStatusToggle.setOnCheckedChangeListener { _, isChecked ->
                 val token = "Bearer "+Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken.toString()
 

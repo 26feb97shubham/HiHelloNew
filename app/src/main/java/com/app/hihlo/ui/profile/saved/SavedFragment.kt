@@ -12,6 +12,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -187,6 +189,8 @@ class SavedFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { unmuteSaved() }
         super.onViewCreated(view, savedInstanceState)
+        // Clips in these lists have their icons over the video, as on the Clips tab.
+        if (profileListLook) com.app.hihlo.utils.shadow.LightBackdrop(view).follow(viewLifecycleOwner.lifecycle)
         if (embedded) {
             binding.headerRow.visibility = View.GONE
             binding.ivBack.visibility = View.GONE
@@ -197,7 +201,7 @@ class SavedFragment : Fragment() {
         } else if (profileFeed != null) {
             binding.topBar.visibility = View.GONE
             (binding.pagerHost.layoutParams as ViewGroup.MarginLayoutParams).topMargin = 0
-            binding.root.padForSystemBars(top = false)
+            // No bottom padding: the cards run on behind the phone's own buttons.
         } else {
             binding.root.padForSystemBars()
         }
@@ -466,6 +470,9 @@ class SavedFragment : Fragment() {
     /** This page shows my saved items (Settings > Saved or the profile Saved tab). */
     private val savedList get() = !repostsPage && !profilePosts
 
+    /** Repost / Saved tab of an opened profile item; the Settings pages keep their own look. */
+    private val profileListLook get() = profileFeed != null && !profilePosts
+
     /** My reposts (Settings > Reposts or the own profile Reposts tab): GET my-reposts. */
     private val myReposts get() = repostsPage && !otherReposts
 
@@ -688,7 +695,33 @@ class SavedFragment : Fragment() {
 
     // ── Chips over an opened profile item (Ajay 2026-12-26) ──────────────────────────────
 
+    /** Height of the phone's own buttons / gesture handle (opened profile item only, else 0). */
+    private var phoneButtonsHeight = 0
+
+    /**
+     * The page reaches the bottom of the screen (Ajay 2026-12-27): the cards run on behind the
+     * phone's own buttons under a light shade; the chips and the end of the list stay above them.
+     */
+    private fun fitPhoneButtons() {
+        val height = androidx.core.view.ViewCompat.getRootWindowInsets(requireActivity().window.decorView)
+            ?.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: return
+        val more = height - phoneButtonsHeight
+        if (more == 0) return
+        phoneButtonsHeight = height
+        binding.feedShade.updateLayoutParams { this.height += more }
+        binding.feedChips.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += more }
+        pageLists.forEach { it?.updatePadding(bottom = it.paddingBottom + more) }
+        pageEmpty.forEach { it?.root?.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += more } }
+    }
+
     private fun setUpFeedChips() {
+        phoneButtonsHeight = 0   // fresh views
+        fitPhoneButtons()
+        // Checked again on a layout: the phone can switch between buttons and gestures.
+        binding.root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            v.post { if (isAdded && view != null) fitPhoneButtons() }
+        }
+        binding.feedShade.visibility = View.VISIBLE
         binding.feedChips.visibility = View.VISIBLE
         binding.feedChips.setItems(Tab.values().map {
             val photos = profilePosts && it == Tab.POSTS
@@ -866,15 +899,19 @@ class SavedFragment : Fragment() {
                 // Opened profile item: the first card starts under the tab pills, the last one
                 // ends above the chips; in between the cards pass behind both.
                 val inFeed = profileFeed != null
+                // Repost and Saved start a little lower (measured on Ajay's screenshots, 2026-12-27).
+                val top = if (!inFeed) 0 else com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) +
+                    if (profileListLook) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else 0
                 setPadding(
-                    side, if (inFeed) com.app.hihlo.ui.profile.feed.ProfileFeedFragment.headerHeight(resources) else 0,
-                    side, resources.getDimensionPixelSize(if (inFeed) com.intuit.sdp.R.dimen._43sdp else com.intuit.sdp.R.dimen._12sdp)
+                    side, top,
+                    side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) + phoneButtonsHeight
+                    else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp)
                 )
             }
             root.addView(list, FrameLayout.LayoutParams(-1, -1))
             val empty = LayoutEmptyStateBinding.inflate(LayoutInflater.from(ctx), root, false)
             root.addView(empty.root, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER).apply {
-                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp)
+                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp) + phoneButtonsHeight
             })
             return PageHolder(root, list, empty)
         }
@@ -892,6 +929,7 @@ class SavedFragment : Fragment() {
             adapter.savedMode = !profilePosts
             adapter.repostsMode = repostsPage
             adapter.repostIconIsMark = otherReposts
+            adapter.profileListLook = profileListLook
             adapter.savedFullSize = true
             // Card = screen width minus the list's side padding (known before the first draw: no jump).
             val screenW = PostsAdapter.cardMediaWidth(requireContext())
@@ -1066,6 +1104,7 @@ class SavedFragment : Fragment() {
             }
             PostsAdapter.PostClickAction.COMMENT -> openComments(post)
             PostsAdapter.PostClickAction.GIFT -> openGiftSheet(post)
+            PostsAdapter.PostClickAction.SHARE -> share(post)
             PostsAdapter.PostClickAction.UNSAVE -> unsave(post)
             PostsAdapter.PostClickAction.OPTIONS_MENU -> openMenu(post, view)
             PostsAdapter.PostClickAction.POST_PROFILE, PostsAdapter.PostClickAction.POST_PROFILE_NAME -> openProfile(post)
@@ -1218,7 +1257,7 @@ class SavedFragment : Fragment() {
                         context?.let { PrivateAccount.toastRequestSent(it) }
                     } else if (res.status == 1) {
                         if (profilePosts) RTVariable.USER_IS_FOLLOWING = follow
-                        posts.filter { it.user_id?.toString() == uid }.forEach { p ->
+                        (posts + postCache.values).filter { it.user_id?.toString() == uid }.forEach { p ->
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)
                         }
@@ -1624,6 +1663,10 @@ class SavedFragment : Fragment() {
         val owner = user_id ?: creator_id
         // Saved page shows the bookmark, never a Follow pill; the menu row follows / unfollows.
         val mine = owner != null && owner == me()?.userId
+        // An opened profile's Repost and Saved tabs do show it: 0 = not following, null = not told.
+        if (profileListLook) {
+            return toFeedPost(owner, if (mine) 1 else is_follow, liveStatus = creator_live_status.orEmpty())
+        }
         return toFeedPost(owner, if (mine || (profilePosts && RTVariable.USER_IS_FOLLOWING)) 1 else 0, liveStatus = "")
     }
 }

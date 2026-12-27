@@ -216,6 +216,7 @@ class PostsAdapter(
         private var feedMuted: Boolean? = null
         private const val TYPE_POST = 0
         private const val TYPE_LOADING = 1
+        private const val TYPE_CLIP_CARD = 2
     }
 
     init {
@@ -265,7 +266,9 @@ class PostsAdapter(
     override fun getItemCount(): Int = differ.currentList.size + if (isLoadingFooter) 1 else 0
 
     override fun getItemViewType(position: Int): Int =
-        if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING else TYPE_POST
+        if (isLoadingFooter && position == differ.currentList.size) TYPE_LOADING
+        else if (postsList.getOrNull(position)?.let(::isClipCard) == true) TYPE_CLIP_CARD
+        else TYPE_POST
 
     override fun getItemId(position: Int): Long {
         if (getItemViewType(position) == TYPE_LOADING) return -9999L
@@ -325,6 +328,24 @@ class PostsAdapter(
      */
     var repostIconIsMark = false
 
+    /**
+     * Repost and Saved tabs of an opened profile item (Ajay 2026-12-27, 2 screenshots each), set
+     * together with [savedMode] (and [repostsMode] on the Repost tab): "Repost" / "Saved" with
+     * its icon in place of city / country and time, white icons, no extra icon in the header (an
+     * unsave is in the menu), a label on every kind of card, Follow where I don't follow yet, and
+     * a Clip shown as the clip itself ([ClipCard]).
+     */
+    var profileListLook = false
+
+    /**
+     * Home: like, comment, repost, gift and their counts 15% smaller than on an opened profile post
+     * (Ajay 2026-12-27: "like vagairah bhi bada ho gaya hai"). The touch areas stay.
+     */
+    var smallActionRow = false
+
+    private fun isClipCard(post: Post) =
+        profileListLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
         if (savedMode && savedCardWidthPx > 0) {
@@ -360,6 +381,7 @@ class PostsAdapter(
     var onShownCountChanged: ((Int) -> Unit)? = null
 
     private fun submitShown(list: List<Post>, onDone: (() -> Unit)? = null) {
+        com.app.hihlo.ui.repost.KnownPeople.learn(list)
         differ.submitList(list) {
             onShownCountChanged?.invoke(differ.currentList.size)
             onDone?.invoke()
@@ -442,6 +464,9 @@ class PostsAdapter(
         }
     }
 
+    /** Stories were watched: rings of people without a new story turn grey. */
+    fun refreshStoryRings() = updateStories(storiesList.toList())
+
     fun clearList() {
         allPosts.clear()
         chosenPosts.clear()
@@ -496,7 +521,9 @@ class PostsAdapter(
             val key = post.playback_url?.takeIf { it.isNotBlank() } ?: post.asset_url
             val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
             val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
-            return kotlin.math.round(width * hw).toInt()
+            // A wide clip under the clip's own buttons: whole video in a card they fit in.
+            val shown = if (profileListLook) maxOf(hw, ClipCard.MIN_HEIGHT_RATIO) else hw
+            return kotlin.math.round(width * shown).toInt()
         }
         val code = post.post_height_size
         val known = code != null && code in com.app.hihlo.utils.PostRatio.ALL
@@ -538,7 +565,8 @@ class PostsAdapter(
             val binding = AdapterNewUserPostBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            PostViewHolder(binding)
+            PostViewHolder(binding, isClipCard = viewType == TYPE_CLIP_CARD)
+                .also { if (smallActionRow) it.applySmallActionRow() }
         }
     }
     /**
@@ -661,8 +689,17 @@ class PostsAdapter(
         }
     }
 
-    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding) :
+    inner class PostViewHolder(private val binding: AdapterNewUserPostBinding, isClipCard: Boolean = false) :
         RecyclerView.ViewHolder(binding.root) {
+
+        /** Set when this holder shows a reposted / saved Clip as the clip itself. */
+        private val clipCard = if (!isClipCard) null else ClipCard(binding) {
+            getPost()?.let { actionListener?.onPostAction(it, PostClickAction.SHARE, bindingAdapterPosition, binding.root) }
+        }
+
+        private fun showPausedIcon(paused: Boolean) {
+            clipCard?.showPaused(paused) ?: run { binding.videoPlayPauseIcon.isVisible = paused }
+        }
 
         /** See [headerStartInsetPx]: shifts the header rows right, never their content. */
         fun applyHeaderInset(px: Int) {
@@ -1004,8 +1041,8 @@ class PostsAdapter(
                 setProgress(0f)
             }
             binding.videoProgressTrack.visibility = View.VISIBLE
-            binding.videoPlayPauseIcon.isVisible = playingThis && userPaused
-            binding.videoMuteButton.visibility = View.VISIBLE
+            showPausedIcon(playingThis && userPaused)
+            if (clipCard == null) binding.videoMuteButton.visibility = View.VISIBLE
             updateMuteIcon()
         }
 
@@ -1052,12 +1089,12 @@ class PostsAdapter(
                 p.pause()
                 activePostId?.let { videoPositions[it] = p.currentPosition }
                 stopProgress()
-                binding.videoPlayPauseIcon.isVisible = true
+                showPausedIcon(true)
             } else {
                 userPaused = false
                 applyMute()
                 p.play()
-                binding.videoPlayPauseIcon.isVisible = false
+                showPausedIcon(false)
                 startProgress()
             }
         }
@@ -1086,7 +1123,7 @@ class PostsAdapter(
                 .override(w, h)
                 .priority(Priority.HIGH)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .centerCrop()
+                .let { if (clipCard != null) it.fitCenter() else it.centerCrop() }
                 .into(binding.postImage)
         }
 
@@ -1106,11 +1143,11 @@ class PostsAdapter(
                 if (userPaused) {
                     // Paused with a tap: stay paused until the next tap.
                     FeedPlayer.peek()?.pause()
-                    binding.videoPlayPauseIcon.isVisible = true
+                    showPausedIcon(true)
                     return
                 }
                 FeedPlayer.peek()?.play()
-                binding.videoPlayPauseIcon.isVisible = false
+                showPausedIcon(false)
                 startProgress()
                 return
             }
@@ -1133,7 +1170,7 @@ class PostsAdapter(
 
             applyMute()
             userPaused = false
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
             player.play()
             startProgress()
             preloadNext()
@@ -1165,7 +1202,7 @@ class PostsAdapter(
             userPaused = false
             stopProgress()
             setProgress(0f)
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
         }
 
         fun giveUpPlayer(restoreThumb: Boolean = true, restart: Boolean = false) {
@@ -1191,7 +1228,7 @@ class PostsAdapter(
             userPaused = false
             stopProgress()
             setProgress(0f)
-            binding.videoPlayPauseIcon.isVisible = false
+            showPausedIcon(false)
         }
 
         fun detachPlayer(restoreThumb: Boolean = true) {
@@ -1374,7 +1411,7 @@ class PostsAdapter(
                     postImageCounter.visibility = View.GONE
                     postDotIndicator.visibility = View.GONE
                     postVideo.visibility = View.VISIBLE
-                    videoMuteButton.visibility = View.VISIBLE
+                    if (clipCard == null) videoMuteButton.visibility = View.VISIBLE
                     setupVideo(post)
                 } else {
                     postVideo.visibility = View.GONE
@@ -1466,7 +1503,7 @@ class PostsAdapter(
                     if (post.creatorDetail?.isStoryUploaded == 1) {
                         val ring = if (savedMode && !savedFullSize) root.context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(root.context)
                         userImageCardView.setPadding(ring, ring, ring, ring)
-                        if (story != null && story.is_seen == 0) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
+                        if (com.app.hihlo.utils.StorySeen.isUnseen(story)) root.context.resources.getDrawable(R.drawable.gredient_circle, null)
                         else root.context.resources.getDrawable(R.drawable.gredient_circle_black, null)
                     } else {
                         if (savedMode && !savedFullSize) {
@@ -1516,6 +1553,7 @@ class PostsAdapter(
                 }
                 bindThought(post, isThought)
             }
+            clipCard?.afterBind()
         }
 
         /**
@@ -1582,7 +1620,7 @@ class PostsAdapter(
             }
             binding.repostCount.setTextColor(tint)
             // Reposts page: reposted = blue arrows (no check) + blue count (Ajay screenshot).
-            if (repostsMode) {
+            if (repostsMode && !profileListLook) {
                 if (reposted) {
                     if (drawIcon) {
                         binding.repostImage.setImageResource(R.drawable.ic_clip_repost)
@@ -1600,6 +1638,10 @@ class PostsAdapter(
             val ctx = binding.root.context
             val res = ctx.resources
             fun sdp(id: Int) = res.getDimensionPixelSize(id)
+            if (profileListLook) {
+                applyProfileListLook(post)
+                return
+            }
             binding.followButtonLayout.isVisible = false
             binding.savedBookmark.isVisible = true
             binding.savedBookmark.isClickable = !repostIconIsMark
@@ -1628,6 +1670,39 @@ class PostsAdapter(
             showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
         }
 
+        /** Header and label of a card on an opened profile's Repost / Saved tab (see [profileListLook]). */
+        private fun applyProfileListLook(post: Post) {
+            // Not told whether I follow them: no Follow button rather than a wrong one.
+            if (post.is_follow == null) binding.followButtonLayout.isVisible = false
+            binding.savedBookmark.isVisible = false
+            binding.timeIcon.visibility = View.GONE
+            binding.postTime.visibility = View.GONE
+            // Repost tab: arrows with a check; Saved tab: bookmark.
+            val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
+            val iconWidth = ((if (repostsMode) 11.5f else 8f) * sdp).toInt()
+            val iconHeight = ((if (repostsMode) 11.5f else 10.7f) * sdp).toInt()
+            val iconStart = if (repostsMode) 0 else sdp.toInt()
+            binding.locationIcon.apply {
+                visibility = View.VISIBLE
+                setImageResource(if (repostsMode) R.drawable.ic_repost_checked else R.drawable.ic_saved_outline)
+                imageTintList = null
+                val lp = layoutParams as ViewGroup.MarginLayoutParams
+                if (lp.width != iconWidth || lp.height != iconHeight || lp.marginStart != iconStart) {
+                    lp.width = iconWidth
+                    lp.height = iconHeight
+                    lp.marginStart = iconStart
+                    layoutParams = lp
+                }
+            }
+            binding.userLocation.visibility = View.VISIBLE
+            binding.userLocation.text = if (repostsMode) "Repost" else "Saved"
+            (binding.userLocation.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                val gap = ((if (repostsMode) 1f else 2.4f) * sdp).toInt()
+                if (lp.marginStart != gap) { lp.marginStart = gap; binding.userLocation.layoutParams = lp }
+            }
+            showTypeBadge(post, !com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post))
+        }
+
         /** "Clip" / "Post" pill at the top left of the media. */
         private fun showTypeBadge(post: Post, show: Boolean) {
             val badge = binding.savedTypeBadge
@@ -1639,9 +1714,27 @@ class PostsAdapter(
             val icon = androidx.core.content.ContextCompat.getDrawable(
                 ctx, if (clip) R.drawable.ic_saved_clip else R.drawable.ic_cx_photo
             )?.mutate()
-            val size = ctx.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._9sdp)
+            val size = ctx.resources.getDimensionPixelSize(
+                if (clipCard != null) com.intuit.sdp.R.dimen._10sdp else com.intuit.sdp.R.dimen._9sdp
+            )
             icon?.setBounds(0, 0, size, size)
             badge.setCompoundDrawablesRelative(icon, null, null, null)
+        }
+
+        /** See [smallActionRow]. */
+        fun applySmallActionRow() {
+            val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
+            fun size(v: View, sdpSize: Float) {
+                v.layoutParams = v.layoutParams.apply {
+                    width = (sdpSize * sdp).toInt()
+                    height = (sdpSize * sdp).toInt()
+                }
+            }
+            size(binding.likeImage, 17f)
+            size(binding.commentImage, 15.3f)
+            size(binding.repostImage, 16.2f)
+            size(binding.giftImage, 20.4f)
+            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 12.5f
         }
 
         /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */
@@ -1685,6 +1778,23 @@ class PostsAdapter(
                 val gap = sdp(com.intuit.sdp.R.dimen._7sdp)
                 if (lp.bottomMargin != gap) { lp.bottomMargin = gap; binding.root.layoutParams = lp }
             }
+        }
+
+        /** "Thoughts" in the same pill as "Clip" / "Post" (see [profileListLook]). */
+        private fun showThoughtsPill() {
+            val pill = binding.savedThoughtLabel
+            fun sdp(id: Int) = pill.resources.getDimensionPixelSize(id)
+            pill.setBackgroundResource(R.drawable.bg_saved_type_badge)
+            pill.setPaddingRelative(sdp(com.intuit.sdp.R.dimen._5sdp), 0, sdp(com.intuit.sdp.R.dimen._6sdp), 0)
+            (pill.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                lp.height = sdp(com.intuit.sdp.R.dimen._15sdp)
+                lp.topMargin = sdp(com.intuit.sdp.R.dimen._7sdp)
+                pill.layoutParams = lp
+            }
+            binding.savedThoughtIcon.imageTintList =
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            binding.savedThoughtText.text = "Thoughts"
+            binding.savedThoughtText.setTextColor(android.graphics.Color.WHITE)
         }
 
         /** Saved page Thought: bordered box, "Thought" label on top, text inside (see [savedMode]). */
@@ -1731,6 +1841,7 @@ class PostsAdapter(
             binding.thoughtCloud.visibility = if (savedMode) View.GONE else View.VISIBLE
             binding.savedThoughtLabel.visibility = if (savedMode) View.VISIBLE else View.GONE
             if (savedMode) applySavedThoughtBox()
+            if (profileListLook) showThoughtsPill()
             binding.captionContainer.visibility = View.GONE
             val text = post.caption?.trim().orEmpty()
             val spannable = SpannableStringBuilder(text)
@@ -2018,13 +2129,18 @@ class PostsAdapter(
         }
 
         fun updateStoryUI(post: Post) {
+            drawStoryRing(post)
+            clipCard?.photoBox()
+        }
+
+        private fun drawStoryRing(post: Post) {
             val context = binding.root.context
             val story = storiesList.find { it.user_id == post.user_id }
             binding.userImageCardView.background =
                 if (post.creatorDetail?.isStoryUploaded == 1) {
                     val ring = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 4.toPx(context)
                     binding.userImageCardView.setPadding(ring, ring, ring, ring)
-                    if (story != null && story.is_seen == 0) context.getDrawable(R.drawable.gredient_circle)
+                    if (com.app.hihlo.utils.StorySeen.isUnseen(story)) context.getDrawable(R.drawable.gredient_circle)
                     else context.getDrawable(R.drawable.gredient_circle_black)
                 } else {
                     val pad = if (savedMode && !savedFullSize) context.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else 0

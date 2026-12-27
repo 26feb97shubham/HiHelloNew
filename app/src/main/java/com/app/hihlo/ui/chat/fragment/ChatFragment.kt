@@ -1018,7 +1018,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
         binding.giftButton.setOnClickListener {
-            val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins ?: 0).apply {
+            val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
                 otherUserDetails?.let { u ->
                     setCreator(u.name, u.profile_image ?: u.profileImage, u.isCreator == 1, u.city, u.country)
                 }

@@ -167,7 +167,7 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/userName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -197,14 +197,15 @@
                     android:gravity="center_vertical"
                     android:layout_marginTop="1dp">
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/locationIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
                         android:src="@drawable/ic_location_pin"
-                        app:tint="#CCCCCC" />
+                        app:tint="#CCCCCC"
+                        app:softShadowPeak="0.25" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/userLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -215,17 +216,19 @@
                         android:maxLines="1"
                         android:textColor="@color/white"
                         android:textSize="@dimen/post_header_sub_text"
-                        tools:text="Jaipur, India" />
+                        tools:text="Jaipur, India"
+                        app:softShadowPeak="0.27" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/timeIcon"
                         android:layout_width="9.5dp"
                         android:layout_height="9.5dp"
                         android:layout_marginStart="3.5dp"
                         android:src="@drawable/ic_watch_time"
-                        app:tint="#CCCCCC" />
+                        app:tint="#CCCCCC"
+                        app:softShadowPeak="0.25" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/postTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -236,7 +239,8 @@
                         android:maxLines="1"
                         android:textColor="@color/white"
                         android:textSize="@dimen/post_header_sub_text"
-                        tools:text="19 hr" />
+                        tools:text="19 hr"
+                        app:softShadowPeak="0.27" />
 
                 </LinearLayout>
 
@@ -253,9 +257,10 @@
                 app:layout_constraintEnd_toStartOf="@+id/sideOptions"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/followButtonText"
-                    style="@style/FollowPillText" />
+                    style="@style/FollowPillText"
+                    app:softShadowOutline="true" />
 
             </FrameLayout>
 
@@ -274,7 +279,7 @@
                 app:layout_constraintEnd_toStartOf="@+id/sideOptions"
                 app:layout_constraintTop_toTopOf="@+id/userImageCardView" />
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/sideOptions"
                 android:layout_width="@dimen/_18sdp"
                 android:layout_height="@dimen/_18sdp"
@@ -298,7 +303,7 @@
             app:layout_goneMarginTop="@dimen/_6sdp"
             app:layout_constraintTop_toBottomOf="@+id/userDetailsLayout">
 
-            <androidx.appcompat.widget.AppCompatTextView
+            <com.app.hihlo.utils.shadow.SoftShadowTextView
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -311,12 +316,13 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do" />
+                tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
+                app:softShadowPeak="0.27" />
 
             <!-- Caption (Ajay 2026-12-12): full card width, plain left aligned (not justified).
                  The more / less chevron is drawn INLINE in captionCollapsed
                  (MoreTextSheet.bindInlineCaption), so this old button stays hidden. -->
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/moreLessText"
                 style="@style/CaptionMoreButton"
                 android:visibility="gone"
@@ -409,6 +415,7 @@
             app:layout_constraintTop_toTopOf="@id/thoughtText">
 
             <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/savedThoughtIcon"
                 android:layout_width="@dimen/_13sdp"
                 android:layout_height="@dimen/_11sdp"
                 android:importantForAccessibility="no"
@@ -417,6 +424,7 @@
                 app:tint="#AFCBF6" />
 
             <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/savedThoughtText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_5sdp"
@@ -722,7 +730,7 @@
                         android:focusable="false"
                         android:visibility="invisible" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/likeImage"
                         android:layout_width="@dimen/_20sdp"
                         android:layout_height="@dimen/_20sdp"
@@ -732,7 +740,7 @@
 
                 </FrameLayout>
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/likesCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -750,7 +758,7 @@
                     android:gravity="center"
                     android:orientation="horizontal">
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:id="@+id/commentImage"
                         android:layout_width="@dimen/_18sdp"
                         android:layout_height="@dimen/_18sdp"
@@ -759,7 +767,7 @@
 
                 </LinearLayout>
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/commentsCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -771,7 +779,7 @@
 
                 <!-- Repost (Ajay 2026-12-09): replaces Share, same icon as the Clip rail.
                      No repost API yet, so the count reads 0 and a tap does nothing. -->
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/repostImage"
                     android:layout_width="@dimen/_19sdp"
                     android:layout_height="@dimen/_19sdp"
@@ -780,7 +788,7 @@
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_clip_repost" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/repostCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -800,12 +808,13 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/giftImage"
                     android:layout_width="@dimen/_24sdp"
                     android:layout_height="@dimen/_24sdp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_clip_gift" />
+                    android:padding="@dimen/_1sdp"
+                    android:src="@drawable/ic_gift_box" />
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>

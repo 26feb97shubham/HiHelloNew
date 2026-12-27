@@ -14,7 +14,7 @@ import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.model.search_user_list.response.SearchUserListResponse
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
-import com.app.hihlo.utils.PlaceName
+import com.app.hihlo.utils.atUsername
 import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.showFollowListPill
@@ -49,10 +49,7 @@ class SearchAdapter(val users: MutableList<SearchUserListResponse.Payload.User>,
             name.text = user.name
             verifiedNameTick.sizeToNameFont(name)
             verifiedNameTick.isVisible = user.is_creator || user.role.equals("Creator", ignoreCase = true)
-            userName.text = user.username
-            val place = PlaceName.cityCountry(user.city, user.country)
-            userLocation.text = place
-            locationRow.isVisible = place.isNotEmpty()
+            userName.text = atUsername(user.username)
             Glide.with(root.context).load(user.profile_image)
                 .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
 

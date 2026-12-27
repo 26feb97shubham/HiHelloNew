@@ -1,5 +1,6 @@
 package com.app.hihlo.ui.profile.adapter
 
+import com.app.hihlo.utils.atUsername
 import com.app.hihlo.utils.showFollowListPill
 import com.app.hihlo.utils.sizeToNameFont
 import com.app.hihlo.utils.uiDensity
@@ -44,13 +45,7 @@ class AdapterFollowers(
         fun bind(data: Following, position: Int) {
             binding.apply {
                 name.text = data.userDetails.name
-                userName.text = data.userDetails.username
-                // "City, India"; just "India" when the city is empty (Ajay screenshot 2026-12-14).
-                val place = listOf(data.userDetails.city, data.userDetails.country)
-                    .filter { !it.isNullOrBlank() && it != "null" }
-                    .joinToString(", ")
-                userLocation.text = com.app.hihlo.utils.PlaceName.pretty(place)
-                locationRow.isVisible = place.isNotEmpty()
+                userName.text = atUsername(data.userDetails.username)
                 Glide.with(itemView.context).load(data.userDetails.profile_image).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(userImage)
                 when(data.userDetails.user_live_status){
                     "1"->{

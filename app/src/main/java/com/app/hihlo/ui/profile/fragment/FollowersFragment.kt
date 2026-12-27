@@ -215,7 +215,7 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         if (binding.followersPager.currentItem != index) binding.followersPager.setCurrentItem(index, true)
     }
 
-    /** "9 Followers" / "14 Following"; selected tab white with magenta underline, other grey. */
+    /** "9 Followers" / "14 Following"; the selected tab has the grey gradient. */
     private fun updateTabs() {
         val b = _binding ?: return
         b.tabFollowersText.text = followersCount?.let { "$it Followers" } ?: "Followers"
@@ -223,23 +223,12 @@ class FollowersFragment : BaseFragment<FragmentFollowersBinding>() {
         showTabProgress(if (screenCheck == "following") 1f else 0f)
     }
 
-    /**
-     * Tab look for a pager position 0..1 (0 = Followers, 1 = Following): the magenta underline
-     * slides under the tabs with the finger and the titles fade between white and grey.
-     */
+    /** Tab look for a pager position 0..1 (0 = Followers, 1 = Following): the grey fades over with the finger. */
     private fun showTabProgress(progress: Float) {
         val b = _binding ?: return
-        if (b.tabFollowers.width == 0) {
-            b.tabFollowers.post { showTabProgress(progress) }
-            return
-        }
         val p = progress.coerceIn(0f, 1f)
-        val evaluator = android.animation.ArgbEvaluator()
-        b.tabFollowersText.setTextColor(evaluator.evaluate(p, Color.WHITE, TAB_GREY) as Int)
-        b.tabFollowingText.setTextColor(evaluator.evaluate(p, TAB_GREY, Color.WHITE) as Int)
-        b.tabFollowersLine.visibility = View.VISIBLE
-        b.tabFollowingLine.visibility = View.INVISIBLE
-        b.tabFollowersLine.translationX = p * b.tabFollowers.width
+        b.tabFollowersSelected.alpha = 1f - p
+        b.tabFollowingSelected.alpha = p
     }
 
     private fun loadRcv(){

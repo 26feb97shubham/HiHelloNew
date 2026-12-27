@@ -16,6 +16,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="horizontal">
 
         <!-- The photos take 34sdp; the online dot in front hangs a little below them, so no
@@ -24,6 +25,7 @@
             android:layout_width="@dimen/_40sdp"
             android:layout_height="@dimen/_34sdp"
             android:clipChildren="false">
+            android:clipToPadding="false">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/authorImage"
@@ -75,6 +77,8 @@
             android:layout_width="wrap_content"
             android:layout_height="@dimen/_34sdp"
             android:layout_marginStart="@dimen/_2sdp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="vertical">
 
@@ -82,12 +86,14 @@
                  again on a new text, so a reused card cut the name to the width of the last one. -->
             <LinearLayout
                 android:id="@+id/reposterRow"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/_15sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/reposterName"
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
@@ -104,31 +110,34 @@
                     android:layout_marginStart="@dimen/_3sdp"
                     android:src="@drawable/ic_verified_badge" />
 
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:layout_width="@dimen/_12sdp"
                     android:layout_height="@dimen/_12sdp"
                     android:layout_marginStart="@dimen/_3sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_repost_checked" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/_1sdp"
                     android:fontFamily="@font/app_font_regular"
+                    app:softShadowPeak="0.27"
                     android:text="@string/clip_repost_label"
                     android:textSize="@dimen/post_header_sub_text" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/authorRow"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/_15sdp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/authorName"
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
@@ -145,16 +154,17 @@
                     android:layout_marginStart="@dimen/_3sdp"
                     android:src="@drawable/ic_verified_badge" />
 
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/timeIcon"
                     android:layout_width="9.5dp"
                     android:layout_height="9.5dp"
                     android:layout_marginStart="@dimen/_6sdp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_watch_time"
-                    app:tint="#CCCCCC" />
+                    app:tint="#CCCCCC"
+                    app:softShadowPeak="0.25" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/time"
                     style="@style/RepostHeaderText"
                     android:layout_width="wrap_content"
@@ -162,7 +172,8 @@
                     android:layout_marginStart="2.4dp"
                     android:fontFamily="@font/app_font_regular"
                     android:textSize="@dimen/post_header_sub_text"
-                    tools:text="1w" />
+                    tools:text="1w"
+                    app:softShadowPeak="0.27" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

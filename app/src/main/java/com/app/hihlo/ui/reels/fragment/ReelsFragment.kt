@@ -253,6 +253,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { unmuteClip() }
+        com.app.hihlo.utils.shadow.LightBackdrop(view).follow(viewLifecycleOwner.lifecycle)
         RTVariable.bottom_page = 2
         com.app.hihlo.utils.ClipSizeLog.d("ClipsPage onViewCreated")
         // TEMPORARY (HihloClipSize): page + pager size/position/scale every frame they change.

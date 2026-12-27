@@ -294,6 +294,7 @@ class PlayStatusActivity : AppCompatActivity() {
         }
 
         setupOwnStoryBar()
+        com.app.hihlo.utils.shadow.LightBackdrop(binding.root).follow(lifecycle)
         setupStoryReactions()
 
         binding.deleteButton.setOnClickListener {
@@ -534,7 +535,7 @@ class PlayStatusActivity : AppCompatActivity() {
         })
         item.addView(circle)
         val labelView = (label ?: "0").let {
-            TextView(this).apply {
+            com.app.hihlo.utils.shadow.SoftShadowTextView(this).apply {
                 text = it
                 // No label: an invisible one keeps the same height, so circles line up.
                 visibility = if (label == null) View.INVISIBLE else View.VISIBLE
@@ -542,8 +543,6 @@ class PlayStatusActivity : AppCompatActivity() {
                 textSize = 15.5f
                 maxLines = 1
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.app_font_semibold)
-                // On the photo now: a soft shadow keeps it readable on bright stories.
-                setShadowLayer(4f, 0f, 0f, Color.BLACK)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dpToPx(5) }

@@ -189,6 +189,8 @@ class SavedFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         com.app.hihlo.utils.VolumeUnmute.whileResumed(viewLifecycleOwner) { unmuteSaved() }
         super.onViewCreated(view, savedInstanceState)
+        // Clips in these lists have their icons over the video, as on the Clips tab.
+        if (profileListLook) com.app.hihlo.utils.shadow.LightBackdrop(view).follow(viewLifecycleOwner.lifecycle)
         if (embedded) {
             binding.headerRow.visibility = View.GONE
             binding.ivBack.visibility = View.GONE

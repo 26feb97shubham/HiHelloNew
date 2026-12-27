@@ -1,6 +1,5 @@
 package com.app.hihlo.ui.HomeNew.adapter
 
-import android.graphics.Color
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -8,11 +7,11 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.widget.AppCompatImageView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterNewUserPostBinding
+import com.app.hihlo.utils.shadow.SoftShadowImageView
 import com.app.hihlo.utils.uiDensity
 import kotlin.math.roundToInt
 
@@ -68,7 +67,7 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
         })
 
         // 20sdp picture; the rest is touch area.
-        val share = AppCompatImageView(context).apply {
+        val share = SoftShadowImageView(context).apply {
             setImageResource(R.drawable.ic_clip_share)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Share"
@@ -151,9 +150,14 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
         margins(binding.locationTimeLayout) { topMargin = px(3f) }
         change(binding.sideOptions) { marginEnd = px(14f) }
         binding.sideOptions.setImageResource(R.drawable.ic_three_lines_filter)
-        shadow(binding.userName)
-        shadow(binding.userLocation)
-        binding.followButtonText.setShadowLayer(3f, 0f, 0f, Color.parseColor("#66000000"))
+        // Room for the soft shadow around the texts and icons.
+        listOf(binding.userDetailsLayout, binding.nameLayout, binding.locationTimeLayout, binding.captionContainer)
+            .forEach {
+                it.clipChildren = false
+                it.clipToPadding = false
+            }
+        listOf(binding.locationIcon, binding.timeIcon).forEach { it.imageTintList = null }
+        (binding.followButtonText.parent as? ViewGroup)?.clipChildren = false
     }
 
     private fun placeCaption() {
@@ -169,7 +173,6 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
         change(binding.userDetailsLayout) { bottomMargin = px(6f) }
         binding.captionContainer.bringToFront()
         binding.captionCollapsed.textSize = 15f
-        shadow(binding.captionCollapsed)
     }
 
     /** Icon with its count below; the whole row takes the tap. */
@@ -184,19 +187,17 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
             addView(FrameLayout(context).apply {
                 clipChildren = false
                 clipToPadding = false
+                (icon as? ViewGroup)?.clipChildren = false
                 addView(icon, iconParams)
             }, LinearLayout.LayoutParams(px(28f), px(25f)))
             if (count != null) {
                 detach(count)
                 count.includeFontPadding = false
                 count.gravity = Gravity.CENTER_HORIZONTAL
-                count.setShadowLayer(3f, 0f, 1f, Color.parseColor("#80000000"))
                 addView(count, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(4f) })
             }
             setOnClickListener { icon.performClick() }
         }
-
-    private fun shadow(text: TextView) = text.setShadowLayer(4f, 0f, 0f, Color.BLACK)
 
     private fun detach(view: View) {
         (view.parent as? ViewGroup)?.removeView(view)

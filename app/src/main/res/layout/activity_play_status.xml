@@ -89,6 +89,8 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/userDetailsLayout"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_15sdp"
@@ -125,6 +127,8 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/cl_name_time"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="@dimen/_9sdp"
@@ -133,16 +137,12 @@
                 app:layout_constraintStart_toEndOf="@id/cv_user_pic"
                 app:layout_constraintTop_toTopOf="@+id/cv_user_pic">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/tv_user_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:shadowColor="#000000"
-                    android:shadowDx="0"
-                    android:shadowDy="0"
-                    android:shadowRadius="4"
                     android:textColor="@color/white"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
@@ -161,7 +161,7 @@
                     app:layout_constraintStart_toEndOf="@id/tv_user_name"
                     app:layout_constraintTop_toTopOf="@id/tv_user_name" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/tv_status_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -169,20 +169,19 @@
                     android:ellipsize="end"
                     android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
-                    android:shadowColor="#000000"
-                    android:shadowDx="0"
-                    android:shadowDy="0"
-                    android:shadowRadius="4"
-                    android:textColor="@color/white_DADADA"
+                    android:textColor="@color/white"
                     android:textSize="13sp"
                     app:layout_constraintBottom_toBottomOf="@id/tv_user_name"
                     app:layout_constraintStart_toEndOf="@id/iv_verified_name_tick"
                     app:layout_constraintTop_toTopOf="@id/tv_user_name"
-                    tools:text="Just Time" />
+                    tools:text="Just Time"
+                    app:softShadowPeak="0.27" />
 
                 <!-- City, Country with the same pin icon as the post header. -->
                 <LinearLayout
                     android:id="@+id/ll_user_location"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_2sdp"
@@ -192,13 +191,14 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tv_user_name">
 
-                    <androidx.appcompat.widget.AppCompatImageView
+                    <com.app.hihlo.utils.shadow.SoftShadowImageView
                         android:layout_width="@dimen/_8sdp"
                         android:layout_height="@dimen/_8sdp"
                         android:src="@drawable/ic_location_pin"
-                        app:tint="#CCCCCC" />
+                        app:softShadowPeak="0.25"
+                        app:tint="@color/white" />
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.app.hihlo.utils.shadow.SoftShadowTextView
                         android:id="@+id/tv_user_location"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -207,10 +207,6 @@
                         android:fontFamily="@font/app_font_bold"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:shadowColor="#000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="4"
                         android:textColor="@color/white"
                         android:textSize="12.5sp"
                         tools:text="Noida, India" />
@@ -218,7 +214,7 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/iv_menu"
                 android:layout_width="@dimen/_28sdp"
                 android:layout_height="@dimen/_28sdp"
@@ -276,6 +272,8 @@
              onto the card, above the bottom row (PlayStatusActivity.applyCaptionPosition). -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/captionContainer"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
@@ -285,7 +283,7 @@
             app:layout_constraintTop_toBottomOf="@id/storyFrame">
 
             <!-- Collapsed version -->
-            <androidx.appcompat.widget.AppCompatTextView
+            <com.app.hihlo.utils.shadow.SoftShadowTextView
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -302,11 +300,12 @@
                 tools:text="Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed"
                 android:fontFamily="@font/app_font_medium"
                 android:textSize="16sp"
-                android:includeFontPadding="false"/>
+                android:includeFontPadding="false"
+                app:softShadowPeak="0.27"/>
 
             <!-- Expand / collapse: white outlined box with a chevron (reference).
                  Shown only when the caption does not fit on one line. -->
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/moreLessText"
                 android:layout_width="@dimen/_20sdp"
                 android:layout_height="@dimen/_15sdp"
@@ -323,7 +322,7 @@
                 app:layout_constraintTop_toTopOf="@id/captionCollapsed" />
 
             <!-- Expanded version (single TextView) -->
-            <androidx.appcompat.widget.AppCompatTextView
+            <com.app.hihlo.utils.shadow.SoftShadowTextView
                 android:id="@+id/captionExpanded"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -341,7 +340,8 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="@string/choose_photos_that_capture_your_personality_and_the_things_you_love_to_do"
                 android:fontFamily="@font/app_font_medium"
-                android:textSize="16sp"/>
+                android:textSize="16sp"
+                app:softShadowPeak="0.27"/>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -372,7 +372,7 @@
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent">
 
-                <androidx.appcompat.widget.AppCompatImageView
+                <com.app.hihlo.utils.shadow.SoftShadowImageView
                     android:id="@+id/iv_eye"
                     android:layout_width="@dimen/_11sdp"
                     android:layout_height="@dimen/_11sdp"
@@ -382,7 +382,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/seenCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -447,7 +447,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 tools:text="Captain" />
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/storyEmojiButton"
                 android:layout_width="@dimen/_28sdp"
                 android:layout_height="@dimen/_28sdp"
@@ -462,7 +462,7 @@
                 app:layout_constraintEnd_toStartOf="@id/storyGiftButton"
                 app:layout_constraintTop_toTopOf="@id/sendEditText" />
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <com.app.hihlo.utils.shadow.SoftShadowImageView
                 android:id="@+id/storyGiftButton"
                 android:layout_width="@dimen/_28sdp"
                 android:layout_height="@dimen/_28sdp"
@@ -500,6 +500,7 @@
             android:layout_height="0dp"
             android:clickable="false"
             android:clipChildren="false"
+            android:clipToPadding="false"
             android:focusable="false"
             android:translationZ="@dimen/_23sdp"
             app:layout_constraintBottom_toBottomOf="@id/storyFrame"

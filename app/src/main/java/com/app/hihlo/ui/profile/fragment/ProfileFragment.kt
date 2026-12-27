@@ -66,7 +66,6 @@ import com.app.hihlo.ui.home.activity.HomeActivity
 import com.app.hihlo.ui.home.bottom_sheet.UploadMediaBottomSheet
 import com.app.hihlo.ui.home.bottom_sheet.ViewPostBottomSheetFragment
 import com.app.hihlo.ui.home.view_model.HomeViewModel
-import com.app.hihlo.ui.profile.activity.RechargeCoinsActivity
 import com.app.hihlo.ui.profile.adapter.AdapterProfileMediaViewPager
 import com.app.hihlo.ui.profile.feed.ProfileFeedFragment
 import com.app.hihlo.ui.profile.feed.ProfileFeedViewModel
@@ -459,7 +458,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.editShareLayout.isVisible = false
                 binding.editProfileButton.isVisible = false
                 binding.addReel.isVisible = false
-                binding.walletButton.isVisible = false
                 binding.coverCameraButton.isVisible = false
                 // Others' profiles: Saved is yours only.
                 (binding.savedTab.parent as? View)?.isVisible = false
@@ -960,7 +958,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         return false
     }
 
-    /** Inside the cover, but not on a button drawn over it (back, wallet, settings, camera, photo). */
+    /** Inside the cover, but not on a button drawn over it (back, settings, camera, photo). */
     private fun isOnCover(x: Float, y: Float): Boolean {
         fun hit(v: View?): Boolean {
             if (v == null || !v.isShown || v.width == 0 || v.height == 0) return false
@@ -970,7 +968,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
         val b = binding
         if (!hit(b.coverPhoto)) return false
-        return !(hit(b.backButton) || hit(b.walletButton) || hit(b.sideOptions) ||
+        return !(hit(b.backButton) || hit(b.sideOptions) ||
             hit(b.coverCameraButton) || hit(b.profileCardView))
     }
 
@@ -2631,11 +2629,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
         }
 
-        binding.walletButton.setOnClickListener {
-            val intent = Intent(requireActivity(), RechargeCoinsActivity::class.java)
-            startActivity(intent)
-            // findNavController().navigate(R.id.walletHistoryFragment)
-        }
         binding.backButton.setOnClickListener {
             // Always try to pop the back stack first — works from any source
             // (search, home feed, chat, reels, story, etc.).

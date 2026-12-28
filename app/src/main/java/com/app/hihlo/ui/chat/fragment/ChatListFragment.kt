@@ -159,6 +159,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
         ChatRowMenu(
             activity = requireActivity(),
             anchor = view,
+            name = user?.name?.takeIf { it.isNotBlank() } ?: user?.username.orEmpty(),
             rowCopy = { parent, onTap ->
                 AdapterChatList(listOf(data), { _, _, _ -> onTap() }, { _, _, _ -> }, parent, isRequest).run {
                     updateStories(viewModel5.stories.ifEmpty { allStory.orEmpty() })
@@ -168,27 +169,27 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             unread = when {
                 isRequest || user?.id == null -> null
                 ChatListRules.isUnread(data, myId) -> ChatRowMenu.Option(
-                    R.drawable.ic_chat_mark_unread, "Mark as Read", "Remove the unread mark"
+                    R.drawable.ic_chat_mark_unread, "Mark as read"
                 ) { markRead(user.id) }
                 else -> ChatRowMenu.Option(
-                    R.drawable.ic_chat_mark_unread, "Mark as Unread", "Show this chat as new"
+                    R.drawable.ic_chat_mark_unread, "Mark as unread"
                 ) { SocketChat.markUnread(user.id) }
             },
             archive = when {
                 !canMove -> null
                 archived -> ChatRowMenu.Option(
-                    R.drawable.ic_chat_move_archive, "Move to Inbox", "Show it in your main chats"
+                    R.drawable.ic_chat_move_archive, "Move to inbox"
                 ) { setArchived(data, false) }
                 else -> ChatRowMenu.Option(
-                    R.drawable.ic_chat_move_archive, "Move to Archive", "Hide it from your main chats"
+                    R.drawable.ic_chat_move_archive, "Move to archive"
                 ) { setArchived(data, true) }
             },
             request = if (!canMove) null else ChatRowMenu.Option(
-                R.drawable.ic_chat_move_request, "Move to Requests", "Send it to message requests"
+                R.drawable.ic_chat_move_request, "Move to requests"
             ) {
                 viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
             },
-            delete = ChatRowMenu.Option(R.drawable.ic_chat_delete, "Delete", "Remove this chat") { askToDelete(data) }
+            delete = ChatRowMenu.Option(R.drawable.ic_chat_row_delete, "Delete") { askToDelete(data) }
         ).show()
     }
 

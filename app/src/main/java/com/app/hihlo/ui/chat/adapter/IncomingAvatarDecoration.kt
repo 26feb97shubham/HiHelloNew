@@ -50,6 +50,10 @@ class IncomingAvatarDecoration(
     }
 
     init {
+        load(imageUrl)
+    }
+
+    fun load(imageUrl: String?) {
         val glide = Glide.with(list)
         val fallback = glide.load(R.drawable.profile_placeholder).circleCrop()
         glide.load(imageUrl).circleCrop().thumbnail(fallback).error(fallback).into(target)

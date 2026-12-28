@@ -1,10 +1,14 @@
 package com.app.hihlo.ui.chat
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -14,6 +18,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -22,8 +27,8 @@ import com.app.hihlo.databinding.ItemMessageMenuBinding
 import com.app.hihlo.databinding.LayoutMessageMenuBinding
 
 /**
- * Hold on a message (Ajay screenshots 2026-12-25): the other messages are dimmed, the held one
- * gets a blue line, reactions open above it and the options below it, or both above it in the
+ * Hold on a message (Ajay screenshots 2026-12-25 and 28): the chat behind is lightly blurred and
+ * dark, the held message gets a thin white line, reactions open above it and the options below it, or both above it in the
  * lower half of the chat. Opens in [layer], over the chat, so the keyboard stays as it is.
  */
 class MessageMenu(
@@ -59,7 +64,19 @@ class MessageMenu(
     fun show(bubble: View, mine: Boolean, time: String, reactions: Reactions?, options: List<Option>) {
         close()
         bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        val window = generateSequence(layer.context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()?.window ?: return
+        val at = IntArray(2).also(layer::getLocationInWindow)
+        PageBlur.take(window, PageBlur.LIGHT, Rect(at[0], at[1], at[0] + layer.width, at[1] + layer.height)) { picture ->
+            if (layer.isAttachedToWindow && bubble.isAttachedToWindow) open(picture, bubble, mine, time, reactions, options)
+        }
+    }
+
+    private fun open(picture: Bitmap?, bubble: View, mine: Boolean, time: String, reactions: Reactions?, options: List<Option>) {
+        close()
         val binding = LayoutMessageMenuBinding.inflate(LayoutInflater.from(layer.context), layer, true)
+        binding.blurredPage.isVisible = picture != null
+        binding.blurredPage.setImageBitmap(picture)
         binding.root.setOnClickListener { close() }
         binding.menuTime.text = time
         options.forEach { option ->
@@ -115,7 +132,7 @@ class MessageMenu(
             topMargin = top
             height = page.height
         }
-        val line = px(com.intuit.sdp.R.dimen._1sdp)
+        val line = px(R.dimen.held_line)
         val copy = BubbleCopy(layer.context, bubble, line)
         binding.dimmedPage.addView(copy, FrameLayout.LayoutParams(bubble.width + 2 * line, bubble.height + 2 * line, Gravity.TOP or Gravity.LEFT).apply {
             leftMargin = left - line
@@ -163,12 +180,12 @@ class MessageMenu(
 
     private fun px(id: Int) = layer.resources.getDimensionPixelSize(id)
 
-    /** The held message drawn once more over the dimmed page, with the blue line around it. */
+    /** The held message drawn once more over the dimmed page, with the thin line around it. */
     @SuppressLint("ViewConstructor")
     private class BubbleCopy(context: Context, private val bubble: View, private val line: Int) : View(context) {
         private val corner = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._14sdp).toFloat()
-        private val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#4AA0F5")
+        private val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ContextCompat.getColor(context, R.color.held_line)
             style = Paint.Style.STROKE
             strokeWidth = line.toFloat()
         }
@@ -179,7 +196,7 @@ class MessageMenu(
             bubble.draw(canvas)
             canvas.restore()
             val half = line / 2f
-            canvas.drawRoundRect(half, half, width - half, height - half, corner + half, corner + half, blue)
+            canvas.drawRoundRect(half, half, width - half, height - half, corner + half, corner + half, white)
         }
     }
 

@@ -619,4 +619,6 @@
     <!-- Edit profile sheets: Gender / City rows, topic chips. -->
     <dimen name="pe_choice_gap">3.2dp</dimen>
     <dimen name="pe_chip_gap">9dp</dimen>
+    <!-- Line around a held chat or message (Ajay 2026-12-28). -->
+    <dimen name="held_line">0.6dp</dimen>
 </resources>

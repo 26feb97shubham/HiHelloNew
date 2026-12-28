@@ -589,6 +589,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
                         audio_call_charges = full.audio_call_charges ?: otherUserDetails?.audio_call_charges,
                         video_call_charges = full.video_call_charges ?: otherUserDetails?.video_call_charges
                     )
+                    showMissingDp(full.profileImage ?: full.profile_image)
                     bindChatProfile(full.copy(
                         profileImage = full.profileImage ?: full.profile_image ?: otherUserDetails?.profileImage,
                         user_live_status = full.user_live_status ?: otherUserDetails?.user_live_status
@@ -598,6 +599,17 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
                 Log.e("ChatFragment", "chat profile load failed", e)
             }
         }
+    }
+
+    /** The page the chat was opened from did not send the other person's picture. */
+    private fun showMissingDp(image: String?) {
+        if (image.isNullOrBlank() || !(otherUserDetails?.profileImage ?: otherUserDetails?.profile_image).isNullOrBlank()) return
+        otherUserDetails = otherUserDetails?.copy(profileImage = image, profile_image = image)
+        callerImage = image
+        Glide.with(this).load(image).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(binding.userImage)
+        adapter.friendImage = image
+        incomingDp?.load(image)
+        adapter.notifyDataSetChanged()
     }
 
     /** My reply accepted the request on the server: this is a normal inbox chat now. */
@@ -666,6 +678,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
         keyboardLayoutListener = null
         rootView = null
         messageMenu = null
+        incomingDp = null
         voicePanel?.release()
         voicePanel = null
         voicePlayer.release()
@@ -1262,12 +1275,12 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
         adapter.myImage = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.profileImage
         adapter.friendImage = otherUserDetails?.profileImage ?: otherUserDetails?.profile_image
         binding.chatRecycler.adapter = adapter
-        binding.chatRecycler.addItemDecoration(IncomingAvatarDecoration(
+        incomingDp = IncomingAvatarDecoration(
             binding.chatRecycler,
             otherUserDetails?.profileImage ?: otherUserDetails?.profile_image,
             online = otherUserDetails?.user_live_status == "1",
             hasDp = adapter::hasDpBeside
-        ))
+        ).also(binding.chatRecycler::addItemDecoration)
 
         binding.chatRecycler.addItemDecoration(ReactionDecoration(binding.chatRecycler, adapter::reactions, adapter::isIncoming))
         messageMenu = MessageMenu(binding.messageMenu, binding.scrollView, binding.bottomLayout) { menuBack.isEnabled = it }
@@ -1408,6 +1421,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
     // ── Hold on a message ─────────────────────────────────────────────────────────────────────
 
     private var messageMenu: MessageMenu? = null
+    private var incomingDp: IncomingAvatarDecoration? = null
 
     /** Back closes the menu first. */
     private val menuBack = object : OnBackPressedCallback(false) {

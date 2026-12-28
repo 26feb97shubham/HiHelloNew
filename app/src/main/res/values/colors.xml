@@ -105,4 +105,6 @@
     <color name="pe_label">#C9CACE</color>
     <color name="pe_hint">#A9AAAE</color>
     <color name="pe_icon">#B0B1B5</color>
+    <!-- Line around a held chat or message (Ajay 2026-12-28). -->
+    <color name="held_line">#47FFFFFF</color>
 </resources>

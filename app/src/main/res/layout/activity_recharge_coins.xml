@@ -8,7 +8,7 @@
     </data>
 
     <!-- Wallet (Ajay screenshot 2026-12-27): round Back / history buttons, grey card with Total and
-         Earning balance and the Buy Coins / Withdraw buttons, Received / Spent this month, then the
+         Earning balance and the Buy Coins / Withdraw buttons, Received / Spent, then the
          latest rows. The rows fade into black above the phone's nav bar. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -208,7 +208,7 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_coins_white_pill"
+                            android:background="@drawable/bg_coins_dark_pill"
                             android:gravity="center"
                             android:orientation="horizontal">
 
@@ -216,7 +216,7 @@
                                 android:layout_width="@dimen/_12sdp"
                                 android:layout_height="@dimen/_12sdp"
                                 android:src="@drawable/ic_coins_plus"
-                                app:tint="#1B1A1F" />
+                                app:tint="@color/white" />
 
                             <androidx.appcompat.widget.AppCompatTextView
                                 android:layout_width="wrap_content"
@@ -226,7 +226,7 @@
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:text="Buy Coins"
-                                android:textColor="#1B1A1F"
+                                android:textColor="@color/white"
                                 android:textSize="15.7sp" />
                         </LinearLayout>
 
@@ -301,23 +301,6 @@
                                 android:text="Received"
                                 android:textColor="#DADBE0"
                                 android:textSize="13.4sp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="@dimen/_4sdp"
-                                android:layout_weight="1"
-                                android:fontFamily="@font/app_font_regular"
-                                android:gravity="end|center_vertical"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:text="This&#160;month"
-                                android:textColor="#A3A4A9"
-                                android:textSize="11sp"
-                                app:autoSizeMaxTextSize="11sp"
-                                app:autoSizeMinTextSize="4sp"
-                                app:autoSizeStepGranularity="0.5sp"
-                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -387,23 +370,6 @@
                                 android:text="Spent"
                                 android:textColor="#DADBE0"
                                 android:textSize="13.4sp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="@dimen/_4sdp"
-                                android:layout_weight="1"
-                                android:fontFamily="@font/app_font_regular"
-                                android:gravity="end|center_vertical"
-                                android:includeFontPadding="false"
-                                android:maxLines="1"
-                                android:text="This&#160;month"
-                                android:textColor="#A3A4A9"
-                                android:textSize="11sp"
-                                app:autoSizeMaxTextSize="11sp"
-                                app:autoSizeMinTextSize="4sp"
-                                app:autoSizeStepGranularity="0.5sp"
-                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout

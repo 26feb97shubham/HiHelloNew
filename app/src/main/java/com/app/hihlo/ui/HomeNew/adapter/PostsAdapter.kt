@@ -18,6 +18,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.isVisible
 import androidx.media3.common.Player
 import androidx.recyclerview.widget.AsyncListDiffer
@@ -341,10 +342,10 @@ class PostsAdapter(
     var profileListLook = false
 
     /**
-     * Home: like, comment, repost, gift and their counts 15% smaller than on an opened profile post
-     * (Ajay 2026-12-27: "like vagairah bhi bada ho gaya hai"). The touch areas stay.
+     * Home: like, comment, repost, gift and their counts in the size of Ajay's screenshot of
+     * 2026-12-28, a little bigger than on an opened profile post. The row keeps its height.
      */
-    var smallActionRow = false
+    var bigActionRow = false
 
     private fun isSavedClip(post: Post) = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
 
@@ -573,7 +574,7 @@ class PostsAdapter(
                 LayoutInflater.from(parent.context), parent, false
             )
             PostViewHolder(binding, isClipCard = viewType == TYPE_CLIP_CARD)
-                .also { if (smallActionRow) it.applySmallActionRow() }
+                .also { if (bigActionRow) it.applyBigActionRow() }
         }
     }
     /**
@@ -1731,8 +1732,8 @@ class PostsAdapter(
             badge.setCompoundDrawablesRelative(icon, null, null, null)
         }
 
-        /** See [smallActionRow]. */
-        fun applySmallActionRow() {
+        /** See [bigActionRow]. */
+        fun applyBigActionRow() {
             val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
             fun size(v: View, sdpSize: Float) {
                 v.layoutParams = v.layoutParams.apply {
@@ -1740,11 +1741,19 @@ class PostsAdapter(
                     height = (sdpSize * sdp).toInt()
                 }
             }
-            size(binding.likeImage, 17f)
-            size(binding.commentImage, 15.3f)
-            size(binding.repostImage, 16.2f)
-            size(binding.giftImage, 20.4f)
-            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 12.5f
+            size(binding.likeImage, 21.6f)
+            size(binding.commentImage, 19.3f)
+            size(binding.repostImage, 20.8f)
+            size(binding.giftImage, 25.5f)
+            fun start(v: View, sdpSize: Float) = v.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = (sdpSize * sdp).toInt() }
+            start(binding.actionsGroup, 13.6f)
+            start(binding.likesCount, 4.4f)
+            start(binding.btnComment, 16.6f)
+            start(binding.commentsCount, 5f)
+            start(binding.repostImage, 11.8f)
+            start(binding.repostCount, 3.4f)
+            (binding.giftImage.parent as View).updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = (10.2f * sdp).toInt() }
+            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 15f
         }
 
         /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */

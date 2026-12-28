@@ -25,9 +25,9 @@ import kotlin.math.roundToInt
 /**
  * A Post, Clip, Repost or Saved item opened from a profile's grid (Ajay 2026-12-26): Back and the
  * tab pills Post / Clips / Repost / Saved stay on top, so the user moves between that person's
- * lists by a tap or a sideways swipe without going back. Saved is there on the own profile only.
- * A swipe moves these tabs only; the chips at the bottom (All / Posts / Clips / Thoughts, on
- * the Post tab All / Photos / Videos / Thoughts) change by a tap and stand still. In a post with several photos the swipe goes through them first.
+ * lists without going back. Saved is there on the own profile only. The tabs and the chips at the
+ * bottom (All / Posts / Clips / Thoughts, on the Post tab All / Photos / Videos / Thoughts) change
+ * by a tap only, never by a sideways swipe (Ajay 2026-12-28).
  *
  * The pills lie over the page. The lists ([SavedFragment]) start under them and scroll away
  * behind them; the Clips player ([ReelsFragment]) keeps that strip black. The page reaches the
@@ -93,6 +93,7 @@ class ProfileFeedFragment : Fragment() {
         binding.feedTabs.onPillClick = ::goTo
 
         binding.feedPager.adapter = Pages()
+        binding.feedPager.isUserInputEnabled = false
         // The chips of a list don't slide away with it: they stay in their place on the screen.
         binding.feedPager.setPageTransformer { page, position ->
             childFragmentManager.fragments.forEach {
@@ -125,7 +126,7 @@ class ProfileFeedFragment : Fragment() {
     }
 
     /**
-     * [at] = the tab on screen, in between while swiping. Four labels don't fit in one row: on
+     * [at] = the tab on screen, in between while sliding. Four labels don't fit in one row: on
      * Post and Clips the last tab is only its icon, on Repost and Saved the first one is.
      */
     private fun showAt(at: Float) {

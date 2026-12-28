@@ -1224,7 +1224,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private var feedLoader: FeedLoader<Post>? = null
 
     private fun setupFeedChooser() {
-        postAdapter.smallActionRow = true
+        postAdapter.bigActionRow = true
         postAdapter.onShownCountChanged = { count -> updateFeedEmpty(count) }
         if (viewModel.feedType != FeedType.ALL) applyFeedType(viewModel.feedType)
         binding.feedSwitcher.setOnClickListener {

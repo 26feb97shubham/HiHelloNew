@@ -39,7 +39,6 @@ import com.app.hihlo.utils.padForSystemBars
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-import java.util.Calendar
 import java.util.Locale
 import com.app.hihlo.ui.profile.view_model.RechargeCoinsViewModel
 import com.app.hihlo.ui.profile.view_model.WalletHistoryViewModel
@@ -184,17 +183,13 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
     }
 
     /**
-     * Received / Spent this month cards, worked out from wallet-history on the phone. Bought coins
-     * are not counted as received (Ajay screenshot 2026-12-27).
+     * Received / Spent cards, worked out from the whole wallet-history on the phone (no longer this
+     * month only, Ajay 2026-12-28). Bought coins are not counted as received.
      */
-    private fun showMonthTotals(history: List<WalletHistoryResponse.Payload.History>) {
-        val now = Calendar.getInstance()
+    private fun showTotals(history: List<WalletHistoryResponse.Payload.History>) {
         var received = 0L
         var spent = 0L
         for (h in history) {
-            val d = TxnInfo.date(h) ?: continue
-            val c = Calendar.getInstance().apply { time = d }
-            if (c.get(Calendar.YEAR) != now.get(Calendar.YEAR) || c.get(Calendar.MONTH) != now.get(Calendar.MONTH)) continue
             val coins = kotlin.math.abs((h.coins ?: 0).toLong())
             when (TxnInfo.kind(h)) {
                 TxnKind.RECEIVED -> if (!TxnInfo.isRefund(h)) received += coins
@@ -215,7 +210,7 @@ class RechargeCoinsActivity : BaseActivity<ActivityRechargeCoinsBinding>() , Pay
      */
     private fun showHistoryNumbers(first: WalletHistoryResponse.Payload?) {
         fun show(rows: List<WalletHistoryResponse.Payload.History>) {
-            showMonthTotals(rows)
+            showTotals(rows)
             binding.tvEarningCoins.text =
                 AdapterRechargeCoins.formatCount(TxnInfo.earningBalance(rows, first?.totalCoins ?: 0))
         }

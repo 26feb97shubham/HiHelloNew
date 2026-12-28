@@ -3,7 +3,7 @@ package com.app.hihlo.ui.chat.adapter
 
 import com.app.hihlo.utils.uiDensity
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
+import android.graphics.Color
 import android.util.Log
 import android.view.GestureDetector
 import android.view.Gravity
@@ -13,26 +13,28 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.MimeTypeMap
 import android.widget.ImageView
-import android.widget.RelativeLayout
+import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
-import com.app.hihlo.databinding.AdapterChatOtherAudioBinding
 import com.app.hihlo.databinding.ChatCallingBinding
 import com.app.hihlo.databinding.ChatCoinBinding
 import com.app.hihlo.databinding.ChatMediaLeftBinding
 import com.app.hihlo.databinding.ChatMediaRightBinding
 import com.app.hihlo.databinding.ChatitemleftBinding
 import com.app.hihlo.databinding.ChatitemrightBinding
+import com.app.hihlo.databinding.ChatVoiceBinding
 import com.app.hihlo.model.chat.Messages
 import com.app.hihlo.model.chat.isEdited
 import com.app.hihlo.model.chat.isForwarded
 import com.app.hihlo.model.chat.isTyping
+import com.app.hihlo.ui.chat.ChatCall
 import com.app.hihlo.ui.chat.ReplyTo
+import com.app.hihlo.ui.chat.voice.Voice
+import com.app.hihlo.ui.chat.voice.VoicePlayer
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.ChatUtils.checkMessageStatus
 import com.app.hihlo.enum.MediaType
@@ -44,7 +46,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
-import kotlin.math.abs
 
 class
 MessageAdapter(
@@ -53,26 +54,29 @@ MessageAdapter(
     private val onLongTap: (Messages, View, Boolean) -> Unit,
     val currentUserId: Int?,
     val closeKeyboard:()->Unit,
-    val audioPlayInterface: AudioPlayInterface,
+    private val voicePlayer: VoicePlayer,
     private val swipeListener: OnMessageSwipeListener,
-    private val onGiftDetails: (Messages) -> Unit
+    private val onGiftDetails: (Messages) -> Unit,
+    /** A tap on a missed call: true for a video call. */
+    private val onCallBack: (Boolean) -> Unit
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     var listOfMessage = mutableListOf<Messages>()
     /** First name of the other person, for "... replied to you". */
     var friendName = ""
+    /** The pictures on voice messages. */
+    var myImage: String? = null
+    var friendImage: String? = null
 
     private val LEFT_TEXT = 0
     private val RIGHT_TEXT = 1
     private val LEFT_MEDIA = 2
     private val RIGHT_MEDIA = 3
-    private val VIEW_TYPE_USER_AUDIO = 4
-    private val VIEW_TYPE_OTHER_AUDIO = 5
+    private val VIEW_TYPE_VOICE = 4
     private val VIEW_TYPE_COIN = 7
     private val VIEW_TYPE_CALLING = 8
     private val VIEW_TYPE_STORY = 9
     private val VIEW_TYPE_TYPING = 10
-    private var previousActivePos=-1
 
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -102,23 +106,12 @@ MessageAdapter(
                     R.layout.chat_media_right, parent, false
                 )
             )
-            VIEW_TYPE_USER_AUDIO -> {
-                UserAudioViewHolder(
-                    DataBindingUtil.inflate(
-                        LayoutInflater.from(parent.context),
-                        R.layout.adapter_chat_other_audio, parent, false
-                    )
+            VIEW_TYPE_VOICE -> VoiceViewHolder(
+                DataBindingUtil.inflate(
+                    LayoutInflater.from(parent.context),
+                    R.layout.chat_voice, parent, false
                 )
-            }
-
-            VIEW_TYPE_OTHER_AUDIO -> {
-                OtherAudioViewHolder(
-                    DataBindingUtil.inflate(
-                        LayoutInflater.from(parent.context),
-                        R.layout.adapter_chat_other_audio, parent, false
-                    )
-                )
-            }
+            )
             VIEW_TYPE_COIN -> {
                 CoinViewHolder(
                     DataBindingUtil.inflate(
@@ -163,11 +156,7 @@ MessageAdapter(
                 holder.bind(listOfMessage[position])
                 setDay(holder, position)
             }
-            is UserAudioViewHolder -> {
-                holder.bind(listOfMessage[position])
-                setDay(holder, position)
-            }
-            is OtherAudioViewHolder -> {
+            is VoiceViewHolder -> {
                 holder.bind(listOfMessage[position])
                 setDay(holder, position)
             }
@@ -340,13 +329,17 @@ MessageAdapter(
 
     fun isIncoming(position: Int) = listOfMessage.getOrNull(position)?.sender != currentUserId.toString()
 
+    /** The small DP beside the bubble; a voice message has it inside. */
+    fun hasDpBeside(position: Int) =
+        isIncoming(position) && listOfMessage.getOrNull(position)?.messageType != MediaType.AUDIO.name
+
     /** The emojis under a message, each once. */
     fun reactions(position: Int) = listOfMessage.getOrNull(position)?.reactions?.values?.distinct().orEmpty()
 
     private fun setDay(holder: BaseViewHolder, position: Int) {
         holder.date?.let { date ->
             // Incoming rows start after the DP: move the date back to the middle of the screen.
-            date.translationX = if (isIncoming(position)) {
+            date.translationX = if (hasDpBeside(position)) {
                 -date.resources.getDimensionPixelSize(IncomingAvatarDecoration.INSET) / 2f
             } else 0f
             if (position > 0) {
@@ -398,90 +391,85 @@ MessageAdapter(
 //            }
         }
     }
-    inner class UserAudioViewHolder(val binding: AdapterChatOtherAudioBinding)  :
-        BaseViewHolder(binding.root){
+    inner class VoiceViewHolder(val binding: ChatVoiceBinding) : BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
-        fun bind(chatMessage: Messages) {
-            Log.i("TAG", "bind: "+"user audio")
-            val gestureDetector =
-                GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
-                    override fun onLongPress(e: MotionEvent) {
-                        onLongTap(chatMessage, binding.topLayout, true)
-                    }
-                    override fun onSingleTapUp(p0: MotionEvent): Boolean {
-                        closeKeyboard()
-                        return true
-                    }
-                })
-            binding.root.setOnTouchListener { _, event ->
-                gestureDetector.onTouchEvent(event)
-                true
-            }
-            binding.innerLayout.setBackgroundResource(R.drawable.bg_cx_bubble_mine)
-            val params = binding.innerLayout.layoutParams as RelativeLayout.LayoutParams
-            params.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
-            params.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
-            binding.innerLayout.layoutParams = params
-//            binding.pause.setBackgroundResource(R.drawable.pause_audio)
-//            binding.playIcon.setBackgroundResource(R.drawable.play_audio)
-            binding.playerTime.setTextColor(itemView.resources.getColor(R.color.white))
-            binding.time.setTextColor(itemView.resources.getColor(R.color.white))
-            binding.idSeekBar.thumbTintList = ContextCompat.getColorStateList(binding.root.context, R.color.white)
-            binding.idSeekBar.progressBackgroundTintList = ContextCompat.getColorStateList(binding.root.context, R.color.white)
-            binding.idSeekBar.progressTintList = ContextCompat.getColorStateList(binding.root.context, R.color.white)
-            binding.idSeekBar.secondaryProgressTintList = ContextCompat.getColorStateList(binding.root.context, R.color.white)
-            binding.statusIcon.isVisible = true
-            binding.statusIcon.setImageResource(checkMessageStatus(chatMessage))
+        private var message = Messages()
+        private var levels = emptyList<Int>()
+        private var shownDp: String? = null
+        private val showPlayback = ::showProgress
 
-            binding.playIcon.setOnClickListener {
-                audioPlayInterface.onPlayOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
-                previousActivePos=position
+        init {
+            binding.voicePlay.setOnClickListener {
+                message.url?.takeIf { it.isNotBlank() }?.let { voicePlayer.toggle(message.messageId.orEmpty(), it) }
             }
-            binding.pause.setOnClickListener {
-                audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
-            }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
-            binding.playerTime.text = chatMessage.duration ?: ""
-            binding.topLayout.setOnClickListener { closeKeyboard() }
-        }
-    }
-    inner class OtherAudioViewHolder(val binding: AdapterChatOtherAudioBinding) :
-        BaseViewHolder(binding.root){
-        override val date: TextView = binding.date
-        fun bind(chatMessage: Messages) {
-            Log.i("TAG", "bind: "+"other audio")
-            val gestureDetector =
-                GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
-                    override fun onLongPress(e: MotionEvent) {
-                        onLongTap(chatMessage, binding.topLayout, false)
-                    }
-                    override fun onSingleTapUp(p0: MotionEvent): Boolean {
-                        closeKeyboard()
-                        return true
-                    }
-                })
-            binding.root.setOnTouchListener { _, event ->
-                gestureDetector.onTouchEvent(event)
+            binding.voiceWave.onSeek = { voicePlayer.seek(message.messageId.orEmpty(), it) }
+            val hold = View.OnLongClickListener {
+                onLongTap(message, binding.mainLayout, isMine(message))
                 true
             }
-            binding.innerLayout.background = itemView.resources.getDrawable(R.drawable.background_10dp_corner_round)
-            binding.innerLayout.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.white))
-            binding.statusIcon.isVisible = false
-            binding.time.setTextColor(itemView.resources.getColor(R.color.theme))
-            binding.idSeekBar.progressTintList = ContextCompat.getColorStateList(binding.root.context, R.color.theme)
-            binding.idSeekBar.secondaryProgressTintList = ContextCompat.getColorStateList(binding.root.context, R.color.theme)
-            binding.playIcon.setOnClickListener {
-                audioPlayInterface.onPlayOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
-                previousActivePos=position
+            listOf(binding.innerLayout, binding.voicePlay, binding.voiceWave).forEach { it.setOnLongClickListener(hold) }
+            binding.innerLayout.setOnClickListener { closeKeyboard() }
+            binding.mainLayout.setOnClickListener { closeKeyboard() }
+            binding.root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = voicePlayer.addListener(showPlayback)
+                override fun onViewDetachedFromWindow(v: View) = voicePlayer.removeListener(showPlayback)
+            })
+        }
+
+        fun bind(message: Messages) {
+            this.message = message
+            val mine = isMine(message)
+            putBubble(binding.innerLayout, mine)
+            levels = Voice.levels(message)
+            binding.voiceMicEdge.setColorFilter(Color.parseColor(if (mine) "#38131C" else "#262626"))
+            binding.voiceWave.style(
+                big = false, played = Color.WHITE,
+                rest = Color.parseColor(if (mine) "#9C868E" else "#87878C"), dotColor = Color.WHITE
+            )
+            val textColor = Color.parseColor(if (mine) "#DCCED3" else "#CFCFCF")
+            binding.voiceLength.setTextColor(textColor)
+            binding.voiceTime.setTextColor(textColor)
+            binding.voiceTime.text = timeOf(message)
+            binding.statusIcon.isVisible = mine
+            binding.statusIcon.setImageResource(checkMessageStatus(message))
+            val dp = if (mine) myImage else friendImage
+            // A new tick redraws the row; the picture stays.
+            if (shownDp == null || shownDp != dp.orEmpty()) {
+                shownDp = dp.orEmpty()
+                Glide.with(binding.voiceDp).load(dp).circleCrop()
+                    .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(binding.voiceDp)
             }
-            binding.pause.setOnClickListener {
-                audioPlayInterface.onPauseOtherAudio(binding, chatMessage.url ?: "", position, previousActivePos)
-            }
-            binding.time.text = ChatUtils.convertToTime(chatMessage.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
-            binding.playerTime.text = chatMessage.duration ?: ""
-            binding.topLayout.setOnClickListener { closeKeyboard() }
+            showProgress()
+        }
+
+        /** The part that changes while it plays. */
+        private fun showProgress() {
+            val id = message.messageId.orEmpty()
+            val playing = voicePlayer.isPlaying(id)
+            val progress = voicePlayer.progress(id)
+            val length = Voice.durationMs(message)
+            binding.voicePlay.setImageResource(if (playing) R.drawable.ic_voice_pause else R.drawable.ic_voice_play)
+            binding.voicePlay.contentDescription = if (playing) "Pause voice message" else "Play voice message"
+            binding.voiceWave.show(levels, progress)
+            // How far it is while it plays, its length otherwise.
+            binding.voiceLength.text = Voice.length(if (progress > 0f) (length * progress).toLong() else length)
         }
     }
+
+    private fun isMine(message: Messages) = message.sender == currentUserId.toString()
+
+    private fun timeOf(message: Messages) = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
+
+    /** Mine on the right in maroon, theirs on the left in grey. */
+    private fun putBubble(bubble: View, mine: Boolean) {
+        bubble.setBackgroundResource(if (mine) R.drawable.bg_cx_bubble_mine else R.drawable.bg_cx_bubble)
+        bubble.updateLayoutParams<LinearLayout.LayoutParams> {
+            gravity = if (mine) Gravity.END else Gravity.START
+            marginStart = bubble.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp)
+            marginEnd = bubble.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._7sdp)
+        }
+    }
+
     inner class LeftMediaViewHolder(val binding: ChatMediaLeftBinding) :
         BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
@@ -654,55 +642,24 @@ MessageAdapter(
             }
         }
     }
-    inner class CallingViewHolder(val binding: ChatCallingBinding) :
-        BaseViewHolder(binding.root) {
+    inner class CallingViewHolder(val binding: ChatCallingBinding) : BaseViewHolder(binding.root) {
         override val date: TextView = binding.date
         fun bind(message: Messages) {
-            val gestureDetector =
-                GestureDetector(itemView.context, object : GestureDetector.SimpleOnGestureListener() {
-                    override fun onLongPress(e: MotionEvent) {
-                        if (currentUserId.toString() == message.sender ) onLongTap(message, binding.mainLayout, true) else onLongTap(message, binding.mainLayout, false)
-                    }
-                    override fun onSingleTapUp(p0: MotionEvent): Boolean {
-                        closeKeyboard()
-                        return true
-                    }
-                })
-            binding.root.setOnTouchListener { _, event ->
-                gestureDetector?.onTouchEvent(event)
+            val mine = isMine(message)
+            val call = ChatCall(message, mine)
+            putBubble(binding.innerLayout, mine)
+            binding.callImage.setImageResource(call.icon)
+            binding.callTitle.text = call.title
+            binding.callDetail.text = call.detail
+            binding.timeView.text = timeOf(message)
+            val grey = Color.parseColor(if (mine) "#C6B9BE" else "#BCBCC0")
+            binding.callDetail.setTextColor(grey)
+            binding.timeView.setTextColor(grey)
+            binding.mainLayout.setOnClickListener { closeKeyboard() }
+            binding.innerLayout.setOnClickListener { if (call.missed) onCallBack(call.video) else closeKeyboard() }
+            binding.innerLayout.setOnLongClickListener {
+                onLongTap(message, binding.mainLayout, mine)
                 true
-            }
-//            binding.reaction.setOnClickListener {
-//                getSelectedItem(message.message ?: "", message.messageType ?: "", message, 1)
-//            }
-//            binding.reaction.text = message.reaction["0"]?.emoji
-//            binding.reaction.text = getUniqueEmojis(message.reaction)
-//            binding.showMessage.visibility = View.VISIBLE
-            if (message.message=="Audio Call"){
-                if (message.sender==currentUserId.toString()){
-                    binding.callImage.setImageResource(R.drawable.audio_outgoing)
-                }else{
-                    binding.callImage.setImageResource(R.drawable.audio_incoming)
-                }
-            }else{
-                if (message.sender==currentUserId.toString()){
-                    binding.callImage.setImageResource(R.drawable.video_outgoing)
-                }else{
-                    binding.callImage.setImageResource(R.drawable.video_incoming)
-                }            }
-            binding.callType.text = message.message
-            binding.timeView.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
-
-            if (currentUserId.toString() == message.sender ){
-                val paramsConstraintLayout = binding.outerLayout.layoutParams as RelativeLayout.LayoutParams
-                paramsConstraintLayout.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE)
-                paramsConstraintLayout.removeRule(RelativeLayout.ALIGN_PARENT_START) // to avoid conflict
-                binding.outerLayout.layoutParams = paramsConstraintLayout
-
-                val params = binding.timeView.layoutParams as ConstraintLayout.LayoutParams
-                params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                params.startToStart = ConstraintLayout.LayoutParams.UNSET
-                binding.timeView.layoutParams = params
             }
         }
     }
@@ -736,10 +693,8 @@ MessageAdapter(
            RIGHT_MEDIA
        }else if (sender != currentUser && (type==MediaType.IMAGE.name || type==MediaType.VIDEO.name || type==MediaType.DOCUMENT.name)){
            LEFT_MEDIA
-       }else if (sender == currentUser && (type==MediaType.AUDIO.name)) {
-            VIEW_TYPE_USER_AUDIO
-        }else if (sender != currentUser && (type==MediaType.AUDIO.name)){
-            VIEW_TYPE_OTHER_AUDIO
+       }else if (type==MediaType.AUDIO.name) {
+            VIEW_TYPE_VOICE
         }else if ((type==MediaType.COIN.name)){
             VIEW_TYPE_COIN
         }else if (type==MediaType.CALL.name){
@@ -809,11 +764,6 @@ MessageAdapter(
     }
     open class BaseViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         open val date: TextView? = null
-    }
-    interface AudioPlayInterface {
-        fun copyText(text:String)
-        fun onPlayOtherAudio(binding: AdapterChatOtherAudioBinding, s: String, position: Int, prevActivePos:Int)
-        fun onPauseOtherAudio(binding: AdapterChatOtherAudioBinding, s: String, position: Int, prevActivePos:Int)
     }
     interface OnMessageSwipeListener {
         fun onMessageSwiped(message: Messages)

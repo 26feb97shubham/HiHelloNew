@@ -15,33 +15,22 @@ import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
-import android.media.MediaMetadataRetriever
-import android.media.MediaPlayer
-import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings
 import android.text.ClipboardManager
 import android.util.Log
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.widget.ImageView
 import android.widget.PopupWindow
-import android.widget.SeekBar
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,14 +82,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.amazonaws.auth.BasicAWSCredentials
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferListener
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferState
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferUtility
 import com.amazonaws.services.s3.AmazonS3Client
-import com.app.hihlo.databinding.AdapterChatOtherAudioBinding
 import com.app.hihlo.model.follow.request.FollowRequestActionRequest
 import com.app.hihlo.model.get_profile.UserDetailsX
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -115,6 +102,10 @@ import com.app.hihlo.preferences.UserPreference.CHANNEL_NAME
 import com.app.hihlo.preferences.UserPreference.OTHER_USER_ID
 import com.app.hihlo.preferences.UserPreference.U_ID
 import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
+import com.app.hihlo.ui.chat.ChatCall
+import com.app.hihlo.ui.chat.voice.Voice
+import com.app.hihlo.ui.chat.voice.VoicePlayer
+import com.app.hihlo.ui.chat.voice.VoiceRecorderPanel
 import com.app.hihlo.ui.chat.adapter.AdapterChatMoreOptions
 import com.app.hihlo.utils.CommonUtils.hideKeyboard
 import com.app.hihlo.utils.CommonUtils.touchHideKeyBoard
@@ -150,17 +141,14 @@ import com.app.hihlo.utils.getString
 import com.google.gson.Gson
 import com.yalantis.ucrop.UCrop
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
-import java.io.IOException
 import java.util.UUID
 import kotlin.math.abs
 
 
-class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPlayInterface {
+class ChatFragment : BaseFragment<FragmentChatBinding>() {
     lateinit var adapter: MessageAdapter
     var listType = ""
     private val viewModel: ChatViewModel by viewModels()
@@ -180,23 +168,13 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private var callerName = ""
     private var callerImage = ""
 
-    private var currentPlayer: MediaPlayer?=null
-    private var isPlaying = false
     private var amICreator = 0
     private var isOtherUserCreator = 0
-    private var currentPosition = 0
-    private lateinit var updateTimeRunnable: Runnable
-    private var handler = Handler(Looper.getMainLooper())
-    private var playbackPosition=HashMap<Int,Int>()
-    private var playButton: ImageView?=null
-    private var pauseButton: ImageView?=null
-    private var currentAction=""
-    private var currentAudioPlayingPos: Int=-1
-    private lateinit var audioPlayerBinding : AdapterChatOtherAudioBinding
-    private lateinit var mediaRecorder: MediaRecorder
-    private lateinit var output: String
-    private var isRecording = false
-    private var elapsedTimeSeconds: Int = 0
+    /** Voice messages, and the recording while it is paused. */
+    private val voicePlayer = VoicePlayer(onError = {
+        if (isAdded) Toast.makeText(requireContext(), getString(R.string.error_recording_playing), Toast.LENGTH_SHORT).show()
+    })
+    private var voicePanel: VoiceRecorderPanel? = null
     /** The message being answered. */
     private var replyTo: Messages? = null
 
@@ -211,10 +189,11 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.root.keepBelowStatusBar(binding.root.statusReserve(resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._27sdp)))
         binding.viewModel = viewModel
         binding.lifecycleOwner = viewLifecycleOwner
+        // Before the list: the messages show their picture.
+        otherUserDetails = arguments?.getParcelable<UserDetailsX>("userDetail")
         initRecyclerView()
         onClick()
 //        touchHideKeyBoard(binding.root, requireActivity())
-        otherUserDetails = arguments?.getParcelable<UserDetailsX>("userDetail")
         isOtherUserCreator = otherUserDetails?.isCreator ?: 0
         amICreator = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.isCreator ?: 0
         from = arguments?.getString("from").toString()
@@ -304,6 +283,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     }
     override fun onPause() {
         super.onPause()
+        voicePanel?.pause()
+        voicePlayer.pause()
         UserPreference.isChatFragmentOpen="0"
         SocketChat.onChatClosed()
         viewModel.setChatOnScreen(otherUserId.toString(), visible = false)
@@ -336,6 +317,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         // Capture the views we need
         val root = binding.root
         val bottomLayout = binding.bottomLayout
+        val recorderPanel = binding.voiceRecorder.root
         rootView = root  // store for removal in onDestroyView
         val defaultMarginPx = (10 * resources.displayMetrics.uiDensity).toInt()
 
@@ -352,6 +334,11 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             if (params.bottomMargin != margin) {
                 params.bottomMargin = margin
                 bottomLayout.layoutParams = params
+            }
+            // The recording panel never hides behind a keyboard that is still going down.
+            val covered = if (keyboardOpen) keypadHeight else 0
+            if (recorderPanel.marginBottom != covered) {
+                recorderPanel.updateLayoutParams<ConstraintLayout.LayoutParams> { bottomMargin = covered }
             }
         }
 
@@ -403,7 +390,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
         viewModel.imageUrl.value = otherUserDetails?.name ?: ""
         viewModel.name.value = otherUserDetails?.name ?: ""
-        output = getOutputFilePath()
         if (otherUserDetails?.blockStatus?.isBlocked==1){
             binding.apply {
                 quickReplyButton.isVisible=false
@@ -423,11 +409,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         }
 
     }
-    private fun getOutputFilePath(): String {
-        return File(requireActivity().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "recording.m4a").absolutePath
-    }
-
-
     private fun openCallMenu() {
         val user = otherUserDetails
         ReusableAudioVideoPopup(
@@ -441,21 +422,29 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         ).show()
     }
 
+    /** The call as a message in the chat; the call screen adds how it went (ChatCall). */
+    private fun addCallMessage(video: Boolean): String {
+        val messageId = UUID.randomUUID().toString()
+        sendMessage(
+            myId,
+            otherUserId.toString(),
+            otherUserDetails?.name ?: "",
+            otherUserDetails?.profileImage ?: "",
+            MediaType.CALL.name,
+            if (video) "Video Call" else "Audio Call",
+            "0",
+            "0",
+            messageId = messageId
+        )
+        return messageId
+    }
+
     /** Starts an audio / video call (same steps the call popup always used). */
     private fun startCall(video: Boolean, createrId: String) {
         val myIdStr = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString()
         val token = "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.authToken
         val min = if (video) MIN_COINS_FOR_VIDEO else MIN_COINS_FOR_AUDIO
         if ((totalAvailableCoins ?: 0) > min) {
-            sendMessage(
-                (Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(),
-                otherUserId.toString(),
-                otherUserDetails?.name ?: "",
-                otherUserDetails?.profileImage ?: "",
-                MediaType.CALL.name,
-                if (video) "Video Call" else "Audio Call",
-                "0",
-                "0")
             viewModel.hitGenerateAgoraTokenDataApi(token, channelName = UUID.randomUUID().toString(), calleeId = createrId, uid = myIdStr, if (video) "video" else "audio", sender_id = myIdStr)
         } else {
             Toast.makeText(
@@ -473,9 +462,13 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     private fun startPendingAutoCall() {
         val type = pendingAutoCall ?: return
         pendingAutoCall = null
-        val video = type == "video"
+        callBack(video = type == "video")
+    }
+
+    /** Also from a missed call in the chat. */
+    private fun callBack(video: Boolean) {
         when {
-            otherUserDetails?.blockStatus?.isBlocked == 1 -> Unit
+            otherUserDetails?.blockStatus?.isBlocked == 1 || requestMode -> Unit
             otherUserDetails?.user_live_status != "1" ->
                 Toast.makeText(requireContext(), "User is offline now.", Toast.LENGTH_SHORT).show()
             amICreator != 1 && isOtherUserCreator != 1 ->
@@ -524,7 +517,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         binding.requestPanel.root.isVisible = visible
         // Messages end above the panel.
         binding.scrollView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            bottomToTop = if (visible) R.id.requestPanel else R.id.waveLayout
+            bottomToTop = if (visible) R.id.requestPanel else R.id.voiceRecorder
         }
     }
 
@@ -673,6 +666,9 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         keyboardLayoutListener = null
         rootView = null
         messageMenu = null
+        voicePanel?.release()
+        voicePanel = null
+        voicePlayer.release()
         super.onDestroyView()
         viewModel.stopMessagesListener()
     }
@@ -815,6 +811,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                             intent.putExtra(CITY_COUNTRY,cityCountry)
                             intent.putExtra("amICreator", amICreator.toString())
                             intent.putExtra("isOtherUserCreator", isOtherUserCreator.toString())
+                            intent.putExtra(ChatCall.MESSAGE_ID, addCallMessage(video = it.data.payload.callType == "video"))
                             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
 
                             UserPreference.CALL_ID="CALL_ID"
@@ -962,13 +959,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             // What is typed so far stays, as a normal message.
             stopReplying()
         }
-        binding.deleteAudio.setOnClickListener {
-            isRecording=true
-            stopRecording(true)
-            binding.bottomLayout.isVisible=true
-            binding.waveLayout.isVisible=false
-            showRequestPanel(true)
-        }
         binding.quickReplyButton.setOnClickListener { openQuickReplies() }
         binding.quickReplySuggestion.setOnClickListener {
             suggestedReply?.let { reply -> useQuickReply(reply.message) }
@@ -981,28 +971,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             hideKeyboard(requireActivity())
 //            touchHideKeyBoard(binding.root, requireActivity())
         }
-        binding.playPauseAudio.setOnClickListener {
-            if (isRecording){
-                isRecording=false
-                binding.playPauseAudio.setImageResource(R.drawable.audio_pause)
-                mediaRecorder.pause()
-                binding.waveImageview.visibility = View.INVISIBLE
-            }else{
-                isRecording=true
-                binding.playPauseAudio.setImageResource(R.drawable.voice_pause)
-                mediaRecorder.resume()
-                startTimer()
-                binding.waveImageview.isVisible= true
-            }
-        }
-        binding.recordAudioButton.setOnClickListener {
-//            setLongPress()
-            longPressAction(true)
-        }
-        binding.sendAudioButton.setOnClickListener {
-            isRecording = true
-            longPressAction(false)
-        }
+        voicePanel = VoiceRecorderPanel(binding.voiceRecorder, viewLifecycleOwner.lifecycleScope, voicePlayer, voiceListener)
+        binding.recordAudioButton.setOnClickListener { startVoiceMessage() }
         binding.callIcon.setOnClickListener {
             if (otherUserDetails?.user_live_status=="1"){
                 if (otherUserDetails?.blockStatus?.isBlocked!=1){
@@ -1193,6 +1163,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
         url: String?=null,
         duration: String?=null,
         gift: SentGift? = null,
+        waveform: String? = null,
+        messageId: String = UUID.randomUUID().toString(),
     ) {
         Log.d("ChatFragment", "sendMessage called with parameters:")
         Log.d("ChatFragment", "sender: $sender")
@@ -1211,7 +1183,7 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             sendTextOverSocket(receiver, friendName, friendImage, message)
         } else {
             acceptRequestOnReply()
-            viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, gift = gift)
+            viewModel.sendMessage(sender, receiver, friendName , friendImage, messageType, message, pinned, archived, url ?: "", duration, gift = gift, waveform = waveform, messageId = messageId)
             hitSaveRecentChat(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId.toString(), otherUserId.toString(), if (messageType== MediaType.COIN.name) message+" Coins" else if (message.isNotEmpty()) message else messageType)
         }
         if (editing == null) binding.chatEdittext.setText("")
@@ -1286,13 +1258,15 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
         }
 
-        adapter = MessageAdapter(::getSelectedItem, listType, ::onLongTap, Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId, ::closeKeyboard, this, swipeListener, ::openGiftDetails)
+        adapter = MessageAdapter(::getSelectedItem, listType, ::onLongTap, Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId, ::closeKeyboard, voicePlayer, swipeListener, ::openGiftDetails, ::callBack)
+        adapter.myImage = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.profileImage
+        adapter.friendImage = otherUserDetails?.profileImage ?: otherUserDetails?.profile_image
         binding.chatRecycler.adapter = adapter
         binding.chatRecycler.addItemDecoration(IncomingAvatarDecoration(
             binding.chatRecycler,
             otherUserDetails?.profileImage ?: otherUserDetails?.profile_image,
             online = otherUserDetails?.user_live_status == "1",
-            isIncoming = adapter::isIncoming
+            hasDp = adapter::hasDpBeside
         ))
 
         binding.chatRecycler.addItemDecoration(ReactionDecoration(binding.chatRecycler, adapter::reactions, adapter::isIncoming))
@@ -1641,192 +1615,46 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
     override fun getLayoutId(): Int {
         return R.layout.fragment_chat
     }
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun setLongPress() {
-        val detector = GestureDetector(object: GestureDetector.SimpleOnGestureListener() {
-            override fun onScroll(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                distanceX: Float,
-                distanceY: Float
-            ): Boolean {
-                currentAction = "isScrolling"
-                Log.d("TAG", "SCROLLING")
-                return true
-            }
 
-            @RequiresApi(Build.VERSION_CODES.S)
-            override fun onLongPress(e: MotionEvent) {
-                Log.d("TAG", "Long press!")
-                if (ActivityCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    Toast.makeText(requireContext(), getString(R.string.microphone_permission_is_not_granted), Toast.LENGTH_SHORT).show()
-                    return
-                }
-                longPressAction(true)
-                currentAction = "isLongPressed"
-                super.onLongPress(e)
-            }
+    // ── Voice message ─────────────────────────────────────────────────────────────────────────
 
-            override fun onDown(e: MotionEvent): Boolean {
-                return true
-            }
-            override fun onSingleTapUp(e: MotionEvent): Boolean {
-                Log.d("TAG", "Single tap detected")
-                Toast.makeText(requireContext(), getString(R.string.tap_and_hold_button_to_record_audio), Toast.LENGTH_SHORT).show()
-                return super.onSingleTapUp(e)
-            }
-        })
-
-        val gestureListener = View.OnTouchListener(function = { view, event ->
-            detector.onTouchEvent(event)
-
-            if(event.getAction() == MotionEvent.ACTION_UP) {
-                when (currentAction) {
-                    "isScrolling" -> {
-                        Log.d("TAG", "Done scrolling")
-                        currentAction = ""
-                    }
-                    "isLongPressed" -> {
-                        Log.d("TAG", "Done long pressing")
-                        if (ActivityCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                            Toast.makeText(requireContext(), getString(R.string.permission_not_granted), Toast.LENGTH_SHORT).show()
-                        }else{
-                            longPressAction(false)
-                            currentAction = ""
-                        }
-                    }
-                }
-
-            }
-
-            false
-        })
-
-        binding.recordAudioButton.setOnTouchListener(gestureListener)
+    private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceMessage()
+        else Toast.makeText(requireContext(), getString(R.string.microphone_permission_is_not_granted), Toast.LENGTH_SHORT).show()
     }
 
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun longPressAction(status:Boolean) {
-        binding.apply {
-            if (status){
-                binding.waveImageview.isVisible= true
-                sendButton.isVisible=false
-                recordAudioButton.isVisible=false
-                waveLayout.isVisible=true
-                bottomLayout.isVisible=false
-                showRequestPanel(false)
-                playPauseAudio.setImageResource(R.drawable.voice_pause)
-                startRecording()
-            }else{
-                stopRecording(false)
-            }
+    /** The keyboard and the message box go, the recording panel comes (Ajay 2026-12-28, like WhatsApp). */
+    private fun startVoiceMessage() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
         }
+        hideKeyboard(requireActivity())
+        voicePanel?.open()
     }
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun startRecording() {
-//        binding.time.text = "00:00"
-//        binding.chatEdittext.setText("00:00")
-        mediaRecorder = MediaRecorder()
-        mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
-        mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-        mediaRecorder.setOutputFile(output)
 
-        try {
-            mediaRecorder.prepare()
-            mediaRecorder.start()
-            isRecording = true
-//            startWaveformVisualization()
-            startTimer()
-            startAudioWave()
-        } catch (e: IOException) {
-            Toast.makeText(requireContext(), "${getString(R.string.failed_to_start_recording)}: ${e.message}", Toast.LENGTH_SHORT).show()
-            e.printStackTrace()
-            stopRecording(false)
+    private val voiceListener = object : VoiceRecorderPanel.Listener {
+        override fun onRecording(open: Boolean) {
+            binding.bottomLayout.isVisible = !open
+            binding.recordAudioButton.isVisible = !open
+            showRequestPanel(!open)
         }
 
+        override fun onNoMicrophone() =
+            Toast.makeText(requireContext(), getString(R.string.failed_to_start_recording), Toast.LENGTH_SHORT).show()
+
+        override fun onTooShort() =
+            Toast.makeText(requireContext(), getString(R.string.recording_time_is_too_short), Toast.LENGTH_SHORT).show()
+
+        override fun onSend(file: File, lengthMs: Long, waveform: String) =
+            uploadImage(file, MediaType.AUDIO.name, Voice.durationField(lengthMs), waveform)
     }
 
-    private fun startAudioWave() {
-        binding.apply {
-            Glide.with(requireContext())
-                .asGif()
-                .load(R.drawable.audio_wave_gif)
-                .into(waveImageview)
-            bottomLayout.setBackgroundDrawable(resources.getDrawable(R.color.transparent, null))
-        }
-    }
-    private fun stopAudioWave() {
-        binding.apply {
-            Glide.with(requireContext())
-                .load(R.color.transparent)
-                .into(waveImageview)
-            bottomLayout.setBackgroundDrawable(resources.getDrawable(R.drawable.background_25dp_corner_no_stroke, null))
-            waveLayout.isVisible=false
-            bottomLayout.isVisible=true
-            recordAudioButton.isVisible=true
-            showRequestPanel(true)
-        }
-    }
-
-    private fun startTimer() {
-        CoroutineScope(Dispatchers.Main).launch {
-            while (isRecording) {
-                updateTimerText()
-                delay(1000)
-                elapsedTimeSeconds++
-            }
-        }
-    }
-    private fun updateTimerText() {
-        val minutes = elapsedTimeSeconds / 60
-        val seconds = elapsedTimeSeconds % 60
-        val formattedTime = String.format("%02d:%02d", minutes, seconds)
-        binding.audioTime.text = formattedTime
-//        binding.chatEdittext.setText(formattedTime)
-    }
-    private fun stopTimer() {
-        elapsedTimeSeconds = 0
-        binding.audioTime.text = ""
-    }
-    private fun stopRecording(isDeleted: Boolean) {
-        stopAudioWave()
-        if (isRecording) {
-            try {
-                Log.i("TAG", "stopRecording: "+"try")
-                if (::mediaRecorder.isInitialized){
-                    mediaRecorder.stop()
-                    mediaRecorder.release()
-                }
-            } catch (e: RuntimeException) {
-                Log.i("TAG", "stopRecording: "+"catch")
-                e.printStackTrace()
-                Toast.makeText(requireContext(), "${getString(R.string.recording_time_is_too_short)}!", Toast.LENGTH_SHORT).show()
-                onEmptyChatBox()
-            } finally {
-                Log.i("TAG", "stopRecording: "+"finally")
-                isRecording = false
-                // Get duration of recorded audio
-                val retriever = MediaMetadataRetriever()
-                retriever.setDataSource(output)
-                val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                val durationMillis = durationStr?.toLongOrNull() ?: 0L
-                val durationFormatted = String.format("%02d:%02d", (durationMillis / 1000) / 60, (durationMillis / 1000) % 60)
-                Log.i("RecordingDuration", "Duration: $durationFormatted")
-                retriever.release()
-                if (!isDeleted){
-                    uploadImage(File(output), MediaType.AUDIO.name, durationFormatted)
-                }
-                stopTimer()
-            }
-        } else {
-        }
-    }
     fun initializeS3Client(accessKey: String, secretKey: String): AmazonS3Client {
         val credentials = BasicAWSCredentials(accessKey, secretKey)
         return AmazonS3Client(credentials)
     }
-    fun uploadImageToS3(context: Context, file: File, bucketName: String, objectKey: String, accessKey: String, secretKey: String, assetType:String, durationFormatted: String) {
+    fun uploadImageToS3(context: Context, file: File, bucketName: String, objectKey: String, accessKey: String, secretKey: String, assetType:String, durationFormatted: String, waveform: String?) {
         // Initialize S3 client
         val s3Client = initializeS3Client(accessKey, secretKey)
 
@@ -1852,7 +1680,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                     println("Media URL: $mediaUrl")
                     when (assetType) {
                         MediaType.AUDIO.name -> {
-                            sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(), otherUserId.toString(), otherUserDetails?.name ?: "" , otherUserDetails?.profile_image ?: "", MediaType.AUDIO.name, "", "0", "0", mediaUrl, duration = durationFormatted)
+                            sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(), otherUserId.toString(), otherUserDetails?.name ?: "" , otherUserDetails?.profile_image ?: "", MediaType.AUDIO.name, "", "0", "0", mediaUrl, duration = durationFormatted, waveform = waveform)
+                            file.delete()
                         }
                         MediaType.IMAGE.name -> {
                             sendMessage((Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.userId ?: "").toString(), otherUserId.toString(), otherUserDetails?.name ?: "" , otherUserDetails?.profile_image ?: "", MediaType.IMAGE.name, "", "0", "0", mediaUrl)
@@ -1876,14 +1705,18 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
                 ProcessDialog.dismissDialog(true)
                 // Handle error
                 ex.printStackTrace()
+                if (assetType == MediaType.AUDIO.name) {
+                    file.delete()
+                    Toast.makeText(context, "Couldn't send the voice message. Please try again.", Toast.LENGTH_SHORT).show()
+                }
             }
         })
     }
-    private fun uploadImage(imageFile: File, assetType:String, durationFormatted: String) {
+    private fun uploadImage(imageFile: File, assetType:String, durationFormatted: String, waveform: String? = null) {
         var s3Data = Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.S3Details
         val bucketName = s3Data?.BUCKET_NAME
         val objectKey = "${System.currentTimeMillis()}"
-        uploadImageToS3(requireContext(), imageFile, bucketName ?: "", objectKey, s3Data?.ACCESS_KEY ?: "", s3Data?.SECRET_KEY ?: "", assetType, durationFormatted)
+        uploadImageToS3(requireContext(), imageFile, bucketName ?: "", objectKey, s3Data?.ACCESS_KEY ?: "", s3Data?.SECRET_KEY ?: "", assetType, durationFormatted, waveform)
     }
     fun askVideoCallPermissions(){
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1927,125 +1760,4 @@ class ChatFragment : BaseFragment<FragmentChatBinding>(), MessageAdapter.AudioPl
             }
             .show()
     }
-    override fun copyText(text: String) {
-//        setClipboard(text)
-    }
-
-    override fun onPlayOtherAudio(binding: AdapterChatOtherAudioBinding, s: String, position: Int, prevActivePos:Int) {
-        if(currentPlayer!=null){
-            currentPosition = 0
-            isPlaying=false
-            binding.playIcon.visibility=View.VISIBLE
-            binding.pause.visibility=View.GONE
-            currentPlayer?.stop()
-            currentPlayer?.release()
-            handler.removeCallbacksAndMessages(null)
-        }
-        currentAudioPlayingPos=position
-        audioPlayerBinding = binding
-        val mediaPlayer = MediaPlayer()
-        playAudio(s,binding.playIcon,binding.idSeekBar,binding.playerTime, mediaPlayer, binding.pause,position, prevActivePos)
-        updateTimeRunnable = Runnable {
-            updateSeekBar(binding.idSeekBar,mediaPlayer,position)
-            handler.postDelayed(updateTimeRunnable, 1000)
-        }
-        currentPlayer=mediaPlayer
-        playButton=binding.playIcon
-        pauseButton=binding.pause
-        updateButtonVisibility(position, prevActivePos)
-    }
-
-    override fun onPauseOtherAudio(binding: AdapterChatOtherAudioBinding, s: String, position: Int, prevActivePos:Int) {
-        currentAudioPlayingPos=-1
-        pauseAudio(binding.playIcon, binding.idSeekBar, binding.playerTime, currentPlayer!!, binding.pause, position, prevActivePos)
-    }
-    private fun updateButtonVisibility(activePosition: Int, prevActivePos:Int) {
-        if (isAdded){
-            val layoutManager = binding.chatRecycler.layoutManager as LinearLayoutManager
-            layoutManager.findViewByPosition(activePosition)?.findViewById<androidx.appcompat.widget.AppCompatImageView>(R.id.playIcon)?.visibility = View.GONE
-            layoutManager.findViewByPosition(activePosition)?.findViewById<androidx.appcompat.widget.AppCompatImageView>(R.id.pause)?.visibility = View.VISIBLE
-            if (prevActivePos!=-1&&prevActivePos!=activePosition) {
-                layoutManager.findViewByPosition(prevActivePos)?.findViewById<androidx.appcompat.widget.AppCompatImageView>(R.id.playIcon)?.visibility = View.VISIBLE
-                layoutManager.findViewByPosition(prevActivePos)?.findViewById<androidx.appcompat.widget.AppCompatImageView>(R.id.pause)?.visibility = View.GONE
-            }
-        }
-    }
-    private fun updateSeekBar(idSeekBar: SeekBar, mediaPlayer: MediaPlayer, position: Int) {
-        if (mediaPlayer.isPlaying) {
-            currentPosition = mediaPlayer.currentPosition
-            idSeekBar.progress = currentPosition
-        }
-    }
-    private fun playAudio(output: String, playIcon: ImageView, idSeekBar: SeekBar, playerTime: TextView, mediaPlayer: MediaPlayer, pause: ImageView, position: Int, prevActivePos:Int) {
-
-        try {
-            val audioPath = output
-            mediaPlayer.reset()
-            mediaPlayer.setDataSource(audioPath)
-            mediaPlayer.prepareAsync()
-            mediaPlayer.setOnPreparedListener {
-                val startPosition = playbackPosition[position]
-                if (startPosition != null) {
-                    if (startPosition > 0 && startPosition < mediaPlayer.duration) {
-                        mediaPlayer.seekTo(startPosition)
-                    } else {
-                        mediaPlayer.seekTo(0)
-                    }
-                }
-                mediaPlayer.start()
-                idSeekBar.max = mediaPlayer.duration
-                handler.post(updateTimeRunnable)
-                mediaPlayer.setOnCompletionListener {
-                    pauseAudio(playIcon,idSeekBar,playerTime, mediaPlayer,pause,position, prevActivePos)
-                    idSeekBar.progress = 0
-                    playbackPosition[position]=0
-                }
-            }
-            playSeekBar(idSeekBar, playerTime, mediaPlayer,position)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(requireContext(), getString(R.string.error_recording_playing), Toast.LENGTH_SHORT).show()
-        }
-    }
-    private fun playSeekBar(idSeekBar: SeekBar, playerTime: TextView, mediaPlayer: MediaPlayer, position: Int) {
-        idSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                try {
-                    if (mediaPlayer.isPlaying) {
-//                        mediaPlayer.seekTo(progress)
-                        updateTextViewCurrentTime(progress, playerTime)
-                    }
-                } catch (ex: IllegalStateException) {
-                    ex.printStackTrace()
-                }
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {
-                handler.removeCallbacks(updateTimeRunnable)
-            }
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                handler.post(updateTimeRunnable)
-            }
-        })
-    }
-    private fun updateTextViewCurrentTime(progress: Int, playerTime: TextView) {
-        val minutes = progress / 1000 / 60
-        val seconds = (progress / 1000) % 60
-        val formattedTime = String.format("%02d:%02d", minutes, seconds)
-        playerTime.text = formattedTime
-    }
-    private fun pauseAudio(playIcon: ImageView, idSeekBar: SeekBar, playerTime: TextView, mediaPlayer: MediaPlayer, pause: ImageView, position: Int, prevActivePos:Int) {
-        mediaPlayer.pause()
-        isPlaying = false
-        updateButtonVisibility(position, prevActivePos)
-        playIcon.visibility = View.VISIBLE
-        pause.visibility = View.GONE
-        updateSeekBar(idSeekBar, mediaPlayer, position)
-        handler.removeCallbacks(updateTimeRunnable)
-        playbackPosition[position] = mediaPlayer.currentPosition
-
-    }
-
-
 }

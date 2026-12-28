@@ -450,7 +450,6 @@ class ReelAdapter(
             if (!reel.caption.isNullOrEmpty()) {
                 val fullText = reel.caption
                 captionContainer.visibility = View.VISIBLE
-                com.app.hihlo.utils.MoreTextSheet.showOneLine(captionCollapsed, fullText)
                 captionCollapsed.visibility = View.VISIBLE
                 captionExpanded.visibility = View.GONE
                 lessText.visibility = View.GONE
@@ -460,8 +459,13 @@ class ReelAdapter(
                     getSelected(11, reel.id, position, reel.isLiked)
                 }
                 lessText.setOnClickListener(openMoreAction)
-                captionCollapsed.setOnClickListener(openMoreAction)
-                captionContainer.setOnClickListener(openMoreAction)
+                com.app.hihlo.utils.MoreTextSheet.showOneLine(captionCollapsed, fullText) { cut ->
+                    // Whole caption on screen, no "more": a tap there is a tap on the clip (Ajay 2026-12-28).
+                    for (v in listOf(captionCollapsed, captionContainer)) {
+                        v.setOnClickListener(if (cut) openMoreAction else null)
+                        v.isClickable = cut
+                    }
+                }
             } else {
                 captionContainer.visibility = View.GONE
                 captionCollapsed.text = ""

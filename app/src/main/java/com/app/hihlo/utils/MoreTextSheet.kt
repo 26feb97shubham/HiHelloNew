@@ -268,14 +268,16 @@ object MoreTextSheet {
     /**
      * One line that ends "\u2026" + the down chevron when [fullText] does not fit (Clips, Story). The
      * tap belongs to the caller. [width]: room for the text when the view is not laid out yet.
+     * [onCut]: whether the chevron shows. Without it there is nothing more to open.
      */
-    fun showOneLine(textView: TextView, fullText: CharSequence, width: Int = 0) {
+    fun showOneLine(textView: TextView, fullText: CharSequence, width: Int = 0, onCut: (Boolean) -> Unit = {}) {
         textView.maxLines = 1
         textView.contentDescription = fullText
         fun cut(room: Int) {
             val short = cutWithMore(textView, fullText, 1, room)
             textView.ellipsize = if (short == null) TextUtils.TruncateAt.END else null
             textView.text = short ?: fullText
+            onCut(short != null)
         }
         val room = if (width > 0) width else textView.width
         if (room > 0) {
@@ -283,6 +285,7 @@ object MoreTextSheet {
         } else {
             textView.ellipsize = TextUtils.TruncateAt.END
             textView.text = fullText
+            onCut(false)
         }
         // Again once laid out: a recycled row can have had another width.
         textView.post {

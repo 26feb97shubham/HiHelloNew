@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Profile grid tile, Instagram style: 3:4 portrait (Posts tab) or tall 9:16 (Videos tab), set in
      code; 0.5dp margin on every side gives a thin 1dp gap and no rounded corners.
-     Top-left: grey circle with the photo / video icon (same as the picker).
+     Top-left: small dark circle with the photo / video icon.
      Bottom-left: views pill. Bottom-right: video length in a grey pill (same as the picker). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -44,17 +44,17 @@
             app:layout_constraintStart_toStartOf="@id/image"
             app:layout_constraintTop_toTopOf="@id/image" />
 
-        <!-- Photo / video / thought badge: grey circle, top-left (same as the picker) -->
+        <!-- Photo / video / several / thought badge, top-left. The icons are drawn to the size of the
+             circle (37 x 37), so the circle ends right outside them (Ajay 2026-12-28). -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivMediaType"
-            android:layout_width="@dimen/_17sdp"
-            android:layout_height="@dimen/_17sdp"
+            android:layout_width="@dimen/_15sdp"
+            android:layout_height="@dimen/_15sdp"
             android:layout_marginStart="@dimen/_4sdp"
             android:layout_marginTop="@dimen/_4sdp"
-            android:background="@drawable/bg_picker_type_circle"
+            android:background="@drawable/bg_grid_type_circle"
             android:importantForAccessibility="no"
-            android:padding="@dimen/_3sdp"
-            android:src="@drawable/ic_picker_type_image"
+            android:src="@drawable/ic_grid_photo"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -91,21 +91,21 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_4sdp"
             android:layout_marginBottom="@dimen/_4sdp"
-            android:background="@drawable/background_15dp_corner_no_stroke"
+            android:background="@drawable/bg_grid_views_pill"
             android:elevation="@dimen/_2sdp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="@dimen/_5sdp"
-            android:paddingVertical="@dimen/_2sdp"
+            android:paddingStart="@dimen/_2sdp"
+            android:paddingEnd="@dimen/_4sdp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/viewEyeIcon"
-                android:layout_width="@dimen/_9sdp"
-                android:layout_height="@dimen/_9sdp"
-                android:layout_marginEnd="@dimen/_3sdp"
+                android:layout_width="@dimen/_11sdp"
+                android:layout_height="@dimen/_11sdp"
+                android:layout_marginEnd="@dimen/_1sdp"
                 android:src="@drawable/seen_views_eye"
                 app:tint="@color/white" />
 
@@ -113,10 +113,10 @@
                 android:id="@+id/viewCountText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_bold"
+                android:fontFamily="@font/app_font_semibold"
                 android:includeFontPadding="false"
                 android:textColor="@color/white"
-                android:textSize="12.5sp" />
+                android:textSize="@dimen/_8sdp" />
 
         </LinearLayout>
 

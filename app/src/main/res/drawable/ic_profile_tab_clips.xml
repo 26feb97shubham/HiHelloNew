@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White disc; the play triangle is cut out, so the pill behind it shows through. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="177"
+    android:viewportHeight="177">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M88.5,14A74.5,74.5 0,1 1,88.5 163A74.5,74.5 0,1 1,88.5 14ZM74,64V113C74,116.5 77,118 80,116L113,91.5C115.5,89.7 115.5,87.3 113,85.5L80,61C77,59 74,60.5 74,64Z" />
+</vector>

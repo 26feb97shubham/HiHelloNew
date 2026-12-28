@@ -26,12 +26,13 @@ object RepostedStore {
 
     private fun Data.isClip() = savedKind == SavedStore.KIND_CLIP
 
+    /** Without isSaved: a repost list is not where that is known (see SaveApi.toItem). */
     fun list(context: Context): MutableList<Data> {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key(context), null)
             ?: return mutableListOf()
         return try {
             gson.fromJson<MutableList<Data>>(json, object : TypeToken<MutableList<Data>>() {}.type)
-                ?.filter { it.id != null }?.toMutableList() ?: mutableListOf()
+                ?.filter { it.id != null }?.onEach { it.isSaved = null }?.toMutableList() ?: mutableListOf()
         } catch (e: Exception) {
             mutableListOf()
         }
@@ -100,6 +101,8 @@ object RepostedStore {
                 if (mine) it.isReposted = 1
                 else it.isReposted = it.isReposted?.let { r -> if (r == 1) 1 else 0 }
                 if (count != null) it.repostsCount = count
+                // Not reliable in repost lists (see SaveApi.toItem): SavedStore answers.
+                it.isSaved = null
                 it.savedKind = if (type == "REEL") SavedStore.KIND_CLIP else null
             }
         }

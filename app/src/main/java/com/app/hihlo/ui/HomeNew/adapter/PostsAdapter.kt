@@ -135,6 +135,9 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Height for a width of 1: a clip in a list is never taller than 9:16. */
+        private const val MAX_CLIP_RATIO = 16f / 9f
+
         /** A video post (Post tab chips Photos / Videos). A post with several goes by its first one. */
         fun isVideoPost(post: Post): Boolean = isSingleVideo(post) || carouselItems(post).firstOrNull()?.isVideo == true
 
@@ -343,8 +346,9 @@ class PostsAdapter(
      */
     var smallActionRow = false
 
-    private fun isClipCard(post: Post) =
-        profileListLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+    private fun isSavedClip(post: Post) = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+
+    private fun isClipCard(post: Post) = profileListLook && isSavedClip(post)
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -517,10 +521,13 @@ class PostsAdapter(
         // Clips tab (it was squeezed to the 4:5 video-post shape). Its real picture size from
         // ClipSizeCache (saved when it played in Clips, any ratio: 9:16, 3:4, 1:1, 16:9 ...),
         // else 9:16, the only Clip upload shape. Fixed at bind, so the card never resizes.
-        if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP) {
+        // Never taller than 9:16 (Ajay 2026-12-28): a longer clip is shown whole inside 9:16,
+        // as the Clips tab does.
+        if (isSavedClip(post)) {
             val key = post.playback_url?.takeIf { it.isNotBlank() } ?: post.asset_url
             val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
-            val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
+            val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first }
+                ?.coerceAtMost(MAX_CLIP_RATIO) ?: MAX_CLIP_RATIO
             // A wide clip under the clip's own buttons: whole video in a card they fit in.
             val shown = if (profileListLook) maxOf(hw, ClipCard.MIN_HEIGHT_RATIO) else hw
             return kotlin.math.round(width * shown).toInt()
@@ -1123,7 +1130,7 @@ class PostsAdapter(
                 .override(w, h)
                 .priority(Priority.HIGH)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .let { if (clipCard != null) it.fitCenter() else it.centerCrop() }
+                .let { if (clipCard != null || isSavedClip(post)) it.fitCenter() else it.centerCrop() }
                 .into(binding.postImage)
         }
 
@@ -1411,6 +1418,9 @@ class PostsAdapter(
                     postImageCounter.visibility = View.GONE
                     postDotIndicator.visibility = View.GONE
                     postVideo.visibility = View.VISIBLE
+                    // A clip is always shown whole, a video post fills its own ratio.
+                    postVideo.resizeMode = if (isSavedClip(post)) androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     if (clipCard == null) videoMuteButton.visibility = View.VISIBLE
                     setupVideo(post)
                 } else {

@@ -234,8 +234,9 @@ object SaveApi {
      * One saved item as the Saved page's card data. POST items use the post names (asset_url,
      * user_id, creatorDetail.profile_image, ...); REEL items use the Clip names (assetUrl,
      * creatorId, creator.profileImage, ...). Both end up in the same [Data].
-     * [repost] = an item of my-reposts (same names, Ajay 2026-12-20): reposted by me, isSaved
-     * as the server sends it.
+     * [repost] = an item of my-reposts (same names, Ajay 2026-12-20): reposted by me.
+     * Its isSaved is left out: the repost lists said 1 for a clip that was never saved
+     * (Ajay 2026-12-28 video), so [SavedStore] answers, which holds the server's own saved list.
      */
     private fun toItem(o: JsonObject, repost: Boolean = false): Data? {
         val clip = o.str("targetType").equals("REEL", true)
@@ -267,7 +268,7 @@ object SaveApi {
                 playback_url = o.str("playbackUrl") ?: o.str("playback_url"),
                 repostsCount = o.int("repostCount") ?: o.int("repost_count") ?: o.int("repostsCount"),
                 isReposted = if (repost) 1 else (o.int("isRepost") ?: o.int("isReposted"))?.let { if (it == 1) 1 else 0 },
-                isSaved = if (repost) o.int("isSaved")?.let { if (it == 1) 1 else 0 } else 1,
+                isSaved = if (repost) null else 1,
                 savedKind = SavedStore.KIND_CLIP,
                 is_follow = o.int("isFollowing") ?: o.int("is_follow"),
                 creator_live_status = c?.str("user_live_status"),
@@ -290,7 +291,7 @@ object SaveApi {
                 is_story_uploaded = c?.int("isStoryUploaded"),
                 // isRepost: 1 = reposted by me, 0 / 2 = not.
                 isReposted = if (repost) 1 else base.isReposted?.let { if (it == 1) 1 else 0 },
-                isSaved = if (repost) base.isSaved?.let { if (it == 1) 1 else 0 } else 1,
+                isSaved = if (repost) null else 1,
                 savedKind = null,
                 creator_live_status = c?.str("user_live_status"),
                 creator_verified = c?.int("is_creator") ?: c?.int("isCreator")

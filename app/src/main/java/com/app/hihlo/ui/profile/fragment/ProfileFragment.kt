@@ -460,7 +460,7 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                 binding.addReel.isVisible = false
                 binding.coverCameraButton.isVisible = false
                 // Others' profiles: Saved is yours only.
-                (binding.savedTab.parent as? View)?.isVisible = false
+                binding.savedTabCell.isVisible = false
                 binding.backButton.isVisible = true
                 binding.sideOptions.setImageResource(R.drawable.side_options_vertical)
                 // First open: tabs stay hidden until we know if the account is private, so a
@@ -1505,8 +1505,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
 
     private fun setTabsClick() {
         binding.apply {
-            gallery.setOnClickListener { goToProfileTab(0) }
-            openReel.setOnClickListener { goToProfileTab(1) }
+            postsTabCell.setOnClickListener { goToProfileTab(0) }
+            clipsTabCell.setOnClickListener { goToProfileTab(1) }
             addReel.setOnClickListener {
                 selectedBottomSheetType = "profile"
                 openUploadBottomSheet()
@@ -2439,42 +2439,23 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
     }
 
+    /** Shows [position] as the chosen tab at once (without a swipe or slide). */
     private fun updateTabIndicators(position: Int) {
+        selectTab(position)
+        moveTabPill(position.toFloat())
+    }
+
+    private fun selectTab(position: Int) {
         selectedMediaTab = position
-        // Reposts = page 2 (Ajay 2026-12-14), Saved = page 3 (own profile, Ajay 2026-12-09).
-        binding.repostIndicator.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
-        binding.savedIndicator.visibility = if (position == 3) View.VISIBLE else View.INVISIBLE
-        binding.savedTab.alpha = if (position == 3) 1f else 0.6f
-        // Ajay 2026-12-18: like Posts / Clips, the selected Reposts / Saved icon turns the
-        // theme magenta (#B90A66); Saved is also filled. Unselected = white outline.
-        binding.repostTab.setImageResource(
-            if (position == 2) R.drawable.ic_profile_tab_repost_selected else R.drawable.ic_profile_tab_repost
-        )
-        binding.savedTab.setImageResource(
-            if (position == 3) R.drawable.ic_profile_tab_saved_selected else R.drawable.ic_profile_tab_saved
-        )
-        when (position) {
-            0 -> {
-                binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
-                binding.gallery.setImageResource(R.drawable.profile_gallery_icon_selected)
-                binding.reelIndicator.visibility = View.INVISIBLE
-                binding.galleryIndicator.visibility = View.VISIBLE
-            }
+        // Cells: Reposts = page 2 (Ajay 2026-12-14), Saved = page 3 (own profile, Ajay 2026-12-09).
+        listOf(binding.postsTabCell, binding.clipsTabCell, binding.repostTabCell, binding.savedTabCell)
+            .forEachIndexed { i, cell -> cell.isSelected = i == position }
+    }
 
-            1 -> {
-                binding.openReel.setImageResource(R.drawable.profile_reel_icon_selected)
-                binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
-                binding.reelIndicator.visibility = View.VISIBLE
-                binding.galleryIndicator.visibility = View.INVISIBLE
-            }
-
-            2, 3 -> {
-                binding.openReel.setImageResource(R.drawable.reel_icon_unselected)
-                binding.gallery.setImageResource(R.drawable.profile_gallery_icon)
-                binding.reelIndicator.visibility = View.INVISIBLE
-                binding.galleryIndicator.visibility = View.INVISIBLE
-            }
-        }
+    /** The grey pill behind the icons; it follows the swipe. Saved is dimmed until it is there. */
+    private fun moveTabPill(position: Float) {
+        binding.tabSelectorLayout.position = position
+        binding.savedTab.alpha = 0.6f + 0.4f * (1f - Math.abs(3f - position)).coerceIn(0f, 1f)
     }
 
     private fun viewPagerCallback() {
@@ -2482,8 +2463,12 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         val callback = object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
-                updateTabIndicators(position)
+                selectTab(position)
                 updatePagerHeight()
+            }
+
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                if (_binding != null) moveTabPill(position + positionOffset)
             }
 
             override fun onPageScrollStateChanged(state: Int) {
@@ -2622,10 +2607,10 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         // Reposts: page 2 (Ajay 2026-12-14). Saved: page 3 (own profile only). On your own
         // profile both tabs ARE the Settings Reposts / Saved page (Ajay 2026-12-17), so a tap
         // just shows the tab (the PR 219 jump to the separate page is gone).
-        binding.repostTab.setOnClickListener {
+        binding.repostTabCell.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 2) goToProfileTab(2)
         }
-        binding.savedTab.setOnClickListener {
+        binding.savedTabCell.setOnClickListener {
             if ((binding.viewPager.adapter?.itemCount ?: 0) > 3) goToProfileTab(3)
         }
 

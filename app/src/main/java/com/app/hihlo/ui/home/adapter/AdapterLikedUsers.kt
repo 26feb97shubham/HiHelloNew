@@ -88,7 +88,7 @@ class AdapterLikedUsers(
             onlineStatusImage.isVisible = actor.user_live_status == "1"
 
             val location = actor.location?.takeIf { it.isNotBlank() }
-            val timeText = TimeUtils.getCompactRelativeTime(actor.last_activity_at ?: "")
+            val timeText = TimeUtils.getRelativeTime(actor.last_activity_at ?: "")
             val hasLocation = location != null
             val hasTime = timeText.isNotBlank()
             metaLayout.isVisible = hasLocation || hasTime
@@ -265,7 +265,7 @@ class AdapterLikedUsers(
 
                 // Resolve location and relative time
                 val location = locationResolver?.invoke(user) ?: user.getEffectiveLocation()
-                val timeText = TimeUtils.getCompactRelativeTime(user.created_at)
+                val timeText = TimeUtils.getRelativeTime(user.created_at)
 
                 val hasLocation = !location.isNullOrBlank()
                 val hasTime = timeText.isNotBlank()

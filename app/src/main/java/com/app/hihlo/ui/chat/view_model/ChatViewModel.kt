@@ -219,6 +219,8 @@ class ChatViewModel : ViewModel() {
         duration: String?,
         repliedMessage: String?=null,
         gift: SentGift? = null,
+        waveform: String? = null,
+        messageId: String = UUID.randomUUID().toString(),
     ) = viewModelScope.launch(Dispatchers.IO) {
         Log.i("TAG", "sendMessage: "+repliedMessage)
         try {
@@ -233,7 +235,6 @@ class ChatViewModel : ViewModel() {
                 return@launch
             }
 
-            val messageId = UUID.randomUUID().toString()
             // The same in the message and in both Chats rows: the ticks compare them.
             val time = ChatUtils.getTime()
             val hashMap = hashMapOf<String, Any>(
@@ -249,6 +250,9 @@ class ChatViewModel : ViewModel() {
             )
             if (duration?.isNotEmpty() == true) {
                 hashMap["duration"] = duration
+            }
+            if (!waveform.isNullOrEmpty()) {
+                hashMap["waveform"] = waveform
             }
             if (messageType == MediaType.REPLY.name) {
                 hashMap["repliedMessage"] = repliedMessage.toString()

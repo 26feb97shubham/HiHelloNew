@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A voice message, mine on the right (Ajay screenshot 2026-12-28). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data />
+
+    <LinearLayout
+        android:id="@+id/mainLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_4sdp"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/_13sdp"
+            android:fontFamily="@font/app_font_medium"
+            android:gravity="center_horizontal"
+            android:textColor="#A3A3A8"
+            android:textSize="10.5sp"
+            android:visibility="gone" />
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/innerLayout"
+            android:layout_width="@dimen/_198sdp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/_39sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/voiceDp"
+                android:layout_width="@dimen/_31sdp"
+                android:layout_height="@dimen/_31sdp"
+                android:layout_marginStart="@dimen/_5sdp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/voiceMicEdge"
+                android:layout_width="@dimen/_13sdp"
+                android:layout_height="@dimen/_13sdp"
+                android:src="@drawable/ic_voice_mic_edge"
+                android:translationX="@dimen/_2sdp"
+                app:layout_constraintBottom_toBottomOf="@id/voiceDp"
+                app:layout_constraintEnd_toEndOf="@id/voiceDp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:src="@drawable/ic_voice_mic"
+                android:translationX="@dimen/_2sdp"
+                app:layout_constraintBottom_toBottomOf="@id/voiceMicEdge"
+                app:layout_constraintEnd_toEndOf="@id/voiceMicEdge"
+                app:layout_constraintStart_toStartOf="@id/voiceMicEdge"
+                app:layout_constraintTop_toTopOf="@id/voiceMicEdge"
+                app:tint="#E4E0E2" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/voicePlay"
+                android:layout_width="@dimen/_30sdp"
+                android:layout_height="@dimen/_32sdp"
+                android:layout_marginStart="@dimen/_42sdp"
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingVertical="@dimen/_9sdp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="#E6E0E2" />
+
+            <com.app.hihlo.ui.chat.voice.WaveformView
+                android:id="@+id/voiceWave"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_24sdp"
+                android:layout_marginStart="@dimen/_72sdp"
+                android:layout_marginTop="@dimen/_4sdp"
+                android:layout_marginEnd="@dimen/_13sdp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/voiceLength"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_76sdp"
+                android:layout_marginTop="@dimen/_25sdp"
+                android:layout_marginBottom="@dimen/_4sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:textSize="11sp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/_8sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="@id/voiceLength"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@id/voiceLength">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/voiceTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textSize="11sp" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/statusIcon"
+                    android:layout_width="@dimen/_10sdp"
+                    android:layout_height="@dimen/_9sdp"
+                    android:layout_marginStart="@dimen/_1sdp"
+                    android:scaleType="centerCrop" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+</layout>

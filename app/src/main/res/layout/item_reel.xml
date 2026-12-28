@@ -427,34 +427,23 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/userImageCardView">
 
-                <!-- Collapsed version (single line with ellipsis) -->
+                <!-- Collapsed version: one line, the "more" chevron is part of the text
+                     (MoreTextSheet.showOneLine) -->
                 <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/captionCollapsed"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_15sdp"
                     android:ellipsize="end"
                     android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"
                     android:textColor="@color/white_FEFEFF"
                     android:textSize="15sp"
                     android:visibility="visible"
-                    app:layout_constraintEnd_toStartOf="@+id/moreLessText"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:softShadowPeak="0.27" />
-
-                <!-- Caption "more": outlined box + thin chevron, lined up under the
-                     three-line icon (reel reference design). -->
-                <com.app.hihlo.utils.shadow.SoftShadowImageView
-                    android:id="@+id/moreLessText"
-                    style="@style/CaptionMoreButton"
-                    android:layout_width="@dimen/_18sdp"
-                    android:layout_height="@dimen/_13sdp"
-                    android:layout_marginEnd="@dimen/_7sdp"
-                    android:visibility="gone"
-                    app:layout_constraintBottom_toBottomOf="@id/captionCollapsed"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="@id/captionCollapsed" />
 
                 <!-- Expanded version (multiline) -->
                 <com.app.hihlo.utils.shadow.SoftShadowTextView

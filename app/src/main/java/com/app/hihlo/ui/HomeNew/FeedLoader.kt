@@ -189,6 +189,7 @@ object FeedSources {
         // Not told by the server and not seen in the feed: no Follow button rather than a wrong one.
         val follow = if (owner == login(context)?.userId) 1 else is_follow ?: following(owner) ?: 1
         return toFeedPost(owner, follow, creator_live_status ?: LIVE_UNKNOWN)
+            .copy(followUnknown = is_follow == null && following(owner) == null)
     }
 
     private fun Data.toClip(context: Context) = Reel(
@@ -200,6 +201,7 @@ object FeedSources {
         commentsCount = commentsCount ?: 0,
         isLiked = isLiked ?: isPostLiked ?: 0,
         isFollowing = is_follow ?: 1,
+        followUnknown = is_follow == null,
         createdAt = created_at ?: "",
         creator = Creator(
             name = creator_name ?: "",

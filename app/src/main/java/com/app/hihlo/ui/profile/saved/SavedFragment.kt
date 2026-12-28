@@ -729,13 +729,13 @@ class SavedFragment : Fragment() {
             com.app.hihlo.ui.profile.feed.PillBar.Item(
                 if (videos) R.drawable.ic_feed_video else it.icon,
                 if (photos) "Photos" else if (videos) "Videos" else it.label,
-                if (videos) 7.9f else 7.4f,
-                iconWidth = if (it == Tab.THOUGHTS) 1.17f else 1f, iconGap = 2.8f
+                if (videos) 8.7f else 8.1f,
+                iconWidth = if (it == Tab.THOUGHTS) 1.17f else 1f, iconGap = 3.1f
             )
         }, small = true)
         binding.feedChips.onPillClick = { binding.pager.setCurrentItem(it, true) }
         binding.feedChips.setSelected(currentTab.toFloat())
-        // A sideways swipe moves the tabs on top only; the chips change by a tap (Ajay 2026-12-26).
+        // The chips change by a tap only, like the tabs on top (Ajay 2026-12-26 / 28).
         binding.pager.isUserInputEnabled = false
     }
 
@@ -904,14 +904,14 @@ class SavedFragment : Fragment() {
                     if (profileListLook) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else 0
                 setPadding(
                     side, top,
-                    side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._43sdp) + phoneButtonsHeight
+                    side, if (inFeed) resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._50sdp) + phoneButtonsHeight
                     else resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._12sdp)
                 )
             }
             root.addView(list, FrameLayout.LayoutParams(-1, -1))
             val empty = LayoutEmptyStateBinding.inflate(LayoutInflater.from(ctx), root, false)
             root.addView(empty.root, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER).apply {
-                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._40sdp) + phoneButtonsHeight
+                bottomMargin = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._47sdp) + phoneButtonsHeight
             })
             return PageHolder(root, list, empty)
         }
@@ -1261,6 +1261,7 @@ class SavedFragment : Fragment() {
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)
                         }
+                        commentsSheet?.takeIf { it.isAdded }?.showFollowing(follow)
                     } else {
                         context?.let { Toast.makeText(it, res.message ?: "Failed", Toast.LENGTH_SHORT).show() }
                     }
@@ -1307,7 +1308,10 @@ class SavedFragment : Fragment() {
                 putString("comments_off_kind", if (clip) "clip" else "post")
                 putBoolean("is_post", true)
                 CommentMediaHeader.putPost(this@SavedFragment.requireContext(), this, post, null, withMedia = false)
+                // My saved list never says whom I follow (see toFeedPost).
+                if (!profileListLook && !profilePosts && post.is_follow != 1) putBoolean("follow_unknown", true)
             }
+            onFollowAction = { follow(post, arguments?.getInt("is_following") != 1) }
             onGiftAction = { this@SavedFragment.openGiftSheet(post) }
             onCommentAction = { request ->
                 isCommentPosted = true

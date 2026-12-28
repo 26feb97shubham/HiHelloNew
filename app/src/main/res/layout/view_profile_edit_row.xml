@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One field of Edit profile: label (and counter) over a box with the value and an arrow. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_3sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/peLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/app_font_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/pe_label"
+            android:textSize="13.7sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/peCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:textColor="@color/pe_hint"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/peBox"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_38sdp"
+        android:layout_marginTop="@dimen/_5sdp"
+        android:background="@drawable/bg_pe_box"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_12sdp"
+        android:paddingEnd="@dimen/_9sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/peValue"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textColorHint="#6E6E76"
+            android:textSize="16.55sp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/peArrow"
+            android:layout_width="@dimen/_16sdp"
+            android:layout_height="@dimen/_16sdp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_settings_row_chevron"
+            app:tint="@color/pe_icon" />
+    </LinearLayout>
+</merge>

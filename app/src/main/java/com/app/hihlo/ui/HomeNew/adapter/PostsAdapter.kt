@@ -18,6 +18,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.isVisible
 import androidx.media3.common.Player
 import androidx.recyclerview.widget.AsyncListDiffer
@@ -135,6 +136,9 @@ class PostsAdapter(
             ?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** Height for a width of 1: a clip in a list is never taller than 9:16. */
+        private const val MAX_CLIP_RATIO = 16f / 9f
+
         /** A video post (Post tab chips Photos / Videos). A post with several goes by its first one. */
         fun isVideoPost(post: Post): Boolean = isSingleVideo(post) || carouselItems(post).firstOrNull()?.isVideo == true
 
@@ -338,13 +342,14 @@ class PostsAdapter(
     var profileListLook = false
 
     /**
-     * Home: like, comment, repost, gift and their counts 15% smaller than on an opened profile post
-     * (Ajay 2026-12-27: "like vagairah bhi bada ho gaya hai"). The touch areas stay.
+     * Home: like, comment, repost, gift and their counts in the size of Ajay's screenshot of
+     * 2026-12-28, a little bigger than on an opened profile post. The row keeps its height.
      */
-    var smallActionRow = false
+    var bigActionRow = false
 
-    private fun isClipCard(post: Post) =
-        profileListLook && post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+    private fun isSavedClip(post: Post) = post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP
+
+    private fun isClipCard(post: Post) = profileListLook && isSavedClip(post)
 
     /** Media width: the window width on Home, the inset width inside a Saved card. */
     private fun mediaWidth(context: Context): Int {
@@ -517,10 +522,13 @@ class PostsAdapter(
         // Clips tab (it was squeezed to the 4:5 video-post shape). Its real picture size from
         // ClipSizeCache (saved when it played in Clips, any ratio: 9:16, 3:4, 1:1, 16:9 ...),
         // else 9:16, the only Clip upload shape. Fixed at bind, so the card never resizes.
-        if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP) {
+        // Never taller than 9:16 (Ajay 2026-12-28): a longer clip is shown whole inside 9:16,
+        // as the Clips tab does.
+        if (isSavedClip(post)) {
             val key = post.playback_url?.takeIf { it.isNotBlank() } ?: post.asset_url
             val size = appContext?.let { com.app.hihlo.utils.ClipSizeCache.get(it, key) }
-            val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first } ?: (16f / 9f)
+            val hw = size?.takeIf { it.first > 0f && it.second > 0f }?.let { it.second / it.first }
+                ?.coerceAtMost(MAX_CLIP_RATIO) ?: MAX_CLIP_RATIO
             // A wide clip under the clip's own buttons: whole video in a card they fit in.
             val shown = if (profileListLook) maxOf(hw, ClipCard.MIN_HEIGHT_RATIO) else hw
             return kotlin.math.round(width * shown).toInt()
@@ -566,7 +574,7 @@ class PostsAdapter(
                 LayoutInflater.from(parent.context), parent, false
             )
             PostViewHolder(binding, isClipCard = viewType == TYPE_CLIP_CARD)
-                .also { if (smallActionRow) it.applySmallActionRow() }
+                .also { if (bigActionRow) it.applyBigActionRow() }
         }
     }
     /**
@@ -1123,7 +1131,7 @@ class PostsAdapter(
                 .override(w, h)
                 .priority(Priority.HIGH)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .let { if (clipCard != null) it.fitCenter() else it.centerCrop() }
+                .let { if (clipCard != null || isSavedClip(post)) it.fitCenter() else it.centerCrop() }
                 .into(binding.postImage)
         }
 
@@ -1411,6 +1419,9 @@ class PostsAdapter(
                     postImageCounter.visibility = View.GONE
                     postDotIndicator.visibility = View.GONE
                     postVideo.visibility = View.VISIBLE
+                    // A clip is always shown whole, a video post fills its own ratio.
+                    postVideo.resizeMode = if (isSavedClip(post)) androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     if (clipCard == null) videoMuteButton.visibility = View.VISIBLE
                     setupVideo(post)
                 } else {
@@ -1721,8 +1732,8 @@ class PostsAdapter(
             badge.setCompoundDrawablesRelative(icon, null, null, null)
         }
 
-        /** See [smallActionRow]. */
-        fun applySmallActionRow() {
+        /** See [bigActionRow]. */
+        fun applyBigActionRow() {
             val sdp = binding.root.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
             fun size(v: View, sdpSize: Float) {
                 v.layoutParams = v.layoutParams.apply {
@@ -1730,11 +1741,19 @@ class PostsAdapter(
                     height = (sdpSize * sdp).toInt()
                 }
             }
-            size(binding.likeImage, 17f)
-            size(binding.commentImage, 15.3f)
-            size(binding.repostImage, 16.2f)
-            size(binding.giftImage, 20.4f)
-            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 12.5f
+            size(binding.likeImage, 21.6f)
+            size(binding.commentImage, 19.3f)
+            size(binding.repostImage, 20.8f)
+            size(binding.giftImage, 25.5f)
+            fun start(v: View, sdpSize: Float) = v.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = (sdpSize * sdp).toInt() }
+            start(binding.actionsGroup, 13.6f)
+            start(binding.likesCount, 4.4f)
+            start(binding.btnComment, 16.6f)
+            start(binding.commentsCount, 5f)
+            start(binding.repostImage, 11.8f)
+            start(binding.repostCount, 3.4f)
+            (binding.giftImage.parent as View).updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = (10.2f * sdp).toInt() }
+            for (count in listOf(binding.likesCount, binding.commentsCount, binding.repostCount)) count.textSize = 15f
         }
 
         /** The small Saved card sizes measured on his first Saved screenshots (not at full size). */

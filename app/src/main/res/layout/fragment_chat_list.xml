@@ -266,8 +266,6 @@
             android:contentDescription="Call history"
             android:elevation="@dimen/_6sdp"
             android:focusable="true"
-            android:outlineAmbientShadowColor="#4A95D3"
-            android:outlineSpotShadowColor="#4A95D3"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             tools:targetApi="p">

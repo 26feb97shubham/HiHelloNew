@@ -208,7 +208,7 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/waveLayout">
+            app:layout_constraintBottom_toTopOf="@id/voiceRecorder">
 
             <View
                 android:id="@+id/replyLine"
@@ -327,74 +327,16 @@
                 android:textSize="15.1sp" />
         </LinearLayout>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:visibility="gone"
-        android:id="@+id/waveLayout"
-        android:paddingStart="@dimen/_7sdp"
-        android:layout_marginBottom="@dimen/_4sdp"
-        android:layout_marginHorizontal="@dimen/_9sdp"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintBottom_toTopOf="@id/bottomLayout"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/sendButton">
-        <androidx.appcompat.widget.AppCompatTextView
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@id/waveImageview"
-            app:layout_constraintBottom_toBottomOf="@id/waveImageview"
-            android:id="@+id/audioTime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/white"
-            android:text="0:05"
-            android:includeFontPadding="false"
-            android:gravity="center_horizontal"
-            android:fontFamily="@font/app_font_regular"
-            android:textSize="16sp"/>
-        <androidx.appcompat.widget.AppCompatImageView
-            android:paddingStart="@dimen/_9sdp"
-            android:scaleType="fitXY"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/sendAudioButton"
-            app:layout_constraintStart_toEndOf="@id/audioTime"
-            android:id="@+id/waveImageview"
+        <!-- Recording a voice message; the message box is hidden meanwhile. -->
+        <include
+            android:id="@+id/voiceRecorder"
+            layout="@layout/layout_voice_recorder"
             android:layout_width="0dp"
-            android:layout_height="@dimen/_35sdp"/>
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/deleteAudio"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@id/sendAudioButton"
-            app:layout_constraintBottom_toBottomOf="@id/sendAudioButton"
-            android:layout_width="@dimen/_19sdp"
-            android:layout_height="@dimen/_19sdp"
-            android:src="@drawable/voice_delete"/>
-
-        <androidx.appcompat.widget.AppCompatImageView
-            app:tint="@color/white"
-            android:visibility="visible"
-            android:id="@+id/playPauseAudio"
-            android:layout_width="@dimen/_14sdp"
-            android:layout_height="@dimen/_14sdp"
-            android:layout_marginVertical="@dimen/_4sdp"
-            android:layout_marginTop="@dimen/_14sdp"
-            android:layout_marginStart="@dimen/_4sdp"
-            android:src="@drawable/ic_play_video"
-            app:layout_constraintEnd_toEndOf="@id/sendAudioButton"
-            app:layout_constraintStart_toStartOf="@id/sendAudioButton"
-            app:layout_constraintTop_toTopOf="@id/waveImageview"
-            app:layout_constraintBottom_toBottomOf="@id/waveImageview"
-            />
-        <androidx.appcompat.widget.AppCompatImageView
-            android:visibility="visible"
-            android:id="@+id/sendAudioButton"
-            android:layout_width="@dimen/_35sdp"
-            android:layout_height="@dimen/_35sdp"
-            android:layout_marginTop="@dimen/_14sdp"
-            android:src="@drawable/chat_send_purple"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottomLayout"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/playPauseAudio"/>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            app:layout_constraintStart_toStartOf="parent" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:visibility="visible"

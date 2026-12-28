@@ -6,12 +6,28 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Dims the messages, not the header and the message box. -->
+        <!-- The chat, lightly blurred. -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/blurredPage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/black"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone" />
+
+        <!-- The header and the message box half dark, the messages a bit more
+             (Ajay screenshot 2026-12-28). -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#80000000" />
+
         <FrameLayout
             android:id="@+id/dimmedPage"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:background="#99000000" />
+            android:background="#80000000" />
 
         <ScrollView
             android:id="@+id/menu"

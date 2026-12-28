@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recording a voice message, in place of the message box (Ajay screenshots 2026-12-28). -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_rec_panel"
+        android:clickable="true"
+        android:paddingTop="@dimen/_18sdp"
+        android:paddingBottom="@dimen/_15sdp">
+
+        <!-- While recording: time, then the voice moving in from the right. -->
+        <LinearLayout
+            android:id="@+id/recLive"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_30sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_19sdp"
+            android:paddingEnd="@dimen/_21sdp"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/recTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/_13sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="19.2sp" />
+
+            <com.app.hihlo.ui.chat.voice.WaveformView
+                android:id="@+id/recLiveWave"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- Paused: listen to it before it is sent. -->
+        <LinearLayout
+            android:id="@+id/recReview"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_30sdp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/_17sdp"
+            android:paddingEnd="@dimen/_10sdp"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/recPlay"
+                android:layout_width="@dimen/_32sdp"
+                android:layout_height="match_parent"
+                android:contentDescription="Play"
+                android:paddingHorizontal="@dimen/_9sdp"
+                android:paddingVertical="@dimen/_7sdp"
+                android:src="@drawable/ic_voice_play" />
+
+            <com.app.hihlo.ui.chat.voice.WaveformView
+                android:id="@+id/recReviewWave"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_7sdp"
+                android:layout_marginEnd="@dimen/_14sdp"
+                android:layout_weight="1" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/recLength"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="19.2sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/recDelete"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
+            android:layout_marginStart="@dimen/_11sdp"
+            android:layout_marginTop="@dimen/_47sdp"
+            android:background="@drawable/bg_rec_delete"
+            android:contentDescription="Delete recording"
+            android:padding="@dimen/_11sdp"
+            android:src="@drawable/ic_rec_trash"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/recToggle"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="@dimen/_7sdp"
+            android:background="@drawable/bg_rec_pause"
+            android:gravity="center"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="@id/recDelete"
+            app:layout_constraintEnd_toStartOf="@id/recSend"
+            app:layout_constraintStart_toEndOf="@id/recDelete"
+            app:layout_constraintTop_toTopOf="@id/recDelete">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/recToggleIcon"
+                android:layout_width="@dimen/_19sdp"
+                android:layout_height="@dimen/_19sdp"
+                android:src="@drawable/ic_rec_pause" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/recToggleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_9sdp"
+                android:fontFamily="@font/app_font_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Pause"
+                android:textColor="@color/white"
+                android:textSize="14.1sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/recSend"
+            android:layout_width="@dimen/_43sdp"
+            android:layout_height="@dimen/_43sdp"
+            android:layout_marginEnd="@dimen/_11sdp"
+            android:contentDescription="Send voice message"
+            android:src="@drawable/chat_send_purple"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/recDelete" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</layout>

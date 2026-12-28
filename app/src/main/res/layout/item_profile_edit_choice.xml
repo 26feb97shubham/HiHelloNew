@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Row of the Gender and City sheets: name and round mark; the chosen one is grey. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/_39sdp"
+    android:layout_marginHorizontal="@dimen/_12sdp"
+    android:layout_marginTop="@dimen/pe_choice_gap"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/_11sdp"
+    android:paddingEnd="@dimen/_11sdp">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/peChoiceName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/app_font_regular"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/white"
+        android:textSize="16.7sp" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/peChoiceMark"
+        android:layout_width="@dimen/_16sdp"
+        android:layout_height="@dimen/_16sdp"
+        android:importantForAccessibility="no" />
+</LinearLayout>

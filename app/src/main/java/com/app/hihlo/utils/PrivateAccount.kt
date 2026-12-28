@@ -70,6 +70,17 @@ object PrivateAccount {
     /** Someone else's private account that I don't follow: posts and clips stay hidden. */
     fun isLocked(user: UserDetailsX): Boolean = user.is_private == 1 && user.is_following != 1
 
+    /** Whether I follow [userId], asked from the server; null = no answer. */
+    suspend fun isFollowing(context: Context, userId: Int): Boolean? = try {
+        RetrofitBuilder.apiService
+            .getOtherUserProfile(token(context), userId.toString(), page = "1", limit = "1")
+            .payload.userDetails.is_following == 1
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     fun toastRequestSent(context: Context) =
         Toast.makeText(context, "Follow request sent", Toast.LENGTH_SHORT).show()
 

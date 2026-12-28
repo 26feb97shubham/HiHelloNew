@@ -49,11 +49,9 @@ object CarouselTouchLock {
                         val dy = abs(e.y - startY)
                         if (dx > touchSlop || dy > touchSlop) {
                             decided = true
-                            val horizontal = dx > dy
                             // Horizontal -> keep the gesture in the carousel.
                             // Vertical   -> hand it back to the feed so it scrolls.
-                            val keep = horizontal && !goesToTabs(pager, inner, if (e.x < startX) 1 else -1)
-                            pager.parent?.requestDisallowInterceptTouchEvent(keep)
+                            pager.parent?.requestDisallowInterceptTouchEvent(dx > dy)
                         }
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -63,17 +61,6 @@ object CarouselTouchLock {
                 return false
             }
         })
-    }
-
-    /** [direction] 1 = next. No photo left that way, but a tab of the opened profile item. */
-    private fun goesToTabs(pager: ViewPager2, inner: RecyclerView, direction: Int): Boolean {
-        if (inner.canScrollHorizontally(direction)) return false
-        var parent = pager.parent
-        while (parent is View) {
-            if (parent.id == com.app.hihlo.R.id.feedPager) return parent.canScrollHorizontally(direction)
-            parent = parent.parent
-        }
-        return false
     }
 
     // View tags need an app resource id as key; reuse the carousel's own id.

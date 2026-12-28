@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- User Name page: taken or not allowed. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/pe_box" />
+    <stroke android:width="0.9dp" android:color="#FF5A5F" />
+    <corners android:radius="@dimen/_10sdp" />
+</shape>

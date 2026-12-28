@@ -951,6 +951,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
             isCommentOff = isCommentOff,
             isLiked = isLiked ?: 0,
             isFollowing = is_follow ?: 0,
+            followUnknown = is_follow == null || followUnknown,
             createdAt = created_at ?: "",
             creator = Creator(
                 name = creatorDetail?.name ?: "",
@@ -1075,6 +1076,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     PrivateAccount.toastRequestSent(requireContext())
                 } else if (response.status == 1 && response.code == 200) {
                     user_id.toIntOrNull()?.let { postAdapter.setFollowing(it, true) }
+                    openCommentSheet()?.showFollowing(true)
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -1100,6 +1102,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                 )
                 if (response.status == 1 && response.code == 200) {
                     user_id.toIntOrNull()?.let { postAdapter.setFollowing(it, false) }
+                    openCommentSheet()?.showFollowing(false)
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -1221,7 +1224,7 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
     private var feedLoader: FeedLoader<Post>? = null
 
     private fun setupFeedChooser() {
-        postAdapter.smallActionRow = true
+        postAdapter.bigActionRow = true
         postAdapter.onShownCountChanged = { count -> updateFeedEmpty(count) }
         if (viewModel.feedType != FeedType.ALL) applyFeedType(viewModel.feedType)
         binding.feedSwitcher.setOnClickListener {
@@ -2253,6 +2256,9 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         }
     }
 
+    private fun openCommentSheet() =
+        childFragmentManager.findFragmentByTag("RoundedBottomSheet") as? CommentReelBottomSheet
+
     private fun openCommentsBottomSheet(payload: Payload) {
         if (!isAdded || context == null || activity == null) return
         try {
@@ -2283,6 +2289,17 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
                     putString("comments_off_kind", "post")
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@HomeNewFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
+                }
+                // Header of the sheet: same API and Unfollow confirm as the post's Follow pill.
+                onFollowAction = {
+                    commentPost?.let { p ->
+                        val userId = p.user_id.toString()
+                        val following = arguments?.getInt("is_following") == 1
+                        if (!following) getSendFollow(userId)
+                        else UnfollowUserDialog.show(
+                            requireContext(), p.creatorDetail?.username ?: p.creatorDetail?.name, p.creatorDetail?.profile_image
+                        ) { getSendUnFollow(userId) }
+                    }
                 }
                 // Gift next to the comment box (Ajay reference 2026-12-11): same coins sheet as the post's gift.
                 onGiftAction = {

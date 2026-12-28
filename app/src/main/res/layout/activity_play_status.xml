@@ -288,7 +288,7 @@
                 android:id="@+id/captionCollapsed"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_marginHorizontal="@dimen/_8sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/app_font_medium"
                 android:includeFontPadding="false"
@@ -296,25 +296,10 @@
                 android:textColor="@color/white_FEFEFF"
                 android:textSize="15.8sp"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/moreLessText"
+                app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_goneMarginEnd="@dimen/_8sdp"
                 tools:text="Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed Caption Collapsed" />
-
-            <!-- "More" chevron, only when the caption does not fit on the line. -->
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/moreLessText"
-                android:layout_width="@dimen/_16sdp"
-                android:layout_height="@dimen/_15sdp"
-                android:layout_marginEnd="@dimen/_3sdp"
-                android:importantForAccessibility="no"
-                android:padding="@dimen/_2sdp"
-                android:src="@drawable/ic_story_caption_chevron"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

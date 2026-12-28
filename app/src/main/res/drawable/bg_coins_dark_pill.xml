@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Wallet card, Withdraw button (Ajay screenshots 2026-12-27). -->
+<!-- Wallet card, Buy Coins and Withdraw buttons (Ajay screenshots 2026-12-27, 2026-12-28). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#1C1D22" />
     <stroke android:width="1dp" android:color="#5B5E65" />

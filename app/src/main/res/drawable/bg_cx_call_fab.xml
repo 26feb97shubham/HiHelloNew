@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chats floating call-history button (Ajay screenshot 2026-12-15): blue rounded square,
-     lighter at the top. Darker while pressed. -->
+<!-- Chats floating call-history button: the app's grey gradient with a thin line
+     (Ajay screenshot 2026-12-28). Darker while pressed. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="#2A64A8"
-                android:startColor="#3B7DB8" />
+                android:endColor="#23252C"
+                android:startColor="#454850" />
+            <stroke android:width="0.7dp" android:color="#57595F" />
             <corners android:radius="@dimen/_10sdp" />
         </shape>
     </item>
@@ -15,8 +16,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="#3478C6"
-                android:startColor="#4A95D3" />
+                android:endColor="#2D313A"
+                android:startColor="#5C606B" />
+            <stroke android:width="0.7dp" android:color="#6E7077" />
             <corners android:radius="@dimen/_10sdp" />
         </shape>
     </item>

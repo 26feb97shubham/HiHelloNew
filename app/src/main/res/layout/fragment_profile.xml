@@ -610,9 +610,9 @@
                         style="@style/ProfileStat" />
                 </LinearLayout>
 
-                <!-- Tabs (profile design): Posts, Reels, Reposts, Saved. 54dp tall, short 40dp pink bar
-                     centred under the selected one (Ajay), thin line under the row. -->
-                <LinearLayout
+                <!-- Tabs: Posts, Clips, Reposts, Saved. A grey pill slides behind the icons
+                     (Ajay 2026-12-28), thin line under the row. -->
+                <com.app.hihlo.ui.profile.view.ProfileTabRow
                     android:id="@+id/tabSelectorLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -620,102 +620,74 @@
                     android:orientation="horizontal"
                     app:layout_constraintTop_toBottomOf="@id/followersNumberLayout">
 
-                    <LinearLayout
+                    <FrameLayout
+                        android:id="@+id/postsTabCell"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
+                        android:contentDescription="Posts">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/gallery"
                             android:layout_width="@dimen/_20sdp"
                             android:layout_height="@dimen/_20sdp"
-                            android:layout_marginBottom="@dimen/_8sdp"
-                            android:contentDescription="Posts"
+                            android:layout_gravity="center_horizontal|bottom"
+                            android:layout_marginBottom="@dimen/_10sdp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/profile_gallery_icon" />
+                    </FrameLayout>
 
-                        <View
-                            android:id="@+id/galleryIndicator"
-                            android:layout_width="@dimen/_31sdp"
-                            android:layout_height="@dimen/_2sdp"
-                            android:background="@drawable/background_10dp_corner_round"
-                            android:backgroundTint="@color/theme"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-
-                    <LinearLayout
+                    <FrameLayout
+                        android:id="@+id/clipsTabCell"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
+                        android:contentDescription="Clips">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/openReel"
                             android:layout_width="@dimen/_20sdp"
                             android:layout_height="@dimen/_20sdp"
-                            android:layout_marginBottom="@dimen/_8sdp"
-                            android:contentDescription="Clips"
-                            android:src="@drawable/profile_reel_icon" />
+                            android:layout_gravity="center_horizontal|bottom"
+                            android:layout_marginBottom="@dimen/_10sdp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_profile_tab_clips" />
+                    </FrameLayout>
 
-                        <View
-                            android:id="@+id/reelIndicator"
-                            android:layout_width="@dimen/_31sdp"
-                            android:layout_height="@dimen/_2sdp"
-                            android:background="@drawable/background_10dp_corner_round"
-                            android:backgroundTint="@color/theme"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-
-                    <LinearLayout
+                    <FrameLayout
+                        android:id="@+id/repostTabCell"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
+                        android:contentDescription="Reposts">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/repostTab"
                             android:layout_width="@dimen/_20sdp"
                             android:layout_height="@dimen/_20sdp"
-                            android:layout_marginBottom="@dimen/_8sdp"
-                            android:contentDescription="Reposts"
+                            android:layout_gravity="center_horizontal|bottom"
+                            android:layout_marginBottom="@dimen/_10sdp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_profile_tab_repost" />
+                    </FrameLayout>
 
-                        <View
-                            android:id="@+id/repostIndicator"
-                            android:layout_width="@dimen/_31sdp"
-                            android:layout_height="@dimen/_2sdp"
-                            android:background="@drawable/background_10dp_corner_round"
-                            android:backgroundTint="@color/theme"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-
-                    <LinearLayout
+                    <FrameLayout
+                        android:id="@+id/savedTabCell"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/_42sdp"
                         android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
+                        android:contentDescription="Saved">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/savedTab"
                             android:layout_width="@dimen/_20sdp"
                             android:layout_height="@dimen/_20sdp"
-                            android:layout_marginBottom="@dimen/_8sdp"
-                            android:contentDescription="Saved"
+                            android:layout_gravity="center_horizontal|bottom"
+                            android:layout_marginBottom="@dimen/_10sdp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_profile_tab_saved" />
-
-                        <View
-                            android:id="@+id/savedIndicator"
-                            android:layout_width="@dimen/_31sdp"
-                            android:layout_height="@dimen/_2sdp"
-                            android:background="@drawable/background_10dp_corner_round"
-                            android:backgroundTint="@color/theme"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-                </LinearLayout>
+                    </FrameLayout>
+                </com.app.hihlo.ui.profile.view.ProfileTabRow>
 
                 <View
                     android:id="@+id/tabDivider"

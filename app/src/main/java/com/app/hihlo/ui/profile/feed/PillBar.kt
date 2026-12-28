@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * ([setSelected]) and a pill can fold into a circle with only its icon ([setOpen]).
  *
  * Sizes measured on his 738px-wide shot of 2026-12-27 (1sdp = 2.46px): tabs 25.6sdp high, 7.5sdp
- * apart (four tabs 4.6sdp); chips 20.7sdp high, 7.1sdp apart.
+ * apart (four tabs 4.6sdp). Chips on his shot of 2026-12-28: 22sdp high, 6.1sdp apart.
  */
 class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : ViewGroup(context, attrs) {
 
@@ -53,9 +53,9 @@ class PillBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     fun setItems(items: List<Item>, small: Boolean = false) {
         this.small = small
         if (small) {
-            textSize = 9.35f * sdp
-            gap = (7.1f * sdp).roundToInt()
-            pillHeight = (28.7f * sdp).roundToInt()
+            textSize = 10.3f * sdp
+            gap = (6.1f * sdp).roundToInt()
+            pillHeight = (30f * sdp).roundToInt()
             inset = 4f * sdp
         }
         // Four tabs stand closer (his Saved screenshots, 2026-12-27).

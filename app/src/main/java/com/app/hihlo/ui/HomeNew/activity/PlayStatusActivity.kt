@@ -48,6 +48,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.app.hihlo.R
+import com.app.hihlo.utils.OwnerHeaderView.Pill
 import com.app.hihlo.databinding.ActivityPlayStatusBinding
 import com.app.hihlo.databinding.PopupChatSideOptionsBinding
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -409,7 +410,7 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.storyProgressContainer.layoutParams = lp
         }
         applyCaptionPosition()
-        updateCaptionChevron()
+        showCaptionLine()
     }
 
     /**
@@ -657,65 +658,74 @@ class PlayStatusActivity : AppCompatActivity() {
                 name = binding.tvUserName.text.toString(),
                 photo = person.profile_image,
                 verified = binding.ivVerifiedNameTick.isVisible,
-                place = if (binding.llUserLocation.isVisible) binding.tvUserLocation.text.toString() else "",
-                time = binding.tvStatusTime.text.toString(),
+                createdAt = getCurrentStory().created_at,
                 onOpenProfile = { getClick(0) },
-                onFollow = { followOwner(user.user_id) }
+                onFollow = { following ->
+                    if (following) askUnfollow(user.user_id, person.username, person.profile_image)
+                    else setFollowing(user.user_id, true)
+                }
             ),
             fullText,
-            canFollow = canFollow[user.user_id] == true,
+            follow = when {
+                isOwnStoryShown -> Pill.NONE
+                following[user.user_id] == null -> Pill.WAITING
+                following[user.user_id] == true -> Pill.FOLLOWING
+                else -> Pill.FOLLOW
+            },
             look = com.app.hihlo.utils.MoreTextSheet.Look.STORY,
-            chevron = binding.moreLessText,
             onShown = { pauseStory() },
             onClosed = {
                 captionSheet = null
                 resumeStory()
             }
         )
+        if (!isOwnStoryShown) loadFollowState(user.user_id)
     }
 
-    /** Story owners asked about so far: true = show Follow. Stories come without it. */
-    private val canFollow = HashMap<Int, Boolean>()
+    /** Whether I follow the story owners asked about so far. Stories come without it. */
+    private val following = HashMap<Int, Boolean>()
     private val followAsked = HashSet<Int>()
 
     /** Asked while the story plays, so the pill is there when its caption opens. */
     private fun loadFollowState(userId: Int) {
         if (!followAsked.add(userId)) return
         lifecycleScope.launch {
-            try {
-                val owner = RetrofitBuilder.apiService
-                    .getOtherUserProfile(authToken(), userId.toString(), page = "1", limit = "1").payload.userDetails
-                canFollow[userId] = owner.is_following != 1 &&
-                    !com.app.hihlo.utils.PrivateAccount.isRequested(owner.follow_status)
-                if (userStoryList.getOrNull(currentUserIndex)?.user_id == userId) captionSheet?.showFollow(canFollow[userId] == true)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                followAsked.remove(userId) // asked again with the next story
-            }
+            val answer = com.app.hihlo.utils.PrivateAccount.isFollowing(this@PlayStatusActivity, userId)
+            if (answer == null) followAsked.remove(userId) // asked again with the next story
+            else showFollowing(userId, answer)
         }
     }
 
-    private fun followOwner(userId: Int) {
-        canFollow[userId] = false
+    private fun showFollowing(userId: Int, follows: Boolean) {
+        following[userId] = follows
+        if (userStoryList.getOrNull(currentUserIndex)?.user_id == userId) captionSheet?.showFollowing(follows)
+    }
+
+    private fun askUnfollow(userId: Int, name: String?, photo: String?) =
+        com.app.hihlo.utils.UnfollowUserDialog.show(this, name, photo) { setFollowing(userId, false) }
+
+    /** Shows at once; goes back when the server did not take it (or took it as a request). */
+    private fun setFollowing(userId: Int, follow: Boolean) {
+        showFollowing(userId, follow)
         lifecycleScope.launch {
+            val api = RetrofitBuilder.apiService
             val answer = try {
-                RetrofitBuilder.apiService.followUser(
-                    authToken(), com.app.hihlo.model.follow.request.FollowRequest(following_id = userId.toString())
-                )
+                if (follow) api.followUser(authToken(), com.app.hihlo.model.follow.request.FollowRequest(following_id = userId.toString()))
+                else api.unfollowUser(authToken(), com.app.hihlo.model.follow.request.FollowRequest(unfollowId = userId.toString()))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 null
             }
-            if (com.app.hihlo.utils.PrivateAccount.isRequested(answer)) {
+            if (follow && com.app.hihlo.utils.PrivateAccount.isRequested(answer)) {
+                showFollowing(userId, false)
                 com.app.hihlo.utils.PrivateAccount.toastRequestSent(this@PlayStatusActivity)
             } else if (answer?.status != 1) {
-                canFollow[userId] = true
-                if (userStoryList.getOrNull(currentUserIndex)?.user_id == userId) captionSheet?.showFollow(true)
+                showFollowing(userId, !follow)
                 Toast.makeText(
                     this@PlayStatusActivity,
-                    answer?.message?.takeIf { it.isNotBlank() } ?: "Couldn't follow. Please try again.",
+                    answer?.message?.takeIf { it.isNotBlank() }
+                        ?: "Couldn't ${if (follow) "follow" else "unfollow"}. Please try again.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -1425,18 +1435,19 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.captionContainer.setOnClickListener(null)
             return
         }
-        updateCaptionChevron()
+        showCaptionLine()
         if (!isOwnStoryShown) loadFollowState(getCurrentUser().user_id)
         binding.captionContainer.setOnClickListener { showCaptionSheet(caption) }
     }
 
-    /** Chevron only when the caption is cut; measured, so it is right from the first frame. */
-    private fun updateCaptionChevron() {
-        val text = binding.captionCollapsed
+    /** Cut to the card's width at once, chevron included, so it is right from the first frame. */
+    private fun showCaptionLine() {
         val card = storyFrameSpec?.width ?: resources.displayMetrics.widthPixels
         val sides = 2 * (resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) +
             resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp))
-        binding.moreLessText.isVisible = text.paint.measureText(text.text.toString()) > card - sides
+        com.app.hihlo.utils.MoreTextSheet.showOneLine(
+            binding.captionCollapsed, binding.captionContainer.contentDescription ?: "", card - sides
+        )
     }
 
     private fun startImageProgress() {

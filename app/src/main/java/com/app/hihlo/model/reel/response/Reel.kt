@@ -48,4 +48,6 @@ data class Reel(
     /** Clips list repost entry: who reposted this clip and when. Null = a normal clip. */
     @SerializedName("repostDetail", alternate = ["repost_detail"])
     val repostedBy: com.app.hihlo.model.home.response.Reposter? = null,
+    /** The list didn't say whether I follow the owner; the follow value above is then only a guess. */
+    val followUnknown: Boolean = false,
 ): Parcelable

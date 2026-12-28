@@ -12,20 +12,14 @@
         android:layout_height="match_parent"
         android:background="@drawable/bottom_sheet_background">
 
-        <!-- Header measured on Ajay's comment reference (2026-12-11): grey 36x3dp handle 14dp from
-             the top, white "Comments" 16sp semibold, thin divider under it. Ajay 2026-12-13 (Instagram):
-             title a little higher, gap handle to title 12sdp to 7sdp (about 6.5dp up); the divider
-             and list follow it, so the title to divider spacing is unchanged. Ajay 2026-12-13 (bug 7,
-             Instagram compact header): whole header block 9sdp (about 11.7dp) shorter: top padding
-             11sdp to 8sdp, handle to title 7sdp to 5sdp, title to divider 6sdp to 2sdp. -->
+        <!-- Who posted it (Ajay 2026-12-28, four screenshots): photo, name, the full date and
+             time of the upload, Follow / Following. A thin line, then the comments. -->
         <LinearLayout
             android:id="@+id/topHeaderContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:paddingTop="@dimen/_8sdp"
-            android:paddingBottom="@dimen/_2sdp"
             android:background="@android:color/transparent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -33,31 +27,23 @@
 
             <View
                 android:id="@+id/closeLine"
-                android:layout_width="@dimen/_31sdp"
-                android:layout_height="@dimen/_3sdp"
-                android:background="@drawable/background_25dp_corner_no_stroke"
-                android:backgroundTint="#8A8A8E" />
+                android:layout_width="@dimen/_27sdp"
+                android:layout_height="2dp"
+                android:layout_marginTop="6.8dp"
+                android:background="@drawable/bg_comment_sheet_handle" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/titleTextView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_4sdp"
-                android:gravity="center_horizontal"
-                android:text="Comments"
-                android:textColor="@color/white"
-                android:visibility="gone"
-                android:fontFamily="@font/app_font_bold"
-                android:textSize="15.5sp"/>
+            <com.app.hihlo.utils.OwnerHeaderView
+                android:id="@+id/llOwner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <!-- Comments turned off but the post has comments (Ajay screenshot 2026-12-16):
-                 small lock pill under the title; the comments stay listed. -->
+                 small lock pill under the header; the comments stay listed. -->
             <LinearLayout
                 android:id="@+id/llCommentsOffPill"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_5sdp"
-                android:layout_marginBottom="@dimen/_3sdp"
+                android:layout_marginBottom="@dimen/_8sdp"
                 android:background="@drawable/bg_comments_off_pill"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -84,15 +70,11 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Thin separator line below the title. Ajay 2026-12-12 (Instagram): a bit higher
-             (header bottom padding 10sdp to 6sdp) and hidden (alpha 0) until the comments are
-             scrolled under it; CommentReelBottomSheet fades it in / out. -->
         <View
             android:id="@+id/headerDivider"
             android:layout_width="match_parent"
-            android:layout_height="0.6dp"
-            android:alpha="0"
-            android:background="#2E3036"
+            android:layout_height="0.5dp"
+            android:background="#434448"
             app:layout_constraintTop_toBottomOf="@id/topHeaderContainer"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -392,7 +374,7 @@
             android:paddingTop="@dimen/_5sdp"
             android:layout_marginBottom="0dp"
             android:elevation="@dimen/_9sdp"
-            android:background="@color/bottom_sheet_color"
+            android:background="@color/comment_sheet"
             app:layout_constraintBottom_toTopOf="@id/navBarSpacer"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">

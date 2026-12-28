@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Post / Clip / Repost / Saved opened from a profile grid tile (Ajay 2026-12-26 screenshots):
-     one swipeable page per tab over the whole screen, Back and the tab pills lie on top of it
+     one page per tab over the whole screen, Back and the tab pills lie on top of it
      (ProfileFeedFragment). Measured on his 738px-wide shots (1sdp = 2.46px): pills 7sdp under the
      status bar, 25.6sdp high, 13sdp from the sides (2026-12-27). The status bar height is added on the root in
      code (SystemBarPadding.kt). -->

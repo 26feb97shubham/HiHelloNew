@@ -13,15 +13,15 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 
 /**
- * The other person's small DP with the online / offline dot, left of every message they sent
- * (Ajay screenshot 2026-12-24). One picture drawn beside all kinds of messages, so each message
+ * The other person's small DP with the online / offline dot, left of the messages they sent
+ * (Ajay screenshot 2026-12-24); a voice message has their DP inside. One picture drawn beside all kinds of messages, so each message
  * layout does not need its own copy.
  */
 class IncomingAvatarDecoration(
     private val list: RecyclerView,
     imageUrl: String?,
     online: Boolean,
-    private val isIncoming: (position: Int) -> Boolean,
+    private val hasDp: (position: Int) -> Boolean,
 ) : RecyclerView.ItemDecoration() {
 
     companion object {
@@ -50,6 +50,10 @@ class IncomingAvatarDecoration(
     }
 
     init {
+        load(imageUrl)
+    }
+
+    fun load(imageUrl: String?) {
         val glide = Glide.with(list)
         val fallback = glide.load(R.drawable.profile_placeholder).circleCrop()
         glide.load(imageUrl).circleCrop().thumbnail(fallback).error(fallback).into(target)
@@ -62,14 +66,14 @@ class IncomingAvatarDecoration(
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         val position = parent.getChildLayoutPosition(view)
-        outRect.set(if (position != RecyclerView.NO_POSITION && isIncoming(position)) inset else 0, 0, 0, 0)
+        outRect.set(if (position != RecyclerView.NO_POSITION && hasDp(position)) inset else 0, 0, 0, 0)
     }
 
     override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
         for (i in 0 until parent.childCount) {
             val row = parent.getChildAt(i)
             val position = parent.getChildLayoutPosition(row)
-            if (position == RecyclerView.NO_POSITION || !isIncoming(position)) continue
+            if (position == RecyclerView.NO_POSITION || !hasDp(position)) continue
             // At the lower end of the bubble itself (Ajay screenshots 2026-12-25), like Instagram:
             // rows can have a date or an answered message above it.
             val bubble = bubbleOf(row)

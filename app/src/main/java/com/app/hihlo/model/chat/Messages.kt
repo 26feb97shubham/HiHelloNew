@@ -22,6 +22,11 @@ data class Messages(
     val paid: String? = "0",
     val repliedMessage: String? = "0",
     val duration: String? = "",
+    /** Voice messages: loudness as digits (Voice); empty in older messages. */
+    val waveform: String? = "",
+    // Calls (ChatCall): how it went and its length; empty in older messages and until it is over.
+    val callResult: String? = "",
+    val callSeconds: String? = "",
     // Story replies / reactions / coins (StoryChat): the story's media and what was sent.
     val storyUrl: String? = "",
     val storyType: String? = "",

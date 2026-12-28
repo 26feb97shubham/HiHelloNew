@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Header of a reposted post or clip (Ajay screenshots 2026-12-26), the same on Home and on Clips:
-    two photos in the order of the names beside them (Ajay 2026-12-27): the person who reposted on
-    top (in front), the original author below; line 1 = who reposted, tick, "Repost", line 2 = the
+    two photos in the order of the names beside them: the person who reposted at the top (in front),
+    the original author below; line 1 = who reposted, tick, "Repost", line 2 = the
     original author, tick and the date of the original post. No city / country. Measured on his 738px shots (1sdp = 2.46px).
     Filled by ui/repost/RepostHeader.kt.
 -->
@@ -19,38 +19,31 @@
         android:clipToPadding="false"
         android:orientation="horizontal">
 
-        <!-- The photos take 34sdp; the online dot in front hangs a little below them, so no
+        <!-- Ajay's own drawing, 2026-12-28: who reposted at the top right in front, the original
+             author at the bottom left behind. Each photo has its online dot at its own bottom right,
+             as big as on a single photo. The lower dot hangs a little below the photos, so no
              parent of this header may clip it (clipChildren). -->
         <FrameLayout
             android:layout_width="@dimen/_40sdp"
             android:layout_height="@dimen/_34sdp"
-            android:clipChildren="false">
+            android:clipChildren="false"
             android:clipToPadding="false">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/authorImage"
                 android:layout_width="@dimen/_24sdp"
                 android:layout_height="@dimen/_24sdp"
-                android:layout_marginStart="@dimen/_12sdp"
                 android:layout_marginTop="@dimen/_10sdp"
                 android:contentDescription="Original profile photo"
                 android:scaleType="centerCrop"
                 android:src="@drawable/profile_placeholder"
                 app:shapeAppearanceOverlay="@style/RepostPhoto" />
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/authorStatus"
-                android:layout_width="@dimen/_12sdp"
-                android:layout_height="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_28sdp"
-                android:layout_marginTop="@dimen/_26sdp"
-                tools:src="@drawable/online_status_green" />
-
             <!-- 1sdp dark edge, so the front photo stands clear of the one behind it. -->
             <View
                 android:layout_width="@dimen/_26sdp"
                 android:layout_height="@dimen/_26sdp"
-                android:layout_marginStart="@dimen/_minus1sdp"
+                android:layout_marginStart="@dimen/_11sdp"
                 android:layout_marginTop="@dimen/_minus1sdp"
                 android:background="@drawable/bg_repost_photo_edge" />
 
@@ -58,17 +51,25 @@
                 android:id="@+id/reposterImage"
                 android:layout_width="@dimen/_24sdp"
                 android:layout_height="@dimen/_24sdp"
+                android:layout_marginStart="@dimen/_12sdp"
                 android:contentDescription="Profile photo of who reposted"
                 android:scaleType="centerCrop"
                 android:src="@drawable/profile_placeholder"
                 app:shapeAppearanceOverlay="@style/RepostPhoto" />
 
-            <!-- On the left: at the right it would lie on the face in the photo behind. -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/authorStatus"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_marginStart="@dimen/_16sdp"
+                android:layout_marginTop="@dimen/_26sdp"
+                tools:src="@drawable/online_status_green" />
+
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/reposterStatus"
-                android:layout_width="@dimen/_12sdp"
-                android:layout_height="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_minus2sdp"
+                android:layout_width="@dimen/_8sdp"
+                android:layout_height="@dimen/_8sdp"
+                android:layout_marginStart="@dimen/_28sdp"
                 android:layout_marginTop="@dimen/_16sdp"
                 tools:src="@drawable/online_status_green" />
         </FrameLayout>

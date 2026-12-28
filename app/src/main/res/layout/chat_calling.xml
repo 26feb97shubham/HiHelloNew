@@ -1,115 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
-
+<!-- A call in the chat, mine on the right (Ajay screenshots 2026-12-28). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <data>
+    <data />
 
-    </data>
-
-    <RelativeLayout
+    <LinearLayout
         android:id="@+id/mainLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_3sdp"
+        android:layout_marginBottom="@dimen/_4sdp"
+        android:orientation="vertical">
+
         <androidx.appcompat.widget.AppCompatTextView
-            android:visibility="gone"
-            android:paddingBottom="@dimen/_8sdp"
-            android:layout_width="match_parent"
-            android:gravity="center_horizontal"
-            android:layout_height="wrap_content"
-            android:textSize="10.5sp"
-            android:fontFamily="@font/app_font_medium"
-            android:textColor="#A3A3A8"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
             android:id="@+id/date"
-            android:text="10-11-2024"/>
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/app_font_medium"
+            android:gravity="center_horizontal"
+            android:paddingTop="@dimen/_7sdp"
+            android:paddingBottom="@dimen/_8sdp"
+            android:textColor="#A3A3A8"
+            android:textSize="10.5sp"
+            android:visibility="gone" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/outerLayout"
-            android:layout_below="@id/date"
-            android:background="@drawable/background_10dp_corner_round"
-            android:backgroundTint="@color/gray_303030"
+            android:id="@+id/innerLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/_4sdp"
-            android:layout_marginHorizontal="@dimen/_8sdp"
-            >
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/innerLayout"
-                app:layout_constraintTop_toTopOf="parent"
+            android:minHeight="@dimen/_48sdp"
+            android:paddingStart="@dimen/_8sdp"
+            android:paddingTop="@dimen/_7sdp"
+            android:paddingEnd="@dimen/_10sdp"
+            android:paddingBottom="@dimen/_7sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/callImage"
+                android:layout_width="@dimen/_33sdp"
+                android:layout_height="@dimen/_33sdp"
+                android:background="@drawable/bg_msg_call_icon"
+                android:padding="@dimen/_7sdp"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                android:layout_width="wrap_content"
-                android:paddingHorizontal="@dimen/_4sdp"
-                android:paddingTop="@dimen/_4sdp"
-                android:paddingBottom="@dimen/_2sdp"
-                android:gravity="start"
-                android:orientation="horizontal"
-                android:layout_height="wrap_content">
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:background="@drawable/background_calling"
-                    android:backgroundTint="@color/textDescColor"
-                    android:id="@+id/messageLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:paddingEnd="@dimen/_15sdp"
-                    android:paddingStart="@dimen/_8sdp"
-                    android:paddingTop="@dimen/_5sdp"
-                    android:paddingBottom="@dimen/_5sdp">
-                    <androidx.appcompat.widget.AppCompatImageView
+                app:layout_constraintTop_toTopOf="parent" />
 
-                        android:id="@+id/callImage"
-                        android:layout_width="@dimen/_19sdp"
-                        android:layout_height="@dimen/_19sdp"
-                        android:src="@drawable/video_call_icon_pink"
-                        android:text="I am doing well, Can we meet tomorrow?"
-                        android:textColor="@color/white"
-                        android:visibility="visible"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-
-                        android:fontFamily="@font/app_font_regular"
-
-                        android:textSize="16.5sp"/>
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/callType"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_8sdp"
-                        android:text="Coins"
-                        android:textColor="@color/white"
-                        android:fontFamily="@font/app_font_regular"
-                        android:textSize="16sp"                        android:visibility="visible"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintStart_toEndOf="@+id/callImage"
-                        app:layout_constraintEnd_toEndOf="parent"/>
-                </androidx.constraintlayout.widget.ConstraintLayout>
-                <androidx.appcompat.widget.AppCompatTextView
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/messageLayout"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Today, 8.36pm"
-                    android:id="@+id/timeView"
-                    android:textColor="@color/white_DADADA"
-                    android:layout_marginTop="@dimen/_2sdp"
-                    android:fontFamily="@font/app_font_regular"
-                    android:textSize="13sp"/>
-            </androidx.constraintlayout.widget.ConstraintLayout>
-            <androidx.appcompat.widget.AppCompatTextView
-                android:visibility="gone"
-                android:id="@+id/reaction"
+            <LinearLayout
+                android:id="@+id/callText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/innerLayout"
-                android:text="&#x1F970;"
-                android:layout_marginTop="@dimen/_minus5sdp"
-                android:layout_marginStart="@dimen/_8sdp"/>
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </RelativeLayout>
-</layout>
+                android:layout_marginStart="@dimen/_7sdp"
+                android:layout_marginEnd="@dimen/_10sdp"
+                android:orientation="vertical"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/timeView"
+                app:layout_constraintHorizontal_bias="0"
+                app:layout_constraintStart_toEndOf="@id/callImage"
+                app:layout_constraintTop_toTopOf="parent">
 
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/callTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/app_font_bold"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14.9sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/callDetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_1sdp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/app_font_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textSize="13.6sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/timeView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_1sdp"
+                android:fontFamily="@font/app_font_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textSize="11.6sp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+</layout>

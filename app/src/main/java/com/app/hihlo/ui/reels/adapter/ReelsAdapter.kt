@@ -145,7 +145,6 @@ class ReelAdapter(
         private val timeIcon = binding.timeIcon
         private val postTime = binding.postTime
         private val captionCollapsed = binding.captionCollapsed
-        private val moreLessText = binding.moreLessText
         private val captionExpanded = binding.captionExpanded
         private val lessText = binding.lessText
 //        private val addReelButton = binding.addReelButton
@@ -451,44 +450,25 @@ class ReelAdapter(
             if (!reel.caption.isNullOrEmpty()) {
                 val fullText = reel.caption
                 captionContainer.visibility = View.VISIBLE
-                captionCollapsed.text = fullText
-                captionCollapsed.maxLines = 1
-                captionCollapsed.ellipsize = TextUtils.TruncateAt.END
+                com.app.hihlo.utils.MoreTextSheet.showOneLine(captionCollapsed, fullText)
                 captionCollapsed.visibility = View.VISIBLE
                 captionExpanded.visibility = View.GONE
-                moreLessText.visibility = View.GONE
                 lessText.visibility = View.GONE
                 shadowLayerLayout.visibility = View.GONE
 
                 val openMoreAction = View.OnClickListener {
                     getSelected(11, reel.id, position, reel.isLiked)
                 }
-                moreLessText.setOnClickListener(openMoreAction)
                 lessText.setOnClickListener(openMoreAction)
                 captionCollapsed.setOnClickListener(openMoreAction)
                 captionContainer.setOnClickListener(openMoreAction)
-
-                val hasNewlines = fullText.contains("\n")
-                if (hasNewlines) {
-                    moreLessText.visibility = View.VISIBLE
-                }
-
-                captionCollapsed.post {
-                    val layout = captionCollapsed.layout
-                    if (layout != null) {
-                        val isTruncated = hasNewlines || layout.lineCount > 1 || (layout.lineCount == 1 && layout.getEllipsisCount(0) > 0)
-                        moreLessText.visibility = if (isTruncated) View.VISIBLE else View.GONE
-                    }
-                }
             } else {
                 captionContainer.visibility = View.GONE
                 captionCollapsed.text = ""
                 captionExpanded.text = ""
                 captionCollapsed.setOnClickListener(null)
                 captionContainer.setOnClickListener(null)
-                moreLessText.setOnClickListener(null)
                 lessText.setOnClickListener(null)
-                moreLessText.visibility = View.GONE
                 lessText.visibility = View.GONE
                 shadowLayerLayout.visibility = View.GONE
             }

@@ -50,6 +50,7 @@ import com.app.hihlo.base.BaseActivity
 import com.app.hihlo.databinding.ActivityOutgoingVideoCallBinding
 import com.app.hihlo.databinding.ActivityTrimVideoBinding
 import com.app.hihlo.model.deduct_call_coin.DeductCallCoinRequest
+import com.app.hihlo.ui.chat.ChatCall
 import com.app.hihlo.model.end_call.request.EndCallRequest
 import com.app.hihlo.ui.signUpToHome.LoginResponse
 import com.app.hihlo.model.save_call.SaveCallRequest
@@ -126,6 +127,11 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
     private val viewModel: OutgoingCallViewModel by viewModels() // Hilt ViewModel
     var callId = 0
     private var callStartTime = 0L
+    /** The CALL message of this call in the chat; how the call went is added to it (ChatCall). */
+    private var callMessageId: String? = null
+    /** When they picked up, SystemClock.elapsedRealtime; 0 = not yet. */
+    private var answeredAt = 0L
+    private var callResultSaved = false
     private var isBluetoothConnected = false
     private var desiredAudioRoute: String = "earpiece" // Default: "earpiece", "speaker", or "bluetooth"
     private var isRouteLocked = false // New: Lock route after user selection
@@ -135,6 +141,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
     private var isEnforcementActive = false // Track enforcement state
     companion object {
         const val REQUEST_CODE_OVERLAY_PERMISSION = 1001
+        private const val ENDED_BY_ME = "endedByMe"
     }
 
     private fun rebindVideoViewsSafely() {
@@ -439,6 +446,8 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
         outState.putBoolean("isLocalVideoEnabled", isLocalVideoEnabled)
         outState.putInt("remoteUid", remoteUid)
         outState.putInt("callId", callId)
+        outState.putLong("answeredAt", answeredAt)
+        outState.putBoolean("callResultSaved", callResultSaved)
     }
 
     //    override fun onSaveInstanceState(outState: Bundle) {
@@ -456,6 +465,8 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
         Log.i(TAG, "onRestoreInstanceState: $isLocalVideoEnabled")
         remoteUid = savedInstanceState.getInt("remoteUid")
         callId = savedInstanceState.getInt("callId")
+        answeredAt = savedInstanceState.getLong("answeredAt")
+        callResultSaved = savedInstanceState.getBoolean("callResultSaved")
         Log.e("TAG", "onRestoreInstanceState: $callType $callId")
         if (callType == "video") {
             setUpRemoteVideo(remoteUid)
@@ -491,10 +502,29 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
 
 
     }*/
+    /** Once, when the call is over: its length, or why nobody talked. */
+    private fun saveCallResult(declined: Boolean = false) {
+        if (callResultSaved) return
+        callResultSaved = true
+        if (answeredAt > 0) {
+            saveCallResult(ChatCall.Result.ANSWERED, (SystemClock.elapsedRealtime() - answeredAt) / 1000)
+        } else {
+            saveCallResult(if (declined) ChatCall.Result.DECLINED else ChatCall.Result.NO_ANSWER)
+        }
+    }
+
+    private fun saveCallResult(result: ChatCall.Result, seconds: Long? = null) {
+        val messageId = callMessageId ?: return
+        val myId = Preferences.getCustomModelPreference<LoginResponse>(this, LOGIN_DATA)?.payload?.userId ?: return
+        ChatCall.save(myId.toString(), otherUserId.orEmpty(), messageId, result, seconds)
+    }
+
     private val callEndReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             Log.e("TAG", "callEnd broadcast received. Finishing activity.")
             if (intent?.action == "callEnd") {
+                // The close button of the small window is me, everything else is the other phone.
+                saveCallResult(declined = !intent.getBooleanExtra(ENDED_BY_ME, false))
                 // Directly call onCallEnd() to handle cleanup
                 onCallEnd()
             }
@@ -554,6 +584,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
         channelName = intent?.getStringExtra(CHANNEL_NAME).toString()
         callType = intent?.getStringExtra(CALL_TYPE).toString()
         otherUserId = intent?.getStringExtra(OTHER_USER_ID).toString()
+        callMessageId = intent?.getStringExtra(ChatCall.MESSAGE_ID)
         callerImage = intent?.getStringExtra(CALLER_USER_IMAGE).toString()
         amICreator = intent?.getStringExtra("amICreator").toString()
         isOtherUserCreator = intent?.getStringExtra("isOtherUserCreator").toString()
@@ -1043,6 +1074,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
     }
 
     private fun leave() {
+        saveCallResult()
         mRtcEngine?.leaveChannel()
         isJoined = false
         stopCallService()
@@ -1273,6 +1305,11 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
             startChronometer(binding.callTime)
             isJoined = true
             runOnUiThread {
+                if (answeredAt == 0L) {
+                    answeredAt = SystemClock.elapsedRealtime()
+                    // Already now, in case this phone never gets to save the length.
+                    saveCallResult(ChatCall.Result.ANSWERED)
+                }
                 hitUpdateCallStatus("started")
                 binding.minimiseIconCardView.isVisible = true
                 if (callType == "audio") {
@@ -1291,6 +1328,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
             super.onUserOffline(uid, reason)
             runOnUiThread {
                 showMessage("User offline: $uid")
+                saveCallResult()
                 if (remoteSurfaceView != null) {
                     binding.remoteUser.removeAllViews()
                     remoteSurfaceView = null
@@ -1352,6 +1390,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
     override fun onDestroy() {
         super.onDestroy()
         Log.e("TAG", "onDestroy:call ")
+        if (isFinishing) saveCallResult()
 
         stopRinging()
         isEnforcementActive = false
@@ -1410,6 +1449,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
     }
 
     private fun endCallAndRelease() {
+        saveCallResult()
         try {
             //Log.e("TAG","isInPictureInPictureMode:"+isInPictureInPictureMode)
             mRtcEngine?.leaveChannel()
@@ -1519,7 +1559,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
         // 🔥 PiP layout
         adjustRemoteVideoPosition(true)
 
-        val endCallIntent = Intent("callEnd")
+        val endCallIntent = Intent("callEnd").putExtra(ENDED_BY_ME, true)
         val endCallPendingIntent = PendingIntent.getBroadcast(
             this,
             0,
@@ -1742,6 +1782,7 @@ class OutgoingVideoCallActivity : BaseActivity<ActivityOutgoingVideoCallBinding>
             if (isJoined) {
                 leave()
             } else {
+                saveCallResult()
                 hitEndCallApi("missed")
             }
             mRtcEngine?.leaveChannel()

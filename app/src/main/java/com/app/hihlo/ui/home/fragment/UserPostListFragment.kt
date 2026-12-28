@@ -875,6 +875,9 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         }
     }
 
+    private fun openCommentSheet() =
+        childFragmentManager.findFragmentByTag("RoundedBottomSheet") as? CommentReelBottomSheet
+
     private fun openCommentsBottomSheet(payload: Payload) {
         if (!isAdded || context == null || activity == null) return
         try {
@@ -905,6 +908,17 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     putString("comments_off_kind", "post")
                     putBoolean("is_post", true)
                     CommentMediaHeader.putPost(this@UserPostListFragment.requireContext(), this, commentPost, commentHeaderImage, withMedia = false)
+                }
+                // Header of the sheet: same API and Unfollow confirm as the post's Follow pill.
+                onFollowAction = {
+                    commentPost?.let { p ->
+                        val userId = p.user_id.toString()
+                        val following = arguments?.getInt("is_following") == 1
+                        if (!following) getSendFollow(userId, 0)
+                        else UnfollowUserDialog.show(
+                            requireContext(), p.creatorDetail?.username ?: p.creatorDetail?.name, p.creatorDetail?.profile_image
+                        ) { getSendUnFollow(userId, 0) }
+                    }
                 }
                 // Gift next to the comment box (Ajay reference 2026-12-11): same coins sheet as the post's gift.
                 onGiftAction = {
@@ -1132,6 +1146,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     ).show()
                     RTVariable.USER_IS_FOLLOWING = true
                     setFollowState(user_id, true)
+                    openCommentSheet()?.showFollowing(true)
                 } else {
                     Toast.makeText(
                         requireContext(),
@@ -1162,6 +1177,7 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                         Toast.LENGTH_SHORT
                     ).show()
                     setFollowState(user_id, false)
+                    openCommentSheet()?.showFollowing(false)
                     RTVariable.USER_IS_FOLLOWING = false
                 } else {
                     Toast.makeText(

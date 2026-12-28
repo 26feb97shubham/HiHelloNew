@@ -1261,6 +1261,7 @@ class SavedFragment : Fragment() {
                             p.is_follow = if (follow) 1 else 0
                             refreshEverywhere(p)
                         }
+                        commentsSheet?.takeIf { it.isAdded }?.showFollowing(follow)
                     } else {
                         context?.let { Toast.makeText(it, res.message ?: "Failed", Toast.LENGTH_SHORT).show() }
                     }
@@ -1307,7 +1308,10 @@ class SavedFragment : Fragment() {
                 putString("comments_off_kind", if (clip) "clip" else "post")
                 putBoolean("is_post", true)
                 CommentMediaHeader.putPost(this@SavedFragment.requireContext(), this, post, null, withMedia = false)
+                // My saved list never says whom I follow (see toFeedPost).
+                if (!profileListLook && !profilePosts && post.is_follow != 1) putBoolean("follow_unknown", true)
             }
+            onFollowAction = { follow(post, arguments?.getInt("is_following") != 1) }
             onGiftAction = { this@SavedFragment.openGiftSheet(post) }
             onCommentAction = { request ->
                 isCommentPosted = true

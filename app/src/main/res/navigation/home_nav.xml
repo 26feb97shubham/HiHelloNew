@@ -621,11 +621,6 @@
     <action
         android:id="@+id/action_global_profileFragment"
         app:destination="@id/profileFragment" />
-    <dialog
-        android:id="@+id/roundedBottomSheet"
-        android:name="com.app.hihlo.ui.reels.bottom_sheet.RoundedBottomSheet"
-        android:label="RoundedBottomSheet" />
-
     <action
         android:id="@+id/action_homeNewFragment_to_profileReelsViewerFragment"
         app:destination="@id/profileReelsViewerFragment" />

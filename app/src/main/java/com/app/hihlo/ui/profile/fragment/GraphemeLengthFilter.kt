@@ -10,8 +10,10 @@ import java.text.BreakIterator
  * filter started from the WHOLE existing text (dest) as the "allowed" result, so an extra
  * letter inserted the bio again, the keyboard re-sent it, and it kept growing. Now only the
  * part of the new input that still fits is kept ("" when the box is full).
+ *
+ * [count] says how much of [max] a text takes (in a bio a new line takes more than a letter).
  */
-class GraphemeLengthFilter(private val max: Int) : InputFilter {
+class GraphemeLengthFilter(private val max: Int, private val count: (String) -> Int) : InputFilter {
     override fun filter(
         source: CharSequence?,
         start: Int,
@@ -20,22 +22,22 @@ class GraphemeLengthFilter(private val max: Int) : InputFilter {
         dstart: Int,
         dend: Int,
     ): CharSequence? {
-        val input = source?.subSequence(start, end)?.toString().orEmpty()
+        val input = source?.subSequence(start, end)?.toString() ?: return null
         val before = dest?.toString().orEmpty()
         val kept = before.substring(0, dstart) + before.substring(dend)
-        val room = max - ProfileFieldEditor.graphemes(kept)
-        if (room <= 0) return ""
-        if (ProfileFieldEditor.graphemes(input) <= room) return null
-        val it = BreakIterator.getCharacterInstance()
-        it.setText(input)
-        var n = 0
+        // The keyboard sends the word being typed again and again: in a text that is already over
+        // the limit it may not grow, but it must not disappear either.
+        val room = maxOf(max - count(kept), count(before.substring(dstart, dend)))
+        if (count(input) <= room) return null
+        val letters = BreakIterator.getCharacterInstance()
+        letters.setText(input)
         var cut = 0
-        while (n < room) {
-            val next = it.next()
-            if (next == BreakIterator.DONE) break
+        while (true) {
+            val next = letters.next()
+            if (next == BreakIterator.DONE || count(input.substring(0, next)) > room) break
             cut = next
-            n++
         }
-        return input.substring(0, cut)
+        // Cut from the source: it carries the keyboard's mark of the word being typed.
+        return source.subSequence(start, start + cut)
     }
 }

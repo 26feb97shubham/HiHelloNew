@@ -40,6 +40,12 @@ object TimeUtils {
         return null
     }
 
+    /** "12 December 2026, 6:45 PM" in the phone's time zone; "" when the date can't be read. */
+    fun fullDateTime(createdAt: String?): String {
+        val date = parseDate(createdAt) ?: return ""
+        return SimpleDateFormat("d MMMM yyyy, h:mm a", Locale.ENGLISH).format(date)
+    }
+
     fun getOrdinal(day: Int): String {
         return when {
             day in 11..13 -> "${day}th"

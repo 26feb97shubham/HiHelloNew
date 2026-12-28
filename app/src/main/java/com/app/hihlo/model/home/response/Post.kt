@@ -56,6 +56,8 @@ data class Post(
     /** isSaved from the server (2026-12-19): 1 = saved, 0 = not, null = not sent (phone copy decides). */
     @SerializedName("isSaved", alternate = ["is_saved"])
     var isSaved: Int? = null,
+    /** The list didn't say whether I follow the owner; the follow value above is then only a guess. */
+    val followUnknown: Boolean = false,
 ): Parcelable
 
 @Parcelize

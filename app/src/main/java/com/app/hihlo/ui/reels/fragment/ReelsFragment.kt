@@ -1693,9 +1693,22 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             else Toast.makeText(requireContext(), "Permission denied", Toast.LENGTH_SHORT).show()
         }
 
+    private fun openCommentSheet() =
+        childFragmentManager.findFragmentByTag("RoundedBottomSheet") as? CommentReelBottomSheet
+
+    private var followAskedFor = 0
+
+    /** The clip shows a follow at once; when it was not taken, it and the comment sheet say so. */
+    private fun followNotTaken() {
+        currentReelsList.forEach { if (it.creatorId == followAskedFor) it.isFollowing = 2 }
+        openCommentSheet()?.showFollowing(false)
+    }
+
     fun followSelected(id: Int, reelPosition: Int, isAlreadyFollowed: Int) {
+        followAskedFor = id
         if (isAlreadyFollowed == 2) {
             adapter.updateFollow(reelPosition, isAlreadyFollowed)
+            openCommentSheet()?.showFollowing(true)
             viewModel.hitFollowUserDataApi(
                 "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                     requireContext(),
@@ -1708,6 +1721,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             val targetPic = reel?.creator?.profileImage
             UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
                 adapter.updateFollow(reelPosition, isAlreadyFollowed)
+                openCommentSheet()?.showFollowing(false)
                 viewModel.hitUnfollowUserDataApi(
                     "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                         requireContext(),
@@ -2318,8 +2332,10 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 Status.SUCCESS -> {
                     Log.e("TAG", "follow user success: ${Gson().toJson(it)}")
                     if (PrivateAccount.isRequested(it.data)) {
+                        followNotTaken()
                         PrivateAccount.toastRequestSent(requireContext())
                     } else if (it.data?.status != 1) {
+                        followNotTaken()
                         Toast.makeText(requireContext(), "${it.data?.message}", Toast.LENGTH_SHORT)
                             .show()
                     }
@@ -2330,6 +2346,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 }
 
                 Status.ERROR -> {
+                    followNotTaken()
                     Log.e("TAG", "Login Failed: ${it.message}")
                     ProcessDialog.dismissDialog(true)
                 }
@@ -2710,16 +2727,20 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                     putString("creator_handle", currentReel.creator.username)
                     putString("creator_image", currentReel.creator.profileImage)
                     putString("creator_location", locStr)
-                    putInt("is_verified", if (currentReel.creator.isStoryUploaded == 1) 1 else 0)
+                    putInt("creator_id", currentReel.creatorId)
+                    // The Clip screen always shows the tick next to the creator's name.
+                    putInt("is_verified", 1)
                     putString("caption_text", currentReel.caption)
                     putString("time_ago", currentReel.createdAt)
                     putInt("is_following", currentReel.isFollowing)
+                    putBoolean("follow_unknown", currentReel.followUnknown)
                     putBoolean("is_my_reel", isOwnReel)
                 }
             }
             onFollowAction = {
                 currentReel?.let { reel ->
-                    followSelected(reel.creatorId, commentOnReelPosition, reel.isFollowing)
+                    val following = arguments?.getInt("is_following") == 1
+                    followSelected(reel.creatorId, commentOnReelPosition, if (following) 1 else 2)
                 }
             }
             // Gift next to the comment box (Ajay 2026-12-11): same coins sheet as the Clip rail gift.

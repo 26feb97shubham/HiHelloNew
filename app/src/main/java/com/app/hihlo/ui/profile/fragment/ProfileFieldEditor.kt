@@ -48,6 +48,9 @@ object ProfileFieldEditor {
 
     const val NAME_MAX = 25
     const val BIO_MAX = 200
+
+    /** What one new line takes of the bio's letters: many of them stretch the profile page. */
+    private const val BIO_NEW_LINE = 30
     private const val PHONE_LENGTH = 10
     private val USERNAME_LENGTH = 5..25
 
@@ -64,6 +67,8 @@ object ProfileFieldEditor {
         val prefix: String? = null,
         val prefixLine: Boolean = false,
         val maxLength: Int = 0,
+        /** How much of [max] a text takes. */
+        val count: (String) -> Int = ::graphemes,
         /** Message when the text can't be saved, null when it is fine. */
         val problem: (String) -> String? = { null }
     )
@@ -89,7 +94,13 @@ object ProfileFieldEditor {
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
             emptyMessage = "Please enter your bio.",
             max = BIO_MAX,
-            lines = true
+            lines = true,
+            count = ::bioLetters,
+            // Only a bio saved before new lines took this many letters can be too long.
+            problem = {
+                if (bioLetters(it) <= BIO_MAX) null
+                else "Your bio is too long. Each new line takes $BIO_NEW_LINE letters."
+            }
         ),
         onSave
     )
@@ -235,7 +246,7 @@ object ProfileFieldEditor {
         // The text first: a value saved before these limits must not be cut by opening the page.
         field.setText(current)
         val limits = mutableListOf<InputFilter>()
-        if (spec.max > 0) limits += GraphemeLengthFilter(spec.max)
+        if (spec.max > 0) limits += GraphemeLengthFilter(spec.max, spec.count)
         if (spec.maxLength > 0) limits += InputFilter.LengthFilter(maxOf(spec.maxLength, current.length))
         field.filters = limits.toTypedArray()
         field.setSelection(field.text?.length ?: 0)
@@ -243,7 +254,7 @@ object ProfileFieldEditor {
         fun textChanged() {
             if (spec.max > 0) {
                 count.isVisible = true
-                count.text = "${graphemes(page.text)}/${spec.max}"
+                count.text = "${spec.count(page.text)}/${spec.max}"
             }
             if (setUp == null) page.showPlain(spec.help)
         }
@@ -371,6 +382,10 @@ object ProfileFieldEditor {
         while (letters.next() != BreakIterator.DONE) count++
         return count
     }
+
+    /** Letters of a bio (Ajay 2026-12-28): a new line takes [BIO_NEW_LINE], all else is one. */
+    fun bioLetters(text: String): Int =
+        graphemes(text) + text.count { it == '\n' } * (BIO_NEW_LINE - 1)
 
     /** "Discard changes?" box, in the app's dark card style. */
     private fun showDiscardDialog(context: Context, onDiscard: () -> Unit) {

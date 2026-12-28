@@ -134,7 +134,7 @@ class EditProfileNewFragment : Fragment() {
         rowName.value = user.name.orEmpty()
         rowUserName.value = cleanUsername(user.username).let { if (it.isEmpty()) "" else "@$it" }
         rowBio.value = user.about.orEmpty().replace('\n', ' ')
-        rowBio.setCount("${ProfileFieldEditor.graphemes(user.about.orEmpty())}/${ProfileFieldEditor.BIO_MAX}")
+        rowBio.setCount("${ProfileFieldEditor.bioLetters(user.about.orEmpty())}/${ProfileFieldEditor.BIO_MAX}")
         rowGender.value = titleCase(user.gender)
         rowPhone.value = user.phone.orEmpty()
         rowDob.value = ProfileSaver.longDate(user.dob)

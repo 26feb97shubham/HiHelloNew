@@ -36,7 +36,7 @@ object CommentMediaHeader {
     private const val ARG_TEXT = "media_header_text"
     private const val TAG = "comment_media_header"
 
-    /** Fills the sheet arguments from the post: media, owner (for the hint) and creator handle. */
+    /** Fills the sheet arguments from the post: media, and who posted it for the header and the hint. */
     fun putPost(context: Context, args: Bundle, post: Post?, imageOverride: String? = null, withMedia: Boolean = true) {
         post ?: return
         val isThought = com.app.hihlo.ui.HomeNew.ThoughtComposer.isThought(post)
@@ -58,6 +58,14 @@ object CommentMediaHeader {
         val me = Preferences.getCustomModelPreference<LoginResponse>(context, LOGIN_DATA)?.payload?.userId
         args.putBoolean("is_my_reel", me != null && post.user_id == me)
         post.creatorDetail?.username?.takeIf { it.isNotBlank() }?.let { args.putString("creator_handle", it) }
+        val owner = post.creatorDetail
+        args.putInt("creator_id", post.user_id ?: 0)
+        args.putString("creator_name", owner?.name?.takeIf { it.isNotBlank() } ?: owner?.username)
+        args.putString("creator_image", owner?.profile_image)
+        args.putInt("is_verified", owner?.is_creator ?: 0)
+        args.putString("time_ago", post.created_at)
+        args.putInt("is_following", post.is_follow ?: 0)
+        args.putBoolean("follow_unknown", post.is_follow == null || post.followUnknown)
     }
 
     fun hasMedia(args: Bundle?): Boolean =

@@ -40,6 +40,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -71,6 +73,7 @@ import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.utils.CommonUtils
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UserDataManager
+import com.app.hihlo.utils.showFollowState
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -154,6 +157,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     var onLoadMore: ((Int, Int) -> Unit)? = null
     var onDismissListener: (() -> Unit)? = null
     var onDismissCallback: (() -> Unit)? = null
+    /** Follow / Following tapped; the screen answers with [showFollowing] once it is so. */
     var onFollowAction: (() -> Unit)? = null
     var onStateChangedCallback: ((state: Int) -> Unit)? = null
     var onSlideCallback: ((slideOffset: Float, sheetTop: Float, sheetHeight: Float) -> Unit)? = null
@@ -702,7 +706,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
             binding.nsvCaptionScroll.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
             binding.nsvCaptionScroll.visibility = View.VISIBLE
             binding.llCaptionHeader.visibility = View.VISIBLE
-            binding.titleTextView.visibility = View.GONE
+            binding.llOwner.visibility = View.GONE
             binding.headerDivider.visibility = View.GONE
             binding.commentsRecycler.visibility = View.GONE
             binding.bottomLayout.visibility = View.GONE
@@ -767,27 +771,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 binding.btnFollowCaption.visibility = View.GONE
             }
         } else {
-            // Mode: Comments (Show "Comments" header, comment list, and add comment bar)
+            // Mode: Comments (who posted it, comment list, and add comment bar)
             binding.nsvCaptionScroll.visibility = View.GONE
             binding.llCaptionHeader.visibility = View.GONE
-            binding.titleTextView.visibility = View.VISIBLE
-            binding.titleTextView.text = "Comments"
-            binding.headerDivider.visibility = View.VISIBLE
-            // Instagram (Ajay 2026-12-12): the thin line under "Comments" shows only once the
-            // comments are scrolled up under the header; at the top of the list it is hidden.
-            // Alpha only, so no re-layout (keeps the keyboard smoothness of PR 119 / 120).
-            binding.headerDivider.alpha = 0f
-            binding.commentsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                private var shown = false
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    val show = recyclerView.canScrollVertically(-1)
-                    if (show == shown) return
-                    shown = show
-                    val line = _binding?.headerDivider ?: return
-                    line.animate().cancel()
-                    line.animate().alpha(if (show) 1f else 0f).setDuration(150).start()
-                }
-            })
+            showOwner()
             binding.commentsRecycler.visibility = View.VISIBLE
             binding.nsvCaptionScroll.isNestedScrollingEnabled = false
             binding.commentsRecycler.isNestedScrollingEnabled = false
@@ -802,7 +789,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         var isDragging = false
         var velocityTracker: android.view.VelocityTracker? = null
 
-        val headerTouchListener = View.OnTouchListener { _, event ->
+        val tapSlop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
+        // Also on the photo, the name and Follow: a drag there moves the sheet, a tap is theirs.
+        val headerTouchListener = View.OnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     dragStartY = event.rawY
@@ -815,8 +804,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                 MotionEvent.ACTION_MOVE -> {
                     velocityTracker?.addMovement(event)
                     val deltaY = dragStartY - event.rawY // positive when dragging UP, negative when dragging DOWN
-                    if (!isDragging && Math.abs(deltaY) > 5f) {
+                    if (!isDragging && Math.abs(deltaY) > if (v.hasOnClickListeners()) tapSlop else 5f) {
                         isDragging = true
+                        dragStartY = event.rawY
                         // Taken over where it is, also in the middle of a slide.
                         dragStartHeight = visibleSheetHeight()
                         sheetAnimator?.cancel()
@@ -824,7 +814,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                         binding.root.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     if (isDragging) {
-                        val newHeight = (dragStartHeight + deltaY).toInt()
+                        val newHeight = (dragStartHeight + dragStartY - event.rawY).toInt()
                             .coerceIn((savedHalfSheetHeight * 0.35f).toInt(), savedFullSheetHeight)
 
                         dragSheetTo(newHeight)
@@ -839,7 +829,9 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
                     velocityTracker?.recycle()
                     velocityTracker = null
 
-                    if (!isDragging) {
+                    if (!isDragging && v.hasOnClickListeners()) {
+                        if (event.actionMasked == MotionEvent.ACTION_UP) v.performClick()
+                    } else if (!isDragging) {
                         // Simple tap -> Toggle size!
                         toggleSheetSize()
                     } else {
@@ -951,7 +943,8 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         if (!isMoreMode) {
             binding.topHeaderContainer.setOnTouchListener(headerTouchListener)
             binding.closeLine.setOnTouchListener(headerTouchListener)
-            binding.titleTextView.setOnTouchListener(headerTouchListener)
+            listOf(binding.ivOwnerPhoto, binding.llOwnerWho, binding.tvOwnerFollow)
+                .forEach { it.setOnTouchListener(headerTouchListener) }
         } else {
             binding.topHeaderContainer.setOnTouchListener(moreHeaderTouchListener)
             binding.closeLine.setOnTouchListener(moreHeaderTouchListener)
@@ -1744,6 +1737,61 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private fun hitPostCommentApi(message: String) {
         var request = PostCommentsRequest(comment = message)
         onCommentAction?.invoke(request)
+    }
+
+    /** Photo, name, full upload date and time, and Follow / Following (Ajay 2026-12-28). */
+    private fun showOwner() {
+        val owner = arguments ?: return
+        val id = owner.getInt("creator_id")
+        Glide.with(this).load(owner.getString("creator_image"))
+            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
+            .into(binding.ivOwnerPhoto)
+        binding.tvOwnerName.text = owner.getString("creator_name")
+        binding.ivOwnerTick.isVisible = owner.getInt("is_verified") == 1
+        val date = com.app.hihlo.utils.TimeUtils.fullDateTime(owner.getString("time_ago"))
+        binding.tvOwnerDate.text = date
+        binding.llOwnerDate.isVisible = date.isNotEmpty()
+        if (id > 0) {
+            val open = View.OnClickListener { openUserProfile(id) }
+            binding.ivOwnerPhoto.setOnClickListener(open)
+            binding.llOwnerWho.setOnClickListener(open)
+        }
+
+        binding.tvOwnerFollow.setOnClickListener { onFollowAction?.invoke() }
+        when {
+            onFollowAction == null || id <= 0 || owner.getBoolean("is_my_reel") -> binding.tvOwnerFollow.isVisible = false
+            owner.getBoolean("follow_unknown") -> {
+                // Keeps its place, so nothing moves when the answer comes.
+                binding.tvOwnerFollow.isInvisible = true
+                askFollowing(id)
+            }
+            else -> showFollowing(owner.getInt("is_following") == 1)
+        }
+    }
+
+    fun showFollowing(following: Boolean) {
+        arguments?.putInt("is_following", if (following) 1 else 0)
+        arguments?.putBoolean("follow_unknown", false)
+        val pill = _binding?.tvOwnerFollow ?: return
+        pill.showFollowState(following)
+        pill.setBackgroundResource(if (following) R.drawable.bg_comment_following_pill else R.drawable.bg_follow_pill)
+        pill.isVisible = true
+    }
+
+    /** Some lists don't say whether I follow the owner: no pill until the server has told it. */
+    private fun askFollowing(userId: Int) {
+        val token = com.app.hihlo.utils.PrivateAccount.token(requireContext())
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val user = com.app.hihlo.network_call.RetrofitBuilder.apiService
+                    .getOtherUserProfile(token, userId.toString(), page = "1", limit = "1").payload.userDetails
+                showFollowing(user.is_following == 1)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("TAG", "follow state not loaded: ${e.message}")
+            }
+        }
     }
 
     fun updateComments(payload: Payload) {

@@ -98,6 +98,9 @@
     <color name="coins_in">#2FBB6A</color>
     <color name="coins_out">#F0868D</color>
     <!-- Place and time in the header of the caption sheet. -->
+    <!-- Comment sheet, measured on his screenshots (2026-12-28). -->
+    <color name="comment_sheet">#1B1C20</color>
+    <color name="comment_sheet_sub">#B9BABE</color>
     <color name="caption_sheet_sub">#CDCED2</color>
     <!-- Edit profile, its field pages and sheets. -->
     <color name="pe_box">#1B1C20</color>

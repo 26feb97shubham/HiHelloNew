@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
 import com.bumptech.glide.Glide
@@ -13,14 +12,12 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 
 /**
- * The other person's small DP with the online / offline dot, left of the messages they sent
- * (Ajay screenshot 2026-12-24); a voice message has their DP inside. One picture drawn beside all kinds of messages, so each message
+ * The other person's small DP, without a dot (Ajay 2026-12-28), left of the messages they sent; a voice message has their DP inside. One picture drawn beside all kinds of messages, so each message
  * layout does not need its own copy.
  */
 class IncomingAvatarDecoration(
     private val list: RecyclerView,
     imageUrl: String?,
-    online: Boolean,
     private val hasDp: (position: Int) -> Boolean,
 ) : RecyclerView.ItemDecoration() {
 
@@ -34,13 +31,8 @@ class IncomingAvatarDecoration(
     private val inset = px(INSET)
     private val size = px(com.intuit.sdp.R.dimen._19sdp)
     private val start = px(com.intuit.sdp.R.dimen._10sdp)
-    private val dotSize = px(com.intuit.sdp.R.dimen._8sdp)
     /** Space between the DP and the lower end of the bubble. */
     private val up = px(com.intuit.sdp.R.dimen._5sdp)
-    private val dotOut = px(com.intuit.sdp.R.dimen._1sdp)
-    private val dot = ContextCompat.getDrawable(
-        list.context, if (online) R.drawable.online_status_green else R.drawable.offline_status_red
-    )
     private var picture: Drawable? = null
     private val bubbleRect = Rect()
 
@@ -83,11 +75,6 @@ class IncomingAvatarDecoration(
             val bottom = row.top + bubbleRect.bottom - up
             picture?.run {
                 setBounds(left, bottom - size, left + size, bottom)
-                draw(canvas)
-            }
-            dot?.run {
-                val right = left + size + dotOut
-                setBounds(right - dotSize, bottom + dotOut - dotSize, right, bottom + dotOut)
                 draw(canvas)
             }
         }

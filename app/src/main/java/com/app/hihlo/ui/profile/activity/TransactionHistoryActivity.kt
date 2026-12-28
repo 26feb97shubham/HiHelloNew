@@ -16,6 +16,8 @@ import androidx.activity.viewModels
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.app.hihlo.R
+import com.app.hihlo.databinding.LayoutEmptyStateBinding
+import com.app.hihlo.ui.common.EmptyState
 import com.app.hihlo.base.BaseActivity
 import com.app.hihlo.databinding.ActivityTransactionHistoryBinding
 import com.app.hihlo.model.wallet_history.WalletHistoryResponse
@@ -60,7 +62,9 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
     /** One page per chip, same order as the chips (tap or swipe, Ajay 2026-12-17). */
     private val pageKinds = listOf<TxnKind?>(null, TxnKind.RECEIVED, TxnKind.SENT, TxnKind.WITHDRAWAL, TxnKind.PURCHASED)
     private val pageAdapters = arrayOfNulls<AdapterTransactionHistory>(5)
-    private val pageEmpty = arrayOfNulls<TextView>(5)
+    private val pageEmpty = arrayOfNulls<LayoutEmptyStateBinding>(5)
+    /** The history has come: before that no page says it is empty. */
+    private var loaded = false
     private var myName: String? = null
     private var user: com.app.hihlo.ui.signUpToHome.LoginPayload? = null
     private val viewModelRecharge: RechargeCoinsViewModel by viewModels()
@@ -136,6 +140,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                 Status.SUCCESS -> {
                     if (it.data?.status == 1 && it.data.code == 200) {
                         history = it.data.payload?.history ?: emptyList()
+                        loaded = true
                         loadLaterPages(it.data.payload)
                         totalCoins = it.data.payload?.totalCoins ?: 0
                         // Withdrawal status values the server really sends (for the status pills).
@@ -252,7 +257,8 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                 holder.page.rvTransactions.adapter = a
                 holder.page.rvTransactions.padForSystemBars(top = false)
                 pageAdapters[position] = a
-                pageEmpty[position] = holder.page.tvEmpty
+                pageEmpty[position] = holder.page.emptyState
+                bindEmpty(holder.page.emptyState, pageKinds[position])
                 renderPage(position)
             }
         }
@@ -344,7 +350,15 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
             group.forEach { (h, _) -> items += TxnItem.Row(h) }
         }
         adapter.submit(items)
-        pageEmpty[position]?.isVisible = items.isEmpty()
+        pageEmpty[position]?.root?.isVisible = loaded && items.isEmpty()
+    }
+
+    private fun bindEmpty(empty: LayoutEmptyStateBinding, kind: TxnKind?) = when (kind) {
+        TxnKind.RECEIVED -> EmptyState.bind(empty, R.drawable.ic_empty_earnings, R.string.empty_txn_earning_title, R.string.empty_txn_earning_subtitle)
+        TxnKind.SENT -> EmptyState.bind(empty, R.drawable.ic_empty_sent, R.string.empty_txn_sent_title, R.string.empty_txn_sent_subtitle)
+        TxnKind.WITHDRAWAL -> EmptyState.bind(empty, R.drawable.ic_empty_withdrawals, R.string.empty_txn_withdrawal_title, R.string.empty_txn_withdrawal_subtitle)
+        TxnKind.PURCHASED -> EmptyState.bind(empty, R.drawable.ic_empty_purchases, R.string.empty_txn_purchased_title, R.string.empty_txn_purchased_subtitle)
+        else -> EmptyState.bind(empty, R.drawable.ic_empty_transactions, R.string.empty_txn_all_title, R.string.empty_txn_all_subtitle)
     }
 
     private fun openProfile(userId: String) {

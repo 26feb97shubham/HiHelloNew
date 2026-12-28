@@ -421,12 +421,12 @@ MessageAdapter(
             val mine = isMine(message)
             putBubble(binding.innerLayout, mine)
             levels = Voice.levels(message)
-            binding.voiceMicEdge.setColorFilter(Color.parseColor(if (mine) "#38131C" else "#262626"))
+            binding.voiceMicEdge.setColorFilter(Color.parseColor(if (mine) "#3B3483" else "#242426"))
             binding.voiceWave.style(
                 big = false, played = Color.WHITE,
-                rest = Color.parseColor(if (mine) "#9C868E" else "#87878C"), dotColor = Color.WHITE
+                rest = Color.parseColor(if (mine) "#A29CD0" else "#87878C"), dotColor = Color.WHITE
             )
-            val textColor = Color.parseColor(if (mine) "#DCCED3" else "#CFCFCF")
+            val textColor = Color.parseColor(if (mine) "#D8D4EE" else "#CFCFCF")
             binding.voiceLength.setTextColor(textColor)
             binding.voiceTime.setTextColor(textColor)
             binding.voiceTime.text = timeOf(message)
@@ -460,7 +460,7 @@ MessageAdapter(
 
     private fun timeOf(message: Messages) = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
 
-    /** Mine on the right in maroon, theirs on the left in grey. */
+    /** Mine on the right in blue violet, theirs on the left in grey. */
     private fun putBubble(bubble: View, mine: Boolean) {
         bubble.setBackgroundResource(if (mine) R.drawable.bg_cx_bubble_mine else R.drawable.bg_cx_bubble)
         bubble.updateLayoutParams<LinearLayout.LayoutParams> {

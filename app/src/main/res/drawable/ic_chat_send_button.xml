@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Send button of a chat (Ajay screenshots 2026-12-28). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="35dp"
+    android:height="35dp"
+    android:viewportWidth="86"
+    android:viewportHeight="86">
+    <path android:pathData="M43,43m-43,0a43,43 0 1 1 86,0a43,43 0 1 1 -86,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#5A50C0"
+                android:endX="43"
+                android:endY="86"
+                android:startColor="#5F4BC2"
+                android:startX="43"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineJoin="round" android:pathData="M31,26.6L62.4,43L31,59.4L35.2,46.4L48,43L35.2,39.6Z" />
+</vector>

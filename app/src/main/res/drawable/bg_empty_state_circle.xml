@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty-state circle: the app's grey gradient with a thin line (Ajay screenshots 2026-12-28). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:angle="270"
+        android:endColor="#25272D"
+        android:startColor="#4A4C59" />
+    <stroke
+        android:width="0.7dp"
+        android:color="#606168" />
+</shape>

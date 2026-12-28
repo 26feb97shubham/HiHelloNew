@@ -1278,7 +1278,6 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
         incomingDp = IncomingAvatarDecoration(
             binding.chatRecycler,
             otherUserDetails?.profileImage ?: otherUserDetails?.profile_image,
-            online = otherUserDetails?.user_live_status == "1",
             hasDp = adapter::hasDpBeside
         ).also(binding.chatRecycler::addItemDecoration)
 

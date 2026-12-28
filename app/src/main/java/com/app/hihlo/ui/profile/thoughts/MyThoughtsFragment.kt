@@ -101,13 +101,6 @@ class MyThoughtsFragment : Fragment() {
         binding.ivBack.setOnClickListener { findNavController().popBackStack() }
 
         EmptyState.bind(binding.emptyState, R.drawable.ic_thought_cloud, R.string.empty_thoughts_title, R.string.empty_thoughts_subtitle)
-        // The cloud is wider than tall (24 x 20.5).
-        val iconW = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._26sdp)
-        EmptyState.size(
-            binding.emptyState,
-            resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._49sdp),
-            iconW, iconW * 205 / 240
-        )
 
         adapter = MyThoughtsAdapter { item, action, position, v -> onAction(item, action, position, v) }
         binding.rvThoughts.layoutManager = LinearLayoutManager(requireContext())

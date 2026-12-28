@@ -28,7 +28,7 @@ class GiftCard(private val view: View) {
         name.text = gift.title
         coins.text = gift.coins
         time.text = ChatUtils.convertToTime(message.time ?: "", "yyyy-MM-dd HH:mm:ss", "h:mm a")
-        time.setTextColor(if (mine) 0xFFC9BFC6.toInt() else 0xFFA6A6AA.toInt())
+        time.setTextColor(if (mine) 0xFFCFCBE8.toInt() else 0xFFA6A6AA.toInt())
         tick.isVisible = mine
         if (mine) tick.setImageResource(ChatUtils.checkMessageStatus(message))
         details.setOnClickListener { onDetails(message) }

@@ -69,7 +69,7 @@
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
-        <!-- Empty state (Ajay 2026-12-14): ringed icon, title, subtitle, centred. -->
+        <!-- Empty state (Ajay 2026-12-28): icon, title, subtitle, in the middle of the space above the tab bar. -->
         <include
             android:id="@+id/emptyState"
             layout="@layout/layout_empty_state"
@@ -77,7 +77,8 @@
             android:layout_height="wrap_content"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.3" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

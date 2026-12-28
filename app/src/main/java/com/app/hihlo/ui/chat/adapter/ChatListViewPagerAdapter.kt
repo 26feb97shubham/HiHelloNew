@@ -84,8 +84,6 @@ class ChatListViewPagerAdapter(
         val binding = holder.binding
 
         binding.root.post {
-            val res = binding.root.resources
-
             // Hint line (Archived / Requests), as in the screenshots.
             binding.pageHint.isVisible = page == PAGE_ARCHIVED || page == PAGE_REQUESTS
             if (page == PAGE_ARCHIVED) binding.tvPageHint.setText(R.string.chats_archived_hint)
@@ -94,17 +92,11 @@ class ChatListViewPagerAdapter(
             binding.chatListRecycler.isVisible = list.isNotEmpty()
             binding.emptyState.root.isVisible = list.isEmpty() && loaded[page] && !searching
             val (icon, title, sub) = when (page) {
-                PAGE_UNREAD -> Triple(R.drawable.ic_nav_chat_filled, R.string.empty_unread_title, R.string.empty_unread_subtitle)
-                PAGE_ARCHIVED -> Triple(R.drawable.ic_cx_archive, R.string.empty_archived_title, R.string.empty_archived_subtitle)
+                PAGE_UNREAD -> Triple(R.drawable.ic_empty_unread, R.string.empty_unread_title, R.string.empty_unread_subtitle)
+                PAGE_ARCHIVED -> Triple(R.drawable.ic_empty_archived, R.string.empty_archived_title, R.string.empty_archived_subtitle)
                 PAGE_REQUESTS -> Triple(R.drawable.ic_empty_requests, R.string.empty_requests_title, R.string.empty_requests_subtitle)
-                else -> Triple(R.drawable.ic_nav_chat_filled, R.string.empty_inbox_title, R.string.empty_inbox_subtitle)
+                else -> Triple(R.drawable.ic_empty_chats, R.string.empty_inbox_title, R.string.empty_inbox_subtitle)
             }
-            com.app.hihlo.ui.common.EmptyState.size(
-                binding.emptyState,
-                res.getDimensionPixelSize(R.dimen.empty_chat_circle),
-                res.getDimensionPixelSize(if (page == PAGE_REQUESTS) R.dimen.empty_request_icon_w else R.dimen.empty_chat_icon),
-                res.getDimensionPixelSize(if (page == PAGE_REQUESTS) R.dimen.empty_request_icon_h else R.dimen.empty_chat_icon)
-            )
             com.app.hihlo.ui.common.EmptyState.bind(binding.emptyState, icon, title, sub)
 
             setupRecycler(holder, list, page)

@@ -181,10 +181,10 @@ class VoiceRecorderPanel(
         const val PREVIEW = "recording"
         const val SAMPLE_MS = 100L
         const val SHORTEST_MS = 1000L
-        val BAR = Color.parseColor("#A08A92")
-        val BAR_WAITING = Color.parseColor("#6B5760")
+        val BAR = Color.parseColor("#9A95C0")
+        val BAR_WAITING = Color.parseColor("#57527C")
         /** Of the mic and send buttons. */
-        val PURPLE = Color.parseColor("#8F5AF2")
-        val RESUME = Color.parseColor("#DCCBFF")
+        val PURPLE = Color.parseColor("#7A69E0")
+        val RESUME = Color.parseColor("#D6D0FF")
     }
 }

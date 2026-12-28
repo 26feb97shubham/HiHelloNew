@@ -59,10 +59,10 @@ class ProfileRepostsFragment : Fragment(), PaginatingFragment {
         binding.showMediaRecycler.adapter = adapter
         adapter.registerAdapterDataObserver(com.app.hihlo.ui.profile.fragment.pagerHeightObserver(this))
         if (saved) EmptyState.bind(
-            binding.emptyState, R.drawable.ic_profile_tab_saved, R.string.empty_saved_all_title,
+            binding.emptyState, R.drawable.ic_empty_saved, R.string.empty_saved_all_title,
             R.string.empty_saved_all_subtitle
         ) else EmptyState.bind(
-            binding.emptyState, R.drawable.ic_profile_tab_repost, R.string.empty_reposts_title,
+            binding.emptyState, R.drawable.ic_empty_reposts, R.string.empty_reposts_title,
             if (isMine) R.string.empty_reposts_all_subtitle else null
         )
         EmptyState.follow(binding.emptyState, adapter)

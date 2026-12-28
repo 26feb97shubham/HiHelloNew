@@ -217,6 +217,7 @@
     <string name="empty_notes_requests_subtitle">New follow requests will show here.</string>
     <string name="empty_notes_likes_title">No likes yet</string>
     <string name="empty_notes_likes_subtitle">Likes will show here.</string>
+    <string name="empty_comments_subtitle">Start the conversation.</string>
     <string name="empty_notes_comments_title">No comments yet</string>
     <string name="empty_notes_comments_subtitle">Comments will show here.</string>
     <string name="empty_notes_gifts_title">No gifts yet</string>

@@ -154,7 +154,7 @@
                 android:layout_height="@dimen/_22sdp"
                 android:layout_marginEnd="@dimen/_7sdp"
                 android:contentDescription="Send gift"
-                android:src="@drawable/ic_chat_gift"
+                android:src="@drawable/ic_gift_box"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"/>

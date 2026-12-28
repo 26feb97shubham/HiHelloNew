@@ -97,36 +97,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <!-- Instagram empty state: "No comments yet" / "Start the conversation." -->
-        <LinearLayout
+        <!-- "No comments yet" / "Start the conversation." with the comment icon (Ajay 2026-12-28) -->
+        <include
             android:id="@+id/llNoComments"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:gravity="center"
-            android:orientation="vertical"
+            layout="@layout/layout_empty_state"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/bottomLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/headerDivider">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_bold"
-                android:text="No comments yet"
-                android:textColor="@color/white"
-                android:textSize="21sp" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:fontFamily="@font/app_font_regular"
-                android:text="Start the conversation."
-                android:textColor="#B3FFFFFF"
-                android:textSize="13.5sp" />
-        </LinearLayout>
+            app:layout_constraintTop_toBottomOf="@id/headerDivider"
+            app:layout_constraintVertical_bias=".42" />
 
         <!-- Comments turned off and no comments (Ajay screenshot 2026-12-16): crossed bubble in a
              circle, "Comments are turned off", "<Name> has turned off comments for this post." -->

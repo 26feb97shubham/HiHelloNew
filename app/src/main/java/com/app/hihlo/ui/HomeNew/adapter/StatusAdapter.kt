@@ -79,8 +79,9 @@ class StatusAdapter(
      * normal "Upload" pill.
      * Running: photo dimmed with a purple tint, percentage in the middle, gradient
      * ring filling, "+" hidden. The pill keeps its exact idle width and shows
-     * "Uploading" / "Converting" with a small progress ring in place of the upload
-     * icon, so the stories row never shifts while the text changes.
+     * "Uploading" / "Converting" with a small ring that keeps turning in place of the
+     * upload icon (the percentage is on the photo, Ajay 2026-12-28), so the stories row
+     * never shifts while the text changes.
      * Just finished: full glowing ring at 100% for a moment.
      */
     private fun bindUploadState(holder: ViewHolder) {
@@ -127,6 +128,7 @@ class StatusAdapter(
         b.tvUploadLabel.text = "Upload"
         b.ivUploadIcon.isVisible = true
         b.uploadPillRing.isVisible = false
+        b.uploadPillRing.spinning = false
         b.uploadPillRing.glowing = false
         b.uploadPillRing.setProgress(0, animate = false)
         val lp = b.uploadLayout.layoutParams
@@ -174,6 +176,8 @@ class StatusAdapter(
             b.uploadPillRing.tag = RING_STROKE_DP
         }
         b.uploadPillRing.glowing = glowing
+        // Turns all the time while the story goes up; the finished moment is a full, still ring.
+        b.uploadPillRing.spinning = !glowing
         b.uploadPillRing.setProgress(percent)
     }
 

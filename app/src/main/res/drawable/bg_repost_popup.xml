@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card of the Repost / Undo popup (Ajay screenshots 2026-12-28). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#2A2B30" android:endColor="#1A1B1F" android:type="linear" />
+    <stroke android:width="0.5dp" android:color="#3F4046" />
+    <corners android:radius="@dimen/_13sdp" />
+</shape>

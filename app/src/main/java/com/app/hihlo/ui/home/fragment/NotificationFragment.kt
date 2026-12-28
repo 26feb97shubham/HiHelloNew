@@ -82,6 +82,9 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     /** Header button + menu that choose the page; the choice stays when coming back to the page. */
     private var filterMenu: NotificationFilterMenu? = null
     private var filterTab = 0
+
+    /** Where each page was scrolled to when we left for a profile, post, chat... (Ajay 2026-12-28). */
+    private var pagePlaces: Map<Int, NotificationPagesAdapter.Place> = emptyMap()
     private val backInFilterMenu = object : androidx.activity.OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             filterMenu?.close()
@@ -166,6 +169,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         inSelectMode = false
         selectedKeys.clear()
         pagesAdapter.loaded = listLoaded && !requestsAwaited
+        pagesAdapter.restorePlaces(pagePlaces)
         setupPagesAndFilter()
         // Requests accepted on the last visit are normal followers now.
         items.replaceAll { if (it.acceptedNow) it.copy(acceptedNow = false) else it }
@@ -176,6 +180,8 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
             androidx.core.view.ViewCompat.getRootWindowInsets(v)
                 ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
         }
+        // Known from the window right away: a list left at its very end comes back to its end.
+        pagesAdapter.bottomPadding = navInset(requireActivity().window.decorView)
         binding.notificationPager.post { if (_binding != null) pagesAdapter.bottomPadding = navInset(binding.notificationPager) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.notificationPager) { v, insets ->
             pagesAdapter.bottomPadding =
@@ -219,6 +225,12 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         observe()
+    }
+
+    override fun onStop() {
+        // The rows are still laid out here; Back builds the page again.
+        if (_binding != null) pagePlaces = pagesAdapter.currentPlaces()
+        super.onStop()
     }
 
     override fun onDestroyView() {

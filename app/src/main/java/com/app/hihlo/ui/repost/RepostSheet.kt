@@ -66,7 +66,7 @@ object RepostSheet {
 
     /**
      * Repost / Undo repost (Ajay 2026-12-11, replaces the full Repost page): a confirm popup
-     * (same dark card as Delete), then the repost is saved and [icon] (the tapped Repost icon)
+     * ([RepostConfirmDialog]), then the repost is saved and [icon] (the tapped Repost icon)
      * plays the Instagram-style spin into the pink "arrows + check" icon. Undo is the same:
      * popup, then the reverse spin and the check goes away. [onChanged] runs right after the
      * confirm; when [icon] is given the caller should let the animation draw the new state.
@@ -95,34 +95,13 @@ object RepostSheet {
         // Callers pass the state they show (feed value or this phone's last tap).
         val reposted = target.alreadyReposted
         val what = if (target.kind == KIND_CLIP) "Clip" else if (target.isThought) "Thought" else "Post"
-        if (reposted) {
-            com.app.hihlo.utils.DeleteConfirmDialog.show(
-                activity,
-                title = "Undo repost?",
-                message = "This $what will be removed from your profile and from your followers' feeds.",
-                yesText = "Undo",
-                iconRes = R.drawable.ic_clip_repost
-            ) {
-                RepostStore.set(activity, key, false)
-                icon?.let { RepostAnimator.play(it, false) }
-                onChanged(false)
-                keepCopy(activity, target, false, snapshot)
-                sendToServer(activity, target, wanted = false, onServer, snapshot)
-            }
-        } else {
-            com.app.hihlo.utils.DeleteConfirmDialog.show(
-                activity,
-                title = "Repost this $what?",
-                message = "It will show on your profile and in your followers' feeds.",
-                yesText = "Repost",
-                iconRes = R.drawable.ic_clip_repost
-            ) {
-                RepostStore.set(activity, key, true)
-                icon?.let { RepostAnimator.play(it, true) }
-                onChanged(true)
-                keepCopy(activity, target, true, snapshot)
-                sendToServer(activity, target, wanted = true, onServer, snapshot)
-            }
+        RepostConfirmDialog.show(activity, what, undo = reposted) {
+            val wanted = !reposted
+            RepostStore.set(activity, key, wanted)
+            icon?.let { RepostAnimator.play(it, wanted) }
+            onChanged(wanted)
+            keepCopy(activity, target, wanted, snapshot)
+            sendToServer(activity, target, wanted, onServer, snapshot)
         }
     }
 

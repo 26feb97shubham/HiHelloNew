@@ -198,15 +198,8 @@ class AdapterChatList(
             )
             val count = ChatListRules.unreadCount(chat, myId)
             unreadBadge.isVisible = unread && !isRequests
-            // Count unknown (server sends no count yet): plain green dot, never a made-up number.
-            unreadBadge.text = if (count != null && count > 0) (if (count > 99) "99+" else count.toString()) else ""
-            val dot = count == null || count <= 0
-            unreadBadge.layoutParams = unreadBadge.layoutParams.apply {
-                height = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
-            }
-            val side = if (dot) 0 else root.resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._3sdp)
-            unreadBadge.setPadding(side, 0, side, 0)
-            unreadBadge.minWidth = root.resources.getDimensionPixelSize(if (dot) com.intuit.sdp.R.dimen._7sdp else com.intuit.sdp.R.dimen._15sdp)
+            // Marked as unread, or no count from the server: a round "1" (Ajay 2026-12-28).
+            unreadBadge.text = count.let { if (it == null || it <= 0) "1" else if (it > 99) "99+" else "$it" }
         }
     }
 

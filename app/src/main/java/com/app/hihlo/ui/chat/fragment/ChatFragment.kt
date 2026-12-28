@@ -12,14 +12,11 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.Settings
 import android.text.ClipboardManager
 import android.util.Log
@@ -81,7 +78,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.amazonaws.auth.BasicAWSCredentials
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferListener
@@ -105,6 +101,7 @@ import com.app.hihlo.ui.calling.activity.OutgoingVideoCallActivity
 import com.app.hihlo.ui.chat.ChatCall
 import com.app.hihlo.ui.chat.voice.Voice
 import com.app.hihlo.ui.chat.voice.VoicePlayer
+import com.app.hihlo.ui.chat.SwipeToReply
 import com.app.hihlo.ui.chat.voice.VoiceRecorderPanel
 import com.app.hihlo.ui.chat.adapter.AdapterChatMoreOptions
 import com.app.hihlo.utils.CommonUtils.hideKeyboard
@@ -145,7 +142,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
-import kotlin.math.abs
 
 
 class ChatFragment : BaseFragment<FragmentChatBinding>() {
@@ -517,7 +513,8 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
         binding.requestPanel.root.isVisible = visible
         // Messages end above the panel.
         binding.scrollView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            bottomToTop = if (visible) R.id.requestPanel else R.id.voiceRecorder
+            // The "Replying to" bar is right above the message box: the messages end above it, not behind it.
+            bottomToTop = if (visible) R.id.requestPanel else R.id.replyLayout
         }
     }
 
@@ -1284,97 +1281,11 @@ class ChatFragment : BaseFragment<FragmentChatBinding>() {
         binding.chatRecycler.addItemDecoration(ReactionDecoration(binding.chatRecycler, adapter::reactions, adapter::isIncoming))
         messageMenu = MessageMenu(binding.messageMenu, binding.scrollView, binding.bottomLayout) { menuBack.isEnabled = it }
 
-        val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
-            0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
-        ) {
-            override fun onMove(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                target: RecyclerView.ViewHolder
-            ): Boolean = false
-
-            override fun getSwipeDirs(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder
-            ): Int {
-                val adapter = recyclerView.adapter as MessageAdapter
-                val position = viewHolder.bindingAdapterPosition
-                if (position == RecyclerView.NO_POSITION) return 0
-
-                val message = adapter.listOfMessage[position]
-                if (message.isTyping) return 0
-
-                return if (message.sender == myId) {
-                    // 👉 outgoing → allow LEFT swipe only
-                    ItemTouchHelper.RIGHT
-                } else {
-                    // 👉 incoming → allow RIGHT swipe only
-                    ItemTouchHelper.RIGHT
-                }
-            }
-
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                // prevent dismiss
-                binding.chatRecycler.adapter?.notifyItemChanged(viewHolder.bindingAdapterPosition)
-            }
-
-            private var hasVibrated = false
-
-            override fun onChildDraw(
-                c: Canvas,
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                dX: Float,
-                dY: Float,
-                actionState: Int,
-                isCurrentlyActive: Boolean
-            ) {
-                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-                    val itemView = viewHolder.itemView
-                    val swipeThreshold = itemView.width / 3
-                    val translationX = dX.coerceIn(-swipeThreshold.toFloat(), swipeThreshold.toFloat())
-                    itemView.translationX = translationX
-
-                    // 🔹 vibrate ONCE when crossing threshold
-                    if (abs(dX) > swipeThreshold / 2 && !hasVibrated) {
-                        hasVibrated = true
-                        val vibrator =
-                            recyclerView.context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            vibrator.vibrate(
-                                VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
-                            )
-                        } else {
-                            @Suppress("DEPRECATION")
-                            vibrator.vibrate(40)
-                        }
-                    }
-
-                    // reset vibration flag when finger released
-                    if (!isCurrentlyActive) {
-                        hasVibrated = false
-                        itemView.animate().translationX(0f).setDuration(200).start()
-
-                        if (abs(dX) > swipeThreshold) {
-                            val position = viewHolder.bindingAdapterPosition
-                            if (position != RecyclerView.NO_POSITION) {
-                                val adapter = recyclerView.adapter as MessageAdapter
-                                val message = adapter.listOfMessage[position]
-                                swipeListener.onMessageSwiped(message) // 👉 trigger callback
-                            }
-                        }
-                    }
-                } else {
-                    super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
-                }
-            }
-        })
-
-
-
-        itemTouchHelper.attachToRecyclerView(binding.chatRecycler)
-
-
+        SwipeToReply(
+            binding.chatRecycler,
+            canReply = { position -> adapter.listOfMessage.getOrNull(position)?.isTyping == false },
+            onReply = { position -> adapter.listOfMessage.getOrNull(position)?.let(swipeListener::onMessageSwiped) }
+        )
     }
     private fun closeKeyboard(){
         hideKeyboard(requireActivity())

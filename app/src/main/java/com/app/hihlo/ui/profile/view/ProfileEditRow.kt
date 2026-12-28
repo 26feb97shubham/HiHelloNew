@@ -15,12 +15,11 @@ class ProfileEditRow @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
-    /** What the box opens: its own page (arrow right), a sheet (arrow down), nothing (no arrow). */
-    enum class Opens { PAGE, SHEET, NOTHING }
+    /** What the box opens: its own page (arrow right), a sheet (arrow down), nothing (no arrow, or a lock). */
+    enum class Opens { PAGE, SHEET, NOTHING, LOCKED }
 
     private val box: View
     private val valueView: TextView
-    private val countView: TextView
     private val arrow: ImageView
 
     init {
@@ -28,7 +27,6 @@ class ProfileEditRow @JvmOverloads constructor(
         inflate(context, R.layout.view_profile_edit_row, this)
         box = findViewById(R.id.peBox)
         valueView = findViewById(R.id.peValue)
-        countView = findViewById(R.id.peCount)
         arrow = findViewById(R.id.peArrow)
     }
 
@@ -38,17 +36,13 @@ class ProfileEditRow @JvmOverloads constructor(
             valueView.text = text
         }
 
-    fun setCount(text: String) {
-        countView.text = text
-        countView.isVisible = true
-    }
-
     fun setUp(label: String, hint: String, opens: Opens, onTap: () -> Unit = {}) {
         findViewById<TextView>(R.id.peLabel).text = label
         valueView.hint = hint
         arrow.isVisible = opens != Opens.NOTHING
-        if (opens == Opens.SHEET) arrow.rotation = 90f
-        if (opens == Opens.NOTHING) {
+        arrow.rotation = if (opens == Opens.SHEET) 90f else 0f
+        arrow.setImageResource(if (opens == Opens.LOCKED) R.drawable.ic_sp_lock else R.drawable.ic_settings_row_chevron)
+        if (opens == Opens.NOTHING || opens == Opens.LOCKED) {
             box.setOnClickListener(null)
             box.isClickable = false
         } else {

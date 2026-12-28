@@ -14,7 +14,10 @@ import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.view.View
 import android.view.WindowManager
+import android.widget.EditText
+import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import com.app.hihlo.R
@@ -27,6 +30,7 @@ import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.LOGIN_TYPE
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.home.activity.HomeActivity
+import com.app.hihlo.ui.profile.fragment.ProfileFieldEditor
 import com.app.hihlo.utils.ChatUtils
 import com.app.hihlo.utils.CommonUtils
 import com.app.hihlo.utils.getLength
@@ -81,7 +85,10 @@ class RegistrationFragment : BaseNewFragment<FragmentRegistrationBinding, SignUp
         clickDoNotHaveAccount(viewBinding)
         setPasswordToggle(viewBinding)
         okClick(viewBinding)
-        viewBinding.etUserName.filters = arrayOf(usernameFilter)
+        viewBinding.etUserName.filters = arrayOf(usernameFilter, InputFilter.LengthFilter(ProfileFieldEditor.NAME_MAX))
+        viewBinding.etName.filters += InputFilter.LengthFilter(ProfileFieldEditor.NAME_MAX)
+        showCount(viewBinding.etName, viewBinding.tvNameCount)
+        showCount(viewBinding.etUserName, viewBinding.tvUsernameCount)
         setupStepFlow(viewBinding)
         setupKeyboardDismiss(viewBinding)
         // Auto-trigger Google sign-in if launched from the Google button on GetStarted screen
@@ -427,6 +434,15 @@ class RegistrationFragment : BaseNewFragment<FragmentRegistrationBinding, SignUp
             myStory = null,
             notificationSettings = null
         )
+    }
+
+    /** "12/30" above the box, as on Edit profile. */
+    private fun showCount(field: EditText, count: TextView) {
+        fun show() {
+            count.text = "${field.text?.length ?: 0}/${ProfileFieldEditor.NAME_MAX}"
+        }
+        show()
+        field.doAfterTextChanged { show() }
     }
 
     private fun userNameTextWatcher(viewBinding: FragmentRegistrationBinding) {

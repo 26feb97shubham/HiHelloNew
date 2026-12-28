@@ -15,6 +15,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.FloatRange;
+import androidx.annotation.FontRes;
 import androidx.annotation.IntRange;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,8 +35,6 @@ public class UCrop {
 
     public static final int REQUEST_CROP = 69;
     public static final int RESULT_ERROR = 96;
-    /** Simple cover cropper: the person tapped "Change photo"; reopen the picker. */
-    public static final int RESULT_CHANGE_PHOTO = 97;
     public static final int MIN_SIZE = 10;
 
     private static final String EXTRA_PREFIX = BuildConfig.LIBRARY_PACKAGE_NAME;
@@ -308,7 +307,9 @@ public class UCrop {
         public static final String EXTRA_UCROP_LOGO_COLOR = EXTRA_PREFIX + ".UcropLogoColor";
 
         public static final String EXTRA_HIDE_BOTTOM_CONTROLS = EXTRA_PREFIX + ".HideBottomControls";
-        public static final String EXTRA_SIMPLE_RATIO_BAR = EXTRA_PREFIX + ".SimpleRatioBar";
+        public static final String EXTRA_PHOTO_PAGE = EXTRA_PREFIX + ".PhotoPage";
+        public static final String EXTRA_PHOTO_PAGE_FONT = EXTRA_PREFIX + ".PhotoPageFont";
+        public static final String EXTRA_PHOTO_PAGE_FONT_BOLD = EXTRA_PREFIX + ".PhotoPageFontBold";
         public static final String EXTRA_FREE_STYLE_CROP = EXTRA_PREFIX + ".FreeStyleCrop";
 
         public static final String EXTRA_ASPECT_RATIO_SELECTED_BY_DEFAULT = EXTRA_PREFIX + ".AspectRatioSelectedByDefault";
@@ -526,11 +527,15 @@ public class UCrop {
         }
 
         /**
-         * Simple cover cropper: header with Cancel / title / Save, ratio tiles from the aspect
-         * ratio options, Change photo / Rotate / Reset (see UCropActivity.setupSimpleRatioBar).
+         * The profile photo / cover photo look (see {@link PhotoCropPage}): round without aspect
+         * ratio options, a frame with one chip per ratio with them. The fonts are the app's own.
          */
-        public void setSimpleRatioBar(boolean simple) {
-            mOptionBundle.putBoolean(EXTRA_SIMPLE_RATIO_BAR, simple);
+        public void setPhotoPage(@NonNull String title, @FontRes int regularFont, @FontRes int boldFont) {
+            mOptionBundle.putBoolean(EXTRA_PHOTO_PAGE, true);
+            mOptionBundle.putInt(EXTRA_PHOTO_PAGE_FONT, regularFont);
+            mOptionBundle.putInt(EXTRA_PHOTO_PAGE_FONT_BOLD, boldFont);
+            setToolbarTitle(title);
+            setStatusBarLight(false);
         }
 
         /**

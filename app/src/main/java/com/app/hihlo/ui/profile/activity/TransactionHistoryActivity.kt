@@ -38,6 +38,7 @@ import com.app.hihlo.model.recharge_package.response.RechargePackageListResponse
 import com.app.hihlo.ui.profile.fragment.BuyCoinsBottomSheet
 import com.app.hihlo.ui.profile.fragment.BuyCoinsHost
 import com.app.hihlo.ui.profile.fragment.CoinPayment
+import com.app.hihlo.ui.profile.fragment.TxnDetailSheet
 import com.app.hihlo.ui.profile.view_model.RechargeCoinsViewModel
 import com.razorpay.PaymentResultListener
 
@@ -49,7 +50,7 @@ import com.razorpay.PaymentResultListener
  * Wallet page ("Received" is now called "Earning").
  */
 class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBinding>(),
-    PaymentResultListener, BuyCoinsHost {
+    PaymentResultListener, BuyCoinsHost, TxnDetailSheet.Host {
 
     private companion object {
         /** Same as tvCount in item_txn_summary.xml. */
@@ -253,7 +254,7 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
                 return PageHolder(page)
             }
             override fun onBindViewHolder(holder: PageHolder, position: Int) {
-                val a = AdapterTransactionHistory(myName) { userId -> openProfile(userId) }
+                val a = AdapterTransactionHistory(myName) { history -> openDetail(history) }
                 holder.page.rvTransactions.adapter = a
                 holder.page.rvTransactions.padForSystemBars(top = false)
                 pageAdapters[position] = a
@@ -361,7 +362,13 @@ class TransactionHistoryActivity : BaseActivity<ActivityTransactionHistoryBindin
         else -> EmptyState.bind(empty, R.drawable.ic_empty_transactions, R.string.empty_txn_all_title, R.string.empty_txn_all_subtitle)
     }
 
-    private fun openProfile(userId: String) {
+    private fun openDetail(history: WalletHistoryResponse.Payload.History) {
+        if (isFinishing || supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(TxnDetailSheet.TAG) != null) return
+        TxnDetailSheet.of(history).show(supportFragmentManager, TxnDetailSheet.TAG)
+    }
+
+    override fun openProfile(userId: String) {
         val intent = Intent(this, HomeActivity::class.java).apply {
             putExtra("navigate_to_profile", true)
             putExtra("profile_user_id", userId)

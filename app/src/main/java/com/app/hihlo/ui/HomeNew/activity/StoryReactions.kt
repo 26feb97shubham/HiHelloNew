@@ -113,9 +113,13 @@ object StoryReactions {
         fun dp(v: Float) = (v * dm.uiDensity).toInt()
         val pink = ContextCompat.getColor(activity, R.color.theme)
 
-        val sheetHeight = min(dm.widthPixels * 1000 / 1080, (dm.heightPixels * 0.7f).toInt())
+        // On a tablet Material keeps a sheet narrower than the screen.
+        val sheetWidth = min(dm.widthPixels, activity.resources.getDimensionPixelSize(
+            com.google.android.material.R.dimen.material_bottom_sheet_max_width))
+        // Ajay 2026-12-28 (his green line): opens taller, everywhere the reactions open.
+        val sheetHeight = min((sheetWidth * 1.27f).toInt(), (dm.heightPixels * 0.72f).toInt())
         val sidePad = dp(12f)
-        val cell = (dm.widthPixels - 2 * sidePad) / 8
+        val cell = (sheetWidth - 2 * sidePad) / 8
 
         // The theme keeps everything behind the sheet clear: no grey dim, no white corners.
         val dialog = BottomSheetDialog(activity, R.style.ReactionSheetDialogTheme)

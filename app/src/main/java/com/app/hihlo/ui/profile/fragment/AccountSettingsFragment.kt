@@ -85,7 +85,7 @@ class AccountSettingsFragment : Fragment() {
             rows["name"] = row(R.drawable.ic_sp_user, "Name") { fields.openName() }
             rows["username"] = row(R.drawable.ic_sp_at, "Username") { fields.openUsername() }
             rows["bio"] = row(R.drawable.ic_sp_bio, "Bio") { fields.openBio() }
-            rows["gender"] = row(R.drawable.ic_sp_gender, "Gender") { fields.openGender() }
+            rows["gender"] = row(R.drawable.ic_sp_gender, "Gender") { if (lastProfile?.gender.isNullOrBlank()) fields.openGender() }
             rows["dob"] = row(R.drawable.ic_sp_cake, "Date of Birth") { fields.openDob() }
             rows["location"] = row(R.drawable.ic_sp_pin, "Location") { fields.openCity() }
             rows["interests"] = row(R.drawable.ic_sp_hash, "Interests") { fields.openTopic() }
@@ -128,7 +128,11 @@ class AccountSettingsFragment : Fragment() {
         rows["name"]?.setValue(u.name)
         rows["username"]?.setValue(u.username?.trim()?.trimStart('@')?.takeIf { it.isNotEmpty() }?.let { "@$it" })
         rows["bio"]?.setValue(u.about?.replace('\n', ' '))
-        rows["gender"]?.setValue(u.gender?.lowercase()?.replaceFirstChar { it.uppercase() })
+        rows["gender"]?.let { r ->
+            r.setValue(u.gender?.lowercase()?.replaceFirstChar { it.uppercase() })
+            // Same as on Edit profile: fixed once it is chosen.
+            r.setLocked(!u.gender.isNullOrBlank())
+        }
         rows["dob"]?.setValue(prettyDate(u.dob))
         rows["location"]?.setValue(listOfNotNull(u.city?.takeIf { it.isNotBlank() }, ProfileSaver.titleCase(u.country).ifEmpty { null }).joinToString(", "))
         rows["interests"]?.setValue(u.interest_name)

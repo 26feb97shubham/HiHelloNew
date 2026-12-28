@@ -256,7 +256,7 @@
                 android:layout_height="@dimen/_8sdp"
                 android:layout_marginEnd="@dimen/_2sdp"
                 android:layout_marginBottom="@dimen/_5sdp"
-                android:src="@drawable/online_status_green"
+                android:src="@drawable/clip_status_online"
                 app:layout_constraintBottom_toBottomOf="@+id/userImageCardView"
                 app:layout_constraintEnd_toEndOf="@id/userImageCardView" />
 
@@ -416,12 +416,13 @@
                 app:layout_constraintTop_toBottomOf="@+id/userImageCardView">
 
                 <!-- Collapsed version: one line, the "more" chevron is part of the text
-                     (MoreTextSheet.showOneLine) -->
+                     (MoreTextSheet.showOneLine). Runs until under the three-line icon,
+                     as on posts (Ajay 2026-12-28). -->
                 <com.app.hihlo.utils.shadow.SoftShadowTextView
                     android:id="@+id/captionCollapsed"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/_15sdp"
+                    android:layout_marginEnd="@dimen/_6sdp"
                     android:ellipsize="end"
                     android:fontFamily="@font/app_font_regular"
                     android:maxLines="1"

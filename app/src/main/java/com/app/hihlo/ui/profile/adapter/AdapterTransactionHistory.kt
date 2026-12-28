@@ -6,7 +6,6 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -14,6 +13,7 @@ import com.app.hihlo.R
 import com.app.hihlo.databinding.ItemTxnHeaderBinding
 import com.app.hihlo.databinding.ItemTxnRowBinding
 import com.app.hihlo.model.wallet_history.WalletHistoryResponse.Payload.History
+import com.app.hihlo.utils.GiftCatalog
 import com.bumptech.glide.Glide
 import com.google.android.material.card.MaterialCardView
 import java.text.SimpleDateFormat
@@ -75,11 +75,37 @@ object TxnInfo {
         else -> com.app.hihlo.utils.WalletCounterparty.resolve(context, h).image
     }
 
-    /** Profile to open on tap (the other person), or null (purchases, withdrawals). */
-    fun targetUserId(context: android.content.Context, h: History): String? = when {
-        kind(h) == TxnKind.PURCHASED || isWithdrawal(h) -> null
-        else -> com.app.hihlo.utils.WalletCounterparty.otherId(context, h)
+    // ---- Detail sheet (TxnDetailSheet)
+
+    /** "Gift sent", "Coins purchased", "Withdrawal", "Video call". */
+    fun title(h: History): String = when {
+        kind(h) == TxnKind.PURCHASED -> "Coins purchased"
+        isWithdrawal(h) -> "Withdrawal"
+        isGift(h) -> if (isCredit(h)) "Gift received" else "Gift sent"
+        else -> action(h)
     }
+
+    private fun isGift(h: History) = h.transaction_source.equals("GIFT", ignoreCase = true)
+
+    /** The gift by the name the server sent, else by its price (as gift notifications do). */
+    fun gift(h: History): GiftCatalog.Gift? = if (!isGift(h)) null else
+        GiftCatalog.named(h.gift_name) ?: GiftCatalog.namedIn(h.description) ?: GiftCatalog.byPrice(h.coins)
+
+    fun description(h: History): String? = h.description.nb()
+
+    /**
+     * A withdrawal's own status. Anything else is in the history because the coins have moved, so
+     * it is done unless the server says otherwise in words.
+     */
+    fun status(h: History): WithdrawStatus {
+        val status = withdrawStatus(h)
+        if (isWithdrawal(h)) return status
+        val inWords = h.status?.any { it.isLetter() } == true
+        return if (inWords && status != WithdrawStatus.UNKNOWN) status else WithdrawStatus.SUCCESS
+    }
+
+    /** "HL00012345": the server's number of the entry, so support can find it. */
+    fun transactionId(h: History): String? = h.id?.let { String.format(Locale.US, "HL%08d", it) }
 
     /** Status of a withdrawal row, read from the wallet-history "status" field. */
     fun withdrawStatus(h: History): WithdrawStatus {
@@ -182,7 +208,7 @@ sealed class TxnItem {
 
 class AdapterTransactionHistory(
     private val fallbackName: String?,
-    private val onUserClick: (String) -> Unit
+    private val onClick: (History) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var items: List<TxnItem> = emptyList()
@@ -265,9 +291,7 @@ class AdapterTransactionHistory(
                 tvAmount.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             else tvAmount.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
 
-            val target = TxnInfo.targetUserId(root.context, h)
-            root.setOnClickListener(if (target != null) View.OnClickListener { onUserClick(target) } else null)
-            root.isClickable = target != null
+            root.setOnClickListener { onClick(h) }
         }
     }
 

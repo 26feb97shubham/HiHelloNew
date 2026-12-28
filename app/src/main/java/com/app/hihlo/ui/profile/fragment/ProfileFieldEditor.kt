@@ -46,13 +46,14 @@ typealias SaveValue = (value: String, done: (error: String?) -> Unit) -> Unit
  */
 object ProfileFieldEditor {
 
-    const val NAME_MAX = 25
+    /** Name and user name (Ajay 2026-12-28), the count stands above the box. */
+    const val NAME_MAX = 30
     const val BIO_MAX = 200
 
     /** What one new line takes of the bio's letters: many of them stretch the profile page. */
     private const val BIO_NEW_LINE = 30
     private const val PHONE_LENGTH = 10
-    private val USERNAME_LENGTH = 5..25
+    private val USERNAME_LENGTH = 5..NAME_MAX
 
     /** No API changes the email with a code yet, and a wrong one could lock the account out. */
     private const val EMAIL_CHANGE_READY = false
@@ -157,8 +158,8 @@ object ProfileFieldEditor {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
                 InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
             emptyMessage = "Please enter your user name.",
-            prefix = "@",
-            maxLength = 30
+            max = NAME_MAX,
+            prefix = "@"
         ),
         onSave
     ) { page -> watchUsername(page, scope, current, check) }
@@ -343,7 +344,7 @@ object ProfileFieldEditor {
                 name.any { !(it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_') } ->
                     page.showProblem("Only letters, numbers and underscores.", R.drawable.ic_pe_taken)
                 name.length !in USERNAME_LENGTH ->
-                    page.showProblem("Use 5 to 25 characters.", R.drawable.ic_pe_taken)
+                    page.showProblem("Use ${USERNAME_LENGTH.first} to ${USERNAME_LENGTH.last} characters.", R.drawable.ic_pe_taken)
                 else -> {
                     page.showPlain("Checking username...")
                     page.mark.isInvisible = true

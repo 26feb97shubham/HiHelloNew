@@ -692,12 +692,6 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val file = pendingCoverCrop
             pendingCoverCrop = null
-            if (result.resultCode == UCrop.RESULT_CHANGE_PHOTO && _binding != null) {
-                // "Change photo" in the cropper: back to the picker.
-                file?.delete()
-                openCoverGallery()
-                return@registerForActivityResult
-            }
             if (result.resultCode != android.app.Activity.RESULT_OK || file == null || _binding == null) {
                 return@registerForActivityResult
             }
@@ -709,17 +703,16 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
         }
 
     /**
-     * Cover cropper (Ajay's design, 2026-12-08): Cancel / Cover photo / Save header,
-     * drag + pinch, ratios 1:1, 3:4, 5:7 only, Change photo / Rotate / Reset.
+     * Cover cropper (Ajay's screenshots, 2026-12-28): X / Cover photo / Done header,
+     * drag + pinch, ratios 1:1, 3:4, 5:7 only, Rotate / Flip / Reset.
      */
     private fun openCoverCropper(source: Uri) {
         try {
             val dir = File(requireContext().cacheDir, "cover").apply { mkdirs() }
             val out = File(dir, "cover_${System.currentTimeMillis()}.jpg")
             pendingCoverCrop = out
-            val pink = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.theme)
             val options = UCrop.Options().apply {
-                setFreeStyleCropEnabled(false)
+                setPhotoPage("Cover photo", R.font.roboto_regular, R.font.roboto_bold)
                 // Ajay: only 1:1 (min), 3:4 and 5:7 (max).
                 setAspectRatioOptions(
                     0,
@@ -727,16 +720,8 @@ class ProfileFragment : BaseFragment<FragmentProfileBinding>() {
                     AspectRatio("3:4", 3f, 4f),
                     AspectRatio("5:7", 5f, 7f)
                 )
-                setSimpleRatioBar(true)
-                setToolbarTitle("Cover photo")
-                setToolbarColor(android.graphics.Color.BLACK)
-                setToolbarWidgetColor(android.graphics.Color.WHITE)
-                setStatusBarLight(false)
-                setRootViewBackgroundColor(android.graphics.Color.BLACK)
-                setActiveControlsWidgetColor(pink)
                 setCompressionFormat(android.graphics.Bitmap.CompressFormat.JPEG)
                 setCompressionQuality(92)
-                setShowCropGrid(true)
             }
             val intent = UCrop.of(source, Uri.fromFile(out))
                 .withOptions(options)

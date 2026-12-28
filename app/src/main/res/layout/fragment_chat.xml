@@ -206,16 +206,10 @@
             android:id="@+id/replyLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_cm_reply"
             android:clickable="true"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/voiceRecorder">
-
-            <View
-                android:id="@+id/replyLine"
-                android:layout_width="match_parent"
-                android:layout_height="1px"
-                android:background="#2E2E2E"
-                app:layout_constraintTop_toTopOf="parent" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/replyUserName"
@@ -228,7 +222,7 @@
                 android:fontFamily="@font/app_font_regular"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#A0A0A4"
+                android:textColor="#B9B9BE"
                 android:textSize="12.1sp"
                 app:layout_constraintEnd_toStartOf="@id/closeReply"
                 app:layout_constraintStart_toStartOf="parent"

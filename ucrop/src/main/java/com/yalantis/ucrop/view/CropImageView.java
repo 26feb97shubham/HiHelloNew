@@ -13,9 +13,11 @@ import com.yalantis.ucrop.R;
 import com.yalantis.ucrop.callback.BitmapCropCallback;
 import com.yalantis.ucrop.callback.CropBoundsChangeListener;
 import com.yalantis.ucrop.model.CropParameters;
+import com.yalantis.ucrop.model.ExifInfo;
 import com.yalantis.ucrop.model.ImageState;
 import com.yalantis.ucrop.task.BitmapCropTask;
 import com.yalantis.ucrop.util.CubicEasing;
+import com.yalantis.ucrop.util.FastBitmapDrawable;
 import com.yalantis.ucrop.util.RectUtils;
 
 import java.lang.ref.WeakReference;
@@ -82,10 +84,22 @@ public class CropImageView extends TransformImageView {
         final CropParameters cropParameters = new CropParameters(
                 mMaxResultImageSizeX, mMaxResultImageSizeY,
                 compressFormat, compressQuality,
-                getImageInputPath(), getImageOutputPath(), getExifInfo());
+                getImageInputPath(), getImageOutputPath(), exifInfoWithFlip());
 
         new BitmapCropTask(getViewBitmap(), imageState, cropParameters, cropCallback)
                 .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
+    /**
+     * The crop reads the file again, turned and mirrored as its exif says: a flipped picture is
+     * mirrored once more (after the turn, as here).
+     */
+    private ExifInfo exifInfoWithFlip() {
+        final ExifInfo exif = getExifInfo();
+        final Drawable drawable = getDrawable();
+        boolean flipped = drawable instanceof FastBitmapDrawable && ((FastBitmapDrawable) drawable).isMirrored();
+        if (!flipped) return exif;
+        return new ExifInfo(exif.getExifOrientation(), exif.getExifDegrees(), -exif.getExifTranslation());
     }
 
     /**
@@ -252,6 +266,70 @@ public class CropImageView extends TransformImageView {
      */
     public void postRotate(float deltaAngle) {
         postRotate(deltaAngle, mCropRect.centerX(), mCropRect.centerY());
+    }
+
+    /** A quarter turn to the left. A picture that was not zoomed fits the frame again. */
+    public void rotateQuarter() {
+        if (getDrawable() == null) return;
+        cancelAllAnimations();
+        boolean notZoomed = !isZoomed();
+        postRotate(-90f);
+        if (notZoomed) fitToCrop();
+        else setImageToWrapCropBounds(false);
+    }
+
+    /** Swaps left and right of what is on screen, around the middle of the frame. */
+    public void flip() {
+        if (!(getDrawable() instanceof FastBitmapDrawable)) return;
+        cancelAllAnimations();
+        FastBitmapDrawable picture = (FastBitmapDrawable) getDrawable();
+        // The drawable mirrors itself and the matrix is mirrored on both sides, so the matrix
+        // stays a plain turn + scale and the crop can keep working with its angle.
+        mCurrentImageMatrix.preScale(-1f, 1f, picture.getIntrinsicWidth() / 2f, 0f);
+        mCurrentImageMatrix.postScale(-1f, 1f, mCropRect.centerX(), 0f);
+        picture.setMirrored(!picture.isMirrored());
+        setImageMatrix(mCurrentImageMatrix);
+        setImageToWrapCropBounds(false);
+    }
+
+    /** Other shape of the frame. A picture that was not zoomed fits the new one too. */
+    public void changeRatio(float ratio) {
+        cancelAllAnimations();
+        boolean notZoomed = !isZoomed();
+        setTargetAspectRatio(ratio);
+        cancelAllAnimations();
+        if (notZoomed) fitToCrop();
+        else setImageToWrapCropBounds(false);
+    }
+
+    /** Back to how the picture first opened: not turned, flipped, moved or zoomed. */
+    public void resetImage() {
+        final Drawable drawable = getDrawable();
+        if (drawable == null) return;
+        cancelAllAnimations();
+        if (drawable instanceof FastBitmapDrawable) ((FastBitmapDrawable) drawable).setMirrored(false);
+        setupInitialImagePosition(drawable.getIntrinsicWidth(), drawable.getIntrinsicHeight());
+    }
+
+    /** The smallest scale at which the picture, turned as it is now, fills the frame. */
+    private float fitScale() {
+        final Drawable drawable = getDrawable();
+        boolean onItsSide = Math.round(getCurrentAngle() / 90f) % 2 != 0;
+        float width = onItsSide ? drawable.getIntrinsicHeight() : drawable.getIntrinsicWidth();
+        float height = onItsSide ? drawable.getIntrinsicWidth() : drawable.getIntrinsicHeight();
+        return Math.max(mCropRect.width() / width, mCropRect.height() / height);
+    }
+
+    private boolean isZoomed() {
+        return getDrawable() != null && getCurrentScale() > fitScale() * 1.01f;
+    }
+
+    private void fitToCrop() {
+        if (getDrawable() == null) return;
+        float scale = fitScale() / getCurrentScale();
+        mCurrentImageMatrix.postScale(scale, scale, mCurrentImageCenter[0], mCurrentImageCenter[1]);
+        mCurrentImageMatrix.postTranslate(mCropRect.centerX() - mCurrentImageCenter[0], mCropRect.centerY() - mCurrentImageCenter[1]);
+        setImageMatrix(mCurrentImageMatrix);
     }
 
     /**

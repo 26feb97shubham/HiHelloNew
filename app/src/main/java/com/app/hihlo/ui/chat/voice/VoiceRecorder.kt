@@ -60,9 +60,10 @@ class VoiceRecorder(private val context: Context) {
         }
     }
 
-    fun sample() {
+    /** The loudness since the last call, for [times] levels: more than one when the phone was busy. */
+    fun sample(times: Int = 1) {
         val amplitude = try { recorder?.maxAmplitude ?: return } catch (e: IllegalStateException) { 0 }
-        levels += Voice.level(amplitude)
+        repeat(times) { levels += Voice.level(amplitude) }
     }
 
     fun pause() {

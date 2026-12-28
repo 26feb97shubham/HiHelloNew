@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -13,8 +14,8 @@ import com.app.hihlo.R
 import kotlin.math.abs
 
 /**
- * A voice as bars. Live while recording: the newest bar is on the right and the older ones move
- * left. Otherwise the whole recording fits the width, with a dot where it is playing; the dot can
+ * A voice as bars. Live while recording: new bars grow in on the right and all of them glide left,
+ * a little on every frame. Otherwise the whole recording fits the width, with a dot where it is playing; the dot can
  * be dragged and a tap jumps.
  */
 class WaveformView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
@@ -52,11 +53,31 @@ class WaveformView @JvmOverloads constructor(context: Context, attrs: AttributeS
         invalidate()
     }
 
+    /** Recording starts, or goes on after a pause: from now on a new level comes every [everyMs]. */
+    fun startLive(levels: List<Int>, everyMs: Long) {
+        glideFrom = levels.size
+        glideStart = SystemClock.uptimeMillis()
+        glideEvery = everyMs
+        live = true
+        showLive(levels)
+    }
+
     /** The end of [levels] so far. */
     fun showLive(levels: List<Int>) {
         this.levels = levels
-        live = true
         invalidate()
+    }
+
+    // The bars follow the clock from where the recording (re)started. A level is known only when its
+    // time is over, and a little late: that much behind, the bars never have to stop and wait for it.
+    private var glideFrom = 0
+    private var glideStart = 0L
+    private var glideEvery = 100L
+
+    /** How many bars have come in by now, with the part of the one that is coming in. */
+    private fun barsIn(): Float {
+        val passed = (SystemClock.uptimeMillis() - glideStart) / glideEvery.toFloat()
+        return (glideFrom + (passed - BEHIND).coerceAtLeast(0f)).coerceAtMost(levels.size.toFloat())
     }
 
     /** The whole recording, played up to [progress] (0..1). */
@@ -71,8 +92,8 @@ class WaveformView @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (live) drawLive(canvas) else drawWhole(canvas)
     }
 
-    private fun drawBar(canvas: Canvas, x: Float, level: Int) {
-        val half = (tallest - bar.strokeWidth).coerceAtLeast(0f) / 2 * level.coerceIn(0, Voice.MAX_LEVEL) / Voice.MAX_LEVEL
+    private fun drawBar(canvas: Canvas, x: Float, level: Int, grown: Float = 1f) {
+        val half = (tallest - bar.strokeWidth).coerceAtLeast(0f) / 2 * level.coerceIn(0, Voice.MAX_LEVEL) / Voice.MAX_LEVEL * grown
         val y = height / 2f
         // A line without length still draws its round ends: a dot for silence.
         canvas.drawLine(x, y - half, x, y + half, bar)
@@ -80,12 +101,21 @@ class WaveformView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     private fun drawLive(canvas: Canvas) {
         bar.color = restColor
-        var x = width - bar.strokeWidth / 2
+        val barsIn = barsIn()
+        val right = width - bar.strokeWidth / 2
+        val left = bar.strokeWidth / 2
         for (i in levels.indices.reversed()) {
-            if (x < bar.strokeWidth / 2) break
-            drawBar(canvas, x, levels[i])
-            x -= pitch
+            val age = barsIn - i
+            if (age <= 0f) continue
+            val x = right - age * pitch
+            if (x < left) break
+            // Fades in on the right while it grows, and out at the left end.
+            val shown = minOf(age, 1f, (x - left) / pitch)
+            bar.alpha = (255 * shown).toInt()
+            drawBar(canvas, x, levels[i], age.coerceAtMost(1f))
         }
+        bar.alpha = 255
+        postInvalidateOnAnimation()
     }
 
     private val first get() = radius
@@ -149,4 +179,9 @@ class WaveformView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     private fun fractionAt(x: Float) = ((x - first) / (last - first)).coerceIn(0f, 1f)
+
+    private companion object {
+        /** In bars. */
+        const val BEHIND = 1.4f
+    }
 }

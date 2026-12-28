@@ -78,6 +78,11 @@ class AdapterNotification(
 
     fun itemsShown(): List<Payload> = items.toList()
 
+    /** The notification shown at [position], or null for a section title. */
+    fun itemKeyAt(position: Int): String? = (rows.getOrNull(position) as? Row.Item)?.key
+
+    fun positionOf(key: String): Int = rows.indexOfFirst { it is Row.Item && it.key == key }
+
     /** Select mode or selection changed: redraw only the checks / outlines / Select all pill. */
     fun refreshSelection() = notifyItemRangeChanged(0, rows.size, PAYLOAD_SELECTION)
 

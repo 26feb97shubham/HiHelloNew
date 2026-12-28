@@ -75,6 +75,11 @@
         <item name="android:navigationBarColor">#000000</item>
     </style>
 
+    <!-- Transaction detail sheet (Ajay screenshot 2026-12-28): a little darker behind. -->
+    <style name="TxnDetailSheetTheme" parent="BuyCoinsSheetTheme">
+        <item name="android:backgroundDimAmount">0.67</item>
+    </style>
+
     <style name="ReelCommentBottomSheetDialogTheme" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
         <item name="android:backgroundDimEnabled">false</item>

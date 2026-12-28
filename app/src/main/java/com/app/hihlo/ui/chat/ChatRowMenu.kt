@@ -38,6 +38,8 @@ class ChatRowMenu(
     private val archive: Option?,
     private val request: Option?,
     private val delete: Option,
+    /** In the Archived tab "Move to inbox" is the first line (Ajay 2026-12-28). */
+    private val archiveFirst: Boolean = false,
 ) {
     class Option(val icon: Int, val title: String, val onClick: () -> Unit)
 
@@ -59,6 +61,10 @@ class ChatRowMenu(
         binding.rowHolder.addView(row)
 
         binding.chatName.text = name
+        if (archiveFirst) binding.menu.apply {
+            removeView(binding.archiveRow.root)
+            addView(binding.archiveRow.root, indexOfChild(binding.unreadRow.root))
+        }
         bind(binding.unreadRow, unread, dialog)
         bind(binding.archiveRow, archive, dialog)
         bind(binding.requestRow, request, dialog)

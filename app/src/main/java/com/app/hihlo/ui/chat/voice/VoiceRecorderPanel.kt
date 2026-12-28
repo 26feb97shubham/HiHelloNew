@@ -1,6 +1,8 @@
 package com.app.hihlo.ui.chat.voice
 
 import android.graphics.Color
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import androidx.core.view.isVisible
 import com.app.hihlo.R
 import com.app.hihlo.databinding.LayoutVoiceRecorderBinding
@@ -43,8 +45,14 @@ class VoiceRecorderPanel(
         panel.recLiveWave.style(big = true, played = BAR, rest = BAR, dotColor = PURPLE)
         panel.recReviewWave.style(big = true, played = Color.WHITE, rest = BAR_WAITING, dotColor = PURPLE)
         panel.recReviewWave.onSeek = { player.seek(PREVIEW, it) }
-        panel.recDelete.setOnClickListener { close() }
-        panel.recToggle.setOnClickListener { if (recorder.isRecording) pause() else record() }
+        panel.recDelete.setOnClickListener {
+            close()
+            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+        panel.recToggle.setOnClickListener {
+            if (recorder.isRecording) pause() else record()
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
         panel.recPlay.setOnClickListener { playPreview() }
         panel.recSend.setOnClickListener { send() }
         player.addListener(showPlayback)
@@ -70,9 +78,15 @@ class VoiceRecorderPanel(
         }
         showState()
         sampling = scope.launch {
+            // By the clock, not by counting waits: each wait is a little late and the bars would fall behind.
+            val start = SystemClock.elapsedRealtime()
+            var taken = 0
             while (recorder.isRecording) {
-                delay(SAMPLE_MS)
-                recorder.sample()
+                delay(start + (taken + 1) * SAMPLE_MS - SystemClock.elapsedRealtime())
+                val due = ((SystemClock.elapsedRealtime() - start) / SAMPLE_MS).toInt() - taken
+                if (due <= 0) continue
+                recorder.sample(due)
+                taken += due
                 showLive()
             }
         }
@@ -147,7 +161,9 @@ class VoiceRecorderPanel(
     }
 
     private fun showLive() {
-        panel.recTime.text = Voice.length(recorder.lengthMs)
+        val time = Voice.length(recorder.lengthMs)
+        // The same text again would lay out the panel ten times a second.
+        if (panel.recTime.text.toString() != time) panel.recTime.text = time
         panel.recLiveWave.showLive(recorder.levels)
     }
 
@@ -171,7 +187,10 @@ class VoiceRecorderPanel(
         val color = if (recording) Color.WHITE else RESUME
         panel.recToggleIcon.setColorFilter(color)
         panel.recToggleText.setTextColor(color)
-        if (recording) showLive() else {
+        if (recording) {
+            panel.recLiveWave.startLive(recorder.levels, SAMPLE_MS)
+            showLive()
+        } else {
             panel.recReviewWave.show(recorder.levels, 0f)
             panel.recLength.text = Voice.length(recorder.lengthMs)
         }

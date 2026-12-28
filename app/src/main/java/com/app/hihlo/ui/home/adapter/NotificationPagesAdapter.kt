@@ -34,6 +34,49 @@ class NotificationPagesAdapter(
     private val bound = HashMap<Int, PageHolder>()
 
     /**
+     * Where a page was scrolled to: the notifications on screen, top one first, and how far each
+     * was from the top. By notification and not by row number, so a row that came or went
+     * meanwhile doesn't move the list.
+     */
+    class Place(val rows: List<Pair<String, Int>>)
+
+    /** Places still to go back to; each page takes its own when it is first shown. */
+    private val placesToRestore = HashMap<Int, Place>()
+
+    fun restorePlaces(places: Map<Int, Place>) {
+        placesToRestore.clear()
+        placesToRestore.putAll(places)
+    }
+
+    /** The place of every page that is not at its top. */
+    fun currentPlaces(): Map<Int, Place> {
+        val places = HashMap(placesToRestore)
+        bound.forEach { (page, h) -> placeOf(h, pages[page])?.let { places[page] = it } }
+        return places
+    }
+
+    private fun placeOf(h: PageHolder, list: AdapterNotification): Place? {
+        if (!h.recycler.canScrollVertically(-1)) return null
+        val lm = h.recycler.layoutManager as? LinearLayoutManager ?: return null
+        val first = lm.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION) return null
+        val shown = (first..lm.findLastVisibleItemPosition()).mapNotNull { position ->
+            val key = list.itemKeyAt(position) ?: return@mapNotNull null
+            val row = lm.findViewByPosition(position) ?: return@mapNotNull null
+            key to lm.getDecoratedTop(row) - h.recycler.paddingTop
+        }
+        return Place(shown).takeIf { shown.isNotEmpty() }
+    }
+
+    /** Before the page's first layout, so it opens at the place instead of moving to it. */
+    private fun restorePlace(h: PageHolder, page: Int) {
+        val place = placesToRestore.remove(page) ?: return
+        val (key, top) = place.rows.firstOrNull { pages[page].positionOf(it.first) >= 0 } ?: return
+        (h.recycler.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(pages[page].positionOf(key), top)
+    }
+
+    /**
      * Space under the last row = phone nav bar height + 16dp, so the list scrolls fully to the
      * bottom and the last notification sits above the system buttons (Ajay 2026-12-17).
      */
@@ -82,6 +125,7 @@ class NotificationPagesAdapter(
         bound[position] = holder
         applyPadding(holder)
         if (holder.recycler.adapter !== pages[position]) holder.recycler.adapter = pages[position]
+        restorePlace(holder, position)
         bindEmpty(holder)
         showEmpty(holder)
     }

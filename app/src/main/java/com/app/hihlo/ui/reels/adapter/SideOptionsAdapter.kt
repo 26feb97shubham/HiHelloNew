@@ -86,7 +86,8 @@ class SideOptionsAdapter(
                     count.visibility = View.VISIBLE
                     count.text = RTVariable.formatCount(repostCountHere(root.context))
                 }
-                else -> count.visibility = View.GONE
+                // Gift has no number but keeps its room: the same gap between all icons (Ajay 2026-12-28).
+                else -> count.visibility = View.INVISIBLE
             }
             root.alpha = 1f
             when (position) {
@@ -208,18 +209,17 @@ class SideOptionsAdapter(
             }
         }
     }
-    /** This session's own tap, then the feed's isReposted, then this phone's store. */
+    /** Reposted by me? See RepostStore. */
     private fun isRepostedHere(context: android.content.Context): Boolean {
         val t = repostTarget ?: return false
         val key = com.app.hihlo.ui.repost.RepostStore.key(t.kind, t.id)
         val reel = repostReel
         val cur = reel?.isReposted
         val resolved = com.app.hihlo.ui.repost.RepostStore.resolve(context, key, cur)
-        if (reel != null && cur != null && (cur == 1) != resolved) {
-            // Clip loaded before a repost / undo on another screen: fix its count too.
-            reel.repostsCount?.let { reel.repostsCount = (it + if (resolved) 1 else -1).coerceAtLeast(0) }
+        if (reel != null) {
+            reel.repostsCount = com.app.hihlo.ui.repost.RepostStore.countNow(key, cur, resolved, reel.repostsCount)
+            reel.isReposted = if (resolved) 1 else 0
         }
-        if (reel != null) reel.isReposted = if (resolved) 1 else 0
         return resolved
     }
 

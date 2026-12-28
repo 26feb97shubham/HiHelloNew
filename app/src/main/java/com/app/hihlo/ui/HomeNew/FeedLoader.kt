@@ -136,6 +136,7 @@ object FeedSources {
                     )
                     if (res.status != 1 || res.code != 200) return@guarded null
                     val all = res.payload.posts ?: emptyList()
+                    com.app.hihlo.ui.repost.RepostStore.markPosts(all)
                     FeedPage(
                         all.filter { !CoverPost.isCover(it.is_cover) && type.matches(it) },
                         all.map { "${it.id}:${it.repostedBy?.user_id ?: 0}" },
@@ -159,6 +160,7 @@ object FeedSources {
             )
             if (res.status != 1 || res.code != 200) return@guarded null
             val all = res.payload.reels ?: emptyList<Reel>()
+            com.app.hihlo.ui.repost.RepostStore.markClips(all)
             FeedPage(
                 all.filter { type.matches(it) },
                 all.map { "${it.id}:${it.repostedBy?.user_id ?: 0}" },

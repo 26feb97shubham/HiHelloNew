@@ -170,13 +170,14 @@
         <!-- Right rail (Ajay reference 2026-12-09): like / comment / repost / gift on one
              column whose centre is 30dp from the right edge (50dp items + 5dp margin), shared
              with the share icon, the three-line icon and the caption chevron box. The gift
-             centre sits about 53dp above the three-line icon centre. -->
+             centre is as far above the three-line icon as the other icons are from each
+             other (Ajay 2026-12-28); the gift row keeps the empty room of a number. -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/sideOptionsRecycler"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/_4sdp"
-            android:layout_marginBottom="@dimen/_14sdp"
+            android:layout_marginBottom="@dimen/_8sdp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:nestedScrollingEnabled="false"

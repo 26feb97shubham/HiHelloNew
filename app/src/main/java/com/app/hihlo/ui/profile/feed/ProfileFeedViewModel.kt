@@ -222,7 +222,7 @@ class ProfileFeedViewModel : ViewModel() {
         val api = RetrofitBuilder.apiService
         val res = if (ownApi) api.getProfile(token, page.toString(), LIMIT.toString())
             else api.getOtherUserProfile(token, userId, page.toString(), LIMIT.toString())
-        return if (res.status == 1) res.payload else null
+        return if (res.status == 1) res.payload.also { com.app.hihlo.ui.repost.RepostStore.markProfile(it) } else null
     }
 
     /** Adds the new items of one page. */

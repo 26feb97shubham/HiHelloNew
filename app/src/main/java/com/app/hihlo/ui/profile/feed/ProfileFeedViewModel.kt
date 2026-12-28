@@ -141,7 +141,8 @@ class ProfileFeedViewModel : ViewModel() {
         }
         val startId = args.getInt(ProfileFeedFragment.ARG_START_ID)
         if (currentTab == TAB_CLIPS) clipPosition = clips.indexOfFirst { it.id == startId }.coerceAtLeast(0)
-        readAhead(context.applicationContext)
+        // Settings > Saved / Reposts show one list, which SavedFragment reads by itself.
+        if (!args.getBoolean(ProfileFeedFragment.ARG_ALONE)) readAhead(context.applicationContext)
     }
 
     /**

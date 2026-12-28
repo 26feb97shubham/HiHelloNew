@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -51,14 +52,26 @@ class ChatCallHistoryFragment : Fragment() {
     private val viewModel: CallHistoryViewModel by viewModels()
     private lateinit var adapter: AdapterChatCallHistory
 
-    /** Rows of the filter menu. [iconSdp]: the pictures fill their boxes differently. */
-    private enum class Filter(val title: String, @DrawableRes val icon: Int, @DimenRes val iconSdp: Int) {
-        ALL("All", R.drawable.ic_cx_clock, com.intuit.sdp.R.dimen._18sdp),
-        MISSED("Missed", R.drawable.ic_call_missed, com.intuit.sdp.R.dimen._16sdp),
-        INCOMING("Incoming", R.drawable.ic_call_incoming, com.intuit.sdp.R.dimen._16sdp),
-        OUTGOING("Outgoing", R.drawable.ic_call_outgoing, com.intuit.sdp.R.dimen._16sdp),
-        AUDIO("Audio", R.drawable.ic_chat_call_phone, com.intuit.sdp.R.dimen._16sdp),
-        VIDEO("Video", R.drawable.ic_call_video, com.intuit.sdp.R.dimen._18sdp)
+    /**
+     * Rows of the filter menu. [iconSdp]: the pictures fill their boxes differently. The rest is
+     * the empty state of that filter (Ajay 2026-12-28).
+     */
+    private enum class Filter(
+        val title: String, @DrawableRes val icon: Int, @DimenRes val iconSdp: Int,
+        @DrawableRes val emptyIcon: Int, @StringRes val emptyTitle: Int, @StringRes val emptySub: Int
+    ) {
+        ALL("All", R.drawable.ic_cx_clock, com.intuit.sdp.R.dimen._18sdp,
+            R.drawable.ic_empty_calls, R.string.empty_calls_title, R.string.empty_calls_subtitle),
+        MISSED("Missed", R.drawable.ic_call_missed, com.intuit.sdp.R.dimen._16sdp,
+            R.drawable.ic_empty_calls_missed, R.string.empty_calls_missed_title, R.string.empty_calls_missed_subtitle),
+        INCOMING("Incoming", R.drawable.ic_call_incoming, com.intuit.sdp.R.dimen._16sdp,
+            R.drawable.ic_empty_calls_incoming, R.string.empty_calls_incoming_title, R.string.empty_calls_incoming_subtitle),
+        OUTGOING("Outgoing", R.drawable.ic_call_outgoing, com.intuit.sdp.R.dimen._16sdp,
+            R.drawable.ic_empty_calls_outgoing, R.string.empty_calls_outgoing_title, R.string.empty_calls_outgoing_subtitle),
+        AUDIO("Audio", R.drawable.ic_chat_call_phone, com.intuit.sdp.R.dimen._16sdp,
+            R.drawable.ic_empty_calls_audio, R.string.empty_calls_audio_title, R.string.empty_calls_audio_subtitle),
+        VIDEO("Video", R.drawable.ic_call_video, com.intuit.sdp.R.dimen._18sdp,
+            R.drawable.ic_empty_calls_video, R.string.empty_calls_video_title, R.string.empty_calls_video_subtitle)
     }
 
     private var filter = Filter.ALL
@@ -91,7 +104,6 @@ class ChatCallHistoryFragment : Fragment() {
         )
         binding.rvCalls.layoutManager = LinearLayoutManager(requireContext())
         binding.rvCalls.adapter = adapter
-        EmptyState.bind(binding.emptyState, R.drawable.ic_sd_call_history, R.string.empty_calls_title, R.string.empty_calls_subtitle)
 
         binding.tvFilter.text = filter.title
         binding.btnFilter.setOnClickListener {
@@ -184,8 +196,11 @@ class ChatCallHistoryFragment : Fragment() {
 
     private fun render() {
         if (!::binding.isInitialized) return
-        val items = itemsFor(filter, binding.etSearch.text?.toString()?.trim().orEmpty())
+        val query = binding.etSearch.text?.toString()?.trim().orEmpty()
+        val items = itemsFor(filter, query)
         adapter.submit(items)
+        if (query.isEmpty()) EmptyState.bind(binding.emptyState, filter.emptyIcon, filter.emptyTitle, filter.emptySub)
+        else EmptyState.bind(binding.emptyState, filter.emptyIcon, R.string.empty_calls_search_title, null)
         binding.emptyState.root.isVisible = loaded && items.isEmpty()
     }
 

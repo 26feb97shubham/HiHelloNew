@@ -425,7 +425,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         }
     }
 
-    /** Each tab shows its own "No notifications yet"; settings (with Delete all) always shows. */
+    /** Each tab shows its own empty state; settings (with Delete all) always shows. */
     private fun updateEmptyState() {
         if (_binding == null) return
         binding.noNotificationFoundPlaceholder.isVisible = false
@@ -846,6 +846,7 @@ class NotificationFragment : BaseFragment<FragmentNotificationBinding>(), Adapte
         if (requestsKnown) {
             PrivateAccount.setWaiting(requireContext(), requests.count { AdapterNotification.isPendingRequest(it) })
         }
+        pagesAdapter.privateAccount = isPrivate
         filterMenu?.setRequests(isPrivate, PrivateAccount.waiting(requireContext()))
     }
 

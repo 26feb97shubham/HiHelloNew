@@ -43,5 +43,36 @@
             android:layout_marginStart="@dimen/_45sdp"
             android:layout_marginTop="@dimen/_7sdp"
             android:layout_marginEnd="@dimen/_13sdp" />
+
+        <!-- Settings > Saved / Reposts: only this list, so its name stands in place of the tabs. -->
+        <LinearLayout
+            android:id="@+id/feedTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/_25sdp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="@dimen/_7sdp"
+            android:background="@drawable/bg_feed_pill"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_14sdp"
+            android:visibility="gone">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/feedTitleIcon"
+                android:layout_width="@dimen/_14sdp"
+                android:layout_height="@dimen/_14sdp"
+                android:importantForAccessibility="no" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/feedTitleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:fontFamily="@font/app_font_semibold"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+        </LinearLayout>
     </FrameLayout>
 </layout>

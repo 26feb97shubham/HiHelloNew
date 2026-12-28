@@ -521,7 +521,46 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         binding.clipFeedPill.isEnabled = visible
     }
 
+    private var titleHidden = false
+    private var titleAnim: android.animation.ObjectAnimator? = null
+
+    /**
+     * Clips tab: the "Clips" title slides away while swiping up to the next clip and comes back
+     * while swiping down, as the header of the Home feed does (Ajay 2026-12-28).
+     */
+    private fun followSwipeWithTitle() {
+        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            private var last = binding.viewPager.currentItem.toFloat()
+            private var swiping = false
+
+            override fun onPageScrollStateChanged(state: Int) {
+                swiping = state != ViewPager2.SCROLL_STATE_IDLE
+            }
+
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                val at = position + positionOffset
+                val moved = (at - last) * (_binding?.viewPager?.height ?: return)
+                if (at > 0f && kotlin.math.abs(moved) <= 6) return
+                last = at
+                // Without a finger the list jumped to another place: a fresh start.
+                setTitleHidden(swiping && at > 0f && moved > 0)
+            }
+        })
+    }
+
+    private fun setTitleHidden(hide: Boolean) {
+        val pill = _binding?.clipFeedPill ?: return
+        if (hide == titleHidden) return
+        titleHidden = hide
+        titleAnim?.cancel()
+        titleAnim = android.animation.ObjectAnimator.ofFloat(
+            pill, View.TRANSLATION_Y, if (hide) -pill.bottom.toFloat() else 0f
+        ).setDuration(180).also { it.start() }
+    }
+
     private fun setupClipFeedPill() {
+        titleHidden = false
+        followSwipeWithTitle()
         val pill = binding.clipFeedPill
         FeedChooser.bindPill(pill, clipFeed.pageTitle)
         pill.isVisible = true
@@ -615,6 +654,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
 
     /** The list on screen changed as a whole: [position] of [currentReelsList] plays from its start. */
     private fun showClips(position: Int) {
+        setTitleHidden(false)
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         adapter.currentViewHolder = null

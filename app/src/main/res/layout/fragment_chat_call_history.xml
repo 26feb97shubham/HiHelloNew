@@ -6,6 +6,7 @@
     Non-ASCII only as entities (Windows build).
 -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
@@ -43,16 +44,20 @@
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="@dimen/_15sdp"
                     android:layout_weight="1"
-                    android:ellipsize="end"
                     android:fontFamily="@font/app_font_bold"
+                    android:gravity="center_vertical"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="Call History"
                     android:textColor="@color/white"
-                    android:textSize="20.2sp" />
+                    android:textSize="20.2sp"
+                    app:autoSizeMaxTextSize="20.2sp"
+                    app:autoSizeMinTextSize="12sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform" />
 
                 <LinearLayout
                     android:id="@+id/btnFilter"
@@ -142,7 +147,7 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <FrameLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1">
@@ -160,12 +165,15 @@
                 <include
                     android:id="@+id/emptyState"
                     layout="@layout/layout_empty_state"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginBottom="@dimen/_40sdp"
-                    android:visibility="gone" />
-            </FrameLayout>
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintVertical_bias="0.446" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
 
         <!-- Filter menu over the dimmed page; the header above it stays bright. -->

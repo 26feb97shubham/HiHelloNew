@@ -47,8 +47,14 @@ class ProfileFeedFragment : Fragment() {
         fun headerHeight(res: android.content.res.Resources) =
             res.getDimensionPixelSize(com.intuit.sdp.R.dimen._37sdp)
 
-        /** My own page on [tab], from its top (Settings > Saved / Reposts, Ajay 2026-12-27). */
-        fun myArgs(myUserId: String, tab: Int) = args(myUserId, "1", tab, null, false)
+        /** Only the page of [ARG_TAB], with its name on top instead of the tabs. */
+        const val ARG_ALONE = "alone"
+
+        /**
+         * My Saved or Reposts list from its top, nothing else (Settings > Saved / Reposts,
+         * Ajay 2026-12-28).
+         */
+        fun myArgs(myUserId: String, tab: Int) = args(myUserId, "1", tab, null, false).apply { putBoolean(ARG_ALONE, true) }
 
         /** [startId] = the tapped item; [startClip] = it is a clip (Reposts and Saved mix both kinds). */
         fun args(userId: String, isMyProfile: String, tab: Int, startId: Int?, startClip: Boolean) = Bundle().apply {
@@ -61,6 +67,7 @@ class ProfileFeedFragment : Fragment() {
     }
 
     private val feed: ProfileFeedViewModel by viewModels()
+    private val alone by lazy { requireArguments().getBoolean(ARG_ALONE) }
     private var _binding: FragmentProfileFeedBinding? = null
     private val binding get() = _binding!!
 
@@ -78,6 +85,7 @@ class ProfileFeedFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.root.keepBelowStatusBar()
         binding.feedBack.setOnClickListener { findNavController().popBackStack() }
+        if (alone) return showAlone()
         binding.feedTabs.setItems(
             listOfNotNull(
                 PillBar.Item(R.drawable.ic_feed_photo, "Post", 15.4f, iconGap = 3f),
@@ -114,6 +122,16 @@ class ProfileFeedFragment : Fragment() {
         })
     }
 
+    private fun showAlone() {
+        val reposts = feed.currentTab == TAB_REPOSTS
+        binding.feedTabs.visibility = View.GONE
+        binding.feedTitle.visibility = View.VISIBLE
+        binding.feedTitleText.text = if (reposts) "Reposts" else "Saved"
+        binding.feedTitleIcon.setImageResource(if (reposts) R.drawable.ic_profile_tab_repost else R.drawable.ic_saved_outline)
+        binding.feedPager.adapter = Pages()
+        binding.feedPager.isUserInputEnabled = false
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -139,12 +157,13 @@ class ProfileFeedFragment : Fragment() {
     }
 
     private inner class Pages : FragmentStateAdapter(childFragmentManager, viewLifecycleOwner.lifecycle) {
-        override fun getItemCount() = if (feed.isMine) 4 else 3
+        override fun getItemCount() = if (alone) 1 else if (feed.isMine) 4 else 3
 
         override fun createFragment(position: Int): Fragment {
-            val page = if (position == TAB_CLIPS) ReelsFragment().apply {
+            val tab = if (alone) feed.currentTab else position
+            val page = if (tab == TAB_CLIPS) ReelsFragment().apply {
                 arguments = Bundle().apply { putString("from", "profile") }
-            } else SavedFragment().apply { arguments = listArgs(position) }
+            } else SavedFragment().apply { arguments = listArgs(tab) }
             page.requireArguments().putBoolean(ProfileFeedViewModel.ARG_IN_FEED, true)
             return page
         }

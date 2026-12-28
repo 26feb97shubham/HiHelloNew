@@ -73,7 +73,7 @@ import com.app.hihlo.ui.reels.view_model.ReelsViewModel
 import com.app.hihlo.utils.CommonUtils
 import com.app.hihlo.utils.RTVariable
 import com.app.hihlo.utils.UserDataManager
-import com.app.hihlo.utils.showFollowState
+import com.app.hihlo.utils.OwnerHeaderView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -943,8 +943,7 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         if (!isMoreMode) {
             binding.topHeaderContainer.setOnTouchListener(headerTouchListener)
             binding.closeLine.setOnTouchListener(headerTouchListener)
-            listOf(binding.ivOwnerPhoto, binding.llOwnerWho, binding.tvOwnerFollow)
-                .forEach { it.setOnTouchListener(headerTouchListener) }
+            binding.llOwner.tapTargets.forEach { it.setOnTouchListener(headerTouchListener) }
         } else {
             binding.topHeaderContainer.setOnTouchListener(moreHeaderTouchListener)
             binding.closeLine.setOnTouchListener(moreHeaderTouchListener)
@@ -1743,26 +1742,17 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     private fun showOwner() {
         val owner = arguments ?: return
         val id = owner.getInt("creator_id")
-        Glide.with(this).load(owner.getString("creator_image"))
-            .placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder)
-            .into(binding.ivOwnerPhoto)
-        binding.tvOwnerName.text = owner.getString("creator_name")
-        binding.ivOwnerTick.isVisible = owner.getInt("is_verified") == 1
-        val date = com.app.hihlo.utils.TimeUtils.fullDateTime(owner.getString("time_ago"))
-        binding.tvOwnerDate.text = date
-        binding.llOwnerDate.isVisible = date.isNotEmpty()
-        if (id > 0) {
-            val open = View.OnClickListener { openUserProfile(id) }
-            binding.ivOwnerPhoto.setOnClickListener(open)
-            binding.llOwnerWho.setOnClickListener(open)
-        }
-
-        binding.tvOwnerFollow.setOnClickListener { onFollowAction?.invoke() }
+        val header = binding.llOwner
+        header.show(
+            owner.getString("creator_name"), owner.getString("creator_image"),
+            verified = owner.getInt("is_verified") == 1, createdAt = owner.getString("time_ago")
+        )
+        if (id > 0) header.onOpenProfile { openUserProfile(id) }
+        header.onFollow { onFollowAction?.invoke() }
         when {
-            onFollowAction == null || id <= 0 || owner.getBoolean("is_my_reel") -> binding.tvOwnerFollow.isVisible = false
+            onFollowAction == null || id <= 0 || owner.getBoolean("is_my_reel") -> header.showPill(OwnerHeaderView.Pill.NONE)
             owner.getBoolean("follow_unknown") -> {
-                // Keeps its place, so nothing moves when the answer comes.
-                binding.tvOwnerFollow.isInvisible = true
+                header.showPill(OwnerHeaderView.Pill.WAITING)
                 askFollowing(id)
             }
             else -> showFollowing(owner.getInt("is_following") == 1)
@@ -1772,25 +1762,14 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
     fun showFollowing(following: Boolean) {
         arguments?.putInt("is_following", if (following) 1 else 0)
         arguments?.putBoolean("follow_unknown", false)
-        val pill = _binding?.tvOwnerFollow ?: return
-        pill.showFollowState(following)
-        pill.setBackgroundResource(if (following) R.drawable.bg_comment_following_pill else R.drawable.bg_follow_pill)
-        pill.isVisible = true
+        _binding?.llOwner?.showFollowing(following)
     }
 
     /** Some lists don't say whether I follow the owner: no pill until the server has told it. */
     private fun askFollowing(userId: Int) {
-        val token = com.app.hihlo.utils.PrivateAccount.token(requireContext())
+        val ctx = requireContext()
         viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val user = com.app.hihlo.network_call.RetrofitBuilder.apiService
-                    .getOtherUserProfile(token, userId.toString(), page = "1", limit = "1").payload.userDetails
-                showFollowing(user.is_following == 1)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("TAG", "follow state not loaded: ${e.message}")
-            }
+            com.app.hihlo.utils.PrivateAccount.isFollowing(ctx, userId)?.let { showFollowing(it) }
         }
     }
 

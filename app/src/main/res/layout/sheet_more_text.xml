@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full caption of a clip or story (Ajay 2026-12-27, four Clips screenshots): who posted it with
-     the Follow pill, a thin line, then the caption. As tall as its text, at most 3/4 of the
+<!-- Full caption of a clip or story (Ajay 2026-12-27; header 2026-12-28): who posted it, the full
+     date and time, Follow / Following, a thin line, then the caption. As tall as its text, at most 3/4 of the
      screen; a longer text scrolls under the line. Colour and round top come from
      CaptionSheetDialogTheme, the height limit from utils/MoreTextSheet. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -10,148 +10,29 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/moreSheetHeader"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
         <View
-            android:layout_width="@dimen/_30sdp"
+            android:layout_width="@dimen/_27sdp"
             android:layout_height="2dp"
-            android:layout_gravity="center_horizontal"
             android:layout_marginTop="6.8dp"
-            android:background="@drawable/bg_caption_sheet_handle" />
+            android:background="@drawable/bg_comment_sheet_handle" />
 
-        <LinearLayout
+        <com.app.hihlo.utils.OwnerHeaderView
+            android:id="@+id/captionSheetOwner"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/_12sdp"
-            android:paddingTop="@dimen/_15sdp"
-            android:paddingEnd="@dimen/_12sdp"
-            android:paddingBottom="@dimen/_10sdp">
-
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/captionSheetPhoto"
-                android:layout_width="@dimen/_26sdp"
-                android:layout_height="@dimen/_26sdp"
-                android:scaleType="centerCrop"
-                android:src="@drawable/profile_placeholder"
-                app:shapeAppearanceOverlay="@style/RepostPhoto" />
-
-            <LinearLayout
-                android:id="@+id/captionSheetWho"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8.4dp"
-                android:layout_marginEnd="@dimen/_8sdp"
-                android:layout_weight="1"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                android:translationY="-0.7dp">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/captionSheetName"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:fontFamily="@font/app_font_semibold"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:textColor="@color/white"
-                        android:textSize="14sp"
-                        tools:text="Lulu Bunny" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/captionSheetTick"
-                        android:layout_width="9dp"
-                        android:layout_height="9dp"
-                        android:layout_marginStart="6dp"
-                        android:src="@drawable/ic_verified_badge" />
-                </LinearLayout>
-
-                <com.app.hihlo.utils.PlaceTimeRow
-                    android:id="@+id/locationTimeLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2.2dp"
-                    android:clipChildren="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/locationIcon"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
-                        android:layout_marginStart="-2dp"
-                        android:src="@drawable/ic_location_pin"
-                        app:tint="@color/caption_sheet_sub" />
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/userLocation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="0.6dp"
-                        android:fontFamily="@font/app_font_regular"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:textColor="@color/caption_sheet_sub"
-                        android:textSize="11.2sp"
-                        tools:text="Thiruvananthapuram, India" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/timeIcon"
-                        android:layout_width="10.5dp"
-                        android:layout_height="10.5dp"
-                        android:layout_marginStart="4.2dp"
-                        android:src="@drawable/ic_watch_time"
-                        app:tint="@color/caption_sheet_sub" />
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/postTime"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
-                        android:fontFamily="@font/app_font_regular"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:textColor="@color/caption_sheet_sub"
-                        android:textSize="11.2sp"
-                        tools:text="3W" />
-                </com.app.hihlo.utils.PlaceTimeRow>
-            </LinearLayout>
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/captionSheetFollow"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/_24sdp"
-                android:background="@drawable/bg_follow_pill"
-                android:fontFamily="@font/app_font_semibold"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:minWidth="@dimen/_70sdp"
-                android:paddingHorizontal="@dimen/_11sdp"
-                android:text="@string/follow_pill_follow"
-                android:textColor="@color/white"
-                android:textSize="14.2sp"
-                android:visibility="gone" />
-        </LinearLayout>
-    </FrameLayout>
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:background="#4A4B50" />
+        android:background="#434448" />
 
     <FrameLayout
         android:layout_width="match_parent"

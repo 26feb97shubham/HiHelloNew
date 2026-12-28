@@ -397,10 +397,9 @@ class AdapterUserPostList(
                                     name = userName.text.toString(),
                                     photo = profilePosts.data[position].creator_profile_image,
                                     verified = false,
-                                    place = if (userLocation.isVisible) locationTimeLayout.fullPlace.toString() else "",
-                                    time = profileTimeStr
+                                    createdAt = profilePosts.data[position].created_at
                                 ),
-                                fullText.orEmpty(), chevron = moreLessText
+                                fullText.orEmpty()
                             )
                         }
                     } else {

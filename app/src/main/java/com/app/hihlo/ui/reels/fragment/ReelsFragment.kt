@@ -89,7 +89,7 @@ import com.app.hihlo.ui.trim_video.TrimVideoActivity
 import com.app.hihlo.utils.CommonUtils.showCustomDialogWithBinding
 import com.app.hihlo.HiHloApplication
 import com.app.hihlo.utils.MoreTextSheet
-import com.app.hihlo.utils.PlaceName
+import com.app.hihlo.utils.OwnerHeaderView
 import com.app.hihlo.utils.TimeUtils
 import com.app.hihlo.utils.PrivateAccount
 import com.app.hihlo.utils.RTVariable
@@ -1702,6 +1702,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun followNotTaken() {
         currentReelsList.forEach { if (it.creatorId == followAskedFor) it.isFollowing = 2 }
         openCommentSheet()?.showFollowing(false)
+        captionSheet?.showFollowing(false)
     }
 
     fun followSelected(id: Int, reelPosition: Int, isAlreadyFollowed: Int) {
@@ -1709,6 +1710,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         if (isAlreadyFollowed == 2) {
             adapter.updateFollow(reelPosition, isAlreadyFollowed)
             openCommentSheet()?.showFollowing(true)
+            captionSheet?.showFollowing(true)
             viewModel.hitFollowUserDataApi(
                 "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                     requireContext(),
@@ -1722,6 +1724,7 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             UnfollowUserDialog.show(requireContext(), targetName, targetPic) {
                 adapter.updateFollow(reelPosition, isAlreadyFollowed)
                 openCommentSheet()?.showFollowing(false)
+                captionSheet?.showFollowing(false)
                 viewModel.hitUnfollowUserDataApi(
                     "Bearer " + Preferences.getCustomModelPreference<LoginResponse>(
                         requireContext(),
@@ -2657,8 +2660,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private var captionSheet: MoreTextSheet.Sheet? = null
 
     /**
-     * Whole caption of the clip over the playing video (Ajay 2026-12-27): photo, name, place,
-     * time and Follow, a line, then the text.
+     * Whole caption of the clip over the playing video (Ajay 2026-12-27): photo, name, full
+     * date and time, Follow / Following, a line, then the text.
      */
     private fun openCaptionSheet(position: Int) {
         val ctx = context ?: return
@@ -2666,8 +2669,9 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
         val reel = currentReelsList.getOrNull(position) ?: adapter.getReel(position) ?: return
         val me = Preferences.getCustomModelPreference<LoginResponse>(ctx, LOGIN_DATA)?.payload
         val isMine = reel.creatorId == me?.userId
-        fun given(value: String?) = value?.takeIf { it.isNotBlank() && it != "null" }
         val creator = reel.creator
+        // Some lists come without the follow state: asked once, as in the comment sheet.
+        val unknown = !isMine && reel.followUnknown && reel.isFollowing != 1
         captionSheet = MoreTextSheet.show(
             ctx,
             MoreTextSheet.Person(
@@ -2675,18 +2679,22 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 photo = creator.profileImage,
                 // The Clip screen always shows the tick next to the creator's name.
                 verified = true,
-                place = PlaceName.cityCountry(
-                    given(creator.city) ?: me?.city?.takeIf { isMine },
-                    given(creator.country) ?: me?.country?.takeIf { isMine }
-                ),
-                time = TimeUtils.getRelativeTime(reel.createdAt).uppercase(java.util.Locale.ENGLISH),
+                createdAt = reel.createdAt,
                 onOpenProfile = { if (isAdded) openUserProfile(reel.creatorId.toString()) },
-                onFollow = { if (isAdded) followSelected(reel.creatorId, position, 2) }
+                onFollow = { following -> if (isAdded) followSelected(reel.creatorId, position, if (following) 1 else 2) }
             ),
             reel.caption.orEmpty(),
-            canFollow = !isMine && reel.isFollowing != 1,
+            follow = when {
+                isMine -> OwnerHeaderView.Pill.NONE
+                unknown -> OwnerHeaderView.Pill.WAITING
+                reel.isFollowing == 1 -> OwnerHeaderView.Pill.FOLLOWING
+                else -> OwnerHeaderView.Pill.FOLLOW
+            },
             onClosed = { captionSheet = null }
         )
+        if (unknown) viewLifecycleOwner.lifecycleScope.launch {
+            PrivateAccount.isFollowing(ctx, reel.creatorId)?.let { captionSheet?.showFollowing(it) }
+        }
     }
 
     private fun openCommentsBottomSheet(payload: Payload, isMoreMode: Boolean = false, startExpanded: Boolean = false, focusInput: Boolean = false) {

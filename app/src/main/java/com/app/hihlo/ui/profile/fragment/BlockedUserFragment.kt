@@ -152,7 +152,7 @@ class BlockedUserFragment : Fragment() {
         }
     }
 
-    /** "Blocked 2 days ago" from createdAt; empty when the server sends no date. */
+    /** "Blocked 2 days ago" / "Blocked 60 weeks ago" from createdAt; empty when the server sends no date. */
     private fun blockedAgo(createdAt: String?): String {
         val d = TimeUtils.parseDate(createdAt) ?: return ""
         val sec = ((System.currentTimeMillis() - d.time) / 1000).coerceAtLeast(0)
@@ -163,9 +163,7 @@ class BlockedUserFragment : Fragment() {
             hr < 1 -> p(min, "minute")
             day < 1 -> p(hr, "hour")
             day < 7 -> p(day, "day")
-            day < 30 -> p(day / 7, "week")
-            day < 365 -> p(day / 30, "month")
-            else -> p(day / 365, "year")
+            else -> p(day / 7, "week") // never above weeks, like every other time in the app
         }
         return "Blocked $ago"
     }

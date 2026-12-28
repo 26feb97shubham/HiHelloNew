@@ -325,7 +325,7 @@ class AdapterNotification(
         if (gift != null) {
             Regex("\\b${gift.name}\\b", RegexOption.IGNORE_CASE).find(text)?.let { bold(it.range.first, it.range.last + 1) }
         }
-        val time = if (item.acceptedNow) "now" else TimeUtils.getNotificationRelativeTime(item.last_activity_at ?: item.created_at ?: "")
+        val time = if (item.acceptedNow) "1m" else TimeUtils.getRelativeTime(item.last_activity_at ?: item.created_at ?: "")
         if (time.isNotBlank()) {
             sb.append(" ")
             val st = sb.length
@@ -1207,7 +1207,7 @@ class AdapterNotification(
 //        for ((_, groupItems) in groupedByMedia) {
 //            val primaryItem = groupItems.first()
 //            val distinctUsers = getDistinctUsers(groupItems)
-//            val timeText = TimeUtils.getNotificationRelativeTime(primaryItem.created_at)
+//            val timeText = TimeUtils.getRelativeTime(primaryItem.created_at)
 //            val formattedHtml = buildClubbedMessageHtml(primaryItem, groupItems, distinctUsers, timeText)
 //
 //            processedItems.add(
@@ -1314,12 +1314,12 @@ class AdapterNotification(
 //        for ((groupKey, groupItems) in groupedByMedia){
 //            val primaryItem = groupItems.first()
 ////            val distinctUsers = getDistinctUsers(groupItems)
-////            val timeText = TimeUtils.getNotificationRelativeTime(primaryItem.created_at)
+////            val timeText = TimeUtils.getRelativeTime(primaryItem.created_at)
 ////            val formattedHtml = buildClubbedMessageHtml(primaryItem, groupItems, distinctUsers, timeText)
 //
 //            val distinctUsers = getDistinctUsers(groupItems)
 //            val othersCount = getOthersCount(primaryItem, distinctUsers)
-//            val timeText = TimeUtils.getNotificationRelativeTime(primaryItem.created_at)
+//            val timeText = TimeUtils.getRelativeTime(primaryItem.created_at)
 //
 //            val formattedHtml = buildClubbedMessageHtml(
 //                primaryItem,
@@ -1403,7 +1403,7 @@ class AdapterNotification(
                 val u2 = distinctUsers.getOrNull(1)
 
                 (holder as ItemViewHolder).binding.apply {
-                    val timeText = TimeUtils.getNotificationRelativeTime(payload.created_at)
+                    val timeText = TimeUtils.getRelativeTime(payload.created_at)
                     val messageText = payload.message.trim().trimEnd('.', '!')
 
                     val spannableMsg = buildMessageSpannable(item, timeText, context = holder.itemView.context)
@@ -2001,7 +2001,7 @@ class AdapterNotification(
         val primaryItem = groupItems.first()
         val distinctUsers = getDistinctUsers(groupItems)
         val othersCount = getOthersCount(primaryItem, distinctUsers)
-        val timeText = TimeUtils.getNotificationRelativeTime(primaryItem.created_at)
+        val timeText = TimeUtils.getRelativeTime(primaryItem.created_at)
 
         val formattedHtml = buildClubbedMessageHtml(
             primaryItem,

@@ -842,7 +842,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
             ::openSideOptions,
             ::openUserProfile,
             ::openStatusFromReel,
-            ::shareReelSelected,
             from
         ) { position, reelId, reelPosition, isLikedStatus ->
             commentOnReelPosition = reelPosition
@@ -973,7 +972,6 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
                 topMargin = if (statusBarHeight > 0) statusBarHeight + (8f * resources.displayMetrics.uiDensity).toInt() else (44f * resources.displayMetrics.uiDensity).toInt()
             }
 
-            // Same line as the clip's share icon (ReelsAdapter puts it there).
             binding.clipFeedPill.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = if (statusBarHeight > 0) statusBarHeight + (10f * resources.displayMetrics.uiDensity).toInt()
                     else (44f * resources.displayMetrics.uiDensity).toInt()

@@ -186,19 +186,6 @@
             app:layout_constraintBottom_toTopOf="@id/sideOptions"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <com.app.hihlo.utils.shadow.SoftShadowImageView
-            android:id="@+id/shareReel"
-            android:layout_width="@dimen/_20sdp"
-            android:layout_height="@dimen/_20sdp"
-            android:scaleType="fitCenter"
-            android:layout_marginTop="@dimen/_38sdp"
-            android:layout_marginEnd="@dimen/_13sdp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_clip_share"
-            android:visibility="visible"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/shadowLayerLayout"
             android:layout_width="match_parent"

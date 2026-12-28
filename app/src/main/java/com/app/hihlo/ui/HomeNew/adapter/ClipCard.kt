@@ -11,20 +11,19 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import com.app.hihlo.R
 import com.app.hihlo.databinding.AdapterNewUserPostBinding
-import com.app.hihlo.utils.shadow.SoftShadowImageView
 import com.app.hihlo.utils.uiDensity
 import kotlin.math.roundToInt
 
 /**
  * Repost and Saved tabs of an opened profile item (Ajay 2026-12-27): a Clip in them is the
  * clip itself, not a post card. The video fills the card and everything else lies over it where
- * the Clips tab has it (item_reel, adapter_reels_side_options): label and share on top, rail on
+ * the Clips tab has it (item_reel, adapter_reels_side_options): label on top, rail on
  * the right, photo / name / Follow / menu at the bottom, progress line on the bottom edge.
  *
  * It rearranges the feed card's own views once, so [PostsAdapter] binds and handles them as in
  * every other card. Such a card has its own view type and is never reused for a post.
  */
-internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare: () -> Unit) {
+internal class ClipCard(private val binding: AdapterNewUserPostBinding) {
 
     private val context = binding.root.context
     private val sdp = context.resources.getDimension(com.intuit.sdp.R.dimen._1sdp)
@@ -65,19 +64,6 @@ internal class ClipCard(private val binding: AdapterNewUserPostBinding, onShare:
             endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
             marginEnd = px(4f)
             bottomMargin = px(5.5f)
-        })
-
-        // 20sdp picture; the rest is touch area.
-        val share = SoftShadowImageView(context).apply {
-            setImageResource(R.drawable.ic_clip_share)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Share"
-            setPadding(px(10f), px(2f), px(13f), px(10f))
-            setOnClickListener { onShare() }
-        }
-        card.addView(share, ConstraintLayout.LayoutParams(px(43f), px(32f)).apply {
-            topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
         })
     }
 

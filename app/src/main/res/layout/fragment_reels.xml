@@ -119,7 +119,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Clips tab: chosen feed (Clips / Following / ...), in one row with the clip's share icon;
+        <!-- Clips tab: chosen feed (Clips / Following / ...);
              opens "Choose Clip Feed" (Ajay 2026-12-26). Top margin follows the status bar. -->
         <include
             android:id="@+id/clipFeedPill"
@@ -156,8 +156,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- "Clips 3/7": only inside the profile tabs (ProfileFeedFragment, Ajay 2026-12-26),
-             in one row with the clip's share icon. -->
+        <!-- "Clips 3/7": only inside the profile tabs (ProfileFeedFragment, Ajay 2026-12-26). -->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/clipCounter"
             android:layout_width="wrap_content"

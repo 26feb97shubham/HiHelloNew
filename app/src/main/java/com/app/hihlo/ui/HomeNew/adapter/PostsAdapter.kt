@@ -709,9 +709,7 @@ class PostsAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         /** Set when this holder shows a reposted / saved Clip as the clip itself. */
-        private val clipCard = if (!isClipCard) null else ClipCard(binding) {
-            getPost()?.let { actionListener?.onPostAction(it, PostClickAction.SHARE, bindingAdapterPosition, binding.root) }
-        }
+        private val clipCard = if (!isClipCard) null else ClipCard(binding)
 
         private fun showPausedIcon(paused: Boolean) {
             clipCard?.showPaused(paused) ?: run { binding.videoPlayPauseIcon.isVisible = paused }

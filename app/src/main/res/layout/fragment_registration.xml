@@ -112,6 +112,18 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvNameCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/_20sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/pe_hint"
+                        android:textSize="13.5sp"
+                        app:layout_constraintBottom_toBottomOf="@id/tvNameTitle"
+                        app:layout_constraintEnd_toEndOf="parent" />
+
                     <androidx.appcompat.widget.AppCompatEditText
                         android:id="@+id/et_name"
                         style="@style/editTextStyle"
@@ -154,6 +166,18 @@
                         android:textSize="21sp"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvUsernameCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/_20sdp"
+                        android:fontFamily="@font/app_font_regular"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/pe_hint"
+                        android:textSize="13.5sp"
+                        app:layout_constraintBottom_toBottomOf="@id/tvUsernameTitle"
+                        app:layout_constraintEnd_toEndOf="parent" />
 
                     <androidx.appcompat.widget.AppCompatEditText
                         android:id="@+id/et_user_name"

@@ -69,6 +69,10 @@ public class OverlayView extends View {
     private int mCropRectMinSize;
     private int mCropRectCornerTouchAreaLineLength;
 
+    private boolean mPhotoPageLook;
+    private float mPhotoCornerSize;
+    private final Path mCornersPath = new Path();
+
     private OverlayViewChangeListener mCallback;
 
     private boolean mShouldSetupCropBounds;
@@ -138,6 +142,51 @@ public class OverlayView extends View {
      */
     public void setCircleDimmedLayer(boolean circleDimmedLayer) {
         mCircleDimmedLayer = circleDimmedLayer;
+    }
+
+    /**
+     * Profile photo: a white ring. Cover photo: a thin frame, a 3 x 3 grid and thick corners.
+     *
+     * @param unit - one pixel of the 738 pixel wide screenshots these were measured on
+     */
+    public void setPhotoPageLook(boolean circle, float unit) {
+        mPhotoPageLook = true;
+        mPhotoCornerSize = 45 * unit;
+        mCropFramePaint.setStrokeWidth(Math.max(1f, 1.4f * unit));
+        mCropFramePaint.setColor(0xE6FFFFFF);
+        mCropGridPaint.setStrokeWidth(Math.max(1f, 1.4f * unit));
+        mCropGridPaint.setColor(0x99FFFFFF);
+        mCropFrameCornersPaint.setStrokeWidth(7 * unit);
+        mCropFrameCornersPaint.setColor(0xFFFFFFFF);
+        mCropFrameCornersPaint.setStrokeCap(Paint.Cap.ROUND);
+        mCropFrameCornersPaint.setStrokeJoin(Paint.Join.ROUND);
+        mDimmedStrokePaint.setStrokeWidth(2.6f * unit);
+        mDimmedStrokePaint.setColor(0xFFFFFFFF);
+        mDimmedColor = 0xA6000000;
+        mCircleDimmedLayer = circle;
+        mShowCropFrame = !circle;
+        mShowCropGrid = !circle;
+        mFreestyleCropMode = FREESTYLE_CROP_MODE_DISABLE;
+        setCropGridRowCount(DEFAULT_CROP_GRID_ROW_COUNT);
+        setCropGridColumnCount(DEFAULT_CROP_GRID_COLUMN_COUNT);
+        invalidate();
+    }
+
+    private void drawPhotoCorners(@NonNull Canvas canvas) {
+        final RectF r = mCropViewRect;
+        final float s = mPhotoCornerSize;
+        mCornersPath.reset();
+        addCorner(r.left, r.top, s, s);
+        addCorner(r.right, r.top, -s, s);
+        addCorner(r.right, r.bottom, -s, -s);
+        addCorner(r.left, r.bottom, s, -s);
+        canvas.drawPath(mCornersPath, mCropFrameCornersPaint);
+    }
+
+    private void addCorner(float x, float y, float sideways, float upright) {
+        mCornersPath.moveTo(x + sideways, y);
+        mCornersPath.lineTo(x, y);
+        mCornersPath.lineTo(x, y + upright);
     }
 
     /**
@@ -289,6 +338,9 @@ public class OverlayView extends View {
             if (mShouldSetupCropBounds) {
                 mShouldSetupCropBounds = false;
                 setTargetAspectRatio(mTargetAspectRatio);
+            } else if (mPhotoPageLook && mTargetAspectRatio > 0) {
+                // The room between header and panel changed (system bars): keep the frame in its middle.
+                setupCropBounds();
             }
         }
     }
@@ -504,6 +556,7 @@ public class OverlayView extends View {
 
         if (mShowCropFrame) {
             canvas.drawRect(mCropViewRect, mCropFramePaint);
+            if (mPhotoPageLook) drawPhotoCorners(canvas);
         }
 
         if (mFreestyleCropMode != FREESTYLE_CROP_MODE_DISABLE) {

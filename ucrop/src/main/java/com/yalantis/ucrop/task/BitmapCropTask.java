@@ -15,6 +15,7 @@ import com.yalantis.ucrop.callback.BitmapCropCallback;
 import com.yalantis.ucrop.model.CropParameters;
 import com.yalantis.ucrop.model.ExifInfo;
 import com.yalantis.ucrop.model.ImageState;
+import com.yalantis.ucrop.util.BitmapLoadUtils;
 import com.yalantis.ucrop.util.FileUtils;
 import com.yalantis.ucrop.util.ImageHeaderParser;
 
@@ -170,7 +171,8 @@ public class BitmapCropTask extends AsyncTask<Void, Void, Throwable> {
                 || Math.abs(mCropRect.top - mCurrentImageRect.top) > pixelError
                 || Math.abs(mCropRect.bottom - mCurrentImageRect.bottom) > pixelError
                 || Math.abs(mCropRect.right - mCurrentImageRect.right) > pixelError
-                || mCurrentAngle != 0;
+                || mCurrentAngle != 0
+                || mExifInfo.getExifTranslation() != BitmapLoadUtils.exifToTranslation(mExifInfo.getExifOrientation());
     }
 
     native public static boolean cropCImg(String inputPath, String outputPath,

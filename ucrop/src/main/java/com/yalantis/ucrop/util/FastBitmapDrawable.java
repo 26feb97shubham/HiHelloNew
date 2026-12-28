@@ -27,6 +27,7 @@ public class FastBitmapDrawable extends Drawable {
     private final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private Bitmap mBitmap;
+    private boolean mMirrored;
     private int mAlpha;
     private int mWidth, mHeight;
 
@@ -38,8 +39,23 @@ public class FastBitmapDrawable extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         if (mBitmap != null && !mBitmap.isRecycled()) {
+            if (mMirrored) {
+                canvas.save();
+                canvas.scale(-1f, 1f, getBounds().exactCenterX(), 0f);
+            }
             canvas.drawBitmap(mBitmap, null, getBounds(), mPaint);
+            if (mMirrored) canvas.restore();
         }
+    }
+
+    /** Draws the picture with left and right swapped; the bitmap itself stays as it is. */
+    public void setMirrored(boolean mirrored) {
+        mMirrored = mirrored;
+        invalidateSelf();
+    }
+
+    public boolean isMirrored() {
+        return mMirrored;
     }
 
     @Override

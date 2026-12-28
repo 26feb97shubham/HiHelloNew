@@ -121,7 +121,6 @@ class EditProfileNewFragment : Fragment() {
         rowName.field("Name", "Add your name", Opens.PAGE, always?.name, fields::openName)
         rowUserName.field("User Name", "Add your user name", Opens.PAGE, onTap = fields::openUsername)
         rowBio.field("Bio", "Add your bio", Opens.PAGE, onTap = fields::openBio)
-        rowGender.field("Gender", "Select gender", Opens.SHEET, onTap = fields::openGender)
         rowPhone.field("Phone Number", "Add your phone number", Opens.PAGE, normal?.phone, fields::openPhone)
         rowDob.field("DOB", "Select date of birth", Opens.SHEET, onTap = fields::openDob)
         rowEmail.field("Email", "Add your email", Opens.PAGE, always?.email, fields::openEmail)
@@ -134,8 +133,10 @@ class EditProfileNewFragment : Fragment() {
         rowName.value = user.name.orEmpty()
         rowUserName.value = cleanUsername(user.username).let { if (it.isEmpty()) "" else "@$it" }
         rowBio.value = user.about.orEmpty().replace('\n', ' ')
-        rowBio.setCount("${ProfileFieldEditor.bioLetters(user.about.orEmpty())}/${ProfileFieldEditor.BIO_MAX}")
         rowGender.value = titleCase(user.gender)
+        // Chosen while signing up, then never changed (Ajay 2026-12-28). Only a profile that has none can still pick it.
+        val fixed = !signup && !user.gender.isNullOrBlank()
+        rowGender.setUp("Gender", "Select gender", if (fixed) Opens.LOCKED else Opens.SHEET, fields::openGender)
         rowPhone.value = user.phone.orEmpty()
         rowDob.value = ProfileSaver.longDate(user.dob)
         rowEmail.value = user.email.orEmpty()

@@ -1,35 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One field of Edit profile: label (and counter) over a box with the value and an arrow. -->
+<!-- One field of Edit profile: label over a box with the value and an arrow or a lock. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <LinearLayout
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/peLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/_3sdp">
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/peLabel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="@font/app_font_medium"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="@color/pe_label"
-            android:textSize="13.7sp" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/peCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/app_font_regular"
-            android:includeFontPadding="false"
-            android:textColor="@color/pe_hint"
-            android:textSize="13.5sp"
-            android:visibility="gone" />
-    </LinearLayout>
+        android:fontFamily="@font/app_font_medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:paddingHorizontal="@dimen/_3sdp"
+        android:textColor="@color/pe_label"
+        android:textSize="13.7sp" />
 
     <LinearLayout
         android:id="@+id/peBox"

@@ -379,8 +379,8 @@ class ReelAdapter(
                 followButtonText.showFollowState(false)
             }
             when (reel.creator.user_live_status) {
-                "1" -> onlineStatusImage.setImageResource(R.drawable.online_status_green)
-                "2", "3" -> onlineStatusImage.setImageResource(R.drawable.offline_status_red)
+                "1" -> onlineStatusImage.setImageResource(R.drawable.clip_status_online)
+                "2", "3" -> onlineStatusImage.setImageResource(R.drawable.clip_status_offline)
 //                "3" -> onlineStatusImage.setImageResource(R.drawable.busy_status)
             }
             followButtonLayout.setOnClickListener {
@@ -730,7 +730,8 @@ class ReelAdapter(
                 ),
                 com.app.hihlo.utils.TimeUtils.getRelativeTime(reel.createdAt),
                 openReposter = { by.user_id?.let { open(it.toString()) } },
-                openAuthor = { open(reel.creatorId.toString()) }
+                openAuthor = { open(reel.creatorId.toString()) },
+                onClip = true
             )
         }
 

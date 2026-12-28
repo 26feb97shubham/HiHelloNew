@@ -17,6 +17,7 @@ import com.amazonaws.mobileconnectors.s3.transferutility.TransferNetworkLossHand
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferState
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferUtility
 import com.amazonaws.services.s3.AmazonS3Client
+import com.app.hihlo.R
 import com.app.hihlo.preferences.LOGIN_DATA
 import com.app.hihlo.preferences.Preferences
 import com.app.hihlo.ui.signUpToHome.LoginResponse
@@ -79,7 +80,7 @@ class ProfilePhoto(private val fragment: Fragment, private val onUploaded: (url:
         val cropped = Uri.fromFile(File(context.cacheDir, "cropped_${System.currentTimeMillis()}.jpg"))
         cropper.launch(
             UCrop.of(picture, cropped)
-                .withOptions(UCrop.Options().apply { setFreeStyleCropEnabled(true) })
+                .withOptions(UCrop.Options().apply { setPhotoPage("Profile photo", R.font.roboto_regular, R.font.roboto_bold) })
                 .getIntent(context)
         )
     }

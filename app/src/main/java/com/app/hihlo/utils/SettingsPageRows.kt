@@ -29,11 +29,18 @@ class SettingsPageRows(private val container: LinearLayout) {
         val avatar: ImageView = root.findViewById(R.id.spAvatar)
         val avatarDot: ImageView = root.findViewById(R.id.spAvatarDot)
         val switch: SwitchCompat = root.findViewById(R.id.spSwitch)
-        val chevron: View = root.findViewById(R.id.spChevron)
+        val chevron: ImageView = root.findViewById(R.id.spChevron)
 
         fun setValue(text: CharSequence?) {
             value.text = text
             value.isVisible = !text.isNullOrBlank()
+        }
+
+        /** A lock in place of the chevron: shown here, not changeable. */
+        fun setLocked(locked: Boolean) {
+            chevron.setImageResource(if (locked) R.drawable.ic_sp_lock else R.drawable.ic_settings_row_chevron)
+            if (locked) chevron.setColorFilter(root.context.getColor(R.color.pe_icon)) else chevron.clearColorFilter()
+            root.findViewById<View>(R.id.spRow).isClickable = !locked
         }
     }
 

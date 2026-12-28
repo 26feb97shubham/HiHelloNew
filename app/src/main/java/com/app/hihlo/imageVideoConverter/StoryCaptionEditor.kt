@@ -35,8 +35,8 @@ object StoryCaptionEditor {
     /** What to do right after the editor opens (from the caption page's tool buttons). */
     enum class StartAction { NONE, EMOJI, MENTION, HASHTAG }
 
-    /** What one new line takes of a caption's letters, as in the bio (Ajay 2026-12-28). */
-    private const val NEW_LINE_LETTERS = 30
+    /** What one new line takes of a caption's or Thought's letters, as in the bio (Ajay 2026-12-28). */
+    const val NEW_LINE_LETTERS = 30
 
     /** How much of [MAX_CAPTION_LENGTH] a caption (Post, Clip, Story) takes. */
     fun captionLetters(text: String): Int = text.length + text.count { it == '\n' } * (NEW_LINE_LETTERS - 1)

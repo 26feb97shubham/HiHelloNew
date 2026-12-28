@@ -27,6 +27,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.app.hihlo.R
+import com.app.hihlo.imageVideoConverter.StoryCaptionEditor.NEW_LINE_LETTERS
 import com.app.hihlo.network_call.repository.ApiRepository
 import com.app.hihlo.upload.BackgroundUploadManager
 import com.app.hihlo.preferences.LOGIN_DATA
@@ -205,7 +206,7 @@ object ThoughtComposer {
         // Counter + Post state
         fun update() {
             val text = et.text?.toString().orEmpty()
-            val n = text.codePointCount(0, text.length)
+            val n = letters(text)
             // Upload is on whenever there is text; over 2000 a popup explains (Ajay 2026-12-11).
             val ok = text.isNotBlank()
             tvCount.text = "$n/$MAX_LENGTH"
@@ -296,7 +297,7 @@ object ThoughtComposer {
         val post = View.OnClickListener {
             val text = et.text?.toString()?.trim().orEmpty()
             if (text.isEmpty()) return@OnClickListener
-            if (text.codePointCount(0, text.length) > MAX_LENGTH) {
+            if (letters(text) > MAX_LENGTH) {
                 hideKeyboard()
                 showOverLimit(activity)
                 return@OnClickListener
@@ -331,12 +332,16 @@ object ThoughtComposer {
         return dialog
     }
 
+    /** How much of [MAX_LENGTH] a Thought takes: a new line [NEW_LINE_LETTERS], all else one. */
+    private fun letters(text: String): Int =
+        text.codePointCount(0, text.length) + text.count { it == '\n' } * (NEW_LINE_LETTERS - 1)
+
     /** Popup when the Thought is longer than [MAX_LENGTH]. */
     private fun showOverLimit(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
         android.app.AlertDialog.Builder(activity)
             .setTitle("Word limit exceeded")
-            .setMessage("Word limit $MAX_LENGTH se jyada hai. Apna Thought $MAX_LENGTH tak chhota karke upload karein.")
+            .setMessage("Word limit $MAX_LENGTH se jyada hai. Apna Thought $MAX_LENGTH tak chhota karke upload karein. Ek Enter $NEW_LINE_LETTERS letter leta hai.")
             .setPositiveButton("OK", null)
             .show()
     }

@@ -62,13 +62,13 @@ class AdapterProfileMedia(
         ) > 1
         holder.binding.ivMediaType.setImageResource(
             when {
-                thought -> com.app.hihlo.R.drawable.ic_upload_menu_thought
+                thought -> com.app.hihlo.R.drawable.ic_grid_thought
                 typeBadges && posts.data[position].savedKind == com.app.hihlo.utils.SavedStore.KIND_CLIP ->
-                    com.app.hihlo.R.drawable.ic_media_clip
-                typeBadges -> if (multi) com.app.hihlo.R.drawable.ic_media_carousel else com.app.hihlo.R.drawable.ic_media_photo
-                multi -> com.app.hihlo.R.drawable.ic_media_carousel
-                isVideo -> com.app.hihlo.R.drawable.ic_media_clip
-                else -> com.app.hihlo.R.drawable.ic_media_photo
+                    com.app.hihlo.R.drawable.ic_grid_clip
+                typeBadges -> if (multi) com.app.hihlo.R.drawable.ic_grid_carousel else com.app.hihlo.R.drawable.ic_grid_photo
+                multi -> com.app.hihlo.R.drawable.ic_grid_carousel
+                isVideo -> com.app.hihlo.R.drawable.ic_grid_clip
+                else -> com.app.hihlo.R.drawable.ic_grid_photo
             }
         )
         holder.binding.multiImageIcon.isVisible = false

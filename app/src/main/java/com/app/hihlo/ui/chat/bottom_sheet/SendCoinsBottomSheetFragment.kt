@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -33,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Gift sheet (Ajay screenshots 2026-12-27, grey theme): creator header, one-line message, coin
+ * Gift sheet, the same from every screen (Ajay screenshots 2026-12-27 and 2026-12-28, grey theme): creator header, one-line message, coin
  * balance + Add, 4-column gift grid, quantity stepper and "Send {gift} · {total} coins".
  * Send with too few coins shows "Not enough coins" right here ([showNotEnough]); the confirm
  * popup only comes when the balance covers the gift.
@@ -90,6 +93,10 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
     private val CARD = Color.parseColor("#26272C")
     private val LIGHT_GREY = Color.parseColor("#AEAEB4")
 
+    private val PIN = Color.parseColor("#97969C")
+    /** Thin line around every tile and the stepper. */
+    private val LINE = Color.parseColor("#55545A")
+
     /** Coins the user has; null = not known yet, then the server decides. */
     private var balance: Int? = totalAvailableCoins
     private var balanceJob: Job? = null
@@ -114,6 +121,14 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(Color.parseColor("#4A4E59"), Color.parseColor("#292C33"))
     ).apply { cornerRadius = dp(r).toFloat(); setStroke(dp(1f), edge) }
+
+    /** The chosen gift: soft red at the top, fading down, thin light edge. */
+    private fun chosenTile() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.parseColor("#5F3542"), Color.parseColor("#33252B"))
+    ).apply { cornerRadius = dp(17f).toFloat(); setStroke(dp(1f), Color.parseColor("#A9A5AE")) }
+
+    private fun outlined(r: Float) = round(CARD, r, dp(0.7f).coerceAtLeast(1), LINE)
 
     private fun shortNumber(n: Int): String = when {
         n >= 1000 && n % 1000 == 0 -> "${n / 1000}K"
@@ -318,12 +333,17 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-2, -2))
         if (creatorVerified) nameRow.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_verified_badge) },
-            LinearLayout.LayoutParams(dp(12f), dp(12f)).apply { marginStart = dp(6.5f) })
+            LinearLayout.LayoutParams(dp(14.2f), dp(14.2f)).apply { marginStart = dp(2.2f) })
         who.addView(nameRow)
         if (creatorLocation.isNotBlank()) {
-            who.addView(text(creatorLocation, 12.35f, LIGHT_GREY).apply {
+            val place = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            // The pin fills only the middle of its box, so the box starts left of the name.
+            place.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_location_pin); setColorFilter(PIN) },
+                LinearLayout.LayoutParams(dp(13f), dp(13f)).apply { marginStart = dp(-2.7f) })
+            place.addView(text(creatorLocation, 12.35f, LIGHT_GREY).apply {
                 includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(1.6f) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(0.4f) })
+            who.addView(place, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(1.6f) })
         }
         header.addView(who, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(11f); marginEnd = dp(8f) })
         header.addView(ImageView(ctx).apply {
@@ -340,7 +360,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = round(CARD, 18f)
             minimumHeight = dp(36f)
-            setPadding(dp(12.5f), 0, dp(12f), 0)
+            setPadding(dp(12.5f), dp(4f), dp(12f), dp(4f))
         }
         info.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_gift_box) }, LinearLayout.LayoutParams(dp(19.5f), dp(19.5f)))
         info.addView(text("Send a gift to support this creator", 14.25f, medium = true).apply { includeFontPadding = false },
@@ -406,7 +426,7 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         val footer = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val stepper = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = round(CARD, 23f)
+            background = outlined(23f)
         }
         fun step(icon: Int, label: String, by: Int) = ImageView(ctx).apply {
             setImageResource(icon); scaleType = ImageView.ScaleType.CENTER; contentDescription = label
@@ -420,10 +440,10 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
         btnSend = text("", 15.85f, semi = true).apply {
             gravity = Gravity.CENTER; background = greyButton(23f, Color.parseColor("#62656E")); maxLines = 1
             includeFontPadding = false
-            setPadding(dp(8f), 0, dp(8f), 0)
+            setPadding(dp(11f), 0, dp(11f), 0)
             // Long lines ("Send Chocolate · 990 coins") on narrow phones shrink instead of being cut.
             val full = textSize.toInt()
-            setAutoSizeTextTypeUniformWithConfiguration(full * 6 / 10, full, 1, TypedValue.COMPLEX_UNIT_PX)
+            setAutoSizeTextTypeUniformWithConfiguration(minOf(full * 6 / 10, dp(8f)), full, 1, TypedValue.COMPLEX_UNIT_PX)
             setOnClickListener { onSend() }
         }
         footer.addView(btnSend, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginStart = dp(10.2f) })
@@ -561,12 +581,18 @@ class SendCoinsBottomSheetFragment(val totalAvailableCoins: Int?) : BottomSheetD
     private fun refresh() {
         cards.forEachIndexed { i, c ->
             val sel = i == selected
-            c.background = if (sel) greyButton(17f, Color.parseColor("#A6AAB3")) else round(CARD, 17f)
+            c.background = if (sel) chosenTile() else outlined(17f)
             prices[i].setTextColor(if (sel) Color.parseColor("#EDEDF0") else LIGHT_GREY)
         }
         tvQty.text = qty.toString()
         val g = gifts[selected]
-        btnSend.text = "Send ${g.name} · ${coinsLabel(g.price * qty)}"
+        // The chosen gift's own picture first, a little bigger than the words.
+        btnSend.text = SpannableString("${g.emoji} Send ${g.name} · ${coinsLabel(g.price * qty)}").apply {
+            setSpan(RelativeSizeSpan(1.2f), 0, g.emoji.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            // Emoji already carry some air at their sides: a slightly narrower space is enough.
+            setSpan(RelativeSizeSpan(0.8f), g.emoji.length, g.emoji.length + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        btnSend.contentDescription = "Send ${g.name}, ${coinsLabel(g.price * qty)}"
     }
 
     override fun onDismiss(dialog: DialogInterface) {

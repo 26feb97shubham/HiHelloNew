@@ -121,6 +121,14 @@ class PostsAdapter(
         return cachedUsername
     }
 
+    /** My reposts were read from the server: draws the Repost icons on screen again, nothing else. */
+    fun refreshReposts(list: RecyclerView) {
+        for (i in 0 until list.childCount) {
+            val holder = list.getChildViewHolder(list.getChildAt(i)) as? PostViewHolder ?: continue
+            postsList.getOrNull(holder.bindingAdapterPosition)?.let { holder.bindRepost(it) }
+        }
+    }
+
     private var cachedUserId: Int? = null
     private fun myUserId(ctx: Context): Int? {
         if (cachedUserId == null) {
@@ -701,9 +709,7 @@ class PostsAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         /** Set when this holder shows a reposted / saved Clip as the clip itself. */
-        private val clipCard = if (!isClipCard) null else ClipCard(binding) {
-            getPost()?.let { actionListener?.onPostAction(it, PostClickAction.SHARE, bindingAdapterPosition, binding.root) }
-        }
+        private val clipCard = if (!isClipCard) null else ClipCard(binding)
 
         private fun showPausedIcon(paused: Boolean) {
             clipCard?.showPaused(paused) ?: run { binding.videoPlayPauseIcon.isVisible = paused }
@@ -1573,7 +1579,7 @@ class PostsAdapter(
          * action row. Shows when the feed item carries who reposted it (`repostDetail` on
          * Home since 2026-12-19, or `reposted_by`).
          */
-        private fun bindRepost(post: Post, drawIcon: Boolean = true) {
+        internal fun bindRepost(post: Post, drawIcon: Boolean = true) {
             val by = post.repostedBy
             binding.repostHeader.isVisible = by != null
             binding.userDetailsLayout.isVisible = by == null
@@ -1599,8 +1605,7 @@ class PostsAdapter(
                 binding.repostCaption.isVisible = cap.isNotEmpty()
                 binding.repostCaption.text = cap
             }
-            // Reposted? This session's own tap, then the feed's isReposted, then what was
-            // reposted from this phone (feeds that don't send isReposted yet).
+            // Reposted by me? See RepostStore.
             val postId = post.id
             if (postId != null) {
                 val kind = if (post.savedKind == com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP)
@@ -1608,14 +1613,9 @@ class PostsAdapter(
                 val key = com.app.hihlo.ui.repost.RepostStore.key(kind, postId)
                 val cur = post.isReposted
                 val resolved = com.app.hihlo.ui.repost.RepostStore.resolve(binding.root.context, key, cur)
-                val count = post.repostsCount
-                if (cur == null) {
-                    // No count from the feed either: at least your own repost.
-                    if (resolved && count == null) post.repostsCount = 1
-                } else if ((cur == 1) != resolved && count != null) {
-                    // Item loaded before a repost / undo on another screen.
-                    post.repostsCount = (count + if (resolved) 1 else -1).coerceAtLeast(0)
-                }
+                // No count from the feed: at least your own repost.
+                post.repostsCount = com.app.hihlo.ui.repost.RepostStore.countNow(key, cur, resolved, post.repostsCount)
+                    ?: if (resolved) 1 else null
                 post.isReposted = if (resolved) 1 else 0
             }
             binding.repostCount.text = RTVariable.formatCount(post.repostsCount ?: 0)

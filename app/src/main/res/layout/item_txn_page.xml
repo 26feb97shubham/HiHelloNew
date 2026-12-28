@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One Transaction History page (one chip's rows), inside txnPager. Same list + empty text as before. -->
+<!-- One Transaction History page (one chip's rows), inside txnPager. A list or its empty state. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-<FrameLayout
+<androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
@@ -20,16 +20,17 @@
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/item_txn_row" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvEmpty"
-                android:layout_width="wrap_content"
+            <!-- Empty chip (Ajay 2026-12-28): a little above the middle. -->
+            <include
+                android:id="@+id/emptyState"
+                layout="@layout/layout_empty_state"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/_40sdp"
-                android:fontFamily="@font/app_font_regular"
-                android:text="No transactions yet"
-                android:textColor="#88878F"
-                android:textSize="12sp"
-                android:visibility="gone" />
-        </FrameLayout>
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_bias="0.36" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

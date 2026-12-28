@@ -647,6 +647,9 @@ class PlayStatusActivity : AppCompatActivity() {
 
     private var captionSheet: com.app.hihlo.utils.MoreTextSheet.Sheet? = null
 
+    /** Caption of the story on screen. */
+    private var shownCaption = ""
+
     /** The same sheet as on Clips: who posted it, Follow and the full caption; story paused. */
     private fun showCaptionSheet(fullText: String) {
         if (userStoryList.isEmpty() || captionSheet?.isShowing == true) return
@@ -1425,6 +1428,7 @@ class PlayStatusActivity : AppCompatActivity() {
      */
     private fun setupCaption(fullText: String?) {
         val caption = fullText?.trim().orEmpty()
+        shownCaption = caption
         // Line breaks of the caption become spaces, so the one line shows as much as fits.
         val oneLine = caption.replace(Regex("\\s+"), " ")
         binding.captionContainer.isVisible = caption.isNotEmpty()
@@ -1435,9 +1439,10 @@ class PlayStatusActivity : AppCompatActivity() {
             binding.captionContainer.setOnClickListener(null)
             return
         }
+        // Before the first cut decides it: no "more", no sheet.
+        binding.captionContainer.setOnClickListener(null)
         showCaptionLine()
         if (!isOwnStoryShown) loadFollowState(getCurrentUser().user_id)
-        binding.captionContainer.setOnClickListener { showCaptionSheet(caption) }
     }
 
     /** Cut to the card's width at once, chevron included, so it is right from the first frame. */
@@ -1447,7 +1452,10 @@ class PlayStatusActivity : AppCompatActivity() {
             resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp))
         com.app.hihlo.utils.MoreTextSheet.showOneLine(
             binding.captionCollapsed, binding.captionContainer.contentDescription ?: "", card - sides
-        )
+        ) { cut ->
+            // The sheet opens only when the line shows "more" (Ajay 2026-12-28).
+            binding.captionContainer.setOnClickListener(if (cut) View.OnClickListener { showCaptionSheet(shownCaption) } else null)
+        }
     }
 
     private fun startImageProgress() {
@@ -2055,7 +2063,7 @@ class PlayStatusActivity : AppCompatActivity() {
         val name = user.userDetail.name.ifBlank { user.userDetail.username }
         var confirming = false
         val sheet = com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment(availableCoins).apply {
-            setCreator(name, user.userDetail.profile_image, user.userDetail.is_verified == 1,
+            setCreator(name, user.userDetail.profile_image, user.userDetail.is_creator == 2 || user.userDetail.is_verified == 1,
                 user.userDetail.city, user.userDetail.country)
             onCoinsSelected = { data ->
                 confirming = true

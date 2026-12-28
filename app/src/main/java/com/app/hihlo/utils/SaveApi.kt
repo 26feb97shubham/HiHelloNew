@@ -227,6 +227,7 @@ object SaveApi {
         val pg = root?.obj("pagination")
         val hasNext = pg?.bool("hasNextPage") ?: (list != null && list.size() >= limit)
         val total = pg?.int("totalRecords") ?: pg?.int("total") ?: if (repost) root?.int("totalReposts") else null
+        if (!repost) com.app.hihlo.ui.repost.RepostStore.markItems(items)
         return Page(items, hasNext, total)
     }
 

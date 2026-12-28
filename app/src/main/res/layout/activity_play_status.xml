@@ -429,7 +429,7 @@
                 android:elevation="@dimen/_2sdp"
                 android:padding="@dimen/_2sdp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_gift_thick_white"
+                android:src="@drawable/ic_gift_box"
                 app:layout_constraintBottom_toBottomOf="@id/sendEditText"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/sendEditText" />

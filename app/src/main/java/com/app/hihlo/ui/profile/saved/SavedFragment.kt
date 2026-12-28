@@ -960,7 +960,7 @@ class SavedFragment : Fragment() {
                     Tab.CLIPS -> R.string.empty_reposts_clips_title to R.string.empty_reposts_clips_subtitle
                     Tab.THOUGHTS -> R.string.empty_reposts_thoughts_title to R.string.empty_reposts_thoughts_subtitle
                 }
-                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_repost else tab.icon, title,
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_empty_reposts else tab.icon, title,
                     if (otherReposts) null else sub)
             } else if (profilePosts) {
                 val (title, sub) = when (tab) {
@@ -976,7 +976,7 @@ class SavedFragment : Fragment() {
                 }
                 EmptyState.bind(holder.empty, icon, title, sub.takeIf { profileFeed?.isMine == true })
             } else {
-                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_profile_tab_saved else tab.icon, tab.emptyTitle, tab.emptySub)
+                EmptyState.bind(holder.empty, if (tab == Tab.ALL) R.drawable.ic_empty_saved else tab.icon, tab.emptyTitle, tab.emptySub)
             }
             val list = postsFor(tab)
             holder.empty.root.isVisible = showEmpty(list)
@@ -1392,7 +1392,11 @@ class SavedFragment : Fragment() {
     private fun openGiftSheet(post: Post) {
         val name = post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username.orEmpty()
         val sheet = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
-            setCreator(name, post.creatorDetail?.profile_image, post.creatorDetail?.is_creator == 1, null, null)
+            // The lists do not always send the tick: people seen in the feed are known by id.
+            val tick = post.creatorDetail?.is_creator == 1 ||
+                com.app.hihlo.ui.repost.KnownPeople.isVerified(requireContext(), post.user_id)
+            setCreator(name, post.creatorDetail?.profile_image, tick,
+                post.creatorDetail?.city, post.creatorDetail?.country)
         }
         sheet.onCoinsSelected = { pack ->
             confirmGift(pack, post, name)

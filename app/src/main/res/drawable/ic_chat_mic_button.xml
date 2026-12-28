@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mic button of a chat (Ajay screenshots 2026-12-28). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="35dp"
+    android:height="35dp"
+    android:viewportWidth="86"
+    android:viewportHeight="86">
+    <path android:pathData="M43,43m-43,0a43,43 0 1 1 86,0a43,43 0 1 1 -86,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#5A50C0"
+                android:endX="43"
+                android:endY="86"
+                android:startColor="#5F4BC2"
+                android:startX="43"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFF" android:pathData="M43,24A7,7 0 0 1 50,31V40.4A7,7 0 0 1 36,40.4V31A7,7 0 0 1 43,24Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M29.6,40.2A13.4,13.6 0 0 0 56.4,40.2M43,54V61.6" />
+</vector>

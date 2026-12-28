@@ -48,7 +48,7 @@ class ApiRepository {
         if (page.isEmpty()) null else page,
         if (pageSize.isEmpty()) null else pageSize,
         if (genderId.isEmpty()) null else genderId,
-    )
+    ).also { com.app.hihlo.ui.repost.RepostStore.markPosts(it.payload?.posts) }
 
     suspend fun getCreatorList(
         token: String,
@@ -114,7 +114,7 @@ class ApiRepository {
         token = token,
         page.ifEmpty { null },
         limit.ifEmpty { null },
-    )
+    ).also { com.app.hihlo.ui.repost.RepostStore.markClips(it.payload?.reels) }
 
     suspend fun getReelCommentsApi(
         token: String, reelId: String,
@@ -223,7 +223,7 @@ class ApiRepository {
     suspend fun getProfileApi(token: String, page: String, limit: String) = service.getProfile(
         token, if (page.isEmpty()) null else page,
         if (limit.isEmpty()) null else limit,
-    )
+    ).also { com.app.hihlo.ui.repost.RepostStore.markProfile(it.payload) }
 
     suspend fun getUserToCreatorStatus(token: String) = service.getUserToCreatorStatus(token)
 
@@ -234,7 +234,7 @@ class ApiRepository {
         service.getOtherUserProfile(
             token, userId, if (page.isEmpty()) null else page,
             if (limit.isEmpty()) null else limit,
-        )
+        ).also { com.app.hihlo.ui.repost.RepostStore.markProfile(it.payload) }
 
     suspend fun addStoryApi(token: String, request: AddStoryRequest) =
         service.addStory(token, request)

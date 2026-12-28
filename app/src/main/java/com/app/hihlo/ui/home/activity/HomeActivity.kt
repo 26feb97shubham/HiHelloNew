@@ -853,24 +853,34 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
 
     private fun navigationMenuClickListener() {
         binding.tabHome.setOnClickListener {
+            tabVibration(it)
             homeClick()
         }
 
         binding.tabChat.setOnClickListener {
+            tabVibration(it)
             chatClick()
         }
 
         binding.tabReels.setOnClickListener {
+            tabVibration(it)
             reelsClick()
         }
 
         binding.tabSearch.setOnClickListener {
+            tabVibration(it)
             searchClick()
         }
 
         binding.tabProfile.setOnClickListener {
+            tabVibration(it)
             profileClick()
         }
+    }
+
+    /** Same small vibration as the options of the Upload menu (Ajay 2026-12-28). */
+    private fun tabVibration(tab: View) {
+        tab.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
     }
 
     fun homeClick() {

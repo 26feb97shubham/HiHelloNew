@@ -9,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.SweepGradient
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -20,6 +21,7 @@ import kotlin.math.sin
  * that fills clockwise from the top, with a soft glow (brighter when done).
  * Used small around the "My Story" avatar and large on the
  * "Adding to Story" screen (thicker stroke, lavender track, glowing head dot).
+ * In the "Uploading" pill it is a plain busy sign instead: see [spinning].
  */
 class GradientRingProgressView @JvmOverloads constructor(
     context: Context,
@@ -77,6 +79,40 @@ class GradientRingProgressView @JvmOverloads constructor(
             updateGlow()
             invalidate()
         }
+
+    /** A fixed arc that turns all the time, whatever the percentage (small ring of the pill). */
+    var spinning: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            updateSpin()
+            invalidate()
+        }
+
+    private var onScreen = false
+    private var spinner: ValueAnimator? = null
+
+    /** Turns only while the ring can be seen, so it costs nothing in the background. */
+    private fun updateSpin() {
+        if (spinning && onScreen) {
+            if (spinner != null) return
+            spinner = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = SPIN_MS
+                repeatCount = ValueAnimator.INFINITE
+                addUpdateListener { invalidate() }
+                start()
+            }
+        } else {
+            spinner?.cancel()
+            spinner = null
+        }
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        onScreen = isVisible
+        updateSpin()
+    }
 
     init {
         applyStroke()
@@ -147,6 +183,15 @@ class GradientRingProgressView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         canvas.drawOval(rect, trackPaint)
+        if (spinning) {
+            // The angle comes from the clock: a row that is bound again goes on without a jump.
+            val turn = 360f * (SystemClock.uptimeMillis() % SPIN_MS) / SPIN_MS
+            canvas.save()
+            canvas.rotate(turn, rect.centerX(), rect.centerY())
+            canvas.drawArc(rect, -90f, SPIN_ARC, false, arcPaint)
+            canvas.restore()
+            return
+        }
         val sweep = 360f * (shown / 100f)
         if (sweep > 0.5f) {
             canvas.drawArc(rect, -90f, sweep, false, arcPaint)
@@ -162,6 +207,13 @@ class GradientRingProgressView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         animator?.cancel()
+        onScreen = false
+        updateSpin()
         super.onDetachedFromWindow()
+    }
+
+    private companion object {
+        const val SPIN_MS = 900L
+        const val SPIN_ARC = 250f
     }
 }

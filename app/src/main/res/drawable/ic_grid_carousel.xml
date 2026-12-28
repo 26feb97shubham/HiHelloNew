@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Several photos / videos: a square with an L behind it. Fills the badge circle of a profile grid tile (Ajay 2026-12-28). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="37dp"
+    android:height="37dp"
+    android:viewportWidth="37"
+    android:viewportHeight="37">
+    <path
+        android:pathData="M18.4,7.7h6.6a4.5,4.5 0,0 1,4.5 4.5v6.2a4.5,4.5 0,0 1,-4.5 4.5h-6.6a4.5,4.5 0,0 1,-4.5 -4.5v-6.2a4.5,4.5 0,0 1,4.5 -4.5z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M7.4,14.4v9.9a5,5 0,0 0,5 5h10.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

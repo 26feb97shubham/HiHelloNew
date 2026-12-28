@@ -220,7 +220,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_39sdp"
                     android:layout_marginTop="@dimen/_11sdp"
-                    android:background="@drawable/bg_cx_bubble_mine"
+                    android:background="@drawable/bg_gift_report"
                     android:fontFamily="@font/app_font_medium"
                     android:gravity="center"
                     android:includeFontPadding="false"

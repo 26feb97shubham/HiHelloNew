@@ -31,7 +31,7 @@ data class Reel(
     val updatedAt: String,
     var lastPlaybackPosition: Long = 0L,
     // Repost (toggle-repost API, 2026-12-14). Null = the feed doesn't send it yet.
-    // isRepost (2026-12-19): 1 = reposted by me, 0 / 2 = not.
+    // The server's isRepost can't be used as it comes, RepostStore marks each list: 1 = reposted by me.
     @SerializedName("isReposted", alternate = ["is_reposted", "isRepost"])
     var isReposted: Int? = null,
     @SerializedName("repostsCount", alternate = ["reposts_count", "repost_count", "repostCount"])

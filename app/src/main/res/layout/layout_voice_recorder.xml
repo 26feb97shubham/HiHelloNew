@@ -133,7 +133,7 @@
             android:layout_height="@dimen/_43sdp"
             android:layout_marginEnd="@dimen/_11sdp"
             android:contentDescription="Send voice message"
-            android:src="@drawable/chat_send_purple"
+            android:src="@drawable/ic_chat_send_button"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/recDelete" />
     </androidx.constraintlayout.widget.ConstraintLayout>

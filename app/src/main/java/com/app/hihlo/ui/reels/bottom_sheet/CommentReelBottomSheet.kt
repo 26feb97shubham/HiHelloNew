@@ -338,6 +338,10 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         val lift = (currentKeyboardInset - navOffsetPx).coerceAtLeast(0).toFloat()
         val ty = -lift - (bs?.translationY ?: 0f) + emojiCollapsePx
         if (b.bottomLayout.translationY != ty) b.bottomLayout.translationY = ty
+        // "No comments yet" keeps its place in the free space above the bar, also over the keyboard.
+        val empty = b.llNoComments.root
+        val emptyTy = ty * (empty.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).verticalBias
+        if (empty.translationY != emptyTy) empty.translationY = emptyTy
         // Emoji row folding away on keyboard close: the bar's top (line + emojis) goes down by
         // emojiCollapsePx while the photo / pill / gift row stays on the keyboard; the part that
         // slides below the pill is clipped. Only translation, no layout per frame.
@@ -1126,14 +1130,21 @@ class CommentReelBottomSheet : BottomSheetDialogFragment() {
         hasMore = initialComments.size >= limit
         Glide.with(requireContext()).load(Preferences.getCustomModelPreference<LoginResponse>(requireContext(), LOGIN_DATA)?.payload?.profileImage).placeholder(R.drawable.profile_placeholder).error(R.drawable.profile_placeholder).into(binding.userImage)
         binding.commentsRecycler.adapter = adapter
-        // Instagram empty state (Ajay, 2026-12-09): "No comments yet / Start the conversation."
+        // No comments yet: grey circle with the comment icon, title and one line, like every other
+        // empty page (Ajay 2026-12-28).
+        com.app.hihlo.ui.common.EmptyState.bind(
+            binding.llNoComments,
+            R.drawable.ic_empty_comments,
+            R.string.empty_notes_comments_title,
+            R.string.empty_comments_subtitle,
+        )
         fun syncNoComments() {
             val b = _binding ?: return
             val more = arguments?.getBoolean("is_more_mode", false) == true
             val empty = !more && adapter.itemCount == 0
             // Comments off (Ajay 2026-12-16): none yet = crossed bubble message; some = they stay
             // listed with a small lock pill under the title.
-            setVis(b.llNoComments, empty && !commentsOff)
+            setVis(b.llNoComments.root, empty && !commentsOff)
             setVis(b.llCommentsOff, empty && commentsOff)
             setVis(b.llCommentsOffPill, !more && !empty && commentsOff)
         }

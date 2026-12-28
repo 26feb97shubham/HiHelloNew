@@ -159,6 +159,12 @@ class HomeNewFragment : BaseFragment<FragmentHomeNewBinding>() {
         super.onViewCreated(view, savedInstanceState)
         // Saved list from the server once per app start, so menus say Save / Remove from saved right.
         com.app.hihlo.utils.SaveApi.syncInBackground(requireContext())
+        // My reposts too: they decide which Repost icons have the check.
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (com.app.hihlo.utils.RepostedStore.syncOnce(requireContext()) && ::postAdapter.isInitialized) {
+                _binding?.let { postAdapter.refreshReposts(it.rvPost) }
+            }
+        }
 
         context?.let { ctx ->
             binding.progressBar.indeterminateDrawable = ctx.createPinkProgressDrawable()

@@ -74,7 +74,7 @@ object RepostedStore {
      * Reads payload.reposts of GET profile / GET profile-detail/{id}: {data: [{repost_id,
      * target_type, target_id, reposted_at, reposted_by, originalContent}], pagination}.
      * [mine] = my own reposts: each item is marked reposted by me. Someone else's reposts
-     * (profile-detail, Ajay 2026-12-20) keep the server's isRepost (null when not sent).
+     * (profile-detail, Ajay 2026-12-20): only what I reposted too, from my own list.
      */
     fun parse(json: com.google.gson.JsonElement?, mine: Boolean = true): ServerPage? {
         val root = json?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
@@ -97,15 +97,15 @@ object RepostedStore {
                 creator_id = d.creator_id ?: d.user_id,
             ).also {
                 // It is in MY reposts list, so it is reposted by me (originalContent.isRepost
-                // can say 0 here). Someone else's list: 1 = I reposted it too, else not.
+                // can say 0 here). Someone else's list: see RepostStore.markItems below.
                 if (mine) it.isReposted = 1
-                else it.isReposted = it.isReposted?.let { r -> if (r == 1) 1 else 0 }
                 if (count != null) it.repostsCount = count
                 // Not reliable in repost lists (see SaveApi.toItem): SavedStore answers.
                 it.isSaved = null
                 it.savedKind = if (type == "REEL") SavedStore.KIND_CLIP else null
             }
         }
+        if (!mine) com.app.hihlo.ui.repost.RepostStore.markItems(items, othersReposts = true)
         val total = pg?.get("total")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() }
         return ServerPage(items, pages, current, total)
     }
@@ -124,15 +124,8 @@ object RepostedStore {
             old.filterTo(merged) { k(it) !in seen }
         }
         write(context, merged)
-        // Lists that don't send isRepost (e.g. the Clips feed) read RepostStore: mark the
-        // server's reposts there too, so the repost icon is right on a new phone.
-        val rs = com.app.hihlo.ui.repost.RepostStore
-        serverItems.forEach { d ->
-            val id = d.id ?: return@forEach
-            val kind = if (d.isClip()) com.app.hihlo.ui.repost.RepostSheet.KIND_CLIP else com.app.hihlo.ui.repost.RepostSheet.KIND_POST
-            val key = rs.key(kind, id)
-            if (!rs.isReposted(context, key)) rs.save(context, key, "")
-        }
+        // The check on every Repost icon comes from RepostStore: same list there.
+        com.app.hihlo.ui.repost.RepostStore.replaceAll(context, serverItems, complete)
         if (merged.map(::k) != old.map(::k)) listeners.toList().forEach { it() }
         return merged
     }
@@ -172,6 +165,18 @@ object RepostedStore {
                 null
             }
         }
+    }
+
+    private var syncedUser: String? = null
+
+    /** Once per app start and account (Home opens). True = my list was read. */
+    suspend fun syncOnce(context: Context): Boolean {
+        val user = key(context)
+        if (syncedUser == user) return false
+        syncedUser = user
+        val read = syncFromServer(context) != null
+        if (!read) syncedUser = null // offline: again next time Home opens
+        return read
     }
 
     @Volatile private var syncing = false

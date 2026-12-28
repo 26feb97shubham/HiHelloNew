@@ -7,9 +7,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.databinding.LayoutEmptyStateBinding
 
 /**
- * Empty states (Ajay 2026-12-14): ringed dark circle + white icon, bold title, grey subtitle.
- * Shown on the profile tabs (Posts, Clips, Reposts, Saved) and the Messages Inbox / Request
- * pages, only when that list is really empty after it loaded.
+ * Empty states (Ajay 2026-12-28): grey circle + white outline icon, bold title, grey subtitle.
+ * Shown on the Chats, profile, Transaction History and call pages, only when that list is really empty after it loaded.
  */
 object EmptyState {
 
@@ -24,16 +23,6 @@ object EmptyState {
         b.emptyStateTitle.setText(title)
         b.emptyStateSubtitle.isVisible = subtitle != null
         if (subtitle != null) b.emptyStateSubtitle.setText(subtitle)
-    }
-
-    /** Circle + icon size in px (the Messages pages use a slightly larger circle). */
-    fun size(b: LayoutEmptyStateBinding, circlePx: Int, iconWidthPx: Int, iconHeightPx: Int) {
-        b.emptyStateCircle.layoutParams = b.emptyStateCircle.layoutParams.apply {
-            width = circlePx; height = circlePx
-        }
-        b.emptyStateIcon.layoutParams = b.emptyStateIcon.layoutParams.apply {
-            width = iconWidthPx; height = iconHeightPx
-        }
     }
 
     /**

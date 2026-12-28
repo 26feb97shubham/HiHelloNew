@@ -30,7 +30,8 @@ import com.app.hihlo.utils.LikeAnimationView
 /**
  * Full Thought (Ajay 2026-12-14, his screenshot): opened from the feed's "Read more".
  * - "Thought" title with the cloud icon above the card.
- * - The card is 5:7 (width : height), the same dark-blue Thought gradient, with the post header
+ * - The card is as tall as its text, at most 3:4 (width : height), then the text scrolls (Ajay
+ *   2026-12-28, was always 5:7). Same dark-blue Thought gradient, with the post header
  *   (DP, name + tick, place + time), a close button (inward arrows) at the top right, the whole
  *   text scrolling inside (thin line at the right), and the like / comment / repost / gift row.
  * - Everything behind the card is solid black, the feed does not show (Ajay 2026-12-25).
@@ -132,7 +133,7 @@ object ThoughtFullView {
             }
         }
 
-        // ── Sizes: card 5:7, as wide as the screen allows (4sdp each side) ───────────────
+        // ── Sizes: card as wide as the screen (4sdp each side), at most 3:4 tall ─────────
         val decor = (generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<android.app.Activity>().firstOrNull())?.window?.decorView
         val screenW = decor?.width?.takeIf { it > 0 } ?: res.displayMetrics.widthPixels
@@ -163,8 +164,8 @@ object ThoughtFullView {
 
         val titleBlock = titleH + sdp(com.intuit.sdp.R.dimen._12sdp)
         val availH = screenH - topInset - bottomInset - titleBlock - dp(24f)
-        val cardW = minOf(screenW - 2 * sdp(com.intuit.sdp.R.dimen._4sdp), availH * 5 / 7)
-        val cardH = cardW * 7 / 5
+        val cardW = screenW - 2 * sdp(com.intuit.sdp.R.dimen._4sdp)
+        val cardMaxH = minOf(cardW * 4 / 3, availH)
 
         // ── Root: full screen, tap = close ────────────────────────────────────────────────
         val root = FrameLayout(ctx).apply {
@@ -182,7 +183,7 @@ object ThoughtFullView {
 
         // ── Card ──────────────────────────────────────────────────────────────────────────
         val radius = sdp(com.intuit.sdp.R.dimen._11sdp).toFloat()
-        val card = FrameLayout(ctx).apply {
+        val card = TextHeightCard(ctx, cardMaxH).apply {
             isClickable = true   // taps on the card never close it
             background = ContextCompat.getDrawable(ctx, R.drawable.bg_thought_body)?.mutate()?.also {
                 (it as? GradientDrawable)?.cornerRadius = radius
@@ -194,11 +195,11 @@ object ThoughtFullView {
             }
             clipToOutline = true
         }
-        column.addView(card, LinearLayout.LayoutParams(cardW, cardH).apply {
+        column.addView(card, LinearLayout.LayoutParams(cardW, -2).apply {
             topMargin = sdp(com.intuit.sdp.R.dimen._12sdp)
         })
         val inner = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        card.addView(inner, FrameLayout.LayoutParams(-1, -1))
+        card.addView(inner, FrameLayout.LayoutParams(-1, -2))
 
         // Header: DP (+ online dot), name + tick, place + time; close button at the right.
         val header = LinearLayout(ctx).apply {
@@ -435,6 +436,18 @@ object ThoughtFullView {
             }
         }
         dialog.show()
+    }
+
+    /** Card as tall as its first child (the post) needs, never above [maxH]; the heart covers it. */
+    private class TextHeightCard(ctx: Context, private val maxH: Int) : FrameLayout(ctx) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val post = getChildAt(0)
+            post.measure(
+                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST),
+            )
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(post.measuredHeight, MeasureSpec.EXACTLY))
+        }
     }
 
     private fun text(ctx: Context, s: String, sp: Float, font: Int) = TextView(ctx).apply {

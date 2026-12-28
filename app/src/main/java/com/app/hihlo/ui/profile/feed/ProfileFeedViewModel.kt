@@ -141,7 +141,8 @@ class ProfileFeedViewModel : ViewModel() {
         }
         val startId = args.getInt(ProfileFeedFragment.ARG_START_ID)
         if (currentTab == TAB_CLIPS) clipPosition = clips.indexOfFirst { it.id == startId }.coerceAtLeast(0)
-        readAhead(context.applicationContext)
+        // Settings > Saved / Reposts show one list, which SavedFragment reads by itself.
+        if (!args.getBoolean(ProfileFeedFragment.ARG_ALONE)) readAhead(context.applicationContext)
     }
 
     /**
@@ -221,7 +222,7 @@ class ProfileFeedViewModel : ViewModel() {
         val api = RetrofitBuilder.apiService
         val res = if (ownApi) api.getProfile(token, page.toString(), LIMIT.toString())
             else api.getOtherUserProfile(token, userId, page.toString(), LIMIT.toString())
-        return if (res.status == 1) res.payload else null
+        return if (res.status == 1) res.payload.also { com.app.hihlo.ui.repost.RepostStore.markProfile(it) } else null
     }
 
     /** Adds the new items of one page. */

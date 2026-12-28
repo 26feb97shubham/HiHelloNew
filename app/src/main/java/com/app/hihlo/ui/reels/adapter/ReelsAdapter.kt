@@ -70,7 +70,6 @@ class ReelAdapter(
     private val openSideOptions: (Int, Int, View) -> Unit,
     private val openProfile: (String) -> Unit,
     private val openStatus: (String, Int, View) -> Unit,
-    private val shareReelSelected: (String) -> Unit,
     val from: String,
     private val getSelected: (Int, Int, Int, Int) -> Unit
 ) : RecyclerView.Adapter<ReelAdapter.ReelViewHolder>() {
@@ -195,7 +194,6 @@ class ReelAdapter(
         val shadowLayerLayout = binding.shadowLayerLayout
         val followButtonText = binding.followButtonText
         val sideOptionsRecycler = binding.sideOptionsRecycler
-        val shareReel = binding.shareReel
         val heartOverlay = binding.heartOverlay
         val likeAnimationView = binding.likeAnimationView
         val videoTouchArea = binding.videoTouchArea
@@ -423,19 +421,8 @@ class ReelAdapter(
             } else {
                 (44f * density).toInt()
             }
-            shareReel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = dynamicTopMargin
-            }
             videoTouchArea.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = dynamicTopMargin + (30f * density).toInt()
-            }
-
-            /*shareReel.setOnClickListener {
-                shareReelSelected(reel.assetUrl)
-            }*/
-
-            shareReel.setOnClickListener {
-                shareReelSelected(reel.mediaUrl())
             }
 
             val lp = cardReelContainer.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
@@ -450,7 +437,6 @@ class ReelAdapter(
             if (!reel.caption.isNullOrEmpty()) {
                 val fullText = reel.caption
                 captionContainer.visibility = View.VISIBLE
-                com.app.hihlo.utils.MoreTextSheet.showOneLine(captionCollapsed, fullText)
                 captionCollapsed.visibility = View.VISIBLE
                 captionExpanded.visibility = View.GONE
                 lessText.visibility = View.GONE
@@ -460,8 +446,13 @@ class ReelAdapter(
                     getSelected(11, reel.id, position, reel.isLiked)
                 }
                 lessText.setOnClickListener(openMoreAction)
-                captionCollapsed.setOnClickListener(openMoreAction)
-                captionContainer.setOnClickListener(openMoreAction)
+                com.app.hihlo.utils.MoreTextSheet.showOneLine(captionCollapsed, fullText) { cut ->
+                    // Whole caption on screen, no "more": a tap there is a tap on the clip (Ajay 2026-12-28).
+                    for (v in listOf(captionCollapsed, captionContainer)) {
+                        v.setOnClickListener(if (cut) openMoreAction else null)
+                        v.isClickable = cut
+                    }
+                }
             } else {
                 captionContainer.visibility = View.GONE
                 captionCollapsed.text = ""
@@ -750,7 +741,6 @@ class ReelAdapter(
             userDetailsLayout.animate().cancel()
             sideOptionsRecycler.animate().cancel()
             sideOptions.animate().cancel()
-            shareReel.animate().cancel()
             reelProgressBar.animate().cancel()
             shadowLayerLayout.animate().cancel()
 
@@ -761,7 +751,6 @@ class ReelAdapter(
                 userDetailsLayout.visibility = View.VISIBLE
                 sideOptionsRecycler.visibility = View.VISIBLE
                 sideOptions.visibility = View.VISIBLE
-                shareReel.visibility = View.VISIBLE
                 reelProgressBar.visibility = View.VISIBLE
                 videoTouchArea.visibility = View.VISIBLE
             }
@@ -776,9 +765,6 @@ class ReelAdapter(
                 sideOptions.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) sideOptions.visibility = View.GONE
                 }.start()
-                shareReel.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
-                    if (!visible) shareReel.visibility = View.GONE
-                }.start()
                 reelProgressBar.animate().alpha(targetAlpha).setDuration(duration).withEndAction {
                     if (!visible) reelProgressBar.visibility = View.GONE
                 }.start()
@@ -791,13 +777,11 @@ class ReelAdapter(
                 userDetailsLayout.alpha = targetAlpha
                 sideOptionsRecycler.alpha = targetAlpha
                 sideOptions.alpha = targetAlpha
-                shareReel.alpha = targetAlpha
                 reelProgressBar.alpha = targetAlpha
                 if (!visible) {
                     userDetailsLayout.visibility = View.GONE
                     sideOptionsRecycler.visibility = View.GONE
                     sideOptions.visibility = View.GONE
-                    shareReel.visibility = View.GONE
                     reelProgressBar.visibility = View.GONE
                     videoTouchArea.visibility = View.GONE
                     shadowLayerLayout.visibility = View.GONE

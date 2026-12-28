@@ -121,11 +121,13 @@ class MyThoughtsAdapter(private val listener: Listener) :
                 if ((item.isLiked ?: item.isPostLiked) == 1) R.drawable.ic_heart_filled_pink
                 else R.drawable.ic_heart_outline_white
             )
-            // Reposted? This session's tap, then the server's isReposted, then this phone.
+            // Reposted by me? See RepostStore.
             val id = item.id
             if (id != null) {
-                val reposted = RepostStore.resolve(ctx, RepostStore.key(RepostSheet.KIND_POST, id), item.isReposted)
-                if (item.isReposted == null && reposted && item.repostsCount == null) item.repostsCount = 1
+                val key = RepostStore.key(RepostSheet.KIND_POST, id)
+                val reposted = RepostStore.resolve(ctx, key, item.isReposted)
+                item.repostsCount = RepostStore.countNow(key, item.isReposted, reposted, item.repostsCount)
+                    ?: if (reposted) 1 else null
                 item.isReposted = if (reposted) 1 else 0
             }
             b.tvReposts.text = RTVariable.formatCount(item.repostsCount ?: 0)

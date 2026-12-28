@@ -3,11 +3,12 @@ package com.app.hihlo.ui.home.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.app.hihlo.R
+import com.app.hihlo.databinding.LayoutEmptyStateBinding
+import com.app.hihlo.ui.common.EmptyState
 
 /**
  * Notifications pages for the ViewPager2, one per line of the filter menu.
@@ -21,6 +22,14 @@ class NotificationPagesAdapter(
     /** The list has come back from the server once: an empty page may show its empty text. */
     var loaded = false
         set(value) { field = value; refreshEmpty() }
+
+    /** A private account's second page holds its follow requests, not its new followers. */
+    var privateAccount = false
+        set(value) {
+            if (field == value) return
+            field = value
+            bound.values.forEach { bindEmpty(it) }
+        }
 
     private val bound = HashMap<Int, PageHolder>()
 
@@ -45,7 +54,7 @@ class NotificationPagesAdapter(
 
     class PageHolder(view: View) : RecyclerView.ViewHolder(view) {
         val recycler: RecyclerView = view.findViewById(R.id.pageRecycler)
-        val empty: TextView = view.findViewById(R.id.pageEmpty)
+        val empty: LayoutEmptyStateBinding = LayoutEmptyStateBinding.bind(view.findViewById(R.id.pageEmpty))
         var page = -1
     }
 
@@ -73,7 +82,19 @@ class NotificationPagesAdapter(
         bound[position] = holder
         applyPadding(holder)
         if (holder.recycler.adapter !== pages[position]) holder.recycler.adapter = pages[position]
+        bindEmpty(holder)
         showEmpty(holder)
+    }
+
+    /** Icon and text of an empty page, in the order of the filter menu. */
+    private fun bindEmpty(h: PageHolder) = when (h.page) {
+        1 -> if (privateAccount) EmptyState.bind(h.empty, R.drawable.ic_empty_requests, R.string.empty_notes_requests_title, R.string.empty_notes_requests_subtitle)
+            else EmptyState.bind(h.empty, R.drawable.ic_empty_requests, R.string.empty_notes_followers_title, R.string.empty_notes_followers_subtitle)
+        2 -> EmptyState.bind(h.empty, R.drawable.ic_empty_likes, R.string.empty_notes_likes_title, R.string.empty_notes_likes_subtitle)
+        3 -> EmptyState.bind(h.empty, R.drawable.ic_empty_comments, R.string.empty_notes_comments_title, R.string.empty_notes_comments_subtitle)
+        4 -> EmptyState.bind(h.empty, R.drawable.ic_empty_sent, R.string.empty_notes_gifts_title, R.string.empty_notes_gifts_subtitle)
+        5 -> EmptyState.bind(h.empty, R.drawable.ic_empty_repost_notes, R.string.empty_notes_reposts_title, R.string.empty_notes_reposts_subtitle)
+        else -> EmptyState.bind(h.empty, R.drawable.ic_empty_notifications, R.string.empty_notes_title, R.string.empty_notes_subtitle)
     }
 
     /** Call after the page lists change. */
@@ -84,6 +105,6 @@ class NotificationPagesAdapter(
     private fun showEmpty(h: PageHolder) {
         val page = h.page
         if (page !in pages.indices) return
-        h.empty.isVisible = loaded && pages[page].itemCount == 0
+        h.empty.root.isVisible = loaded && pages[page].itemCount == 0
     }
 }

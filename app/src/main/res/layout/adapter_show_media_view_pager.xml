@@ -17,14 +17,14 @@
             android:nestedScrollingEnabled="false"
             android:overScrollMode="never" />
 
-        <!-- Empty tab (Ajay 2026-12-14): ringed icon, title, subtitle, centred under the tabs. -->
+        <!-- Empty tab (Ajay 2026-12-28): icon, title, subtitle, in the middle of the free space. -->
         <include
             android:id="@+id/emptyState"
             layout="@layout/layout_empty_state"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_19sdp"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />

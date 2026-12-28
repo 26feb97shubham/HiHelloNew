@@ -616,4 +616,7 @@
     <dimen name="creator_chip_pad_v">@dimen/_5sdp</dimen>
     <dimen name="creator_pill_dp">@dimen/_22sdp</dimen>
     <dimen name="creator_tick_gap">@dimen/_3sdp</dimen>
+    <!-- Edit profile sheets: Gender / City rows, topic chips. -->
+    <dimen name="pe_choice_gap">3.2dp</dimen>
+    <dimen name="pe_chip_gap">9dp</dimen>
 </resources>

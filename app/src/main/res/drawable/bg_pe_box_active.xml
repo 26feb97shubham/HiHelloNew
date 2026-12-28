@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Field pages: the box being typed in. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/pe_box" />
+    <stroke android:width="0.9dp" android:color="#AFAFB3" />
+    <corners android:radius="@dimen/_10sdp" />
+</shape>

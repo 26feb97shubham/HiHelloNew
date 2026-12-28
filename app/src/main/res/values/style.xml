@@ -44,6 +44,25 @@
         <item name="shapeAppearanceOverlay">@null</item>
     </style>
 
+    <!-- Edit profile sheets: same shape, own grey, page dimmed. -->
+    <style name="ProfileEditSheetTheme" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.67</item>
+        <item name="bottomSheetStyle">@style/ProfileEditSheetStyle</item>
+    </style>
+
+    <style name="ProfileEditSheetStyle" parent="CaptionSheetStyle">
+        <item name="backgroundTint">@color/pe_box</item>
+        <item name="android:elevation">0dp</item>
+        <item name="shapeAppearance">@style/ProfileEditSheetShape</item>
+    </style>
+
+    <style name="ProfileEditSheetShape" parent="CaptionSheetShape">
+        <item name="cornerSizeTopLeft">@dimen/_15sdp</item>
+        <item name="cornerSizeTopRight">@dimen/_15sdp</item>
+    </style>
+
     <style name="CaptionSheetShape" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">@dimen/_24sdp</item>

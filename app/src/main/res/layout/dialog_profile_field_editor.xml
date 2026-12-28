@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Edit profile sub-screen (Name / Username / Bio), Instagram style in the app theme:
-     X, title, pink round check; outlined field with the label inside; help text.
-     Inflated directly by ProfileFieldEditor (no Binding). -->
+<!-- One field on its own page: Name, User Name, Bio, Phone Number, Email (Ajay 2026-12-28).
+     Inflated by ProfileFieldEditor. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/fieldEditorRoot"
@@ -12,322 +11,180 @@
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_43sdp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/_3sdp"
-        android:paddingEnd="@dimen/_9sdp">
+        android:paddingStart="@dimen/_5sdp"
+        android:paddingTop="@dimen/_4sdp"
+        android:paddingEnd="@dimen/_12sdp">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnFieldClose"
-            android:layout_width="@dimen/_37sdp"
-            android:layout_height="@dimen/_37sdp"
+            android:layout_width="@dimen/_33sdp"
+            android:layout_height="@dimen/_33sdp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Close"
-            android:padding="@dimen/_9sdp"
-            android:src="@drawable/ic_close" />
+            android:contentDescription="Back"
+            android:padding="@dimen/_8sdp"
+            android:src="@drawable/ic_sf_back_arrow" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/tvFieldTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_6sdp"
+            android:layout_marginStart="@dimen/_8sdp"
             android:layout_weight="1"
             android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:textColor="@color/white"
-            android:textSize="21sp" />
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/btnFieldSave"
-            android:layout_width="@dimen/_31sdp"
-            android:layout_height="@dimen/_31sdp"
-            android:background="@drawable/bg_edit_profile_check"
-            android:contentDescription="Save"
-            android:padding="@dimen/_7sdp"
-            android:src="@drawable/ic_check" />
+            android:textSize="20.7sp" />
     </LinearLayout>
 
-    <!-- Account Settings > Location only: Country shown locked above the City box. -->
     <LinearLayout
-        android:id="@+id/lockedTopBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/_12sdp"
-        android:layout_marginTop="@dimen/_6sdp"
-        android:background="@drawable/bg_edit_profile_field"
-        android:minHeight="@dimen/_43sdp"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/_11sdp"
-        android:paddingTop="@dimen/_7sdp"
-        android:paddingBottom="@dimen/_7sdp"
-        android:visibility="gone">
+        android:layout_marginTop="@dimen/_12sdp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_3sdp">
 
         <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tvLockedTopLabel"
-            android:layout_width="match_parent"
+            android:id="@+id/tvFieldLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/app_font_medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/pe_label"
+            android:textSize="13.7sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvFieldCount"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/app_font_regular"
             android:includeFontPadding="false"
-            android:textColor="#9A9AA0"
-            android:textSize="13.5sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_3sdp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvLockedTopValue"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/app_font_regular"
-                android:includeFontPadding="false"
-                android:singleLine="true"
-                android:textColor="#9A9AA0"
-                android:textSize="16.5sp" />
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="@dimen/_15sdp"
-                android:layout_height="@dimen/_15sdp"
-                android:layout_marginStart="@dimen/_6sdp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_sp_lock"
-                app:tint="#9A9AA0" />
-        </LinearLayout>
+            android:textColor="@color/pe_hint"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/fieldBox"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/_38sdp"
         android:layout_marginHorizontal="@dimen/_12sdp"
-        android:layout_marginTop="@dimen/_6sdp"
-        android:background="@drawable/bg_edit_profile_field"
-        android:minHeight="@dimen/_43sdp"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/_11sdp"
-        android:paddingTop="@dimen/_7sdp"
-        android:paddingBottom="@dimen/_7sdp">
+        android:layout_marginTop="@dimen/_5sdp"
+        android:background="@drawable/bg_pe_box_active"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_12sdp"
+        android:paddingEnd="@dimen/_10sdp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <!-- "+91" and the thin line: Phone Number. "@": User Name. -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvFieldPrefix"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:textColor="@color/pe_hint"
+            android:textSize="16.55sp"
+            android:visibility="gone" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvFieldLabel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/app_font_regular"
-                android:includeFontPadding="false"
-                android:textColor="#9A9AA0"
-                android:textSize="13.5sp" />
+        <View
+            android:id="@+id/fieldPrefixLine"
+            android:layout_width="1dp"
+            android:layout_height="@dimen/_16sdp"
+            android:layout_marginStart="@dimen/_9sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:background="#3F4045"
+            android:visibility="gone" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvFieldCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/app_font_regular"
-                android:includeFontPadding="false"
-                android:textColor="#9A9AA0"
-                android:textSize="13.5sp"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- "@" prefix and status icon are shown only for Username (reference design). -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/etField"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_3sdp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:background="@null"
+            android:fontFamily="@font/app_font_regular"
+            android:includeFontPadding="false"
+            android:padding="0dp"
+            android:textColor="@color/white"
+            android:textColorHint="#6E6E76"
+            android:textCursorDrawable="@drawable/pe_cursor"
+            android:textSize="16.55sp" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvFieldPrefix"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_bold"
-                android:includeFontPadding="false"
-                android:text="@"
-                android:textColor="@color/white"
-                android:textSize="21sp"
-                android:visibility="gone" />
-
-            <androidx.appcompat.widget.AppCompatEditText
-                android:id="@+id/etField"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@null"
-                android:fontFamily="@font/app_font_regular"
-                android:includeFontPadding="false"
-                android:padding="0dp"
-                android:textColor="@color/white"
-                android:textColorHint="#6E6E76"
-                android:textCursorDrawable="@null"
-                android:textSize="16.5sp" />
+        <FrameLayout
+            android:id="@+id/fieldStatusBox"
+            android:layout_width="@dimen/_18sdp"
+            android:layout_height="@dimen/_18sdp"
+            android:layout_marginStart="@dimen/_6sdp">
 
             <ProgressBar
                 android:id="@+id/pbFieldStatus"
                 android:layout_width="@dimen/_15sdp"
                 android:layout_height="@dimen/_15sdp"
-                android:layout_marginStart="@dimen/_6sdp"
-                android:indeterminateTint="#9A9AA0"
+                android:layout_gravity="center"
+                android:indeterminateDrawable="@drawable/pe_spinner"
+                android:indeterminateDuration="900"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivFieldStatus"
-                android:layout_width="@dimen/_18sdp"
-                android:layout_height="@dimen/_18sdp"
-                android:layout_marginStart="@dimen/_6sdp"
-                android:importantForAccessibility="no"
-                android:visibility="gone" />
-        </LinearLayout>
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Clear"
+                android:src="@drawable/ic_pe_clear" />
+        </FrameLayout>
     </LinearLayout>
-
-    <!-- Account Settings picker pages (DOB / City / Topic): the list opens here, right under
-         the box, like the lists on the Edit profile page. -->
-    <FrameLayout
-        android:id="@+id/fieldListHost"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_12sdp"
-        android:layout_marginTop="@dimen/_6sdp"
-        android:visibility="gone" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/tvFieldHelp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/_12sdp"
-        android:layout_marginTop="@dimen/_9sdp"
-        android:fontFamily="@font/app_font_regular"
-        android:lineSpacingExtra="3dp"
-        android:textColor="#A6A6AB"
-        android:textSize="13.5sp" />
-
-    <!-- Username only: live availability + rules (reference design, Ajay 2026-12-08). -->
-    <LinearLayout
-        android:id="@+id/usernameRules"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_14sdp"
-        android:layout_marginTop="@dimen/_11sdp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/rowUsernameStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/_9sdp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivUsernameStatus"
-                android:layout_width="@dimen/_15sdp"
-                android:layout_height="@dimen/_15sdp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_rule_check_circle" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvUsernameStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_9sdp"
-                android:fontFamily="@font/app_font_bold"
-                android:textSize="15.5sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ruleLength"
-            style="@style/UsernameRuleRow">
-
-            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/UsernameRuleText"
-                android:text="5 &#x2013; 25 characters" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ruleChars"
-            style="@style/UsernameRuleRow">
-
-            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/UsernameRuleText"
-                android:text="Use letters, numbers and underscores (_)" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ruleNoSpecial"
-            style="@style/UsernameRuleRow">
-
-            <androidx.appcompat.widget.AppCompatImageView style="@style/UsernameRuleIcon" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/UsernameRuleText"
-                android:text="No spaces or special characters" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Account Settings only: why the update failed (server message), in red. -->
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/tvFieldError"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_8sdp"
         android:fontFamily="@font/app_font_regular"
-        android:textColor="#EF4444"
-        android:textSize="13.5sp"
-        android:visibility="gone" />
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="3dp"
+        android:paddingHorizontal="@dimen/_3sdp"
+        android:textColor="@color/pe_hint"
+        android:textSize="14.1sp" />
 
     <Space
+        android:id="@+id/fieldSpace"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Save + its loader (the loader shows only while Account Settings saves). -->
     <FrameLayout
         android:id="@+id/saveBottomBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/_12sdp"
         android:layout_marginTop="@dimen/_8sdp"
-        android:layout_marginBottom="@dimen/_12sdp">
+        android:layout_marginBottom="@dimen/_10sdp">
 
-        <!-- Save on every field page (Ajay, 2026-12-08): same 48dp pink button as Edit profile. -->
-        <com.google.android.material.button.MaterialButton
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnFieldSaveBottom"
-            style="@style/MyButtonStyle"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_37sdp"
+            android:layout_height="@dimen/_39sdp"
+            android:background="@drawable/bg_pe_save"
             android:fontFamily="@font/app_font_bold"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
             android:text="Save"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="15.5sp"
-            app:backgroundTint="@color/theme" />
+            android:textColor="@color/pe_save_text"
+            android:textSize="17.2sp" />
 
         <ProgressBar
             android:id="@+id/pbFieldSave"
             android:layout_width="@dimen/_18sdp"
             android:layout_height="@dimen/_18sdp"
             android:layout_gravity="center"
-            android:elevation="@dimen/_12sdp"
             android:indeterminateTint="@color/white"
             android:visibility="gone" />
     </FrameLayout>

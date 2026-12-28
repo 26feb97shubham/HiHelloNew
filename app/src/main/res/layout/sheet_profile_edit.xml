@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit profile sheets: Edit picture, Gender, Date of birth, City, Topic (Ajay 2026-12-28).
+     Filled by ProfileEditSheets. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="@dimen/_30sdp"
+        android:layout_height="3.4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="7.3dp"
+        android:background="@drawable/bg_pe_handle" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_33sdp"
+        android:layout_marginTop="@dimen/_2sdp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/_13sdp"
+        android:paddingEnd="@dimen/_8sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/peSheetTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/app_font_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/white"
+            android:textSize="19.4sp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/peSheetClose"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Close"
+            android:padding="@dimen/_5sdp"
+            android:src="@drawable/ic_close"
+            app:tint="#D9DADE" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/peSearchBox"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_38sdp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:background="@drawable/bg_pe_search"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_11sdp"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/_15sdp"
+            android:layout_height="@dimen/_15sdp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_cx_search"
+            app:tint="@color/pe_icon" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/peSearch"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:fontFamily="@font/app_font_regular"
+            android:imeOptions="actionDone"
+            android:includeFontPadding="false"
+            android:inputType="textNoSuggestions"
+            android:maxLines="1"
+            android:padding="0dp"
+            android:textColor="@color/white"
+            android:textColorHint="#8F9095"
+            android:textCursorDrawable="@drawable/pe_cursor"
+            android:textSize="16.5sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/peSheetContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/peSheetError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:fontFamily="@font/app_font_regular"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:paddingHorizontal="@dimen/_15sdp"
+        android:textColor="#FF5A5F"
+        android:textSize="14.1sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/peSheetSaveBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_12sdp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/peSheetSave"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_39sdp"
+            android:background="@drawable/bg_pe_save"
+            android:fontFamily="@font/app_font_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="Save"
+            android:textColor="@color/pe_save_text"
+            android:textSize="17.2sp" />
+
+        <ProgressBar
+            android:id="@+id/peSheetSaving"
+            android:layout_width="@dimen/_18sdp"
+            android:layout_height="@dimen/_18sdp"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/white"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

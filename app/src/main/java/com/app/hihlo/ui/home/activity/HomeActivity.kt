@@ -419,6 +419,12 @@ class HomeActivity : BaseActivity<ActivityHomeBinding>(), ScrollDirectionListene
         }
     }
 
+    /** The picture was changed, or removed (blank): then the plain icon shows again. */
+    fun showProfileImage(imageUrl: String?) {
+        if (imageUrl.isNullOrBlank()) userImageUrl = ""
+        updateProfileImage(imageUrl)
+    }
+
     fun updateProfileImage(imageUrl: String?) {
         val clean = imageUrl?.trim()?.takeIf { it.isNotBlank() && it != "null" } ?: ""
         if (clean.isNotEmpty()) {

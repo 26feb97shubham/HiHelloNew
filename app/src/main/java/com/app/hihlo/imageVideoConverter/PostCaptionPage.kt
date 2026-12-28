@@ -169,7 +169,7 @@ class PostCaptionPage private constructor(
 
     private fun renderCaption() {
         tvCaptionPreview.text = caption
-        tvCount.text = StoryCaptionEditor.countText(caption.length)
+        tvCount.text = StoryCaptionEditor.countText(StoryCaptionEditor.captionLetters(caption))
     }
 
     // ---------------------------------------------------------------- carousel

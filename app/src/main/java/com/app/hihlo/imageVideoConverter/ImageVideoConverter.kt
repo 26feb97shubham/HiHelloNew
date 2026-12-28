@@ -2977,7 +2977,7 @@ class ImageVideoConverter : AppCompatActivity() {
 
         fun renderCaption() {
             tvCaptionPreview.text = storyCaptionText
-            tvCount.text = StoryCaptionEditor.countText(storyCaptionText.length)
+            tvCount.text = StoryCaptionEditor.countText(StoryCaptionEditor.captionLetters(storyCaptionText))
         }
         renderCaption()
 

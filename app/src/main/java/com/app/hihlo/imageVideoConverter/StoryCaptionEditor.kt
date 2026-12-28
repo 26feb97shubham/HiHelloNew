@@ -18,6 +18,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import com.app.hihlo.R
+import com.app.hihlo.ui.profile.fragment.GraphemeLengthFilter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 /**
@@ -34,7 +35,13 @@ object StoryCaptionEditor {
     /** What to do right after the editor opens (from the caption page's tool buttons). */
     enum class StartAction { NONE, EMOJI, MENTION, HASHTAG }
 
-    fun countText(length: Int) = "$length / $MAX_CAPTION_LENGTH"
+    /** What one new line takes of a caption's or Thought's letters, as in the bio (Ajay 2026-12-28). */
+    const val NEW_LINE_LETTERS = 30
+
+    /** How much of [MAX_CAPTION_LENGTH] a caption (Post, Clip, Story) takes. */
+    fun captionLetters(text: String): Int = text.length + text.count { it == '\n' } * (NEW_LINE_LETTERS - 1)
+
+    fun countText(letters: Int) = "$letters / $MAX_CAPTION_LENGTH"
 
     fun open(
         activity: Activity,
@@ -101,10 +108,17 @@ object StoryCaptionEditor {
             view.findViewById<View>(R.id.btnCaptionMention).visibility = View.GONE
             view.findViewById<View>(R.id.btnCaptionHash).visibility = View.GONE
         }
+        // Messages of the other pages (Contact Us, Rate & Review, Report) count a new line as one.
+        val letters: (String) -> Int = if (label == null) ::captionLetters else String::length
         etCaption.setText(initialText.take(MAX_CAPTION_LENGTH))
+        // After the text, so opening the page never cuts what is already written.
+        etCaption.filters = arrayOf(GraphemeLengthFilter(MAX_CAPTION_LENGTH, letters))
         etCaption.setSelection(etCaption.text.length)
-        tvCount.text = countText(etCaption.text.length)
-        etCaption.doAfterTextChanged { tvCount.text = countText(it?.length ?: 0) }
+        fun showCount() {
+            tvCount.text = countText(letters(etCaption.text.toString()))
+        }
+        showCount()
+        etCaption.doAfterTextChanged { showCount() }
 
         // Keep the box above the keyboard (the dialog draws behind the bars on some devices).
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -137,18 +151,18 @@ object StoryCaptionEditor {
         }
         dialog.setOnCancelListener { hideKeyboard(activity, etCaption) }
 
-        view.findViewById<View>(R.id.btnCaptionEmoji).setOnClickListener { showEmojiSheet(activity, etCaption) }
-        view.findViewById<View>(R.id.btnCaptionMention).setOnClickListener { insertToken(etCaption, "@") }
-        view.findViewById<View>(R.id.btnCaptionHash).setOnClickListener { insertToken(etCaption, "#") }
+        view.findViewById<View>(R.id.btnCaptionEmoji).setOnClickListener { showEmojiSheet(activity, etCaption, letters) }
+        view.findViewById<View>(R.id.btnCaptionMention).setOnClickListener { insertToken(etCaption, "@", letters) }
+        view.findViewById<View>(R.id.btnCaptionHash).setOnClickListener { insertToken(etCaption, "#", letters) }
 
         dialog.setOnShowListener {
             etCaption.requestFocus()
             etCaption.post {
                 showKeyboard(activity, etCaption)
                 when (startAction) {
-                    StartAction.EMOJI -> showEmojiSheet(activity, etCaption)
-                    StartAction.MENTION -> insertToken(etCaption, "@")
-                    StartAction.HASHTAG -> insertToken(etCaption, "#")
+                    StartAction.EMOJI -> showEmojiSheet(activity, etCaption, letters)
+                    StartAction.MENTION -> insertToken(etCaption, "@", letters)
+                    StartAction.HASHTAG -> insertToken(etCaption, "#", letters)
                     StartAction.NONE -> Unit
                 }
             }
@@ -158,26 +172,26 @@ object StoryCaptionEditor {
     }
 
     /** Inserts "@" / "#" at the cursor, with a space before it when needed. */
-    private fun insertToken(et: EditText, token: String) {
+    private fun insertToken(et: EditText, token: String, letters: (String) -> Int) {
         val text = et.text ?: return
         val start = et.selectionStart.coerceAtLeast(0)
         val end = et.selectionEnd.coerceAtLeast(start)
         val needsSpace = start > 0 && !text[start - 1].isWhitespace()
         val insert = if (needsSpace) " $token" else token
-        if (text.length - (end - start) + insert.length > MAX_CAPTION_LENGTH) return
+        if (letters(text.toString().replaceRange(start, end, insert)) > MAX_CAPTION_LENGTH) return
         text.replace(start, end, insert)
         et.requestFocus()
     }
 
-    private fun insertText(et: EditText, value: String) {
+    private fun insertText(et: EditText, value: String, letters: (String) -> Int) {
         val text = et.text ?: return
         val start = et.selectionStart.coerceAtLeast(0)
         val end = et.selectionEnd.coerceAtLeast(start)
-        if (text.length - (end - start) + value.length > MAX_CAPTION_LENGTH) return
+        if (letters(text.toString().replaceRange(start, end, value)) > MAX_CAPTION_LENGTH) return
         text.replace(start, end, value)
     }
 
-    private fun showEmojiSheet(activity: Activity, et: EditText) {
+    private fun showEmojiSheet(activity: Activity, et: EditText, letters: (String) -> Int) {
         val sheet = BottomSheetDialog(activity)
         // Ajay 2026-12-14: sheet colour runs down behind the phone's nav buttons (no gap).
         com.app.hihlo.utils.SheetChrome.flushToBottom(sheet)
@@ -194,7 +208,7 @@ object StoryCaptionEditor {
                 textSize = 26f
                 gravity = Gravity.CENTER
                 setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener { insertText(et, emoji) }
+                setOnClickListener { insertText(et, emoji, letters) }
             }, GridLayout.LayoutParams().apply {
                 width = cell
                 height = cell

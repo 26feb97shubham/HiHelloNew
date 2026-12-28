@@ -9,6 +9,8 @@ import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ImageView
 import android.util.Log
@@ -131,6 +133,7 @@ class StatusAdapter(
         b.uploadPillRing.spinning = false
         b.uploadPillRing.glowing = false
         b.uploadPillRing.setProgress(0, animate = false)
+        arrangePill(b, busy = false)
         val lp = b.uploadLayout.layoutParams
         if (lp.width != ViewGroup.LayoutParams.WRAP_CONTENT ||
             lp.height != ViewGroup.LayoutParams.WRAP_CONTENT
@@ -143,9 +146,8 @@ class StatusAdapter(
 
     /**
      * Status inside the pill without ever changing its size: the width is locked to
-     * the idle "Upload" pill's width, the ring takes the icon's place (same size) and
-     * the text size is picked once so the LONGEST word fits, so "Uploading" and
-     * "Converting" use the same size and nothing moves when the phase changes.
+     * the idle "Upload" pill's width, the ring stands at the very end and the word gets
+     * all the room before it, as big as it fits (Ajay 2026-12-28).
      */
     private fun showPillProgress(
         b: AdapterStoriesRecyclerBinding,
@@ -161,12 +163,13 @@ class StatusAdapter(
             lp.height = cachedIdleHeight
             b.uploadLayout.layoutParams = lp
         }
+        arrangePill(b, busy = true)
         val ringLp = b.uploadPillRing.layoutParams as ViewGroup.MarginLayoutParams
         val labelLp = b.tvUploadLabel.layoutParams as ViewGroup.MarginLayoutParams
         val available = pillWidth - b.uploadLayout.paddingStart - b.uploadLayout.paddingEnd -
             labelLp.marginStart - labelLp.marginEnd -
             ringLp.width - ringLp.marginStart - ringLp.marginEnd
-        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, fittingTextPx(b.tvUploadLabel, available))
+        b.tvUploadLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, fittingTextPx(b.tvUploadLabel, label, available))
         b.tvUploadLabel.text = label
         b.ivUploadIcon.isVisible = false
         b.uploadPillRing.isVisible = true
@@ -179,6 +182,28 @@ class StatusAdapter(
         // Turns all the time while the story goes up; the finished moment is a full, still ring.
         b.uploadPillRing.spinning = !glowing
         b.uploadPillRing.setProgress(percent)
+    }
+
+    /** Busy: hardly any side room, the word centred in what the ring at the end leaves. */
+    private fun arrangePill(b: AdapterStoriesRecyclerBinding, busy: Boolean) {
+        val labelLp = b.tvUploadLabel.layoutParams as LinearLayout.LayoutParams
+        if ((labelLp.weight > 0f) == busy) return
+        labelLp.width = if (busy) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+        labelLp.weight = if (busy) 1f else 0f
+        b.tvUploadLabel.layoutParams = labelLp
+        b.tvUploadLabel.gravity = if (busy) Gravity.CENTER else Gravity.TOP or Gravity.START
+        b.tvUploadLabel.maxLines = if (busy) 1 else Int.MAX_VALUE
+        val res = b.root.resources
+        val idleSide = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._8sdp)
+        b.uploadLayout.setPaddingRelative(
+            if (busy) res.getDimensionPixelSize(com.intuit.sdp.R.dimen._4sdp) else idleSide,
+            b.uploadLayout.paddingTop,
+            if (busy) res.getDimensionPixelSize(com.intuit.sdp.R.dimen._2sdp) else idleSide,
+            b.uploadLayout.paddingBottom
+        )
+        val ringLp = b.uploadPillRing.layoutParams as ViewGroup.MarginLayoutParams
+        ringLp.marginStart = res.getDimensionPixelSize(com.intuit.sdp.R.dimen._1sdp)
+        b.uploadPillRing.layoutParams = ringLp
     }
 
     private var cachedIdleWidth = 0
@@ -213,16 +238,15 @@ class StatusAdapter(
         return cachedIdleWidth
     }
 
-    /** Largest text size (<= 14sp, >= 8sp) at which every status word fits [availablePx]. */
-    private fun fittingTextPx(label: TextView, availablePx: Int): Float {
+    /** Largest text size (<= 14sp, >= 8sp) at which [word] fits [availablePx]. */
+    private fun fittingTextPx(label: TextView, word: String, availablePx: Int): Float {
         val metrics = label.resources.displayMetrics
         var px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, PILL_TEXT_SP, metrics)
         val minPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 8f, metrics)
         val paint = Paint(label.paint)
         while (px > minPx) {
             paint.textSize = px
-            val widest = STATUS_WORDS.maxOf { paint.measureText(it) }
-            if (widest <= availablePx) break
+            if (paint.measureText(word) <= availablePx) break
             px -= 0.5f
         }
         return px.coerceAtLeast(minPx)
@@ -481,9 +505,6 @@ class StatusAdapter(
         /** Idle "Upload" text size, same as android:textSize in the layout. */
         private const val PILL_TEXT_SP = 14f
         private const val RING_STROKE_DP = 2f
-
-        /** Every word the pill can show while busy; the text size fits the widest. */
-        private val STATUS_WORDS = listOf("Uploading", "Converting", "Uploaded")
 
         /** getSelectedTheStory type: open the "Adding to story" upload screen. */
         const val OPEN_UPLOAD_PREVIEW = 4

@@ -27,7 +27,7 @@ object ChatListRules {
             !chat.readStatus.equals("read", ignoreCase = true)
     }
 
-    /** Number for the green badge; null = unread but the server did not send a count (badge shows a dot). */
+    /** Number for the green badge; null = unread but the server did not send a count (badge shows 1). */
     fun unreadCount(chat: RecentChat, myId: Int?): Int? =
         if (!isUnread(chat, myId)) 0 else chat.unreadCount
 

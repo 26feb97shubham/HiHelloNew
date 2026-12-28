@@ -178,7 +178,7 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             archive = when {
                 !canMove -> null
                 archived -> ChatRowMenu.Option(
-                    R.drawable.ic_chat_move_archive, "Move to inbox"
+                    R.drawable.ic_chat_move_inbox, "Move to inbox"
                 ) { setArchived(data, false) }
                 else -> ChatRowMenu.Option(
                     R.drawable.ic_chat_move_archive, "Move to archive"
@@ -189,7 +189,8 @@ class ChatListFragment : BaseFragment<FragmentChatListBinding>() {
             ) {
                 viewModel.hitHandleMessageRequestDataApi("Bearer $authToken", chatId = data.chatId.toString(), action = "send_to_request")
             },
-            delete = ChatRowMenu.Option(R.drawable.ic_chat_row_delete, "Delete") { askToDelete(data) }
+            delete = ChatRowMenu.Option(R.drawable.ic_chat_row_delete, "Delete") { askToDelete(data) },
+            archiveFirst = archived
         ).show()
     }
 

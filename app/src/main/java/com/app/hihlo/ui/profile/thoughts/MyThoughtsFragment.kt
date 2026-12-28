@@ -313,7 +313,7 @@ class MyThoughtsFragment : Fragment() {
         val name = item.creator_name?.takeIf { it.isNotBlank() } ?: item.creator_username ?: me?.name.orEmpty()
         val image = item.creator_profile_image ?: me?.profileImage
         val sheet = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
-            setCreator(name, image, false, null, null)
+            setCreator(name, image, me?.isCreator == 1, item.userCity ?: me?.city, item.userCountry ?: me?.country)
         }
         sheet.onCoinsSelected = { pack ->
             confirmGift(pack, item, name)

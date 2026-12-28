@@ -306,7 +306,10 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                     post.id ?: 0,
                     post.user_id ?: 0,
                     post.creatorDetail?.name ?: post.creatorDetail?.username ?: "",
-                    post.creatorDetail?.profile_image
+                    post.creatorDetail?.profile_image,
+                    post.creatorDetail?.is_creator == 1,
+                    post.creatorDetail?.city,
+                    post.creatorDetail?.country
                 )
             }
             PostsAdapter.PostClickAction.TOWARDS_STORY -> {
@@ -927,7 +930,10 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
                             p.id ?: 0,
                             p.user_id ?: 0,
                             p.creatorDetail?.name ?: p.creatorDetail?.username ?: "",
-                            p.creatorDetail?.profile_image
+                            p.creatorDetail?.profile_image,
+                            p.creatorDetail?.is_creator == 1,
+                            p.creatorDetail?.city,
+                            p.creatorDetail?.country
                         )
                     }
                 }
@@ -1096,7 +1102,8 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
             7 -> {
                 val creatorId = data.user_id ?: 0
                 val creatorName = data.creator_name ?: data.creator_username ?: ""
-                openCoinsBottomSheet(data.id ?: 0, creatorId, creatorName, data.creator_profile_image)
+                openCoinsBottomSheet(data.id ?: 0, creatorId, creatorName, data.creator_profile_image,
+                    data.creator_verified == 1, data.userCity, data.userCountry)
             }
 
             8 -> {
@@ -1417,9 +1424,14 @@ class UserPostListFragment : BaseFragment<FragmentUserPostListBinding>() {
         )
     }
 
-    private fun openCoinsBottomSheet(postId: Int, creatorId: Int, name: String, image: String? = null) {
+    private fun openCoinsBottomSheet(
+        postId: Int, creatorId: Int, name: String, image: String?,
+        verified: Boolean, city: String?, country: String?
+    ) {
         val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
-            setCreator(name, image, false, null, null)
+            // profile-detail does not always send the tick: people seen in the feed are known by id.
+            val tick = verified || com.app.hihlo.ui.repost.KnownPeople.isVerified(requireContext(), creatorId)
+            setCreator(name, image, tick, city, country)
             onCoinsSelected = { data ->
                 openSendCoinsDialog(data, postId, creatorId, name)
                 dismiss()

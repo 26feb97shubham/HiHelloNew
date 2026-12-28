@@ -1301,7 +1301,8 @@ class ReelsFragment : BaseFragment<FragmentReelsBinding>() {
     private fun openCoinsBottomSheet(reelId: Int, creatorId: Int, name: String) {
         val c = currentReelsList.find { it.id == reelId }?.creator
         val bottomSheetFragment = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
-            setCreator(name, c?.profileImage, false, c?.city, c?.country)
+            // The clips list does not say who has the blue tick; like the Clip screen, always show it.
+            setCreator(name, c?.profileImage, true, c?.city, c?.country)
             onCoinsSelected = { data ->
                 openSendCoinsDialog(data, reelId, creatorId, name)
                 dismiss()

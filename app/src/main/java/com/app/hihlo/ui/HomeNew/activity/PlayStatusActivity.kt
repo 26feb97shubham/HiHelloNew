@@ -2055,7 +2055,7 @@ class PlayStatusActivity : AppCompatActivity() {
         val name = user.userDetail.name.ifBlank { user.userDetail.username }
         var confirming = false
         val sheet = com.app.hihlo.ui.chat.bottom_sheet.SendCoinsBottomSheetFragment(availableCoins).apply {
-            setCreator(name, user.userDetail.profile_image, user.userDetail.is_verified == 1,
+            setCreator(name, user.userDetail.profile_image, user.userDetail.is_creator == 2 || user.userDetail.is_verified == 1,
                 user.userDetail.city, user.userDetail.country)
             onCoinsSelected = { data ->
                 confirming = true

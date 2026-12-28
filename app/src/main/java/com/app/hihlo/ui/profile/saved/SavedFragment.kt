@@ -1392,7 +1392,11 @@ class SavedFragment : Fragment() {
     private fun openGiftSheet(post: Post) {
         val name = post.creatorDetail?.name?.takeIf { it.isNotBlank() } ?: post.creatorDetail?.username.orEmpty()
         val sheet = SendCoinsBottomSheetFragment(totalAvailableCoins).apply {
-            setCreator(name, post.creatorDetail?.profile_image, post.creatorDetail?.is_creator == 1, null, null)
+            // The lists do not always send the tick: people seen in the feed are known by id.
+            val tick = post.creatorDetail?.is_creator == 1 ||
+                com.app.hihlo.ui.repost.KnownPeople.isVerified(requireContext(), post.user_id)
+            setCreator(name, post.creatorDetail?.profile_image, tick,
+                post.creatorDetail?.city, post.creatorDetail?.country)
         }
         sheet.onCoinsSelected = { pack ->
             confirmGift(pack, post, name)
